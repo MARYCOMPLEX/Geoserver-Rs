@@ -1,0 +1,198 @@
+# ==============================================================================
+# GeoServer-RS — Clean-Room OGC CITE Conformance Test Stack (Docker Compose)
+# ==============================================================================
+# License: Apache-2.0 OR MIT (Clean-Room D-11 / QA-06 / QA-07)
+#
+# Invokes official OGC TeamEngine Docker images (`ogccite/ets-*`) over an
+# isolated bridge network against GeoServer-RS running in CITE strict mode.
+# Authored 100% from scratch without reusing any GPL test scripts or fixtures.
+#
+# Suites supported via Compose profiles:
+#   wms11 | wms13 | wfs11 | wfs20 | wmts10 | wcs20 |
+#   ogcapi-features10 | ogcapi-tiles10
+#
+# Example (single suite):
+#   docker compose -f tests/cite/docker-compose.cite.yml --profile wms13 up -d
+# Or use the orchestrator scripts:
+#   pwsh tests/cite/run-cite.ps1 -Suite wms13
+#   bash tests/cite/run-cite.sh --suite all
+# ==============================================================================
+
+name: geoserver-rs-cite
+
+networks:
+  cite-net:
+    driver: bridge
+
+volumes:
+  cite_data:
+    driver: local
+  cite_fixtures:
+    driver: local
+
+services:
+  # ----------------------------------------------------------------------------
+  # System Under Test: GeoServer-RS in CITE Strict Compliance Mode
+  # ----------------------------------------------------------------------------
+  geoserver-rs:
+    image: ${GS_CITE_IMAGE:-geoserver-rs:cite}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+        CARGO_MIRROR: ${CARGO_MIRROR:-}
+    container_name: gs-cite-sut
+    networks:
+      - cite-net
+    ports:
+      - "${GS_CITE_PORT:-18080}:8080"
+    environment:
+      GS_MODE: server_headless
+      GS_DATA_DIR: /var/lib/geoserver
+      GS_BIND_ADDR: 0.0.0.0:8080
+      GS_CATALOG_BACKEND: sqlite
+      GS_OBJECT_STORE_BACKEND: local
+      GS_TILECACHE_L2_BACKEND: local_dir
+      GS_PROXY_BASE_URL: http://geoserver-rs:8080
+      GS_SERVICES__CITE_STRICT: "true"
+      GS_SERVICES__VERBOSE_EXCEPTIONS: "true"
+      GS_RUNTIME__INIT_SAMPLE_WORKSPACE: "true"
+      GS_RUNTIME__ALLOWED_LOCAL_PATHS: /var/lib/geoserver/cite_fixtures
+      GS_SECURITY__DEFAULT_ACL_POLICY: allow_read
+      GS_ADMIN_PASSWORD: ${GS_CITE_ADMIN_PASSWORD:-CiteTestAdmin!2026}
+      GS_MASTER_KEY: ${GS_MASTER_KEY:?Set GS_MASTER_KEY (base64 32-byte key)}
+      GS_LOG_FORMAT: json
+      GS_LOG_LEVEL: ${GS_LOG_LEVEL:-info,gs_ows=debug,gs_ogcapi=debug}
+    volumes:
+      - cite_data:/var/lib/geoserver
+      - cite_fixtures:/var/lib/geoserver/cite_fixtures
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/geoserver-rs", "healthcheck", "--url", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  # ----------------------------------------------------------------------------
+  # Clean-Room Synthetic CITE Fixture Generator & /api/v1 Loader (QA-07)
+  # ----------------------------------------------------------------------------
+  cite-loader:
+    image: ${PYTHON_IMAGE:-python:3.12-slim}
+    container_name: gs-cite-loader
+    profiles: ["loader"]
+    networks:
+      - cite-net
+    depends_on:
+      geoserver-rs:
+        condition: service_started
+    environment:
+      GS_BASE_URL: http://geoserver-rs:8080
+      GS_ADMIN_USER: admin
+      GS_ADMIN_PASSWORD: ${GS_CITE_ADMIN_PASSWORD:-CiteTestAdmin!2026}
+      CITE_FIXTURES_DIR: /var/lib/geoserver/cite_fixtures
+    volumes:
+      - ./cite_dataset_loader.py:/opt/cite/cite_dataset_loader.py:ro
+      - cite_fixtures:/var/lib/geoserver/cite_fixtures
+    command:
+      - python3
+      - /opt/cite/cite_dataset_loader.py
+      - --base-url
+      - http://geoserver-rs:8080
+      - --output-dir
+      - /var/lib/geoserver/cite_fixtures
+      - --server-fixtures-dir
+      - /var/lib/geoserver/cite_fixtures
+      - --wait-ready
+      - "60"
+
+  # ----------------------------------------------------------------------------
+  # Official OGC TeamEngine Test Suites (1 container per suite profile)
+  # ----------------------------------------------------------------------------
+  ets-wms11:
+    image: ${ETS_WMS11_IMAGE:-ogccite/ets-wms11:latest}
+    container_name: gs-cite-ets-wms11
+    profiles: ["wms11", "all"]
+    networks:
+      - cite-net
+    ports:
+      - "${ETS_WMS11_PORT:-18101}:8080"
+    depends_on:
+      - geoserver-rs
+
+  ets-wms13:
+    image: ${ETS_WMS13_IMAGE:-ogccite/ets-wms13:latest}
+    container_name: gs-cite-ets-wms13
+    profiles: ["wms13", "all"]
+    networks:
+      - cite-net
+    ports:
+      - "${ETS_WMS13_PORT:-18102}:8080"
+    depends_on:
+      - geoserver-rs
+
+  ets-wfs11:
+    image: ${ETS_WFS11_IMAGE:-ogccite/ets-wfs11:latest}
+    container_name: gs-cite-ets-wfs11
+    profiles: ["wfs11", "all"]
+    networks:
+      - cite-net
+    ports:
+      - "${ETS_WFS11_PORT:-18103}:8080"
+    depends_on:
+      - geoserver-rs
+
+  ets-wfs20:
+    image: ${ETS_WFS20_IMAGE:-ogccite/ets-wfs20:latest}
+    container_name: gs-cite-ets-wfs20
+    profiles: ["wfs20", "all"]
+    networks:
+      - cite-net
+    ports:
+      - "${ETS_WFS20_PORT:-18104}:8080"
+    depends_on:
+      - geoserver-rs
+
+  ets-wmts10:
+    image: ${ETS_WMTS10_IMAGE:-ogccite/ets-wmts10:latest}
+    container_name: gs-cite-ets-wmts10
+    profiles: ["wmts10", "all"]
+    networks:
+      - cite-net
+    ports:
+      - "${ETS_WMTS10_PORT:-18105}:8080"
+    depends_on:
+      - geoserver-rs
+
+  ets-wcs20:
+    image: ${ETS_WCS20_IMAGE:-ogccite/ets-wcs20:latest}
+    container_name: gs-cite-ets-wcs20
+    profiles: ["wcs20", "all"]
+    networks:
+      - cite-net
+    ports:
+      - "${ETS_WCS20_PORT:-18106}:8080"
+    depends_on:
+      - geoserver-rs
+
+  ets-ogcapi-features10:
+    image: ${ETS_OGCAPI_FEATURES10_IMAGE:-ogccite/ets-ogcapi-features10:latest}
+    container_name: gs-cite-ets-ogcapi-features10
+    profiles: ["ogcapi-features10", "all"]
+    networks:
+      - cite-net
+    ports:
+      - "${ETS_OGCAPI_FEATURES10_PORT:-18107}:8080"
+    depends_on:
+      - geoserver-rs
+
+  ets-ogcapi-tiles10:
+    image: ${ETS_OGCAPI_TILES10_IMAGE:-ogccite/ets-ogcapi-tiles10:latest}
+    container_name: gs-cite-ets-ogcapi-tiles10
+    profiles: ["ogcapi-tiles10", "all"]
+    networks:
+      - cite-net
+    ports:
+      - "${ETS_OGCAPI_TILES10_PORT:-18108}:8080"
+    depends_on:
+      - geoserver-rs
