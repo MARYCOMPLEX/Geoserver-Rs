@@ -1,0 +1,379 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import maplibregl, { type Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-csp-worker.js?url';
+import { AlertTriangle, Compass, Grid3x3, Layers, Maximize2, Server } from 'lucide-react';
+import { apiClient } from '@/api/client';
+import { useWorkbenchStore } from '@/store/workbenchStore';
+import { Badge, Button, cn } from '@/components/ui';
+
+// Configure locally bundled CSP worker (100% air-gapped, zero external CDN requests)
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
+
+const LOCAL_CJK_IDEOGRAPH_FONT =
+  "'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif";
+
+/**
+ * Compute OGC standard scale denominator (0.28 mm standard pixel, 512px MapLibre zoom offset).
+ * Matches Spec §6.1 & Backlog STY-07.
+ */
+export function zoomToOgcScaleDenominator(zoom: number, latitudeDeg: number, tileSize = 512): number {
+  const earthCircumference = 40075016.68557849;
+  const latRad = (Math.max(-85, Math.min(85, latitudeDeg)) * Math.PI) / 180;
+  const metersPerPixel = (earthCircumference * Math.cos(latRad)) / (tileSize * Math.pow(2, zoom));
+  return Math.max(1, Math.round(metersPerPixel / 0.00028));
+}
+
+/**
+ * Detect missing WebGL or software-emulated GPU (SwiftShader / llvmpipe / Basic Render Driver)
+ * so UI can automatically switch to authoritative server-side WMS raster preview (Review B4 / UIX-08).
+ */
+export function detectWebGLCapability(): {
+  supported: boolean;
+  isSoftware: boolean;
+  renderer: string;
+} {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl =
+      (canvas.getContext('webgl2') as WebGL2RenderingContext | null) ??
+      (canvas.getContext('webgl') as WebGLRenderingContext | null);
+    if (!gl) {
+      return { supported: false, isSoftware: true, renderer: 'none' };
+    }
+    const debugExt = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = debugExt
+      ? String(gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL))
+      : String(gl.getParameter(gl.RENDERER));
+    const lower = renderer.toLowerCase();
+    const isSoftware =
+      lower.includes('swiftshader') ||
+      lower.includes('llvmpipe') ||
+      lower.includes('softpipe') ||
+      lower.includes('microsoft basic render') ||
+      lower.includes('mesa offscreen');
+    return { supported: true, isSoftware, renderer };
+  } catch {
+    return { supported: false, isSoftware: true, renderer: 'error' };
+  }
+}
+
+/**
+ * Build a 100% offline base MapLibre style with zero external URLs.
+ * Optionally attaches local server fonts/sprites and an active WMS/MVT overlay.
+ */
+export function createOfflineBaseStyle(
+  theme: 'dark' | 'light',
+  options?: {
+    includeLocalGlyphs?: boolean;
+    wmsLayer?: string;
+    wmsStyle?: string;
+    mvtLayer?: string;
+  },
+): StyleSpecification {
+  const sources: StyleSpecification['sources'] = {};
+  const layers: StyleSpecification['layers'] = [
+    {
+      id: 'gs-background',
+      type: 'background',
+      paint: {
+        'background-color': theme === 'dark' ? '#0b1220' : '#e8eff7',
+      },
+    },
+  ];
+
+  if (options?.wmsLayer) {
+    const wmsTileUrl = apiClient.ogc.wmsGetMapUrl({
+      layers: options.wmsLayer,
+      styles: options.wmsStyle ?? '',
+      crs: 'EPSG:3857',
+      bbox: '{bbox-epsg-3857}',
+      width: 256,
+      height: 256,
+      format: 'image/png',
+      transparent: true,
+    });
+    sources['gs-active-wms'] = {
+      type: 'raster',
+      tiles: [wmsTileUrl],
+      tileSize: 256,
+    };
+    layers.push({
+      id: 'gs-active-wms-layer',
+      type: 'raster',
+      source: 'gs-active-wms',
+      paint: { 'raster-opacity': 1 },
+    });
+  } else if (options?.mvtLayer) {
+    sources['gs-active-mvt'] = {
+      type: 'vector',
+      tiles: [apiClient.ogc.mvtTileUrl(options.mvtLayer)],
+      minzoom: 0,
+      maxzoom: 20,
+    };
+  }
+
+  return {
+    version: 8,
+    name: 'GeoServer-RS Offline Base',
+    ...(options?.includeLocalGlyphs ? { glyphs: apiClient.ogc.fontsGlyphsUrl() } : {}),
+    sources,
+    layers,
+  };
+}
+
+export interface MapLibreCanvasProps {
+  /** Custom MapLibre StyleSpecification (must use local/offline sources only). */
+  styleSpec?: StyleSpecification;
+  /** Convenience qualified layer name for quick WMS or MVT preview. */
+  activeLayerName?: string;
+  activeStyleName?: string;
+  initialCenter?: [number, number];
+  initialZoom?: number;
+  showTileBoundaries?: boolean;
+  onMapReady?: (map: MapLibreMap) => void;
+  onMapClick?: (info: { lngLat: { lng: number; lat: number }; point: { x: number; y: number } }) => void;
+  overlayControls?: React.ReactNode;
+  className?: string;
+}
+
+export function MapLibreCanvas({
+  styleSpec,
+  activeLayerName,
+  activeStyleName,
+  initialCenter = [104.1954, 35.8617],
+  initialZoom = 3.5,
+  showTileBoundaries: initialTileDebug = false,
+  onMapReady,
+  onMapClick,
+  overlayControls,
+  className,
+}: MapLibreCanvasProps) {
+  const theme = useWorkbenchStore((s) => s.theme);
+  const mapPreviewMode = useWorkbenchStore((s) => s.mapPreviewMode);
+  const setMapPreviewMode = useWorkbenchStore((s) => s.setMapPreviewMode);
+  const serverRasterFallback = useWorkbenchStore((s) => s.serverRasterFallback);
+  const setSoftwareWebGLDetected = useWorkbenchStore((s) => s.setSoftwareWebGLDetected);
+  const setServerRasterFallback = useWorkbenchStore((s) => s.setServerRasterFallback);
+  const setViewportStatus = useWorkbenchStore((s) => s.setViewportStatus);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const [tileDebug, setTileDebug] = useState(initialTileDebug);
+  const [gpuInfo, setGpuInfo] = useState<{ supported: boolean; isSoftware: boolean; renderer: string }>(
+    () => detectWebGLCapability(),
+  );
+  const [rasterBbox, setRasterBbox] = useState<string>('-180,-85,180,85');
+
+  useEffect(() => {
+    const cap = detectWebGLCapability();
+    setGpuInfo(cap);
+    if (!cap.supported || cap.isSoftware) {
+      setSoftwareWebGLDetected(true);
+    }
+  }, [setSoftwareWebGLDetected]);
+
+  const effectiveStyle = useMemo(
+    () =>
+      styleSpec ??
+      createOfflineBaseStyle(theme, {
+        wmsLayer: activeLayerName && mapPreviewMode !== 'vector' ? activeLayerName : undefined,
+        wmsStyle: activeStyleName,
+        mvtLayer: activeLayerName && mapPreviewMode === 'vector' ? activeLayerName : undefined,
+      }),
+    [styleSpec, theme, activeLayerName, activeStyleName, mapPreviewMode],
+  );
+
+  // Use server-side WMS image fallback when WebGL is unsupported or software-fallback mode is enabled
+  const usePlainServerRaster = !gpuInfo.supported || serverRasterFallback;
+
+  useEffect(() => {
+    if (usePlainServerRaster || !containerRef.current) return;
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: effectiveStyle,
+      center: initialCenter,
+      zoom: initialZoom,
+      localIdeographFontFamily: LOCAL_CJK_IDEOGRAPH_FONT,
+      attributionControl: false,
+      pitchWithRotate: true,
+    });
+
+    map.showTileBoundaries = tileDebug;
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
+
+    const syncStatus = () => {
+      const c = map.getCenter();
+      const z = map.getZoom();
+      const b = map.getBounds();
+      setRasterBbox(
+        `${b.getWest().toFixed(5)},${b.getSouth().toFixed(5)},${b.getEast().toFixed(5)},${b.getNorth().toFixed(5)}`,
+      );
+      setViewportStatus({
+        lng: Number(c.lng.toFixed(5)),
+        lat: Number(c.lat.toFixed(5)),
+        zoom: Number(z.toFixed(2)),
+        scaleDenominator: zoomToOgcScaleDenominator(z, c.lat),
+        crs: 'EPSG:3857',
+      });
+    };
+
+    map.on('load', () => {
+      syncStatus();
+      onMapReady?.(map);
+    });
+    map.on('moveend', syncStatus);
+    map.on('mousemove', (e) => {
+      setViewportStatus({
+        lng: Number(e.lngLat.lng.toFixed(5)),
+        lat: Number(e.lngLat.lat.toFixed(5)),
+      });
+    });
+    map.on('click', (e) => {
+      onMapClick?.({
+        lngLat: { lng: e.lngLat.lng, lat: e.lngLat.lat },
+        point: { x: e.point.x, y: e.point.y },
+      });
+    });
+
+    mapRef.current = map;
+
+    const observer = new ResizeObserver(() => {
+      map.resize();
+    });
+    observer.observe(containerRef.current);
+
+    return () => {
+      observer.disconnect();
+      map.remove();
+      mapRef.current = null;
+    };
+    // Intentionally recreate map only when switching fallback/WebGL renderer
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usePlainServerRaster]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.setStyle(effectiveStyle);
+  }, [effectiveStyle]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.showTileBoundaries = tileDebug;
+  }, [tileDebug]);
+
+  const fallbackWmsUrl = activeLayerName
+    ? apiClient.ogc.wmsGetMapUrl({
+        layers: activeLayerName,
+        styles: activeStyleName ?? '',
+        crs: 'EPSG:4326',
+        bbox: rasterBbox,
+        width: 1024,
+        height: 640,
+        version: '1.1.1',
+      })
+    : null;
+
+  return (
+    <div className={cn('relative h-full w-full overflow-hidden bg-bg-canvas', className)}>
+      {/* Top-left preview mode & diagnostics toolbar */}
+      <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center rounded-md border border-border-default bg-bg-elevated/95 p-0.5 shadow-md backdrop-blur-xs">
+          <Button
+            size="xs"
+            variant={mapPreviewMode === 'vector' && !usePlainServerRaster ? 'primary' : 'ghost'}
+            disabled={!gpuInfo.supported}
+            onClick={() => {
+              setServerRasterFallback(false);
+              setMapPreviewMode('vector');
+            }}
+          >
+            <Layers className="h-3 w-3" />
+            <span>Vector (Approx)</span>
+          </Button>
+          <Button
+            size="xs"
+            variant={mapPreviewMode === 'wms' || usePlainServerRaster ? 'primary' : 'ghost'}
+            onClick={() => setMapPreviewMode('wms')}
+          >
+            <Server className="h-3 w-3" />
+            <span>WMS (Authoritative)</span>
+          </Button>
+          <Button
+            size="xs"
+            variant={tileDebug ? 'subtle' : 'ghost'}
+            disabled={usePlainServerRaster}
+            onClick={() => setTileDebug((v) => !v)}
+            title="Toggle Tile Grid Boundaries"
+          >
+            <Grid3x3 className="h-3 w-3" />
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={usePlainServerRaster}
+            onClick={() => mapRef.current?.easeTo({ pitch: 0, bearing: 0, duration: 300 })}
+            title="Reset North / Pitch"
+          >
+            <Compass className="h-3 w-3" />
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={usePlainServerRaster}
+            onClick={() => mapRef.current?.fitBounds([[-180, -70], [180, 75]], { padding: 24 })}
+            title="Zoom to World"
+          >
+            <Maximize2 className="h-3 w-3" />
+          </Button>
+        </div>
+
+        {gpuInfo.isSoftware && (
+          <Badge variant="warning" className="shadow-sm">
+            <AlertTriangle className="h-3 w-3" />
+            <span>Software GPU ({gpuInfo.renderer}) · Server WMS Fallback</span>
+          </Badge>
+        )}
+
+        {overlayControls}
+      </div>
+
+      {usePlainServerRaster ? (
+        <div className="flex h-full w-full flex-col items-center justify-center bg-bg-panel p-6 text-center">
+          {fallbackWmsUrl ? (
+            <img
+              src={fallbackWmsUrl}
+              alt={activeLayerName ?? 'WMS Server Preview'}
+              className="max-h-full max-w-full rounded border border-border-default bg-bg-surface object-contain shadow-md"
+            />
+          ) : (
+            <div className="max-w-md space-y-2 rounded-lg border border-border-subtle bg-bg-surface p-5 shadow-xs">
+              <div className="text-xs font-semibold text-text-primary">
+                Server-Side Authoritative Raster Preview Mode
+              </div>
+              <p className="text-xs text-text-muted">
+                WebGL hardware acceleration is unavailable or raster fallback is enabled. Select a
+                layer from the catalog tree to render an authoritative server-side WMS GetMap
+                preview.
+              </p>
+              {gpuInfo.supported && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={() => setServerRasterFallback(false)}
+                >
+                  Force Enable MapLibre WebGL
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div ref={containerRef} className="h-full w-full" />
+      )}
+    </div>
+  );
+}
