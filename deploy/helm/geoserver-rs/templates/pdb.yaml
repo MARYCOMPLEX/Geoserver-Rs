@@ -1,0 +1,18 @@
+{{- if and .Values.podDisruptionBudget.enabled (ne .Values.catalog.backend "sqlite") }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "geoserver-rs.fullname" . }}
+  labels:
+    {{- include "geoserver-rs.labels" . | nindent 4 }}
+spec:
+  {{- if hasKey .Values.podDisruptionBudget "minAvailable" }}
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  {{- end }}
+  {{- if hasKey .Values.podDisruptionBudget "maxUnavailable" }}
+  maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "geoserver-rs.selectorLabels" . | nindent 6 }}
+{{- end }}

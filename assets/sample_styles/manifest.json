@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0",
+  "license": "Apache-2.0 OR MIT",
+  "description": "Clean-room OGC SLD 1.0/1.1 and MapLibre Style Spec v8 sample styles for GeoServer-RS",
+  "styles": [
+    {
+      "id": "provinces_polygon_sld10",
+      "file": "provinces_polygon_sld10.sld",
+      "format": "SLD_10",
+      "target_layer": "provinces",
+      "geometry_type": "Polygon",
+      "title": "Chinese Provinces Population Choropleth (SLD 1.0)"
+    },
+    {
+      "id": "roads_line_sld10",
+      "file": "roads_line_sld10.sld",
+      "format": "SLD_10",
+      "target_layer": "roads",
+      "geometry_type": "LineString",
+      "title": "Transport Corridors Dual-Casing Style (SLD 1.0)"
+    },
+    {
+      "id": "cities_point_label_sld10",
+      "file": "cities_point_label_sld10.sld",
+      "format": "SLD_10",
+      "target_layer": "cities",
+      "geometry_type": "Point",
+      "title": "Major Cities Point & Label Style (SLD 1.0)"
+    },
+    {
+      "id": "dem_raster_colormap_sld10",
+      "file": "dem_raster_colormap_sld10.sld",
+      "format": "SLD_10",
+      "target_layer": "sample_dem",
+      "geometry_type": "Raster",
+      "title": "DEM Hypsometric Ramp (SLD 1.0)"
+    },
+    {
+      "id": "provinces_polygon_se11",
+      "file": "provinces_polygon_se11.sld",
+      "format": "SLD_11",
+      "target_layer": "provinces",
+      "geometry_type": "Polygon",
+      "title": "Chinese Administrative Regions (SLD 1.1 / SE 1.1)"
+    },
+    {
+      "id": "dem_raster_se11",
+      "file": "dem_raster_se11.sld",
+      "format": "SLD_11",
+      "target_layer": "sample_dem",
+      "geometry_type": "Raster",
+      "title": "DEM Continuous Interpolation (SLD 1.1 / SE 1.1)"
+    },
+    {
+      "id": "provinces_polygon_maplibre",
+      "file": "provinces_polygon.maplibre.json",
+      "format": "MAPLIBRE_JSON",
+      "target_layer": "provinces",
+      "geometry_type": "Polygon",
+      "title": "Provinces Population Choropleth (MapLibre v8)"
+    },
+    {
+      "id": "roads_line_maplibre",
+      "file": "roads_line.maplibre.json",
+      "format": "MAPLIBRE_JSON",
+      "target_layer": "roads",
+      "geometry_type": "LineString",
+      "title": "Transport Corridors Line Style (MapLibre v8)"
+    },
+    {
+      "id": "cities_point_label_maplibre",
+      "file": "cities_point_label.maplibre.json",
+      "format": "MAPLIBRE_JSON",
+      "target_layer": "cities",
+      "geometry_type": "Point",
+      "title": "Major Cities Point & Label Style (MapLibre v8)"
+    },
+    {
+      "id": "dem_raster_maplibre",
+      "file": "dem_raster.maplibre.json",
+      "format": "MAPLIBRE_JSON",
+      "target_layer": "sample_dem",
+      "geometry_type": "Raster",
+      "title": "Digital Elevation Model Raster Style (MapLibre v8)"
+    },
+    {
+      "id": "offline_demo_bundle_maplibre",
+      "file": "offline_demo_bundle.maplibre.json",
+      "format": "MAPLIBRE_JSON",
+      "target_layer": "composite",
+      "geometry_type": "Mixed",
+      "title": "GeoServer-RS Offline Demo Composite Style"
+    }
+  ]
+}

@@ -1,0 +1,190 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  rust-lint:
+    name: Rust Format & Clippy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy (deny warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  cargo-deny-and-sqlite-lock:
+    name: Cargo Deny & Single libsqlite3-sys Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run cargo-deny (advisories, bans, licenses, sources)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories bans licenses sources
+
+      - name: Enforce single libsqlite3-sys version across dependency graph (REPO-06 / Review B2)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys
+
+          meta = json.loads(subprocess.check_output(["cargo", "metadata", "--format-version", "1"], text=True))
+          sqlite_pkgs = sorted(
+              {f"{p['name']}@{p['version']}" for p in meta["packages"] if p["name"] == "libsqlite3-sys"}
+          )
+          print("Resolved libsqlite3-sys versions:", sqlite_pkgs)
+          if len(sqlite_pkgs) > 1:
+              print(
+                  f"ERROR: Multiple libsqlite3-sys versions detected ({sqlite_pkgs}). "
+                  "libsqlite3-sys declares links = 'sqlite3' and MUST have a single version across the workspace!",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          print("OK: Single-version libsqlite3-sys invariant satisfied.")
+          PY
+
+  rust-test:
+    name: Rust Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run workspace unit & integration tests
+        run: cargo test --workspace
+
+  ui-check:
+    name: UI Typecheck, Build & Air-Gap Offline Scan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - name: Install UI dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile
+          else
+            pnpm install
+          fi
+
+      - name: TypeScript typecheck
+        run: pnpm run typecheck
+
+      - name: Production Vite bundle build
+        run: pnpm run build
+
+      - name: Scan ui/dist for forbidden external http(s) URLs (OFF-11 / UI-18)
+        run: node scripts/check-offline.mjs
+
+      - name: Upload built ui/dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-dist
+          path: ui/dist
+          retention-days: 3
+
+  deploy-and-config-lint:
+    name: Deployment Manifests, Helm & Config Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - name: Lint Helm chart (PostgreSQL HA defaults)
+        run: |
+          helm lint deploy/helm/geoserver-rs --strict
+          helm template geoserver-rs deploy/helm/geoserver-rs --set security.masterKey=testkey >/dev/null
+
+      - name: Lint Helm chart (Single-node SQLite mode)
+        run: |
+          helm template geoserver-rs deploy/helm/geoserver-rs \
+            --set catalog.backend=sqlite \
+            --set replicaCount=1 \
+            --set persistence.enabled=true \
+            --set security.masterKey=testkey >/dev/null
+
+      - name: Validate TOML & YAML configuration files
+        run: |
+          python3 - <<'PY'
+          import pathlib, tomllib, yaml
+
+          for p in [pathlib.Path("deny.toml"), pathlib.Path("geoserver.example.toml")]:
+              with p.open("rb") as f:
+                  tomllib.load(f)
+              print(f"TOML OK: {p}")
+
+          for p in [
+              pathlib.Path("deploy/docker/docker-compose.sqlite.yml"),
+              pathlib.Path("deploy/docker/docker-compose.cluster.yml"),
+              pathlib.Path("deploy/docker/prometheus.yml"),
+              pathlib.Path("deploy/helm/geoserver-rs/Chart.yaml"),
+              pathlib.Path("deploy/helm/geoserver-rs/values.yaml"),
+          ]:
+              with p.open("r", encoding="utf-8") as f:
+                  yaml.safe_load(f)
+              print(f"YAML OK: {p}")
+          PY

@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0",
+  "generated_by": "assets/scripts/generate_samples.py",
+  "license": "Apache-2.0 OR MIT",
+  "crs": "EPSG:4326",
+  "bbox": [
+    110.0,
+    31.0,
+    118.0,
+    39.0
+  ],
+  "rasters": [
+    {
+      "id": "sample_dem",
+      "file": "sample_dem.tif",
+      "title": "Synthetic Central China Digital Elevation Model",
+      "title_zh": "合成中原地形数字高程模型 (DEM)",
+      "width": 64,
+      "height": 64,
+      "bands": 1,
+      "data_type": "Float32",
+      "compression": "NONE",
+      "rows_per_strip": 16,
+      "pixel_size": [
+        0.125,
+        0.125
+      ],
+      "nodata": -9999.0,
+      "valid_pixel_count": 4080,
+      "nodata_pixel_count": 16,
+      "stats": {
+        "min": 18.83,
+        "max": 1742.72,
+        "mean": 756.25,
+        "stddev": 545.99
+      },
+      "color_ramp": [
+        {
+          "value": 50.0,
+          "color": "#2E7D44",
+          "label": "Lowland Plain (50 m)"
+        },
+        {
+          "value": 400.0,
+          "color": "#A2BE60",
+          "label": "Foothills (400 m)"
+        },
+        {
+          "value": 900.0,
+          "color": "#E2C36B",
+          "label": "Upland Basin (900 m)"
+        },
+        {
+          "value": 1500.0,
+          "color": "#A87044",
+          "label": "Mountain Slope (1500 m)"
+        },
+        {
+          "value": 2100.0,
+          "color": "#F5F5F8",
+          "label": "Alpine Peak (2100 m)"
+        }
+      ],
+      "probes": [
+        {
+          "name": "zhengzhou_plain",
+          "lon": 113.625,
+          "lat": 34.75,
+          "row": 34,
+          "col": 29,
+          "expected_dem": 767.02
+        },
+        {
+          "name": "western_highland",
+          "lon": 111.0,
+          "lat": 34.0,
+          "row": 40,
+          "col": 8,
+          "expected_dem": 1513.53
+        },
+        {
+          "name": "nodata_corner",
+          "lon": 117.75,
+          "lat": 38.75,
+          "row": 2,
+          "col": 62,
+          "expected_dem": -9999.0
+        }
+      ]
+    },
+    {
+      "id": "sample_rgb",
+      "file": "sample_rgb.tif",
+      "title": "Synthetic Hypsometric RGB Imagery",
+      "title_zh": "合成高程分层设色 RGB 影像",
+      "width": 64,
+      "height": 64,
+      "bands": 3,
+      "data_type": "UInt8",
+      "compression": "DEFLATE",
+      "rows_per_strip": 16,
+      "pixel_size": [
+        0.125,
+        0.125
+      ],
+      "band_descriptions": [
+        "Red",
+        "Green",
+        "Blue"
+      ]
+    }
+  ]
+}

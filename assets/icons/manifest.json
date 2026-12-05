@@ -1,0 +1,537 @@
+{
+  "schema_version": "1.0",
+  "generated_by": "assets/scripts/generate_icons.py",
+  "license": "CC0-1.0 OR MIT",
+  "description": "Clean-room original geometric and cartographic SVG symbol set for GeoServer-RS",
+  "count": 24,
+  "icons": [
+    {
+      "id": "marker-circle",
+      "file": "marker-circle.svg",
+      "title": "Circle Marker",
+      "title_zh": "圆形点标",
+      "category": "marker",
+      "tags": [
+        "point",
+        "circle",
+        "marker",
+        "basic"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#2563EB",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "marker-pin",
+      "file": "marker-pin.svg",
+      "title": "Map Pin",
+      "title_zh": "图钉定位点",
+      "category": "marker",
+      "tags": [
+        "point",
+        "pin",
+        "location",
+        "marker"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#DC2626",
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "marker-square",
+      "file": "marker-square.svg",
+      "title": "Square Marker",
+      "title_zh": "方形测点",
+      "category": "marker",
+      "tags": [
+        "point",
+        "square",
+        "survey",
+        "marker"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#0D9488",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "marker-diamond",
+      "file": "marker-diamond.svg",
+      "title": "Diamond Marker",
+      "title_zh": "菱形点标",
+      "category": "marker",
+      "tags": [
+        "point",
+        "diamond",
+        "marker",
+        "poi"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#7C3AED",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "marker-triangle",
+      "file": "marker-triangle.svg",
+      "title": "Triangulation Station",
+      "title_zh": "三角测量控制点",
+      "category": "marker",
+      "tags": [
+        "point",
+        "triangle",
+        "geodetic",
+        "control"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#EA580C",
+      "anchor": [
+        0.5,
+        0.65
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "marker-star",
+      "file": "marker-star.svg",
+      "title": "Star Marker",
+      "title_zh": "星形标注点",
+      "category": "marker",
+      "tags": [
+        "point",
+        "star",
+        "highlight",
+        "landmark"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#D97706",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "city",
+      "file": "city.svg",
+      "title": "City",
+      "title_zh": "城市",
+      "category": "settlement",
+      "tags": [
+        "city",
+        "urban",
+        "settlement",
+        "town"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#1E293B",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "capital",
+      "file": "capital.svg",
+      "title": "Capital City",
+      "title_zh": "首都/省会",
+      "category": "settlement",
+      "tags": [
+        "capital",
+        "city",
+        "admin",
+        "star"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#B91C1C",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "port",
+      "file": "port.svg",
+      "title": "Port / Harbor",
+      "title_zh": "港口码头",
+      "category": "transport",
+      "tags": [
+        "port",
+        "harbor",
+        "maritime",
+        "anchor"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#0369A1",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "airport",
+      "file": "airport.svg",
+      "title": "Airport",
+      "title_zh": "机场",
+      "category": "transport",
+      "tags": [
+        "airport",
+        "aviation",
+        "flight",
+        "transport"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#1D4ED8",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "railway",
+      "file": "railway.svg",
+      "title": "Railway Station",
+      "title_zh": "铁路车站",
+      "category": "transport",
+      "tags": [
+        "railway",
+        "train",
+        "station",
+        "transit"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#334155",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "highway",
+      "file": "highway.svg",
+      "title": "Highway Shield",
+      "title_zh": "高速公路盾标",
+      "category": "transport",
+      "tags": [
+        "highway",
+        "road",
+        "shield",
+        "route"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#15803D",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "mountain",
+      "file": "mountain.svg",
+      "title": "Mountain Peak",
+      "title_zh": "山峰高程点",
+      "category": "nature",
+      "tags": [
+        "mountain",
+        "peak",
+        "terrain",
+        "elevation"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#57534E",
+      "anchor": [
+        0.5,
+        0.8
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "tree",
+      "file": "tree.svg",
+      "title": "Forest / Tree",
+      "title_zh": "林地树木",
+      "category": "nature",
+      "tags": [
+        "tree",
+        "forest",
+        "vegetation",
+        "woodland"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#16A34A",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "water",
+      "file": "water.svg",
+      "title": "Water / Hydrology",
+      "title_zh": "水文站点",
+      "category": "nature",
+      "tags": [
+        "water",
+        "hydrology",
+        "spring",
+        "river"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#0284C7",
+      "anchor": [
+        0.5,
+        0.6
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "hospital",
+      "file": "hospital.svg",
+      "title": "Hospital",
+      "title_zh": "医院",
+      "category": "poi",
+      "tags": [
+        "hospital",
+        "medical",
+        "health",
+        "emergency"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#DC2626",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "school",
+      "file": "school.svg",
+      "title": "School / University",
+      "title_zh": "学校教育",
+      "category": "poi",
+      "tags": [
+        "school",
+        "education",
+        "university",
+        "campus"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#4F46E5",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "building",
+      "file": "building.svg",
+      "title": "Civic Building",
+      "title_zh": "公共建筑",
+      "category": "poi",
+      "tags": [
+        "building",
+        "government",
+        "landmark",
+        "civic"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#475569",
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "park",
+      "file": "park.svg",
+      "title": "Park / Reserve",
+      "title_zh": "公园保护区",
+      "category": "nature",
+      "tags": [
+        "park",
+        "reserve",
+        "green",
+        "recreation"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#059669",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "danger",
+      "file": "danger.svg",
+      "title": "Hazard / Warning",
+      "title_zh": "危险警示",
+      "category": "hazard",
+      "tags": [
+        "danger",
+        "hazard",
+        "warning",
+        "alert"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#EAB308",
+      "anchor": [
+        0.5,
+        0.65
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "compass",
+      "file": "compass.svg",
+      "title": "North Arrow / Compass",
+      "title_zh": "指北针",
+      "category": "cartography",
+      "tags": [
+        "compass",
+        "north-arrow",
+        "decoration",
+        "orientation"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#0F172A",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "scalebar",
+      "file": "scalebar.svg",
+      "title": "Scalebar",
+      "title_zh": "比例尺",
+      "category": "cartography",
+      "tags": [
+        "scalebar",
+        "measure",
+        "decoration",
+        "cartography"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#0F172A",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "camera",
+      "file": "camera.svg",
+      "title": "Observation Sensor",
+      "title_zh": "观测点/监控",
+      "category": "poi",
+      "tags": [
+        "camera",
+        "sensor",
+        "observation",
+        "viewpoint"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#0891B2",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "license": "CC0-1.0 OR MIT"
+    },
+    {
+      "id": "factory",
+      "file": "factory.svg",
+      "title": "Industrial Facility",
+      "title_zh": "工业设施",
+      "category": "poi",
+      "tags": [
+        "factory",
+        "industry",
+        "energy",
+        "facility"
+      ],
+      "viewBox": "0 0 24 24",
+      "width": 24,
+      "height": 24,
+      "default_color": "#64748B",
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "license": "CC0-1.0 OR MIT"
+    }
+  ]
+}

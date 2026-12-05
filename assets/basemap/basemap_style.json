@@ -1,0 +1,74 @@
+{
+  "version": 8,
+  "name": "GeoServer-RS Offline Basemap",
+  "metadata": {
+    "geoserver-rs:offline": true,
+    "geoserver-rs:license": "Apache-2.0 OR MIT"
+  },
+  "sources": {
+    "world_outline": {
+      "type": "geojson",
+      "data": "/assets/basemap/world_outline.geojson"
+    }
+  },
+  "layers": [
+    {
+      "id": "ocean-background",
+      "type": "background",
+      "paint": {
+        "background-color": "#CFE2F3"
+      }
+    },
+    {
+      "id": "continents-fill",
+      "type": "fill",
+      "source": "world_outline",
+      "filter": [
+        "!=",
+        [
+          "get",
+          "category"
+        ],
+        "country"
+      ],
+      "paint": {
+        "fill-color": "#EEF2EC",
+        "fill-outline-color": "#94A3B8"
+      }
+    },
+    {
+      "id": "china-highlight-fill",
+      "type": "fill",
+      "source": "world_outline",
+      "filter": [
+        "==",
+        [
+          "get",
+          "code"
+        ],
+        "CN"
+      ],
+      "paint": {
+        "fill-color": "#FEF9E7",
+        "fill-opacity": 0.9
+      }
+    },
+    {
+      "id": "china-highlight-outline",
+      "type": "line",
+      "source": "world_outline",
+      "filter": [
+        "==",
+        [
+          "get",
+          "code"
+        ],
+        "CN"
+      ],
+      "paint": {
+        "line-color": "#64748B",
+        "line-width": 1.4
+      }
+    }
+  ]
+}

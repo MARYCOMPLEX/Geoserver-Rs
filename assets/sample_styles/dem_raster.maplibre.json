@@ -1,0 +1,39 @@
+{
+  "version": 8,
+  "name": "Digital Elevation Model Raster Style (MapLibre v8)",
+  "metadata": {
+    "geoserver-rs:license": "Apache-2.0 OR MIT",
+    "geoserver-rs:offline": true,
+    "geoserver-rs:target-geometry": "Raster",
+    "geoserver-rs:colormap": {
+      "type": "ramp",
+      "nodata": -9999.0,
+      "stops": [
+        { "value": 50.0, "color": "#2E7D44", "opacity": 1.0, "label": "Lowland Plain (50 m)" },
+        { "value": 400.0, "color": "#A2BE60", "opacity": 1.0, "label": "Foothills (400 m)" },
+        { "value": 900.0, "color": "#E2C36B", "opacity": 1.0, "label": "Upland Basin (900 m)" },
+        { "value": 1500.0, "color": "#A87044", "opacity": 1.0, "label": "Mountain Slope (1500 m)" },
+        { "value": 2100.0, "color": "#F5F5F8", "opacity": 1.0, "label": "Alpine Peak (2100 m)" }
+      ]
+    }
+  },
+  "sources": {
+    "sample_dem": {
+      "type": "raster",
+      "tiles": ["/geoserver/wms?service=WMS&version=1.3.0&request=GetMap&layers=sample_dem&styles=dem_hypsometric_ramp&bbox={bbox-epsg-3857}&width=256&height=256&crs=EPSG:3857&format=image/png&transparent=true"],
+      "tileSize": 256
+    }
+  },
+  "layers": [
+    {
+      "id": "dem-raster-layer",
+      "type": "raster",
+      "source": "sample_dem",
+      "paint": {
+        "raster-opacity": 0.92,
+        "raster-resampling": "linear",
+        "raster-contrast": 0.05
+      }
+    }
+  ]
+}

@@ -1,0 +1,520 @@
+{
+  "type": "FeatureCollection",
+  "name": "roads",
+  "bbox": [
+    87.6168,
+    22.5431,
+    126.535,
+    45.8038
+  ],
+  "features": [
+    {
+      "type": "Feature",
+      "id": "road-g1",
+      "properties": {
+        "code": "G1",
+        "name": "G1 Beijing-Harbin Expressway",
+        "name_zh": "G1 京哈高速",
+        "category": "expressway",
+        "lanes": 6,
+        "speed_limit_kmh": 120,
+        "length_km": 1240.0,
+        "elevation": 95.0,
+        "population": 48000000,
+        "surface": "asphalt",
+        "timestamp": "2025-01-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            116.4074,
+            39.9042
+          ],
+          [
+            119.5996,
+            39.9354
+          ],
+          [
+            123.4315,
+            41.8057
+          ],
+          [
+            125.3235,
+            43.8171
+          ],
+          [
+            126.535,
+            45.8038
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g2",
+      "properties": {
+        "code": "G2",
+        "name": "G2 Beijing-Shanghai Expressway",
+        "name_zh": "G2 京沪高速",
+        "category": "expressway",
+        "lanes": 8,
+        "speed_limit_kmh": 120,
+        "length_km": 1218.0,
+        "elevation": 35.0,
+        "population": 115000000,
+        "surface": "asphalt",
+        "timestamp": "2025-02-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            116.4074,
+            39.9042
+          ],
+          [
+            117.2009,
+            39.0842
+          ],
+          [
+            117.1201,
+            36.6512
+          ],
+          [
+            118.7969,
+            32.0603
+          ],
+          [
+            120.5853,
+            31.2989
+          ],
+          [
+            121.4737,
+            31.2304
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g4-n",
+      "properties": {
+        "code": "G4-N",
+        "name": "G4 Beijing-Wuhan Corridor",
+        "name_zh": "G4 京港澳高速(北段)",
+        "category": "expressway",
+        "lanes": 8,
+        "speed_limit_kmh": 120,
+        "length_km": 1152.0,
+        "elevation": 115.0,
+        "population": 92000000,
+        "surface": "asphalt",
+        "timestamp": "2025-03-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            116.4074,
+            39.9042
+          ],
+          [
+            114.5149,
+            38.0428
+          ],
+          [
+            113.6254,
+            34.7466
+          ],
+          [
+            114.0854,
+            32.147
+          ],
+          [
+            114.3054,
+            30.5928
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g4-s",
+      "properties": {
+        "code": "G4-S",
+        "name": "G4 Wuhan-Shenzhen Corridor",
+        "name_zh": "G4 京港澳高速(南段)",
+        "category": "expressway",
+        "lanes": 6,
+        "speed_limit_kmh": 120,
+        "length_km": 1085.0,
+        "elevation": 90.0,
+        "population": 88000000,
+        "surface": "asphalt",
+        "timestamp": "2025-03-15T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            114.3054,
+            30.5928
+          ],
+          [
+            112.9388,
+            28.2282
+          ],
+          [
+            113.2644,
+            23.1291
+          ],
+          [
+            114.0579,
+            22.5431
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g5",
+      "properties": {
+        "code": "G5",
+        "name": "G5 Beijing-Kunming Expressway",
+        "name_zh": "G5 京昆高速",
+        "category": "expressway",
+        "lanes": 6,
+        "speed_limit_kmh": 120,
+        "length_km": 2716.0,
+        "elevation": 820.0,
+        "population": 74000000,
+        "surface": "asphalt",
+        "timestamp": "2025-04-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            116.4074,
+            39.9042
+          ],
+          [
+            112.5489,
+            37.8706
+          ],
+          [
+            108.9398,
+            34.3416
+          ],
+          [
+            104.0668,
+            30.5728
+          ],
+          [
+            102.8329,
+            24.8801
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g30-e",
+      "properties": {
+        "code": "G30-E",
+        "name": "G30 Lianyungang-Xi'an Corridor",
+        "name_zh": "G30 连霍高速(东段)",
+        "category": "expressway",
+        "lanes": 6,
+        "speed_limit_kmh": 120,
+        "length_km": 1040.0,
+        "elevation": 210.0,
+        "population": 63000000,
+        "surface": "asphalt",
+        "timestamp": "2025-04-20T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            119.2216,
+            34.5967
+          ],
+          [
+            117.1848,
+            34.2618
+          ],
+          [
+            113.6254,
+            34.7466
+          ],
+          [
+            112.454,
+            34.6197
+          ],
+          [
+            108.9398,
+            34.3416
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g30-w",
+      "properties": {
+        "code": "G30-W",
+        "name": "G30 Silk Road West Corridor",
+        "name_zh": "G30 连霍高速(西段)",
+        "category": "expressway",
+        "lanes": 4,
+        "speed_limit_kmh": 120,
+        "length_km": 2540.0,
+        "elevation": 1380.0,
+        "population": 24000000,
+        "surface": "asphalt",
+        "timestamp": "2025-05-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            108.9398,
+            34.3416
+          ],
+          [
+            103.8343,
+            36.0611
+          ],
+          [
+            98.4944,
+            39.7325
+          ],
+          [
+            93.5149,
+            42.8185
+          ],
+          [
+            87.6168,
+            43.8256
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g50",
+      "properties": {
+        "code": "G50",
+        "name": "G50 Shanghai-Chongqing Expressway",
+        "name_zh": "G50 沪渝高速",
+        "category": "expressway",
+        "lanes": 6,
+        "speed_limit_kmh": 120,
+        "length_km": 1768.0,
+        "elevation": 195.0,
+        "population": 86000000,
+        "surface": "asphalt",
+        "timestamp": "2025-05-20T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            121.4737,
+            31.2304
+          ],
+          [
+            120.1551,
+            30.2741
+          ],
+          [
+            117.0635,
+            30.5435
+          ],
+          [
+            114.3054,
+            30.5928
+          ],
+          [
+            111.2865,
+            30.6919
+          ],
+          [
+            106.5516,
+            29.563
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g60",
+      "properties": {
+        "code": "G60",
+        "name": "G60 Shanghai-Kunming Expressway",
+        "name_zh": "G60 沪昆高速",
+        "category": "expressway",
+        "lanes": 6,
+        "speed_limit_kmh": 120,
+        "length_km": 2370.0,
+        "elevation": 560.0,
+        "population": 79000000,
+        "surface": "asphalt",
+        "timestamp": "2025-06-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            121.4737,
+            31.2304
+          ],
+          [
+            120.1551,
+            30.2741
+          ],
+          [
+            115.8582,
+            28.6829
+          ],
+          [
+            112.9388,
+            28.2282
+          ],
+          [
+            106.6302,
+            26.6477
+          ],
+          [
+            102.8329,
+            24.8801
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g80",
+      "properties": {
+        "code": "G80",
+        "name": "G80 Guangzhou-Kunming Expressway",
+        "name_zh": "G80 广昆高速",
+        "category": "expressway",
+        "lanes": 4,
+        "speed_limit_kmh": 110,
+        "length_km": 1511.0,
+        "elevation": 690.0,
+        "population": 42000000,
+        "surface": "asphalt",
+        "timestamp": "2025-06-20T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            113.2644,
+            23.1291
+          ],
+          [
+            108.3665,
+            22.817
+          ],
+          [
+            106.6182,
+            23.9024
+          ],
+          [
+            102.8329,
+            24.8801
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-g318",
+      "properties": {
+        "code": "G318",
+        "name": "G318 Chengdu-Lhasa Highway",
+        "name_zh": "G318 川藏公路",
+        "category": "national",
+        "lanes": 2,
+        "speed_limit_kmh": 70,
+        "length_km": 2142.0,
+        "elevation": 3450.0,
+        "population": 8500000,
+        "surface": "asphalt",
+        "timestamp": "2025-07-10T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            104.0668,
+            30.5728
+          ],
+          [
+            101.9625,
+            30.0497
+          ],
+          [
+            99.11,
+            30.005
+          ],
+          [
+            94.3615,
+            29.6491
+          ],
+          [
+            91.1721,
+            29.6525
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-s101",
+      "properties": {
+        "code": "S101",
+        "name": "Central Plains Ring Road",
+        "name_zh": "中原城市群联络线",
+        "category": "regional",
+        "lanes": 4,
+        "speed_limit_kmh": 100,
+        "length_km": 420.0,
+        "elevation": 145.0,
+        "population": 26000000,
+        "surface": "concrete",
+        "timestamp": "2025-08-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            113.6254,
+            34.7466
+          ],
+          [
+            114.3076,
+            34.7973
+          ],
+          [
+            113.8526,
+            34.0355
+          ],
+          [
+            112.454,
+            34.6197
+          ],
+          [
+            113.6254,
+            34.7466
+          ]
+        ]
+      }
+    }
+  ]
+}

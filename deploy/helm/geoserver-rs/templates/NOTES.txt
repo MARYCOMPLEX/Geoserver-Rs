@@ -1,0 +1,20 @@
+GeoServer-RS has been deployed!
+
+1. Access endpoints:
+{{- if .Values.ingress.enabled }}
+{{- range $host := .Values.ingress.hosts }}
+  - Studio UI & API: http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/
+  - OGC WMS/WFS/WCS: http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/geoserver/ows
+  - OGC API Suite:   http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/geoserver/ogc/features/v1
+{{- end }}
+{{- else }}
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "geoserver-rs.fullname" . }} 8080:{{ .Values.service.port }}
+  Then open http://127.0.0.1:8080/
+{{- end }}
+
+2. Retrieve the auto-generated initial administrator password (first boot only):
+  kubectl --namespace {{ .Release.Namespace }} logs -l app.kubernetes.io/instance={{ .Release.Name }} | grep -i "initial admin"
+
+3. Security reminder:
+  - Store `GS_MASTER_KEY` and `GS_JWT_SECRET` in a managed Kubernetes Secret (`security.existingSecret`) for production deployments.
+  - Restrict `/metrics` to internal Prometheus scrapers only.

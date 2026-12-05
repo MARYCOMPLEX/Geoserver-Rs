@@ -1,0 +1,93 @@
+{
+  "version": 8,
+  "name": "Transport Corridors Line Style (MapLibre v8)",
+  "metadata": {
+    "geoserver-rs:license": "Apache-2.0 OR MIT",
+    "geoserver-rs:offline": true,
+    "geoserver-rs:target-geometry": "LineString"
+  },
+  "glyphs": "/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "roads": {
+      "type": "vector",
+      "tiles": ["/geoserver/ogc/tiles/v1/collections/roads/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt"],
+      "minzoom": 0,
+      "maxzoom": 14
+    }
+  },
+  "layers": [
+    {
+      "id": "roads-casing",
+      "type": "line",
+      "source": "roads",
+      "source-layer": "roads",
+      "filter": ["in", ["get", "category"], ["literal", ["expressway", "national"]]],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": [
+          "match",
+          ["get", "category"],
+          "expressway", "#9A3412",
+          "national", "#854D0E",
+          "#475569"
+        ],
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          3, 2.5,
+          8, 6.0
+        ]
+      }
+    },
+    {
+      "id": "roads-core",
+      "type": "line",
+      "source": "roads",
+      "source-layer": "roads",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": [
+          "match",
+          ["get", "category"],
+          "expressway", "#F97316",
+          "national", "#FACC15",
+          "regional", "#0284C7",
+          "#64748B"
+        ],
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          3, 1.4,
+          8, 3.6
+        ]
+      }
+    },
+    {
+      "id": "roads-label",
+      "type": "symbol",
+      "source": "roads",
+      "source-layer": "roads",
+      "minzoom": 4,
+      "layout": {
+        "symbol-placement": "line",
+        "text-field": ["get", "code"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": 10,
+        "symbol-spacing": 250
+      },
+      "paint": {
+        "text-color": "#1E293B",
+        "text-halo-color": "#FFFFFF",
+        "text-halo-width": 1.5
+      }
+    }
+  ]
+}

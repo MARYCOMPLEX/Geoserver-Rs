@@ -1,0 +1,418 @@
+# ==============================================================================
+# GeoServer-RS Example Configuration (`geoserver.example.toml`)
+# ==============================================================================
+# Configuration precedence (highest -> lowest):
+#   1. CLI flags (e.g., `--bind`, `--data-dir`, `--config`)
+#   2. Environment variables (`GS_*`, double underscore `__` for nested keys,
+#      e.g. `GS_SERVER__BIND_ADDR=0.0.0.0:8080`)
+#   3. This TOML configuration file
+#   4. Built-in safe defaults for the active runtime mode
+#
+# Environment variable interpolation is supported in any string value using:
+#   `${VAR}` or `${VAR:-default_value}`
+#
+# Validate your configuration before starting:
+#   geoserver-rs config validate --config geoserver.toml
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Runtime Mode & Data Directory
+# ------------------------------------------------------------------------------
+[runtime]
+# Operating mode: "server_headless" (default for CLI) | "desktop_local" (Tauri child)
+mode = "${GS_MODE:-server_headless}"
+
+# Root data directory layout:
+#   <data_dir>/db/               SQLite database (when catalog.backend = "sqlite")
+#   <data_dir>/resources/        Icons, SVG symbols, custom templates
+#   <data_dir>/cache/            L2 file/MBTiles tile cache
+#   <data_dir>/logs/             Rolling server and audit logs
+#   <data_dir>/tmp/              Bounded temporary working files
+#   <data_dir>/fonts/            User/organization fonts overriding embedded fallback
+#   <data_dir>/user_projections/ Custom CRS definitions (epsg.wkt, NTv2 grids)
+#   <data_dir>/staging/          Resumable upload & remote-sync staging area
+data_dir = "${GS_DATA_DIR:-./data}"
+
+# Seed a lightweight offline demo workspace on first-time initialization
+init_sample_workspace = false
+
+# Global memory budget (bytes) across rendering, vector export, and OGC Processes
+# Default: 1 GiB (1073741824). Prevents OOM kills under heavy concurrent load.
+global_memory_budget_bytes = 1073741824
+
+# Rayon compute thread pool size for rasterization/reprojection (0 = num_cpus)
+render_threads = 0
+
+# Dedicated blocking thread pool size for disk I/O and optional GDAL readers
+blocking_threads = 8
+
+# Temporary directory quota in bytes (default: 4 GiB)
+tmp_quota_bytes = 4294967296
+
+# Allowed local filesystem root prefixes for zero-copy file store registration
+# Empty list disables arbitrary host path registration in ServerHeadless mode.
+allowed_local_paths = [
+    # "/srv/gis-data",
+]
+
+# ------------------------------------------------------------------------------
+# 2. HTTP / HTTPS Server & Reverse Proxy Settings
+# ------------------------------------------------------------------------------
+[server]
+# Bind addresses (supports IPv4, IPv6, and multi-address bindings)
+bind_addrs = ["${GS_BIND_ADDR:-0.0.0.0:8080}"]
+
+# Optional Linux Unix domain socket path (disabled when empty)
+unix_socket = ""
+
+# External base URL announced in OGC Capabilities, OGC API links, and TileJSON.
+# When empty, derived from trusted Forwarded / X-Forwarded-* headers or Host.
+proxy_base_url = "${GS_PROXY_BASE_URL:-}"
+
+# CIDRs of trusted reverse proxies whose Forwarded / X-Forwarded-* headers are honored
+trusted_proxies = [
+    "127.0.0.1/32",
+    "::1/128",
+    # "10.0.0.0/8",
+    # "172.16.0.0/12",
+    # "192.168.0.0/16",
+]
+
+# Allowed Host header values (protects against DNS rebinding on all endpoints).
+# Empty list permits requests matching proxy_base_url host or bind host.
+allowed_hosts = [
+    # "maps.example.org",
+    # "localhost:8080",
+]
+
+# Enable HTTP/2 (ALPN over TLS or h2c behind a trusted proxy)
+enable_http2 = true
+
+# Graceful shutdown drain window in seconds (on SIGTERM / Ctrl-C / service stop)
+graceful_shutdown_secs = 30
+
+# Maximum HTTP request body size for standard OGC/API calls (default: 32 MiB).
+# Chunked file uploads use dedicated streaming upload limits below.
+max_request_body_bytes = 33554432
+
+# Maximum HTTP header block size in bytes (default: 64 KiB)
+max_header_bytes = 65536
+
+# Read/write socket idle timeout in seconds
+io_timeout_secs = 60
+
+# Built-in TLS via rustls + ring (no external proxy required for intranet HTTPS)
+[server.tls]
+enabled = false
+cert_path = "/etc/geoserver/tls/fullchain.pem"
+key_path = "/etc/geoserver/tls/privkey.pem"
+# Automatically watch and reload certificate/key files without restarting
+auto_reload = true
+# Emit Strict-Transport-Security header when TLS is active
+enable_hsts = false
+
+# ------------------------------------------------------------------------------
+# 3. Catalog Persistence & Multi-Node Clustering
+# ------------------------------------------------------------------------------
+[catalog]
+# Backend: "sqlite" (desktop / single-node default) | "postgres" (HA cluster)
+backend = "${GS_CATALOG_BACKEND:-sqlite}"
+
+# SQLite settings (used when backend = "sqlite")
+[catalog.sqlite]
+# Path defaults to <data_dir>/db/geoserver.db when relative/empty
+path = "${GS_SQLITE_PATH:-}"
+journal_mode = "WAL"
+busy_timeout_ms = 5000
+max_connections = 8
+# Refuse startup if SQLite DB resides on a detected network filesystem (NFS/SMB)
+reject_network_fs = true
+
+# PostgreSQL settings (used when backend = "postgres")
+[catalog.postgres]
+# Supports standard libpq/postgres URI with TLS params (`?sslmode=require`)
+url = "${GS_DATABASE_URL:-postgres://geoserver:change_me@127.0.0.1:5432/geoserver}"
+# Optional read-replica URL for read-only snapshot reloads (writes always hit primary)
+read_replica_url = "${GS_DATABASE_READ_URL:-}"
+max_connections = 32
+min_connections = 4
+acquire_timeout_secs = 10
+idle_timeout_secs = 300
+
+# Multi-node cluster synchronization (active automatically when backend = "postgres")
+[catalog.cluster]
+# Unique node identifier (auto-generated hostname+UUID when empty)
+node_id = "${GS_NODE_ID:-}"
+# PostgreSQL LISTEN/NOTIFY channel (carries revision number only; delta pulled via changelog)
+notify_channel = "gs_catalog_events"
+# Periodic revision reconciliation interval (seconds) as safety net for missed NOTIFYs
+reconcile_interval_secs = 30
+# Node heartbeat interval in seconds
+heartbeat_interval_secs = 15
+
+# ------------------------------------------------------------------------------
+# 4. Unified Object Storage (Resources, Styles, Uploads, L2 Tile Cache)
+# ------------------------------------------------------------------------------
+[object_store]
+# Backend: "local" | "s3" | "azure" | "gcs"
+backend = "${GS_OBJECT_STORE_BACKEND:-local}"
+
+[object_store.local]
+# Defaults to <data_dir>/resources
+root_dir = ""
+
+[object_store.s3]
+endpoint = "${GS_S3_ENDPOINT:-http://127.0.0.1:9000}"
+region = "${GS_S3_REGION:-us-east-1}"
+bucket = "${GS_S3_BUCKET:-geoserver-data}"
+prefix = "${GS_S3_PREFIX:-}"
+access_key_id = "${GS_S3_ACCESS_KEY:-}"
+secret_access_key = "${GS_S3_SECRET_KEY:-}"
+allow_http = false
+force_path_style = true
+
+# ------------------------------------------------------------------------------
+# 5. Tile Cache (Built-in Rust GWC — L1 Memory + L2 Object Store)
+# ------------------------------------------------------------------------------
+[tilecache]
+enabled = true
+
+# L1 in-process TinyLFU memory cache (moka)
+l1_max_capacity_bytes = 268435456  # 256 MiB
+l1_ttl_secs = 3600
+
+# L2 storage backend: "local_dir" | "mbtiles" | "object_store" | "disabled"
+l2_backend = "${GS_TILECACHE_L2_BACKEND:-local_dir}"
+# Directory path for local_dir/mbtiles (defaults to <data_dir>/cache)
+l2_path = ""
+# S3/object_store prefix when l2_backend = "object_store"
+l2_prefix = "tiles/"
+
+# Default metatile grid factor (3 => 3x3 metatile = 768x768 for 256px tiles)
+default_metatile_x = 3
+default_metatile_y = 3
+# Gutter buffer in pixels to avoid clipped symbols/labels across metatile edges
+default_gutter_px = 16
+# Disk quota cap for local L2 cache in bytes (0 = unlimited)
+disk_quota_bytes = 21474836480  # 20 GiB
+# Automatically bypass or isolate cache entries when row/spatial ACL filters apply
+acl_cache_policy = "isolate_by_role"  # "isolate_by_role" | "bypass"
+
+# ------------------------------------------------------------------------------
+# 6. Resource Pool & Upstream Connection Governance
+# ------------------------------------------------------------------------------
+[resource_pool]
+# Global cap across all shared normalized PostGIS / database connection pools
+global_max_db_connections = 128
+# Maximum cached CoverageReader / COG IFD handles
+max_coverage_readers = 256
+# Maximum cached compiled StyleIR entries
+max_compiled_styles = 1024
+# Maximum cached CRS coordinate transformer pairs
+max_crs_transformers = 512
+# Remote cascaded WMS/WMTS/WFS Capabilities cache TTL (seconds)
+remote_capabilities_ttl_secs = 600
+# Circuit breaker: consecutive failures before temporarily pausing a failing store
+circuit_breaker_failures = 5
+circuit_breaker_cooldown_secs = 30
+
+# ------------------------------------------------------------------------------
+# 7. Global OGC Service Defaults (overridable per workspace in Catalog)
+# ------------------------------------------------------------------------------
+[services]
+# Service contact metadata announced in Capabilities documents
+contact_organization = "GeoServer-RS Deployment"
+contact_person = "GIS Administrator"
+contact_email = "gis-admin@example.org"
+# Maximum coordinate decimal precision in text/GML/GeoJSON outputs
+num_decimals = 8
+# Include verbose stack/diagnostic details in OGC ServiceException responses
+# Recommended: false in production
+verbose_exceptions = false
+# Enable OGC CITE strict compliance mode (exact version negotiation, strict XSD/axis checks)
+cite_strict = false
+
+[services.wms]
+enabled = true
+max_width = 4096
+max_height = 4096
+max_rendering_time_secs = 30
+max_rendering_memory_bytes = 134217728  # 128 MiB per GetMap request
+max_features_per_layer = 200000
+default_dpi = 90.71428571428572         # OGC standard 0.28 mm/pixel
+antialiasing = true
+
+[services.wfs]
+enabled = true
+max_features = 100000
+default_page_size = 1000
+transactions_enabled = true             # WFS-T (only for writable PostGIS/GeoPackage stores)
+# Maximum CQL2 / FES AST depth and node count (DoS protection)
+max_filter_depth = 32
+max_filter_nodes = 512
+
+[services.wcs]
+enabled = true
+max_input_bytes = 268435456             # 256 MiB
+max_output_bytes = 268435456            # 256 MiB
+default_overview_policy = "quality"     # "quality" | "speed" | "none"
+
+[services.ogcapi]
+enabled = true
+# Enabled OGC API modules under /geoserver/[{ws}/]ogc/{api}/v1
+modules = ["features", "tiles", "maps", "styles", "coverages", "processes"]
+default_limit = 100
+max_limit = 10000
+
+[services.processes]
+max_concurrent_jobs = 4
+job_timeout_secs = 300
+max_input_bytes = 67108864              # 64 MiB
+result_ttl_secs = 86400                 # 24 hours
+
+# ------------------------------------------------------------------------------
+# 8. Security, Authentication, Encryption & Web Hardening
+# ------------------------------------------------------------------------------
+[security]
+# Master key source for AES-256-GCM encryption of store credentials at rest.
+# Specify via env var (base64-encoded 32-byte key), or path to a 0600 key file.
+master_key = "${GS_MASTER_KEY:-}"
+master_key_file = "${GS_MASTER_KEY_FILE:-}"
+
+# JWT signing secret (base64 >= 32 bytes; auto-generated and persisted if omitted)
+jwt_secret = "${GS_JWT_SECRET:-}"
+jwt_access_ttl_secs = 3600
+jwt_refresh_ttl_secs = 86400
+
+# Enabled authentication providers in evaluation order
+auth_chain = ["jwt", "api_key", "basic"]
+
+# Default ACL policy when no rule matches: "deny" (zero-trust) | "allow_read"
+default_acl_policy = "allow_read"
+# Default Catalog visibility mode for unauthorized layers: "HIDE" | "MIXED" | "CHALLENGE"
+default_catalog_mode = "HIDE"
+
+# Allow API Key via `?authkey=` query parameter for legacy GIS clients.
+# Individual API keys can still override and disable URL transport.
+allow_url_authkey = false
+
+# Brute-force login protection
+login_max_failures = 5
+login_lockout_secs = 300
+
+# OGC endpoints CORS policy (Admin `/api/v1/*` NEVER enables wildcard CORS)
+[security.cors]
+ogc_allowed_origins = ["*"]
+ogc_allowed_methods = ["GET", "POST", "HEAD", "OPTIONS"]
+ogc_max_age_secs = 3600
+
+# Optional OIDC / OAuth2 SSO integration (Keycloak, Authentik, Entra ID, etc.)
+[security.oidc]
+enabled = false
+issuer_url = "${GS_OIDC_ISSUER_URL:-}"
+client_id = "${GS_OIDC_CLIENT_ID:-}"
+client_secret = "${GS_OIDC_CLIENT_SECRET:-}"
+redirect_uri = "${GS_OIDC_REDIRECT_URI:-}"
+scopes = ["openid", "profile", "email", "groups"]
+role_claim = "groups"
+admin_role_value = "geoserver-admins"
+
+# Optional trusted reverse-proxy header authentication (only honored from trusted_proxies)
+[security.proxy_header_auth]
+enabled = false
+user_header = "X-Remote-User"
+roles_header = "X-Remote-Roles"
+roles_delimiter = ","
+
+# SSRF Outbound URL Guard (cascaded WMS/WMTS/WFS, remote SLD, external style icons)
+[security.ssrf]
+enabled = true
+block_private_networks = true
+block_loopback = true
+block_link_local_metadata = true        # Blocks 169.254.169.254 and fc00::/7
+max_redirects = 3
+timeout_secs = 15
+# Explicit host/CIDR allowlist for trusted internal upstream GIS servers
+allowed_hosts = [
+    # "gis-upstream.corp.internal",
+]
+
+# Upload & parser DoS protection limits
+[security.limits]
+max_xml_bytes = 10485760                # 10 MiB
+max_xml_depth = 64
+max_json_bytes = 10485760               # 10 MiB
+max_json_depth = 64
+max_upload_file_bytes = 2147483648      # 2 GiB resumable chunked upload
+max_zip_uncompressed_bytes = 4294967296 # 4 GiB zip-bomb guard
+max_zip_entries = 10000
+
+# ------------------------------------------------------------------------------
+# 9. Rate Limiting & QoS Concurrency Pools (replaces legacy control-flow)
+# ------------------------------------------------------------------------------
+[qos]
+enabled = true
+global_max_concurrent = 256
+queue_timeout_ms = 5000
+
+# Independent bounded concurrency semaphores by workload class
+[qos.pools]
+tile_hit = 128
+render = 32
+wfs_export = 16
+wcs_download = 8
+ogc_process = 4
+admin = 32
+
+# Per-IP token bucket rate limiter
+[qos.rate_limit]
+requests_per_second = 100
+burst_size = 200
+ip_allowlist = ["127.0.0.1/32", "::1/128"]
+ip_denylist = []
+
+# ------------------------------------------------------------------------------
+# 10. Observability, Logging & Audit
+# ------------------------------------------------------------------------------
+[observability]
+# Log format: "json" (recommended for production) | "pretty" (local dev)
+log_format = "${GS_LOG_FORMAT:-json}"
+# Tracing filter directive (hot-reloadable via Admin API)
+log_level = "${GS_LOG_LEVEL:-info,gs_ows=info,gs_render=info,sqlx=warn}"
+# Rolling file output (empty disables file logging and writes to stdout only)
+log_file_dir = ""
+log_retention_days = 14
+
+# Prometheus `/metrics` endpoint
+prometheus_enabled = true
+# Restrict `/metrics` to trusted proxies/loopback or require admin token
+prometheus_require_auth = false
+
+# Optional OpenTelemetry OTLP exporter (keep disabled in air-gapped environments
+# unless an internal collector endpoint is configured)
+[observability.otlp]
+enabled = false
+endpoint = "${GS_OTLP_ENDPOINT:-http://127.0.0.1:4317}"
+service_name = "geoserver-rs"
+sample_ratio = 0.1
+
+# Audit trail for administrative mutations, logins, and sampled ACL denials
+[audit]
+enabled = true
+log_login_events = true
+log_acl_denials = true
+acl_denial_sample_rate = 0.1
+retention_days = 90
+
+# ------------------------------------------------------------------------------
+# 11. Optional GDAL Extension (`--features gdal-ext` builds only)
+# ------------------------------------------------------------------------------
+[gdal]
+# Active only when compiled with `--features gdal-ext`
+enabled = false
+# Run GDAL reads in an isolated worker subprocess in ServerHeadless mode
+isolated_worker = true
+# Passed to GDAL runtime configuration
+cache_max_mb = 512
+num_threads = 2
+extra_config_options = { GDAL_DISABLE_READDIR_ON_OPEN = "EMPTY_DIR" }

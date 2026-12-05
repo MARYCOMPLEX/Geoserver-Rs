@@ -1,0 +1,72 @@
+{
+  "version": 8,
+  "name": "Major Cities Point & Label Style (MapLibre v8)",
+  "metadata": {
+    "geoserver-rs:license": "Apache-2.0 OR MIT",
+    "geoserver-rs:offline": true,
+    "geoserver-rs:target-geometry": "Point"
+  },
+  "sprite": "/sprites/default",
+  "glyphs": "/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "cities": {
+      "type": "vector",
+      "tiles": ["/geoserver/ogc/tiles/v1/collections/cities/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt"],
+      "minzoom": 0,
+      "maxzoom": 14
+    }
+  },
+  "layers": [
+    {
+      "id": "cities-circle",
+      "type": "circle",
+      "source": "cities",
+      "source-layer": "cities",
+      "paint": {
+        "circle-radius": [
+          "case",
+          ["==", ["get", "is_capital"], true], 7,
+          [">=", ["get", "population"], 10000000], 5.5,
+          4
+        ],
+        "circle-color": [
+          "case",
+          ["==", ["get", "is_capital"], true], "#DC2626",
+          [">=", ["get", "population"], 10000000], "#2563EB",
+          "#0D9488"
+        ],
+        "circle-stroke-color": "#FFFFFF",
+        "circle-stroke-width": 1.6
+      }
+    },
+    {
+      "id": "cities-icon-label",
+      "type": "symbol",
+      "source": "cities",
+      "source-layer": "cities",
+      "layout": {
+        "icon-image": ["coalesce", ["get", "icon"], "city"],
+        "icon-size": 0.75,
+        "text-field": ["coalesce", ["get", "name_zh"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": [
+          "case",
+          ["==", ["get", "is_capital"], true], 13,
+          11
+        ],
+        "text-offset": [0, 1.2],
+        "text-anchor": "top",
+        "symbol-sort-key": ["-", 0, ["coalesce", ["get", "population"], 0]]
+      },
+      "paint": {
+        "text-color": [
+          "case",
+          ["==", ["get", "is_capital"], true], "#991B1B",
+          "#1E293B"
+        ],
+        "text-halo-color": "#FFFFFF",
+        "text-halo-width": 1.8
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+# ==============================================================================
+# GeoServer-RS Hardened systemd Service Unit (SRV-03)
+# ==============================================================================
+# Installation:
+#   sudo useradd --system --home /var/lib/geoserver --shell /usr/sbin/nologin geoserver
+#   sudo install -d -o geoserver -g geoserver -m 0750 /var/lib/geoserver /var/log/geoserver
+#   sudo install -d -o root -g geoserver -m 0750 /etc/geoserver
+#   sudo cp geoserver-rs.service /etc/systemd/system/geoserver-rs.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now geoserver-rs.service
+# ==============================================================================
+
+[Unit]
+Description=GeoServer-RS Geospatial Server (Clean-Room Rust OGC Engine)
+Documentation=https://github.com/geoserver-rs/geoserver-rs
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=geoserver
+Group=geoserver
+WorkingDirectory=/var/lib/geoserver
+
+# Optional environment file holding secrets (chmod 0640 root:geoserver)
+# e.g., GS_MASTER_KEY_FILE=/etc/geoserver/master.key
+EnvironmentFile=-/etc/geoserver/geoserver.env
+Environment=GS_MODE=server_headless
+Environment=GS_DATA_DIR=/var/lib/geoserver
+
+ExecStartPre=/usr/local/bin/geoserver-rs config validate --config /etc/geoserver/geoserver.toml
+ExecStart=/usr/local/bin/geoserver-rs serve --config /etc/geoserver/geoserver.toml
+ExecReload=/bin/kill -HUP $MAINPID
+
+Restart=on-failure
+RestartSec=5s
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+# Graceful shutdown window aligned with server.graceful_shutdown_secs
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=35s
+
+# Resource limits for high-concurrency tile/WFS workloads
+LimitNOFILE=65536
+LimitNPROC=4096
+
+# ------------------------------------------------------------------------------
+# systemd Sandbox & Least-Privilege Hardening
+# ------------------------------------------------------------------------------
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+# Allow binding to privileged ports (80/443) only if explicitly required:
+# CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+# AmbientCapabilities=CAP_NET_BIND_SERVICE
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @reboot @swap @obsolete
+UMask=0027
+
+# Explicit writable paths inside ProtectSystem=strict
+ReadOnlyPaths=/etc/geoserver
+ReadWritePaths=/var/lib/geoserver /var/log/geoserver
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=geoserver-rs
+
+[Install]
+WantedBy=multi-user.target

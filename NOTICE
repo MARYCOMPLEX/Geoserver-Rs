@@ -1,0 +1,66 @@
+GeoServer-RS
+Copyright 2026 GeoServer-RS Contributors
+
+Licensed under either of:
+  * Apache License, Version 2.0 (LICENSE-APACHE or https://www.apache.org/licenses/LICENSE-2.0)
+  * MIT License (LICENSE-MIT or https://opensource.org/licenses/MIT)
+at your option.
+
+================================================================================
+CLEAN-ROOM & TRADEMARK NON-AFFILIATION NOTICE
+================================================================================
+
+GeoServer-RS is a clean-room implementation authored from scratch in Rust and
+TypeScript based strictly on published Open Geospatial Consortium (OGC)
+standards, IETF RFCs, and publicly documented data formats. It contains NO code,
+styles, templates, translations, or test data copied or translated from the
+Java-based GeoServer, GeoTools, or GeoWebCache projects.
+
+"GeoServer" and "OSGeo" are trademarks/names associated with the Open Source
+Geospatial Foundation (OSGeo). GeoServer-RS is an independent project and is
+NOT affiliated with, sponsored by, or endorsed by OSGeo or the official
+GeoServer project. Compatibility is provided solely at the level of open OGC
+protocols, domain concepts, and documented configuration interchange formats.
+
+================================================================================
+STATICALLY LINKED NATIVE COMPONENTS (DEFAULT BUILD)
+================================================================================
+
+Default builds of GeoServer-RS have NO external runtime shared-library
+dependencies (such as GDAL, PROJ, or GEOS), but statically link a small set of
+audited native C/assembly components inside the single executable:
+
+1. SQLite (via `libsqlite3-sys` / `sqlx`):
+   - License: Public Domain (https://www.sqlite.org/copyright.html)
+2. `ring` cryptographic primitives (via `rustls`):
+   - License: ISC / OpenSSL / BoringSSL-derived permissive terms
+3. Optional `webp-lossy` feature (if enabled at build time):
+   - libwebp — BSD-3-Clause
+4. Optional `gdal-ext` feature (if enabled at build time):
+   - Dynamically or statically linked GDAL/PROJ libraries according to the
+     host distribution's MIT/X11-compatible GDAL license and sub-driver terms.
+
+================================================================================
+EMBEDDED FRONTEND & OFFLINE ASSETS
+================================================================================
+
+The compiled GeoServer-RS binary embeds offline frontend and geospatial assets
+so deployments require zero external internet access:
+
+1. MapLibre GL JS: BSD-3-Clause License
+2. Monaco Editor: MIT License
+3. React, TanStack, Tailwind CSS, Radix UI, Lucide Icons: MIT / ISC Licenses
+4. Offline EPSG Coordinate Reference System Registry (`assets/crs/`):
+   - Compiled from public EPSG Geodetic Parameter Dataset definitions and
+     standard PROJ parameter definitions. See EPSG Terms of Use:
+     https://epsg.org/terms-of-use.html
+5. Fallback Cartographic Symbols & Sample Datasets (`assets/icons/`,
+   `assets/basemap/`, `assets/sample_data/`):
+   - Authored cleanly from scratch for GeoServer-RS (MIT / CC0-1.0). See
+     `assets/THIRD_PARTY_ASSETS.md` for the per-file audit table.
+6. Embedded Fallback Fonts (`assets/fonts/`):
+   - Open Font License (SIL OFL 1.1) or system-provided host fonts; see
+     `assets/fonts/README.md` and `assets/THIRD_PARTY_ASSETS.md`.
+
+Full machine-generated Rust and npm dependency license inventories and
+CycloneDX SBOMs are published alongside every official release archive.

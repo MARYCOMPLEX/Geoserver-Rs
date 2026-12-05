@@ -1,0 +1,199 @@
+# Default values for geoserver-rs Helm chart.
+# Supports both single-replica SQLite deployments and horizontally scaled
+# PostgreSQL + S3/MinIO high-availability clusters.
+
+replicaCount: 2
+
+image:
+  repository: ghcr.io/geoserver-rs/geoserver-rs
+  # Set to e.g. "0.1.0-gdal" when deploying the optional gdal-ext variant
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  automount: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+# Hardened non-root pod security context (Distroless default UID/GID 65532)
+# Use 10001 when running the gdal-ext image variant.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 8080
+  targetPort: http
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "2g"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "180"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "180"
+  hosts:
+    - host: maps.example.org
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: geoserver-rs-tls
+  #    hosts:
+  #      - maps.example.org
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+
+# Horizontal Pod Autoscaler (only active when catalog.backend == "postgres")
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# Pod Disruption Budget for safe cluster upgrades
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Probes (SRV-13)
+probes:
+  liveness:
+    path: /healthz
+    initialDelaySeconds: 5
+    periodSeconds: 15
+    timeoutSeconds: 3
+    failureThreshold: 3
+  readiness:
+    path: /readyz
+    initialDelaySeconds: 3
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  startup:
+    path: /readyz
+    initialDelaySeconds: 2
+    periodSeconds: 5
+    failureThreshold: 12
+
+# Prometheus metrics scraping annotations
+metrics:
+  enabled: true
+  path: /metrics
+  port: 8080
+
+# ------------------------------------------------------------------------------
+# GeoServer-RS Application Configuration (rendered into ConfigMap geoserver.toml)
+# ------------------------------------------------------------------------------
+catalog:
+  # "postgres" (required for replicaCount > 1) | "sqlite" (single-replica local PVC only)
+  backend: postgres
+  postgres:
+    # Supply via existingSecret (key: database-url) or inline for non-prod
+    url: ""
+    readReplicaUrl: ""
+    maxConnections: 32
+    reconcileIntervalSecs: 30
+  sqlite:
+    rejectNetworkFs: true
+
+objectStore:
+  # "s3" (recommended for HA cluster) | "local"
+  backend: s3
+  s3:
+    endpoint: "http://minio.gis.svc.cluster.local:9000"
+    region: "us-east-1"
+    bucket: "geoserver-data"
+    prefix: ""
+    allowHttp: true
+    forcePathStyle: true
+
+tilecache:
+  enabled: true
+  l1MaxCapacityBytes: 268435456
+  l2Backend: object_store
+  l2Prefix: "tiles/"
+  defaultMetatileX: 3
+  defaultMetatileY: 3
+  defaultGutterPx: 16
+  aclCachePolicy: "isolate_by_role"
+
+server:
+  proxyBaseUrl: ""
+  trustedProxies:
+    - "127.0.0.1/32"
+    - "::1/128"
+    - "10.0.0.0/8"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+  gracefulShutdownSecs: 30
+  globalMemoryBudgetBytes: 1073741824
+
+observability:
+  logFormat: json
+  logLevel: "info,sqlx=warn"
+
+# ------------------------------------------------------------------------------
+# Secrets Management (AES-256-GCM Master Key, JWT Secret, DB & S3 Credentials)
+# ------------------------------------------------------------------------------
+security:
+  # Strongly recommended in production: reference a pre-provisioned Secret
+  # containing keys: master-key, jwt-secret, database-url, s3-access-key, s3-secret-key
+  existingSecret: ""
+  # Inline fallback values (used ONLY when existingSecret is empty)
+  masterKey: ""
+  jwtSecret: ""
+  s3AccessKey: ""
+  s3SecretKey: ""
+  defaultAclPolicy: "allow_read"
+  defaultCatalogMode: "HIDE"
+  allowUrlAuthkey: false
+
+# Persistent Volume Claim (required for sqlite backend or local tilecache/data)
+persistence:
+  enabled: false
+  existingClaim: ""
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 20Gi
+  annotations: {}
+
+# Extra environment variables passed to the container
+extraEnv: []
+
+# Extra volumes / mounts (e.g., read-only host/NFS raster datasets or custom fonts)
+extraVolumes: []
+extraVolumeMounts: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

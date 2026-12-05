@@ -1,0 +1,74 @@
+# ==============================================================================
+# GeoServer-RS Caddy v2 Reverse Proxy Configuration
+# ==============================================================================
+# Features:
+#   - Automatic TLS (use `tls internal` for air-gapped intranet deployments)
+#   - Active health checks against `/readyz` across multiple cluster nodes
+#   - Immediate flushing for SSE streams (`/api/v1/observability/live-stream`)
+#   - Internal-only access restriction on `/metrics`
+# ==============================================================================
+
+{
+    # Disable automated external ACME/CA checks in 100% air-gapped intranets:
+    # local_certs
+    admin off
+}
+
+# Replace with your domain (or `:80` / `maps.intranet.local` with `tls internal`)
+{$GS_PUBLIC_HOST:localhost} {
+    # Uncomment for air-gapped intranet self-signed / internal CA HTTPS:
+    # tls internal
+
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        -Server
+    }
+
+    # Restrict Prometheus metrics to loopback / private networks
+    @metrics_external {
+        path /metrics
+        not remote_ip 127.0.0.1 ::1 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+    }
+    respond @metrics_external "Forbidden" 403
+
+    # Unbuffered SSE live observability stream
+    @sse path /api/v1/observability/live-stream
+    handle @sse {
+        reverse_proxy geoserver-1:8080 geoserver-2:8080 {
+            flush_interval -1
+            lb_policy least_conn
+            header_up Host {http.request.host}
+            header_up X-Forwarded-Proto {http.request.scheme}
+        }
+    }
+
+    # Streaming chunked uploads & remote sync staging
+    @uploads path /api/v1/imports/* /api/v1/sync/*
+    handle @uploads {
+        request_body {
+            max_size 2GB
+        }
+        reverse_proxy geoserver-1:8080 geoserver-2:8080 {
+            lb_policy least_conn
+            transport http {
+                response_header_timeout 10m
+            }
+        }
+    }
+
+    # Default handler: OGC services, Management API, and Embedded Studio UI
+    handle {
+        reverse_proxy geoserver-1:8080 geoserver-2:8080 {
+            lb_policy least_conn
+            health_uri /readyz
+            health_interval 15s
+            health_timeout 5s
+            header_up Host {http.request.host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto {http.request.scheme}
+        }
+    }
+}

@@ -1,0 +1,174 @@
+# ==============================================================================
+# GeoServer-RS — High-Availability Cluster Docker Compose Stack
+# ==============================================================================
+# Topology:
+#   - 2x stateless GeoServer-RS nodes (ArcSwap RCU catalog + PG LISTEN/NOTIFY sync)
+#   - PostgreSQL 16 + PostGIS 3.4 (shared catalog + spatial data + advisory locks)
+#   - MinIO S3-compatible object storage (shared L2 tile cache + styles/COG/resources)
+#   - Nginx reverse proxy load balancer (HTTP/2, tile caching, SSE streaming)
+#   - Prometheus metrics scraper (scrapes /metrics from both GeoServer-RS nodes)
+#
+# Quick start:
+#   export GS_MASTER_KEY=$(openssl rand -base64 32)
+#   export GS_JWT_SECRET=$(openssl rand -base64 48)
+#   docker compose -f deploy/docker/docker-compose.cluster.yml up -d
+# ==============================================================================
+
+x-geoserver-common: &geoserver-common
+  image: ${GS_IMAGE:-ghcr.io/geoserver-rs/geoserver-rs:latest}
+  build:
+    context: ../..
+    dockerfile: deploy/docker/Dockerfile
+    args:
+      NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+      CARGO_MIRROR: ${CARGO_MIRROR:-}
+  restart: unless-stopped
+  user: "65532:65532"
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  environment: &geoserver-env
+    GS_MODE: server_headless
+    GS_DATA_DIR: /var/lib/geoserver
+    GS_BIND_ADDR: 0.0.0.0:8080
+    GS_CATALOG_BACKEND: postgres
+    GS_DATABASE_URL: postgres://${POSTGRES_USER:-geoserver}:${POSTGRES_PASSWORD:-geoserver_change_me}@postgres:5432/${POSTGRES_DB:-geoserver}
+    GS_OBJECT_STORE_BACKEND: s3
+    GS_S3_ENDPOINT: http://minio:9000
+    GS_S3_REGION: us-east-1
+    GS_S3_BUCKET: geoserver-data
+    GS_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+    GS_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin_change_me}
+    GS_OBJECT_STORE__S3__ALLOW_HTTP: "true"
+    GS_TILECACHE_L2_BACKEND: object_store
+    GS_PROXY_BASE_URL: ${GS_PROXY_BASE_URL:-http://localhost:8080}
+    GS_SERVER__TRUSTED_PROXIES: '["127.0.0.1/32","::1/128","172.16.0.0/12","10.0.0.0/8"]'
+    GS_MASTER_KEY: ${GS_MASTER_KEY:?Set GS_MASTER_KEY (base64 32-byte key)}
+    GS_JWT_SECRET: ${GS_JWT_SECRET:?Set GS_JWT_SECRET (base64 >=32-byte key)}
+    GS_LOG_FORMAT: json
+    GS_LOG_LEVEL: ${GS_LOG_LEVEL:-info}
+  volumes:
+    - ../../geoserver.example.toml:/etc/geoserver/geoserver.toml:ro
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=512m
+    - /var/lib/geoserver:rw,noexec,nosuid,size=512m
+  depends_on:
+    postgres:
+      condition: service_healthy
+    minio-init:
+      condition: service_completed_successfully
+  networks:
+    - gis-net
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: gs-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-geoserver}
+      POSTGRES_USER: ${POSTGRES_USER:-geoserver}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-geoserver_change_me}
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-geoserver} -d ${POSTGRES_DB:-geoserver}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gis-net
+
+  minio:
+    image: minio/minio:RELEASE.2025-01-20T14-49-07Z
+    container_name: gs-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_change_me}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gis-net
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-01-17T23-25-50Z
+    container_name: gs-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin_change_me} &&
+      mc mb --ignore-existing local/geoserver-data &&
+      mc mb --ignore-existing local/geoserver-tiles
+      "
+    networks:
+      - gis-net
+
+  geoserver-1:
+    <<: *geoserver-common
+    container_name: gs-node-1
+    environment:
+      <<: *geoserver-env
+      GS_NODE_ID: gs-node-1
+
+  geoserver-2:
+    <<: *geoserver-common
+    container_name: gs-node-2
+    environment:
+      <<: *geoserver-env
+      GS_NODE_ID: gs-node-2
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: gs-nginx-lb
+    restart: unless-stopped
+    ports:
+      - "${GS_HTTP_PORT:-8080}:80"
+    volumes:
+      - ../proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx_cache:/var/cache/nginx
+    depends_on:
+      - geoserver-1
+      - geoserver-2
+    networks:
+      - gis-net
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: gs-prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=15d"
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - geoserver-1
+      - geoserver-2
+    networks:
+      - gis-net
+
+networks:
+  gis-net:
+    driver: bridge
+
+volumes:
+  postgis_data:
+  minio_data:
+  nginx_cache:
+  prometheus_data:

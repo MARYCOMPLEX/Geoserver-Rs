@@ -1,0 +1,196 @@
+name: OGC CITE Conformance (Clean-Room TeamEngine)
+
+# Clean-room OGC CITE compliance orchestration workflow (Decision D-11 / QA-06).
+# Authored 100% from scratch invoking official OGC TeamEngine Docker images
+# (`ogccite/ets-*`) over HTTP against GeoServer-RS running in CITE strict mode.
+
+on:
+  schedule:
+    # Run nightly at 02:30 UTC
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "OGC CITE test suite to execute"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - wms13
+          - wfs20
+          - wmts10
+          - wcs20
+          - ogcapi-features10
+          - ogcapi-tiles10
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare-server-image:
+    name: Build GeoServer-RS CITE Test Image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build GeoServer-RS Docker image for CITE
+        run: |
+          docker build \
+            -f deploy/docker/Dockerfile \
+            -t geoserver-rs:cite \
+            .
+
+      - name: Export image for suite runners
+        run: docker save -o /tmp/geoserver-rs-cite.tar geoserver-rs:cite
+
+      - name: Upload CITE test image
+        uses: actions/upload-artifact@v4
+        with:
+          name: cite-server-image
+          path: /tmp/geoserver-rs-cite.tar
+          retention-days: 1
+
+  run-cite-suite:
+    name: CITE Suite (${{ matrix.suite }})
+    needs: [prepare-server-image]
+    if: ${{ !inputs.suite || inputs.suite == 'all' || inputs.suite == matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: wms13
+            ets_image: ogccite/ets-wms13:latest
+            ets_path: /teamengine/rest/suites/wms13/run
+            query_param: "capabilities-url=http://geoserver-rs:8080/geoserver/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities"
+          - suite: wfs20
+            ets_image: ogccite/ets-wfs20:latest
+            ets_path: /teamengine/rest/suites/wfs20/run
+            query_param: "iut=http://geoserver-rs:8080/geoserver/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities"
+          - suite: wmts10
+            ets_image: ogccite/ets-wmts10:latest
+            ets_path: /teamengine/rest/suites/wmts10/run
+            query_param: "iut=http://geoserver-rs:8080/geoserver/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities"
+          - suite: wcs20
+            ets_image: ogccite/ets-wcs20:latest
+            ets_path: /teamengine/rest/suites/wcs20/run
+            query_param: "iut=http://geoserver-rs:8080/geoserver/wcs?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities"
+          - suite: ogcapi-features10
+            ets_image: ogccite/ets-ogcapi-features10:latest
+            ets_path: /teamengine/rest/suites/ogcapi-features-1.0/run
+            query_param: "iut=http://geoserver-rs:8080/geoserver/ogc/features/v1"
+          - suite: ogcapi-tiles10
+            ets_image: ogccite/ets-ogcapi-tiles10:latest
+            ets_path: /teamengine/rest/suites/ogcapi-tiles-1.0/run
+            query_param: "iut=http://geoserver-rs:8080/geoserver/ogc/tiles/v1"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download CITE server image
+        uses: actions/download-artifact@v4
+        with:
+          name: cite-server-image
+          path: /tmp
+
+      - name: Load GeoServer-RS image
+        run: docker load -i /tmp/geoserver-rs-cite.tar
+
+      - name: Launch GeoServer-RS (CITE strict mode) & OGC TeamEngine container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create cite-net
+
+          # Start GeoServer-RS in CITE strict compliance mode with clean sample fixtures
+          MASTER_KEY=$(openssl rand -base64 32)
+          docker run -d \
+            --name geoserver-rs \
+            --network cite-net \
+            -p 8080:8080 \
+            -e GS_MODE=server_headless \
+            -e GS_RUNTIME__INIT_SAMPLE_WORKSPACE=true \
+            -e GS_SERVICES__CITE_STRICT=true \
+            -e GS_PROXY_BASE_URL=http://geoserver-rs:8080 \
+            -e GS_MASTER_KEY="${MASTER_KEY}" \
+            geoserver-rs:cite
+
+          echo "Waiting for GeoServer-RS readiness..."
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/readyz >/dev/null 2>&1; then
+              echo "GeoServer-RS is ready."
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/readyz
+
+          # Start official OGC TeamEngine Docker container
+          docker run -d \
+            --name teamengine \
+            --network cite-net \
+            -p 8081:8080 \
+            "${{ matrix.ets_image }}"
+
+          echo "Waiting for OGC TeamEngine readiness..."
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8081/teamengine/ >/dev/null 2>&1; then
+              echo "TeamEngine is ready."
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Execute OGC CITE test suite and collect EARL report
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p cite-reports
+          REPORT_FILE="cite-reports/${{ matrix.suite }}-earl.xml"
+
+          curl -fsS -H "Accept: application/rdf+xml" \
+            --get "http://127.0.0.1:8081${{ matrix.ets_path }}" \
+            --data-urlencode "${{ matrix.query_param }}" \
+            -o "${REPORT_FILE}"
+
+          python3 - "${REPORT_FILE}" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+
+          report_path = sys.argv[1]
+          tree = ET.parse(report_path)
+          root = tree.getroot()
+          xml_text = ET.tostring(root, encoding="unicode")
+          passed = xml_text.count("earl#passed")
+          failed = xml_text.count("earl#failed")
+          print(f"CITE EARL Summary ({report_path}): passed={passed}, failed={failed}")
+          if failed > 0:
+              print("ERROR: One or more OGC CITE conformance assertions failed!", file=sys.stderr)
+              sys.exit(1)
+          PY
+
+      - name: Collect container logs on failure
+        if: failure()
+        run: |
+          mkdir -p cite-reports
+          docker logs geoserver-rs > cite-reports/geoserver-rs.log 2>&1 || true
+          docker logs teamengine > cite-reports/teamengine.log 2>&1 || true
+
+      - name: Upload CITE EARL report & logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cite-report-${{ matrix.suite }}
+          path: cite-reports/
+          retention-days: 14
+
+      - name: Cleanup containers & network
+        if: always()
+        run: |
+          docker rm -f teamengine geoserver-rs 2>/dev/null || true
+          docker network rm cite-net 2>/dev/null || true

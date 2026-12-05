@@ -1,0 +1,71 @@
+# ==============================================================================
+# GeoServer-RS — Single-Node SQLite WAL Docker Compose Stack
+# ==============================================================================
+# Suitable for standalone deployments, departmental GIS servers, and air-gapped
+# edge appliances.
+#
+# IMPORTANT: Do NOT back `geoserver_data` with NFS/SMB mounts when using SQLite
+# WAL mode (use local disk / SSD, or switch to docker-compose.cluster.yml with
+# PostgreSQL for multi-node HA).
+#
+# Quick start:
+#   export GS_MASTER_KEY=$(openssl rand -base64 32)
+#   docker compose -f deploy/docker/docker-compose.sqlite.yml up -d
+# ==============================================================================
+
+services:
+  geoserver-rs:
+    image: ${GS_IMAGE:-ghcr.io/geoserver-rs/geoserver-rs:latest}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+        CARGO_MIRROR: ${CARGO_MIRROR:-}
+    container_name: geoserver-rs-sqlite
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "${GS_HTTP_PORT:-8080}:8080"
+    environment:
+      GS_MODE: server_headless
+      GS_DATA_DIR: /var/lib/geoserver
+      GS_BIND_ADDR: 0.0.0.0:8080
+      GS_CATALOG_BACKEND: sqlite
+      GS_OBJECT_STORE_BACKEND: local
+      GS_TILECACHE_L2_BACKEND: local_dir
+      GS_LOG_FORMAT: json
+      GS_LOG_LEVEL: ${GS_LOG_LEVEL:-info}
+      GS_PROXY_BASE_URL: ${GS_PROXY_BASE_URL:-http://localhost:8080}
+      # Generate with: openssl rand -base64 32
+      GS_MASTER_KEY: ${GS_MASTER_KEY:?Set GS_MASTER_KEY (base64 32-byte key)}
+    volumes:
+      # Local persistent volume for SQLite DB, tile cache, and resources
+      - geoserver_data:/var/lib/geoserver
+      # Mount custom read-only configuration file if desired
+      - ../../geoserver.example.toml:/etc/geoserver/geoserver.toml:ro
+      # Optional read-only host geospatial datasets directory:
+      # - /srv/gis-data:/srv/gis-data:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=512m
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    healthcheck:
+      # Distroless image has no curl/wget; use gs-server built-in health probe if available
+      # or swap to HTTP readiness probe in Kubernetes / reverse proxy.
+      test: ["CMD", "/usr/local/bin/geoserver-rs", "healthcheck", "--url", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  geoserver_data:
+    driver: local

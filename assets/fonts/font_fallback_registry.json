@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "license": "Apache-2.0 OR MIT",
+  "description": "Offline font discovery paths, semantic CJK/Latin fallback chains, and OFL bundling metadata for GeoServer-RS",
+  "resolution_order": [
+    "data_dir_override",
+    "embedded_bundled_ofl",
+    "system_font_directories"
+  ],
+  "data_dir_relative_path": "fonts",
+  "bundled_ofl_hook": {
+    "directory": "assets/fonts/bundled",
+    "required_license_file": "OFL.txt",
+    "accepted_licenses": ["OFL-1.1", "Apache-2.0", "MIT"],
+    "expected_files": [
+      {
+        "role": "latin_regular",
+        "filename": "NotoSans-Regular.ttf",
+        "family": "Noto Sans",
+        "weight": 400,
+        "license": "OFL-1.1",
+        "optional": true
+      },
+      {
+        "role": "latin_bold",
+        "filename": "NotoSans-Bold.ttf",
+        "family": "Noto Sans",
+        "weight": 700,
+        "license": "OFL-1.1",
+        "optional": true
+      },
+      {
+        "role": "cjk_regular",
+        "filename": "NotoSansSC-Subset-Regular.otf",
+        "family": "Noto Sans CJK SC",
+        "weight": 400,
+        "license": "OFL-1.1",
+        "optional": true
+      }
+    ]
+  },
+  "system_font_directories": {
+    "windows": [
+      "C:\\Windows\\Fonts",
+      "%LOCALAPPDATA%\\Microsoft\\Windows\\Fonts"
+    ],
+    "linux": [
+      "/usr/share/fonts",
+      "/usr/local/share/fonts",
+      "~/.local/share/fonts",
+      "~/.fonts"
+    ],
+    "macos": [
+      "/System/Library/Fonts",
+      "/Library/Fonts",
+      "~/Library/Fonts"
+    ]
+  },
+  "family_fallback_chains": {
+    "sans": [
+      "Noto Sans",
+      "DejaVu Sans",
+      "Liberation Sans",
+      "Segoe UI",
+      "Arial",
+      "Helvetica Neue",
+      "Helvetica"
+    ],
+    "sans-cjk": [
+      "Noto Sans CJK SC",
+      "Source Han Sans SC",
+      "Microsoft YaHei",
+      "PingFang SC",
+      "WenQuanYi Micro Hei",
+      "WenQuanYi Zen Hei",
+      "SimHei",
+      "Hiragino Sans GB"
+    ],
+    "serif": [
+      "Noto Serif",
+      "DejaVu Serif",
+      "Liberation Serif",
+      "Georgia",
+      "Times New Roman"
+    ],
+    "serif-cjk": [
+      "Noto Serif CJK SC",
+      "Source Han Serif SC",
+      "SimSun",
+      "Songti SC"
+    ],
+    "monospace": [
+      "Noto Sans Mono",
+      "DejaVu Sans Mono",
+      "Liberation Mono",
+      "Cascadia Mono",
+      "Consolas",
+      "Menlo"
+    ]
+  },
+  "windows_known_font_files": {
+    "cjk_sans": ["msyh.ttc", "msyhbd.ttc", "simhei.ttf", "Deng.ttf"],
+    "cjk_serif": ["simsun.ttc", "simkai.ttf"],
+    "latin_sans": ["segoeui.ttf", "segoeuib.ttf", "arial.ttf", "arialbd.ttf"],
+    "monospace": ["consola.ttf", "lucon.ttf"]
+  },
+  "linux_known_font_files": {
+    "cjk_sans": [
+      "opentype/noto/NotoSansCJK-Regular.ttc",
+      "truetype/wqy/wqy-microhei.ttc",
+      "truetype/wqy/wqy-zenhei.ttc",
+      "google-noto-cjk/NotoSansCJK-Regular.ttc"
+    ],
+    "latin_sans": [
+      "truetype/noto/NotoSans-Regular.ttf",
+      "truetype/dejavu/DejaVuSans.ttf",
+      "truetype/liberation/LiberationSans-Regular.ttf"
+    ]
+  },
+  "maplibre": {
+    "glyphs_endpoint_template": "/fonts/{fontstack}/{range}.pbf",
+    "local_ideograph_font_family": "'Noto Sans CJK SC', 'Source Han Sans SC', 'Microsoft YaHei', 'PingFang SC', 'WenQuanYi Micro Hei', sans-serif",
+    "embedded_latin_ranges": ["0-255", "256-511", "8192-8447"]
+  }
+}

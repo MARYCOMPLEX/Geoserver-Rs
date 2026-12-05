@@ -1,0 +1,94 @@
+# cargo-deny configuration for GeoServer-RS
+# Reference: https://embarkstudios.github.io/cargo-deny/
+# Enforces clean-room permissive licensing (no GPL/AGPL contamination),
+# vulnerability advisories, source integrity, and single-version libsqlite3-sys.
+
+[graph]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-gnu",
+    "aarch64-unknown-linux-musl",
+    "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]
+all-features = false
+no-default-features = false
+
+[output]
+feature-depth = 1
+
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+# Treat known security vulnerabilities as hard CI failures
+# Unmaintained / unsound crates trigger warnings unless explicitly ignored
+ignore = [
+    # Add temporary, justified, time-boxed RUSTSEC IDs here if upstream fix is pending.
+]
+
+[licenses]
+# Strict allow-list aligned with dual Apache-2.0 OR MIT clean-room policy (D-11 / LIC-04).
+# Copyleft licenses (GPL, AGPL, LGPL) are intentionally excluded.
+confidence-threshold = 0.8
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "BSL-1.0",
+    "CC0-1.0",
+    "Unlicense",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "MPL-2.0",
+    "CDLA-Permissive-2.0",
+    "OpenSSL",
+]
+exceptions = [
+    # `ring` uses a composite ISC/OpenSSL/BoringSSL license notice
+    { allow = ["ISC", "OpenSSL"], name = "ring" },
+]
+
+[licenses.private]
+# Workspace crates themselves are dual-licensed Apache-2.0 OR MIT
+ignore = false
+
+[bans]
+# Warn on general duplicate crate versions; enforce strict single version on
+# native `links` crates (especially `libsqlite3-sys`, per Review B2 / REPO-06).
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+
+deny = [
+    # Prevent accidental OpenSSL dynamic linking in default pure-Rust/rustls builds
+    { name = "openssl-sys", wrappers = [] },
+    # Avoid aws-lc-sys CMake build-chain dependency; use rustls + ring instead
+    { name = "aws-lc-sys", wrappers = [] },
+    # Prevent duplicate SQLite native bindings alongside sqlx's libsqlite3-sys
+    { name = "rusqlite", wrappers = [] },
+]
+
+# Explicitly ensure libsqlite3-sys is NEVER duplicated (even if multiple-versions is warn).
+# Note: CI additionally runs a hard assertion checking `cargo metadata` has <= 1 libsqlite3-sys.
+skip = []
+skip-tree = []
+
+[sources]
+# Allow official crates.io registry and the verified China sparse mirror (rsproxy.cn).
+# Reject unknown registries and arbitrary git dependencies for reproducible offline builds.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = [
+    "https://github.com/rust-lang/crates.io-index",
+    "sparse+https://rsproxy.cn/index/",
+]
+allow-git = []

@@ -1,0 +1,153 @@
+# syntax=docker/dockerfile:1.7
+# ==============================================================================
+# GeoServer-RS Multi-Stage Dockerfile — Optional `gdal-ext` Variant
+# ==============================================================================
+# Enables `crates/gs-store-gdal` for legacy/specialized raster & vector formats
+# (e.g., LERC-compressed GeoTIFF, HDF4/HDF5, NetCDF, JPEG2000, FileGDB, ECW/MrSID
+# where host GDAL drivers exist).
+#
+# Characteristics:
+#   - Multi-arch: linux/amd64 & linux/arm64
+#   - Non-root user (`geoserver`, UID 10001) + read-only rootfs compatible
+#   - Minimal Debian Bookworm Slim runtime with only runtime GDAL/PROJ libraries
+#   - Supports China mirror build-args (`APT_MIRROR`, `NPM_REGISTRY`, `CARGO_MIRROR`)
+# ==============================================================================
+
+ARG NODE_IMAGE=node:22-bookworm-slim
+ARG RUST_IMAGE=rust:1.85-bookworm
+ARG RUNTIME_BASE=debian:bookworm-slim
+
+# ------------------------------------------------------------------------------
+# Stage 1: Build 100% Offline Frontend Bundle
+# ------------------------------------------------------------------------------
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS ui-builder
+
+ARG NPM_REGISTRY=https://registry.npmjs.org
+
+WORKDIR /src/ui
+
+RUN corepack enable && corepack prepare pnpm@9 --activate
+
+COPY ui/package.json ui/pnpm-lock.yaml* ui/.npmrc* ./
+
+RUN pnpm config set registry "${NPM_REGISTRY}" && \
+    if [ -f pnpm-lock.yaml ]; then \
+        pnpm install --frozen-lockfile; \
+    else \
+        pnpm install; \
+    fi
+
+COPY ui/ ./
+
+RUN pnpm run typecheck && \
+    pnpm run build && \
+    node scripts/check-offline.mjs
+
+# ------------------------------------------------------------------------------
+# Stage 2: Compile GeoServer-RS with `--features gdal-ext`
+# ------------------------------------------------------------------------------
+FROM ${RUST_IMAGE} AS rust-builder
+
+ARG APT_MIRROR=""
+ARG CARGO_MIRROR=""
+ARG EXTRA_CARGO_FEATURES=""
+ARG GIT_SHA="unknown"
+ARG BUILD_TIMESTAMP="unknown"
+
+RUN if [ -n "${APT_MIRROR}" ]; then \
+        sed -i "s|deb.debian.org|${APT_MIRROR}|g" /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
+        sed -i "s|deb.debian.org|${APT_MIRROR}|g" /etc/apt/sources.list; \
+    fi && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libgdal-dev \
+        libclang-dev \
+        clang \
+        pkg-config && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+
+RUN mkdir -p /root/.cargo && \
+    if [ -n "${CARGO_MIRROR}" ]; then \
+        printf '[source.crates-io]\nreplace-with = "mirror"\n\n[source.mirror]\nregistry = "%s"\n' \
+            "${CARGO_MIRROR}" > /root/.cargo/config.toml; \
+    fi
+
+COPY Cargo.toml Cargo.lock* rust-toolchain.toml* ./
+COPY crates/ ./crates/
+COPY apps/ ./apps/
+COPY assets/ ./assets/
+COPY --from=ui-builder /src/ui/dist ./ui/dist
+
+ENV GS_GIT_SHA=${GIT_SHA} \
+    GS_BUILD_TIMESTAMP=${BUILD_TIMESTAMP} \
+    CARGO_INCREMENTAL=0
+
+RUN FEATURES="gdal-ext" && \
+    if [ -n "${EXTRA_CARGO_FEATURES}" ]; then FEATURES="${FEATURES},${EXTRA_CARGO_FEATURES}"; fi && \
+    cargo build --release -p gs-server --features "${FEATURES}" && \
+    mkdir -p /out/bin /out/etc/geoserver /out/usr/share/licenses/geoserver-rs && \
+    if [ -f target/release/geoserver-rs ]; then \
+        cp target/release/geoserver-rs /out/bin/geoserver-rs; \
+    else \
+        cp target/release/gs-server /out/bin/geoserver-rs; \
+    fi && \
+    strip /out/bin/geoserver-rs && \
+    ln -s geoserver-rs /out/bin/gs-server && \
+    chmod 0755 /out/bin/geoserver-rs
+
+COPY geoserver.example.toml /out/etc/geoserver/geoserver.toml
+COPY LICENSE-APACHE* LICENSE-MIT* NOTICE /out/usr/share/licenses/geoserver-rs/
+
+# ------------------------------------------------------------------------------
+# Stage 3: Hardened Minimal GDAL Runtime (Non-Root)
+# ------------------------------------------------------------------------------
+FROM ${RUNTIME_BASE} AS runtime
+
+ARG APT_MIRROR=""
+
+LABEL org.opencontainers.image.title="GeoServer-RS (gdal-ext)" \
+      org.opencontainers.image.description="GeoServer-RS geospatial server compiled with optional GDAL/OGR driver support" \
+      org.opencontainers.image.licenses="Apache-2.0 OR MIT" \
+      org.opencontainers.image.source="https://github.com/geoserver-rs/geoserver-rs"
+
+RUN if [ -n "${APT_MIRROR}" ]; then \
+        sed -i "s|deb.debian.org|${APT_MIRROR}|g" /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
+        sed -i "s|deb.debian.org|${APT_MIRROR}|g" /etc/apt/sources.list; \
+    fi && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        libgdal32 \
+        proj-data \
+        tzdata && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd --gid 10001 --system geoserver && \
+    useradd --uid 10001 --gid 10001 --system --home /var/lib/geoserver --shell /usr/sbin/nologin geoserver && \
+    mkdir -p /var/lib/geoserver /var/log/geoserver /etc/geoserver /tmp && \
+    chown -R 10001:10001 /var/lib/geoserver /var/log/geoserver /tmp
+
+COPY --from=rust-builder /out/bin/geoserver-rs /usr/local/bin/geoserver-rs
+COPY --from=rust-builder /out/bin/gs-server /usr/local/bin/gs-server
+COPY --from=rust-builder /out/etc/geoserver/geoserver.toml /etc/geoserver/geoserver.toml
+COPY --from=rust-builder /out/usr/share/licenses/geoserver-rs /usr/share/licenses/geoserver-rs
+
+ENV GS_MODE=server_headless \
+    GS_DATA_DIR=/var/lib/geoserver \
+    GS_BIND_ADDR=0.0.0.0:8080 \
+    GS_LOG_FORMAT=json \
+    GS_GDAL__ENABLED=true \
+    GDAL_CACHEMAX=512 \
+    GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR \
+    PROJ_DATA=/usr/share/proj \
+    TMPDIR=/tmp
+
+USER 10001:10001
+WORKDIR /var/lib/geoserver
+
+EXPOSE 8080 8443
+VOLUME ["/var/lib/geoserver"]
+
+ENTRYPOINT ["/usr/local/bin/geoserver-rs"]
+CMD ["serve", "--config", "/etc/geoserver/geoserver.toml"]

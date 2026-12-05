@@ -1,0 +1,342 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag override (e.g., v0.1.0)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+  attestations: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-ui:
+    name: Build Offline Studio UI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install, verify, and build UI
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile
+          else
+            pnpm install
+          fi
+          pnpm run typecheck
+          pnpm run build
+          node scripts/check-offline.mjs
+
+      - name: Upload ui/dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-ui-dist
+          path: ui/dist
+          retention-days: 1
+
+  build-server:
+    name: Server Binary (${{ matrix.target }})
+    needs: [build-ui]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+            use_cross: false
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            archive: tar.gz
+            use_cross: false
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            archive: tar.gz
+            use_cross: true
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-musl
+            archive: tar.gz
+            use_cross: true
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            use_cross: false
+          - os: macos-14
+            target: aarch64-apple-darwin
+            archive: tar.gz
+            use_cross: false
+          - os: macos-13
+            target: x86_64-apple-darwin
+            archive: tar.gz
+            use_cross: false
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built ui/dist
+        uses: actions/download-artifact@v4
+        with:
+          name: release-ui-dist
+          path: ui/dist
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install musl tools (Linux musl native target)
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+
+      - name: Install cross (ARM64 Linux cross-compile)
+        if: matrix.use_cross
+        run: cargo install cross --locked
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build release server binary
+        shell: bash
+        env:
+          GS_GIT_SHA: ${{ github.sha }}
+        run: |
+          BUILD_CMD="cargo"
+          if [ "${{ matrix.use_cross }}" = "true" ]; then
+            BUILD_CMD="cross"
+          fi
+          ${BUILD_CMD} build --release -p gs-server --target "${{ matrix.target }}"
+
+      - name: Package server archive with licenses and example config
+        shell: bash
+        run: |
+          VERSION="${{ github.ref_name }}"
+          if [ -n "${{ inputs.tag }}" ]; then VERSION="${{ inputs.tag }}"; fi
+          PKG_NAME="geoserver-rs-${VERSION}-${{ matrix.target }}"
+          mkdir -p "dist/${PKG_NAME}"
+          EXT=""
+          if [[ "${{ matrix.target }}" == *windows* ]]; then EXT=".exe"; fi
+          if [ -f "target/${{ matrix.target }}/release/geoserver-rs${EXT}" ]; then
+            cp "target/${{ matrix.target }}/release/geoserver-rs${EXT}" "dist/${PKG_NAME}/geoserver-rs${EXT}"
+          else
+            cp "target/${{ matrix.target }}/release/gs-server${EXT}" "dist/${PKG_NAME}/geoserver-rs${EXT}"
+          fi
+          cp NOTICE geoserver.example.toml "dist/${PKG_NAME}/"
+          cp LICENSE-APACHE LICENSE-MIT "dist/${PKG_NAME}/" 2>/dev/null || true
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            (cd dist && 7z a "${PKG_NAME}.zip" "${PKG_NAME}")
+          else
+            tar -C dist -czf "dist/${PKG_NAME}.tar.gz" "${PKG_NAME}"
+          fi
+
+      - name: Upload server release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-${{ matrix.target }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          retention-days: 3
+
+  build-desktop:
+    name: Tauri v2 Desktop Installer (${{ matrix.os }})
+    needs: [build-ui]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            sidecar_name: gs-server-x86_64-pc-windows-msvc.exe
+          - os: macos-14
+            target: aarch64-apple-darwin
+            sidecar_name: gs-server-aarch64-apple-darwin
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            sidecar_name: gs-server-x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built ui/dist
+        uses: actions/download-artifact@v4
+        with:
+          name: release-ui-dist
+          path: ui/dist
+
+      - name: Install Linux WebKitGTK 4.1 dependencies (DSK-19)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: desktop-${{ matrix.target }}
+
+      - name: Build gs-server sidecar binary (Decision D-13)
+        shell: bash
+        run: |
+          cargo build --release -p gs-server --target "${{ matrix.target }}"
+          mkdir -p apps/gs-desktop/binaries
+          EXT=""
+          if [[ "${{ matrix.target }}" == *windows* ]]; then EXT=".exe"; fi
+          if [ -f "target/${{ matrix.target }}/release/gs-server${EXT}" ]; then
+            cp "target/${{ matrix.target }}/release/gs-server${EXT}" "apps/gs-desktop/binaries/${{ matrix.sidecar_name }}"
+          else
+            cp "target/${{ matrix.target }}/release/geoserver-rs${EXT}" "apps/gs-desktop/binaries/${{ matrix.sidecar_name }}"
+          fi
+
+      - name: Build Tauri v2 desktop bundle (offline WebView2 on Windows, DSK-18)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/gs-desktop
+          includeUpdaterJson: false
+
+      - name: Upload desktop installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.target }}
+          path: |
+            target/**/bundle/nsis/*.exe
+            target/**/bundle/msi/*.msi
+            target/**/bundle/dmg/*.dmg
+            target/**/bundle/appimage/*.AppImage
+            target/**/bundle/deb/*.deb
+            target/**/bundle/rpm/*.rpm
+          if-no-files-found: warn
+          retention-days: 3
+
+  docker-images:
+    name: Multi-Arch Docker Images (${{ matrix.variant }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: default
+            dockerfile: deploy/docker/Dockerfile
+            tag_suffix: ""
+          - variant: gdal-ext
+            dockerfile: deploy/docker/Dockerfile.gdal
+            tag_suffix: "-gdal"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}},suffix=${{ matrix.tag_suffix }}
+            type=semver,pattern={{major}}.{{minor}},suffix=${{ matrix.tag_suffix }}
+            type=raw,value=latest${{ matrix.tag_suffix }},enable={{is_default_branch}}
+
+      - name: Build and push multi-arch container image (linux/amd64, linux/arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ startsWith(github.ref, 'refs/tags/') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          sbom: true
+          provenance: true
+
+  sbom-and-publish:
+    name: Generate SBOM, Checksums & Publish Release
+    needs: [build-server, build-desktop, docker-images]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Generate CycloneDX SBOM (REPO-23 / PKG-04)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: release-artifacts/geoserver-rs.cdx.json
+
+      - name: Flatten artifacts and compute SHA256SUMS.txt (PKG-03)
+        shell: bash
+        run: |
+          mkdir -p publish-files
+          find release-artifacts -type f \( -name "*.tar.gz" -o -name "*.zip" -o -name "*.exe" -o -name "*.msi" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.rpm" -o -name "*.cdx.json" \) -exec cp {} publish-files/ \;
+          cp NOTICE publish-files/NOTICE
+          (cd publish-files && sha256sum * > SHA256SUMS.txt)
+          cat publish-files/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: publish-files/*

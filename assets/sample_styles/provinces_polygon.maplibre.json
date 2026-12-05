@@ -1,0 +1,70 @@
+{
+  "version": 8,
+  "name": "Provinces Population Choropleth (MapLibre v8)",
+  "metadata": {
+    "geoserver-rs:license": "Apache-2.0 OR MIT",
+    "geoserver-rs:offline": true,
+    "geoserver-rs:target-geometry": "Polygon"
+  },
+  "glyphs": "/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "provinces": {
+      "type": "vector",
+      "tiles": ["/geoserver/ogc/tiles/v1/collections/provinces/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt"],
+      "minzoom": 0,
+      "maxzoom": 12
+    }
+  },
+  "layers": [
+    {
+      "id": "provinces-fill",
+      "type": "fill",
+      "source": "provinces",
+      "source-layer": "provinces",
+      "paint": {
+        "fill-color": [
+          "step",
+          ["get", "population"],
+          "#E0F2FE",
+          30000000, "#93C5FD",
+          60000000, "#3B82F6",
+          90000000, "#1D4ED8"
+        ],
+        "fill-opacity": 0.85
+      }
+    },
+    {
+      "id": "provinces-outline",
+      "type": "line",
+      "source": "provinces",
+      "source-layer": "provinces",
+      "paint": {
+        "line-color": "#1E293B",
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          2, 0.7,
+          8, 1.8
+        ]
+      }
+    },
+    {
+      "id": "provinces-label",
+      "type": "symbol",
+      "source": "provinces",
+      "source-layer": "provinces",
+      "minzoom": 3,
+      "layout": {
+        "text-field": ["coalesce", ["get", "name_zh"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, 10, 7, 14]
+      },
+      "paint": {
+        "text-color": "#0F172A",
+        "text-halo-color": "#FFFFFF",
+        "text-halo-width": 1.6
+      }
+    }
+  ]
+}

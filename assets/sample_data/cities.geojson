@@ -1,0 +1,612 @@
+{
+  "type": "FeatureCollection",
+  "name": "cities",
+  "bbox": [
+    -122.4194,
+    -33.8688,
+    151.2093,
+    51.5072
+  ],
+  "features": [
+    {
+      "type": "Feature",
+      "id": "city-bj",
+      "properties": {
+        "code": "BJ",
+        "name": "Beijing",
+        "name_zh": "北京",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "capital",
+        "population": 21860000,
+        "elevation": 43.5,
+        "is_capital": true,
+        "icon": "capital",
+        "access_tier": "public",
+        "timestamp": "2025-01-10T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.4074,
+          39.9042
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-sh",
+      "properties": {
+        "code": "SH",
+        "name": "Shanghai",
+        "name_zh": "上海",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "megacity",
+        "population": 24870000,
+        "elevation": 4.0,
+        "is_capital": false,
+        "icon": "port",
+        "access_tier": "public",
+        "timestamp": "2025-02-14T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.4737,
+          31.2304
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-zz",
+      "properties": {
+        "code": "ZZ",
+        "name": "Zhengzhou",
+        "name_zh": "郑州",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 12830000,
+        "elevation": 110.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "public",
+        "timestamp": "2025-03-20T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          113.6254,
+          34.7466
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-wh",
+      "properties": {
+        "code": "WH",
+        "name": "Wuhan",
+        "name_zh": "武汉",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 13770000,
+        "elevation": 27.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "public",
+        "timestamp": "2025-04-05T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.3054,
+          30.5928
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-xa",
+      "properties": {
+        "code": "XA",
+        "name": "Xi'an",
+        "name_zh": "西安",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 13080000,
+        "elevation": 405.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "public",
+        "timestamp": "2025-05-12T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.9398,
+          34.3416
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-cd",
+      "properties": {
+        "code": "CD",
+        "name": "Chengdu",
+        "name_zh": "成都",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 21400000,
+        "elevation": 500.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "public",
+        "timestamp": "2025-06-18T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.0668,
+          30.5728
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-cq",
+      "properties": {
+        "code": "CQ",
+        "name": "Chongqing",
+        "name_zh": "重庆",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "megacity",
+        "population": 31910000,
+        "elevation": 244.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "public",
+        "timestamp": "2025-07-01T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.5516,
+          29.563
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-gz",
+      "properties": {
+        "code": "GZ",
+        "name": "Guangzhou",
+        "name_zh": "广州",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 18830000,
+        "elevation": 21.0,
+        "is_capital": false,
+        "icon": "port",
+        "access_tier": "public",
+        "timestamp": "2025-07-22T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          113.2644,
+          23.1291
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-sz",
+      "properties": {
+        "code": "SZ",
+        "name": "Shenzhen",
+        "name_zh": "深圳",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "megacity",
+        "population": 17790000,
+        "elevation": 18.0,
+        "is_capital": false,
+        "icon": "port",
+        "access_tier": "public",
+        "timestamp": "2025-08-15T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.0579,
+          22.5431
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-hz",
+      "properties": {
+        "code": "HZ",
+        "name": "Hangzhou",
+        "name_zh": "杭州",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 12520000,
+        "elevation": 19.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "public",
+        "timestamp": "2025-09-01T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.1551,
+          30.2741
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-nj",
+      "properties": {
+        "code": "NJ",
+        "name": "Nanjing",
+        "name_zh": "南京",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 9550000,
+        "elevation": 20.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "public",
+        "timestamp": "2025-09-10T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7969,
+          32.0603
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-hrb",
+      "properties": {
+        "code": "HRB",
+        "name": "Harbin",
+        "name_zh": "哈尔滨",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 9400000,
+        "elevation": 150.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "public",
+        "timestamp": "2025-10-01T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.535,
+          45.8038
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-urc",
+      "properties": {
+        "code": "URC",
+        "name": "Urumqi",
+        "name_zh": "乌鲁木齐",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 4090000,
+        "elevation": 800.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "restricted",
+        "timestamp": "2025-10-15T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          87.6168,
+          43.8256
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-lxa",
+      "properties": {
+        "code": "LXA",
+        "name": "Lhasa",
+        "name_zh": "拉萨",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 868000,
+        "elevation": 3656.0,
+        "is_capital": false,
+        "icon": "mountain",
+        "access_tier": "restricted",
+        "timestamp": "2025-11-01T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          91.1721,
+          29.6525
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-km",
+      "properties": {
+        "code": "KM",
+        "name": "Kunming",
+        "name_zh": "昆明",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "provincial_capital",
+        "population": 8680000,
+        "elevation": 1892.0,
+        "is_capital": false,
+        "icon": "city",
+        "access_tier": "public",
+        "timestamp": "2025-11-15T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          102.8329,
+          24.8801
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-hk",
+      "properties": {
+        "code": "HK",
+        "name": "Hong Kong",
+        "name_zh": "香港",
+        "country": "China",
+        "country_zh": "中国",
+        "category": "port",
+        "population": 7530000,
+        "elevation": 32.0,
+        "is_capital": false,
+        "icon": "port",
+        "access_tier": "public",
+        "timestamp": "2025-12-01T08:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.1694,
+          22.3193
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-tyo",
+      "properties": {
+        "code": "TYO",
+        "name": "Tokyo",
+        "name_zh": "东京",
+        "country": "Japan",
+        "country_zh": "日本",
+        "category": "capital",
+        "population": 14090000,
+        "elevation": 40.0,
+        "is_capital": true,
+        "icon": "capital",
+        "access_tier": "public",
+        "timestamp": "2024-06-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.6917,
+          35.6895
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-sin",
+      "properties": {
+        "code": "SIN",
+        "name": "Singapore",
+        "name_zh": "新加坡",
+        "country": "Singapore",
+        "country_zh": "新加坡",
+        "category": "port",
+        "population": 5920000,
+        "elevation": 15.0,
+        "is_capital": true,
+        "icon": "port",
+        "access_tier": "public",
+        "timestamp": "2024-07-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.8198,
+          1.3521
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-lon",
+      "properties": {
+        "code": "LON",
+        "name": "London",
+        "name_zh": "伦敦",
+        "country": "United Kingdom",
+        "country_zh": "英国",
+        "category": "capital",
+        "population": 8980000,
+        "elevation": 11.0,
+        "is_capital": true,
+        "icon": "capital",
+        "access_tier": "public",
+        "timestamp": "2024-08-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.1276,
+          51.5072
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-par",
+      "properties": {
+        "code": "PAR",
+        "name": "Paris",
+        "name_zh": "巴黎",
+        "country": "France",
+        "country_zh": "法国",
+        "category": "capital",
+        "population": 2160000,
+        "elevation": 35.0,
+        "is_capital": true,
+        "icon": "capital",
+        "access_tier": "public",
+        "timestamp": "2024-09-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.3522,
+          48.8566
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-nyc",
+      "properties": {
+        "code": "NYC",
+        "name": "New York",
+        "name_zh": "纽约",
+        "country": "United States",
+        "country_zh": "美国",
+        "category": "megacity",
+        "population": 8336000,
+        "elevation": 10.0,
+        "is_capital": false,
+        "icon": "port",
+        "access_tier": "public",
+        "timestamp": "2024-10-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.006,
+          40.7128
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-sfo",
+      "properties": {
+        "code": "SFO",
+        "name": "San Francisco",
+        "name_zh": "旧金山",
+        "country": "United States",
+        "country_zh": "美国",
+        "category": "port",
+        "population": 808000,
+        "elevation": 16.0,
+        "is_capital": false,
+        "icon": "port",
+        "access_tier": "public",
+        "timestamp": "2024-11-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.4194,
+          37.7749
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-syd",
+      "properties": {
+        "code": "SYD",
+        "name": "Sydney",
+        "name_zh": "悉尼",
+        "country": "Australia",
+        "country_zh": "澳大利亚",
+        "category": "port",
+        "population": 5312000,
+        "elevation": 19.0,
+        "is_capital": false,
+        "icon": "port",
+        "access_tier": "public",
+        "timestamp": "2024-12-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          151.2093,
+          -33.8688
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "city-cai",
+      "properties": {
+        "code": "CAI",
+        "name": "Cairo",
+        "name_zh": "开罗",
+        "country": "Egypt",
+        "country_zh": "埃及",
+        "category": "capital",
+        "population": 10100000,
+        "elevation": 23.0,
+        "is_capital": true,
+        "icon": "capital",
+        "access_tier": "public",
+        "timestamp": "2024-05-01T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.2357,
+          30.0444
+        ]
+      }
+    }
+  ]
+}

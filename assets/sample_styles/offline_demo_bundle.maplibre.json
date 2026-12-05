@@ -1,0 +1,86 @@
+{
+  "version": 8,
+  "name": "GeoServer-RS Offline Demo Composite Style",
+  "metadata": {
+    "geoserver-rs:license": "Apache-2.0 OR MIT",
+    "geoserver-rs:offline": true
+  },
+  "glyphs": "/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "world_outline": {
+      "type": "geojson",
+      "data": "/assets/basemap/world_outline.geojson"
+    },
+    "provinces": {
+      "type": "geojson",
+      "data": "/assets/sample_data/provinces.geojson"
+    },
+    "roads": {
+      "type": "geojson",
+      "data": "/assets/sample_data/roads.geojson"
+    },
+    "cities": {
+      "type": "geojson",
+      "data": "/assets/sample_data/cities.geojson"
+    }
+  },
+  "layers": [
+    {
+      "id": "ocean",
+      "type": "background",
+      "paint": { "background-color": "#D6E6F2" }
+    },
+    {
+      "id": "landmasses",
+      "type": "fill",
+      "source": "world_outline",
+      "paint": {
+        "fill-color": "#F1F5F0",
+        "fill-outline-color": "#94A3B8"
+      }
+    },
+    {
+      "id": "provinces-choropleth",
+      "type": "fill",
+      "source": "provinces",
+      "paint": {
+        "fill-color": [
+          "step",
+          ["get", "population"],
+          "#E0F2FE",
+          30000000, "#93C5FD",
+          60000000, "#60A5FA",
+          90000000, "#2563EB"
+        ],
+        "fill-opacity": 0.65,
+        "fill-outline-color": "#334155"
+      }
+    },
+    {
+      "id": "corridor-roads",
+      "type": "line",
+      "source": "roads",
+      "paint": {
+        "line-color": [
+          "match",
+          ["get", "category"],
+          "expressway", "#EA580C",
+          "national", "#CA8A04",
+          "#0284C7"
+        ],
+        "line-width": 1.8
+      }
+    },
+    {
+      "id": "major-cities",
+      "type": "circle",
+      "source": "cities",
+      "paint": {
+        "circle-radius": ["case", ["==", ["get", "is_capital"], true], 6, 4],
+        "circle-color": ["case", ["==", ["get", "is_capital"], true], "#DC2626", "#1E293B"],
+        "circle-stroke-color": "#FFFFFF",
+        "circle-stroke-width": 1.4
+      }
+    }
+  ]
+}
