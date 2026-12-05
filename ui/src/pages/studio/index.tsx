@@ -1,31 +1,32 @@
-import { useSearchParams } from 'react-router-dom';
-import { MapLibreCanvas } from '@/components/map';
 import { registerPages } from '@/router/registry';
-import { useWorkbenchStore } from '@/store/workbenchStore';
+import { DashboardPage } from './DashboardPage';
+import { MapStudioPage } from './MapStudioPage';
+import { StyleStudioPage } from './StyleStudioPage';
+import { ResourcesManagerPage } from './ResourcesManagerPage';
+import { OgcDemoBuilderPage } from './OgcDemoBuilderPage';
+
+export {
+  DashboardPage,
+  MapStudioPage,
+  StyleStudioPage,
+  ResourcesManagerPage,
+  OgcDemoBuilderPage,
+};
 
 /**
- * Built-in minimal Studio Map canvas fallback so `/map` renders live MapLibre
- * out-of-the-box before the dedicated Studio page worker plugs in full views.
- */
-function DefaultStudioMapPage() {
-  const [searchParams] = useSearchParams();
-  const selectedEntity = useWorkbenchStore((s) => s.selectedEntity);
-  const activeLayer =
-    searchParams.get('layer') ??
-    (selectedEntity?.kind === 'layer' || selectedEntity?.kind === 'layerGroup'
-      ? selectedEntity.name
-      : undefined);
-
-  return <MapLibreCanvas activeLayerName={activeLayer} />;
-}
-
-/**
- * Extension hook for the Studio UI page worker.
- * Replace or extend `registerPages(...)` inside this module to plug in:
- * dashboard, map, workspaces, stores, layers, layer-groups, styles, resources, import.
+ * Registers all GeoServer-RS Studio workbench pages:
+ * - dashboard: Live server telemetry, sidecar/remote indicator, SSE catalog feed & quick actions
+ * - map: Interactive 2D/2.5D Vector vs Authoritative WMS preview, Swipe Compare, GetFeatureInfo & Attribute Table
+ * - styles: Split-pane Visual + Thematic Wizard + Monaco SLD/MapLibre editor, Server Preview, Legend & ConversionReport
+ * - resources: Offline SVG icons, fonts & MiniJinja templates manager
+ * - demo: Interactive WMS/WFS/WCS/WMTS/OGC API request builder & QGIS connection guide
  */
 export function registerStudioPages(): void {
   registerPages({
-    map: DefaultStudioMapPage,
+    dashboard: DashboardPage,
+    map: MapStudioPage,
+    styles: StyleStudioPage,
+    resources: ResourcesManagerPage,
+    demo: OgcDemoBuilderPage,
   });
 }
