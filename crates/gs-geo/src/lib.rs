@@ -1,117 +1,106 @@
 //! GeoServer-RS Geometry & Spatial Operators (`gs-geo`).
 //!
-//! Clean-room implementation based on OGC Simple Feature Access (ISO 19125-1),
-//! GeoJSON (RFC 7946), and GML 3.1/3.2 specifications.
+//! Clean-room implementation based on:
+//! - OGC Simple Feature Access - Part 1: Common Architecture (ISO 19125-1)
+//! - ISO/IEC 13249-3 (SQL/MM Spatial) WKB Z/M/ZM and curve geometry definitions
+//! - PostGIS EWKB / EWKT & TWKB v1 binary wire specifications
+//! - IETF RFC 7946 (The GeoJSON Format)
+//! - OGC GML 2.1.2, 3.1.1, and 3.2.1 (ISO 19136) geometry encodings
+//! - Karney (2013) WGS84 geodesic area & length and Garcia-Castellanos & Lombardo (2007) Polylabel
 
-use geo_types::{Coord, Geometry as GeoTypesGeometry};
-use gs_kernel::{BBox2D, GsError, GsResult};
-use serde::{Deserialize, Serialize};
+pub mod curve;
+pub mod geojson_codec;
+pub mod gml;
+pub mod guard;
+pub mod index;
+pub mod label;
+pub mod measure;
+pub mod model;
+pub mod ops;
+pub mod overlay;
+pub mod transform;
+pub mod validate;
+pub mod wkb;
+pub mod wkt_codec;
 
 pub use geo;
 pub use geo_types;
+pub use rstar;
 
-/// OGC Simple Features geometry type discriminant.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "PascalCase")]
-pub enum GeometryType {
-    Point,
-    LineString,
-    Polygon,
-    MultiPoint,
-    MultiLineString,
-    MultiPolygon,
-    GeometryCollection,
-    Geometry,
-}
+// GEO-01: Unified geometry model & Z/M retention
+pub use model::{
+    bbox_to_polygon, check_finite_coords, empty_point, geometry_bbox, geometry_depth,
+    geometry_vertex_count, is_empty_point, is_geometry_empty, normalize_ogc_geometry,
+    CoordDimension, CoordZm, GeometryType, GsGeometry, ZmRetentionPolicy,
+};
 
-impl GeometryType {
-    /// Detect the OGC geometry type of a [`geo_types::Geometry`].
-    #[must_use]
-    pub fn of_geometry(geom: &GeoTypesGeometry<f64>) -> Self {
-        match geom {
-            GeoTypesGeometry::Point(_) => Self::Point,
-            GeoTypesGeometry::Line(_) | GeoTypesGeometry::LineString(_) => Self::LineString,
-            GeoTypesGeometry::Polygon(_)
-            | GeoTypesGeometry::Rect(_)
-            | GeoTypesGeometry::Triangle(_) => Self::Polygon,
-            GeoTypesGeometry::MultiPoint(_) => Self::MultiPoint,
-            GeoTypesGeometry::MultiLineString(_) => Self::MultiLineString,
-            GeoTypesGeometry::MultiPolygon(_) => Self::MultiPolygon,
-            GeoTypesGeometry::GeometryCollection(_) => Self::GeometryCollection,
-        }
-    }
-}
+// GEO-02: WKB / EWKB / GeoPackage Binary / TWKB codecs
+pub use wkb::{
+    from_ewkb_hex, from_gpkg_binary, from_gpkg_binary_with_limits, from_twkb, from_twkb_gs,
+    from_twkb_with_limits, from_wkb, from_wkb_gs, from_wkb_with_limits, to_ewkb, to_ewkb_gs,
+    to_ewkb_hex, to_gpkg_binary, to_twkb, to_twkb_gs, to_wkb, to_wkb_gs, ByteOrder,
+    TwkbWriteOptions, WkbFlavor, WkbWriteOptions,
+};
 
-/// Optional Z/M coordinate dimension metadata preserved alongside 2D geometries (`GEO-01`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
-#[serde(rename_all = "UPPERCASE")]
-pub enum CoordDimension {
-    #[default]
-    Xy,
-    Xyz,
-    Xym,
-    Xyzm,
-}
+// GEO-03: WKT / EWKT codec
+pub use wkt_codec::{from_wkt, from_wkt_gs, from_wkt_with_limits, to_ewkt, to_wkt, to_wkt_gs};
 
-/// Wrapper pairing a 2D [`geo_types::Geometry`] with optional SRID and dimension policy.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct GsGeometry {
-    pub geom: GeoTypesGeometry<f64>,
-    pub srid: Option<i32>,
-    pub dimension: CoordDimension,
-}
+// GEO-04: GeoJSON geometry codec
+pub use geojson_codec::{
+    from_geojson, from_geojson_gs, from_geojson_value, from_geojson_with_limits, to_geojson,
+    to_geojson_gs, to_geojson_value, GeoJsonWriteOptions,
+};
 
-impl GsGeometry {
-    #[must_use]
-    pub fn new(geom: GeoTypesGeometry<f64>, srid: Option<i32>) -> Self {
-        Self {
-            geom,
-            srid,
-            dimension: CoordDimension::Xy,
-        }
-    }
+// GEO-05: GML 2 / 3.1 / 3.2 geometry codec
+pub use gml::{
+    from_gml, from_gml_gs, from_gml_with_options, parse_srid_from_srs_name, to_gml, to_gml_gs,
+    GmlReadOptions, GmlVersion, GmlWriteOptions, GML_2_31_NS, GML_32_NS,
+};
 
-    #[must_use]
-    pub fn geometry_type(&self) -> GeometryType {
-        GeometryType::of_geometry(&self.geom)
-    }
+// GEO-06: Validity check & self-intersection repair
+pub use validate::{is_valid_geometry, repair_geometry, validate_geometry, ValidationReport};
 
-    #[must_use]
-    pub fn bbox(&self) -> Option<BBox2D> {
-        geometry_bbox(&self.geom)
-    }
-}
+// GEO-07 & GEO-10 & SpatialOps trait
+pub use ops::{
+    buffer_with_options, simplify_preserve_topology, simplify_rdp, BufferCapStyle, BufferJoinStyle,
+    BufferOptions, DefaultSpatialOps, SpatialOps,
+};
 
-/// Compute the 2D axis-aligned bounding box of a [`geo_types::Geometry`].
-#[must_use]
-pub fn geometry_bbox(geom: &GeoTypesGeometry<f64>) -> Option<BBox2D> {
-    use geo::BoundingRect;
-    geom.bounding_rect().and_then(|r| {
-        BBox2D::new(r.min().x, r.min().y, r.max().x, r.max().y)
-    })
-}
+// GEO-08 & GEO-09: Clipping & Boolean operations (`i_overlay`)
+pub use overlay::{
+    boolean_difference, boolean_intersect, boolean_sym_difference, boolean_union, clip_to_bbox,
+    clip_to_multipolygon, clip_to_polygon, clip_to_tile, unary_union_geometries,
+};
 
-/// Parse WKT into a [`geo_types::Geometry<f64>`] (`GEO-03`).
-pub fn from_wkt(input: &str) -> GsResult<GeoTypesGeometry<f64>> {
-    use wkt::TryFromWkt;
-    GeoTypesGeometry::<f64>::try_from_wkt_str(input).map_err(|e| GsError::InvalidParameter {
-        locator: "wkt".to_owned(),
-        message: format!("failed to parse WKT: {e}"),
-    })
-}
+// GEO-11: Label anchors (centroid, interior point, Polylabel)
+pub use label::{centroid, interior_point, label_anchor, polylabel, polylabel_polygon};
 
-/// Format a [`geo_types::Geometry<f64>`] to WKT (`GEO-03`).
-#[must_use]
-pub fn to_wkt(geom: &GeoTypesGeometry<f64>) -> String {
-    use wkt::ToWkt;
-    geom.wkt_string()
-}
+// GEO-12: Planar & WGS84 ellipsoidal area / length / perimeter / distance
+pub use measure::{
+    ellipsoidal_area, ellipsoidal_length, ellipsoidal_perimeter, ellipsoidal_point_distance,
+    planar_area, planar_length, planar_perimeter, planar_point_distance, planar_signed_area,
+};
 
-/// Spatial boolean / overlay / clipping / simplification contract trait (`GEO-06`..`GEO-12`).
-pub trait SpatialOps: Send + Sync {
-    fn clip_to_bbox(&self, geom: &GeoTypesGeometry<f64>, bbox: BBox2D) -> GsResult<Option<GeoTypesGeometry<f64>>>;
-    fn intersect(&self, a: &GeoTypesGeometry<f64>, b: &GeoTypesGeometry<f64>) -> GsResult<Option<GeoTypesGeometry<f64>>>;
-    fn simplify_preserve_topology(&self, geom: &GeoTypesGeometry<f64>, tolerance: f64) -> GsResult<GeoTypesGeometry<f64>>;
-    fn buffer(&self, geom: &GeoTypesGeometry<f64>, distance: f64, segments: usize) -> GsResult<GeoTypesGeometry<f64>>;
-    fn label_anchor(&self, geom: &GeoTypesGeometry<f64>) -> Option<Coord<f64>>;
-}
+// GEO-13: Batch coordinate transformation & affine helpers
+pub use transform::{
+    rotate_geometry_degrees, round_coordinates, scale_geometry, swap_xy, swap_xy_in_place,
+    transform_geometry, transform_geometry_batch, transform_gs_geometry,
+    transform_gs_geometry_batch, translate_geometry,
+};
+
+// GEO-14: R-tree spatial index
+pub use index::{LabelCollisionIndex, SpatialEntry, SpatialIndex};
+
+// GEO-15: Curved geometry linearization
+pub use curve::{
+    linearize_arc, linearize_circular_string, linearize_compound_curve, linearize_curve_polygon,
+    linearize_curved_geometry, parse_and_linearize_curved_wkt, parse_curved_wkt, CircularString,
+    CompoundCurve, CurveComponent, CurvePolygon, CurvedGeometry, LinearizationOptions, MultiCurve,
+    MultiSurface,
+};
+
+// GEO-16: Oversized geometry guardrails & chunked subdivision
+pub use guard::{
+    check_encoded_size, check_geometry_limits, explode_geometry, measure_geometry_stats,
+    process_in_chunks, subdivide_geometry, GeometryLimits, GeometryStats,
+};
