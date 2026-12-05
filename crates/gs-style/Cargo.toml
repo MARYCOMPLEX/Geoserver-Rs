@@ -12,14 +12,24 @@ description = "Clean-room unified StyleIR, lossy SLD 1.0/SE 1.1 and MapLibre Sty
 workspace = true
 
 [dependencies]
+bytes.workspace = true
+chrono.workspace = true
 compact_str.workspace = true
 gs-cql2.workspace = true
 gs-kernel.workspace = true
+hex.workspace = true
+parking_lot.workspace = true
+prost.workspace = true
 quick-xml.workspace = true
+resvg.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true
+tiny-skia.workspace = true
 url.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+tempfile.workspace = true
