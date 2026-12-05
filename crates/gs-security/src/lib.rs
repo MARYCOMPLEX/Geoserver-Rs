@@ -1,8 +1,23 @@
 //! GeoServer-RS Security, Authentication & Streaming Spatial ACL Engine (`gs-security`).
 //!
-//! Clean-room implementation covering dual-mode auth (DesktopLocal session token + Host/Origin
-//! guard vs ServerHeadless zero-trust JWT/API-Key/Basic/OIDC), RBAC, streaming spatial ACL
-//! query/raster plan rewriting (`ACL-01`..`ACL-15`), and SSRF protection (`SEC-05`).
+//! Clean-room implementation (`Apache-2.0 OR MIT`) covering:
+//! - Dual-posture authentication chain (`DesktopLocal` header-only session token + strict
+//!   `Host`/`Origin` anti-CSRF/anti-DNS-rebinding guard vs `ServerHeadless` zero-trust
+//!   Argon2id/JWT/API-Key/Basic/OIDC-PKCE-JWKS/TrustedProxy + brute-force lockout) (`AUTH-01`..`AUTH-16`, `B3`)
+//! - GeoFence-grade stream-level spatial/data ACL engine (`AclEngine`, `CompiledAclIndex`,
+//!   `QueryRewriter`, role hierarchy, WorkspaceAdmin, CatalogMode, row CQL2, column whitelist,
+//!   WKT/GeoJSON `AllowedArea` vector clip & raster mask, ACL rule tester) (`ACL-01`..`ACL-15`, `API-12`, `TILE-18`)
+//! - Web security hardening (`OutboundUrlGuard` SSRF + per-hop redirect check, security headers
+//!   Tower layer, anchored `SqlViewParamValidator`, `LogRedactor`, `LocalPathGuard`, parser limits) (`SEC-01`..`SEC-12`, `R14`, `R16`)
+//! - QoS Tower layers (global cap, 6 isolated workload semaphore pools, per-IP/user token buckets,
+//!   IP allow/deny lists, queue timeout -> `429`/`503`) (`QOS-01`..`QOS-09`)
+//! - Structured `AuditLogger` & `AuditRecord` with automatic secret redaction (`AUD-01`..`AUD-05`).
+
+pub mod acl;
+pub mod audit;
+pub mod auth;
+pub mod hardening;
+pub mod qos;
 
 use async_trait::async_trait;
 use geo_types::Geometry;
@@ -13,6 +28,44 @@ use gs_store_api::{RasterReadPlan, VectorQuery};
 use ipnet::IpNet;
 use serde::{Deserialize, Serialize};
 use url::Url;
+
+pub use acl::{
+    apply_allowed_area_mask, builtin_roles, clip_geometry_to_allowed_area, compute_acl_cache_key,
+    decision_to_access_error, evaluate_boolean_expr, geometry_within_allowed_area,
+    intersect_allowed_areas, parse_allowed_area, parse_cql2_filter, rasterize_allowed_area_mask,
+    reproject_area_if_needed, visible_in_capabilities, AclRuleTrace, AclTestReport, AdminPathAcl,
+    AdminPathDecision, AdminPathRule, AnonymousPolicy, DefaultAclEngine, GroupDefinition,
+    QueryRewriter, RoleDefinition, RoleHierarchy,
+};
+pub use audit::{
+    AuditCategory, AuditLogger, AuditOutcome, AuditQueryFilter, AuditRecord, AuditRetentionPolicy,
+    AuditSink, InMemoryAuditSink, TracingAuditSink,
+};
+pub use auth::{
+    classify_endpoint, compute_pkce_s256, generate_bootstrap_admin_password,
+    generate_default_bootstrap_admin_password, generate_desktop_session_token,
+    is_known_weak_password, ApiKeyAuthProvider, ApiKeyRecord, ApiKeyStore, AuthChain,
+    AuthChainConfig, AuthChainLayer, AuthChainService, BootstrapAdminResult, BruteForceConfig,
+    BruteForceProtector, BruteForceStatus, ClientPeerIp, CookieSameSite, CreateApiKeyRequest,
+    CsrfTokenManager, DesktopSessionAuthProvider, EndpointKind, HostOriginConfig, HostOriginGuard,
+    HostOriginLayer, HostOriginService, HostOriginVerdict, HttpBasicAuthProvider, JwksCache,
+    JwtBearerAuthProvider, JwtClaims, JwtConfig, JwtKeyEntry, JwtKeyRing, JwtService, JwtTokenType,
+    LocalUserStore, OgcCorsConfig, OidcBearerAuthProvider, OidcConfig, OidcPkceFlow,
+    PasswordHasher, PasswordPolicy, PkceAuthRequest, SessionCookiePolicy, TokenPair,
+    TokenRevocationList, TrustedProxyAuthProvider, TrustedProxyConfig, UserRecord, API_KEY_HEADER,
+    DESKTOP_SESSION_HEADER, URL_AUTHKEY_PARAM,
+};
+pub use hardening::{
+    apply_security_headers, is_forbidden_ip, validate_json_depth, validate_upload_metadata,
+    validate_xml_payload_safe, DefaultOutboundUrlGuard, HstsConfig, LocalPathGuard,
+    LocalPathGuardConfig, LogRedactor, ParserLimitsConfig, SecurityHeadersConfig,
+    SecurityHeadersLayer, SecurityHeadersService, SqlViewParamSpec, SqlViewParamValidator,
+    SsrfConfig, ValidatedSqlViewParams,
+};
+pub use qos::{
+    classify_qos_pool, IpAccessList, QosConfig, QosGovernor, QosLayer, QosMetricsSnapshot,
+    QosPermitGuard, QosPool, QosRejection, QosService, TokenBucketConfig, TokenBucketLimiter,
+};
 
 /// Access mode checked against ACL rules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -129,7 +182,11 @@ pub struct CompiledAclIndex {
 
 impl CompiledAclIndex {
     #[must_use]
-    pub fn compile(mut rules: Vec<AclRule>, default_allow: bool, default_catalog_mode: CatalogMode) -> Self {
+    pub fn compile(
+        mut rules: Vec<AclRule>,
+        default_allow: bool,
+        default_catalog_mode: CatalogMode,
+    ) -> Self {
         rules.sort_by_key(|r| r.priority);
         Self {
             rules,
