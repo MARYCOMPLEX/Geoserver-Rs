@@ -1,247 +1,166 @@
 //! GeoServer-RS Filter & Expression Engine (`gs-cql2`).
 //!
-//! Clean-room implementation based on OGC API - Features Part 3 (CQL2-Text & CQL2-JSON),
-//! OGC Filter Encoding 1.0/1.1/2.0 (FES), and public CQL/ECQL syntax conventions.
+//! Clean-room implementation based on:
+//! - OGC 21-065r2: OGC API - Features Part 3 / Common Query Language (CQL2-Text & CQL2-JSON)
+//! - OGC 09-026r2: Filter Encoding 2.0 (FES)
+//! - OGC 04-095 & OGC 02-059: Filter Encoding 1.1 & 1.0
+//! - Public CQL / ECQL predicate conventions
 
-use chrono::{DateTime, Utc};
+pub mod ast;
+pub mod eval;
+pub mod functions;
+pub mod geom;
+pub mod parser;
+pub mod serializer;
+pub mod sql;
+pub mod transform;
+
+pub use ast::{
+    ArrayOp, BinaryOp, CompiledSql, Expr, FilterDialect, FilterEngine, Literal, ParserLimits,
+    SpatialOp, SqlDialect, TemporalOp,
+};
+pub use eval::{evaluate_expr, evaluate_predicate, like_match};
+pub use functions::{
+    EvalContext, FunctionHandler, FunctionMeta, FunctionRegistry, DEFAULT_GEOM_PROPERTIES,
+};
+pub use parser::json::{parse_cql2_json, parse_cql2_json_value};
+pub use parser::parse_with_limits;
+pub use serializer::{to_cql2_json, to_cql2_json_string, to_cql2_text, to_fes20_xml};
+pub use sql::{
+    compile_sql, compile_sql_with_config, split_pushdown, validate_sql_identifier, GpkgRtreeConfig,
+    PlaceholderStyle, PushdownPlan, SqlCompilerConfig,
+};
+pub use transform::{simplify, simplify_with_registry, PropertyMapper};
+
 use geo_types::Geometry;
-use gs_kernel::{BBox2D, GsResult};
-use serde::{Deserialize, Serialize};
+use gs_kernel::GsResult;
 use std::collections::BTreeMap;
 
-/// Filter encoding syntax dialect (`EXP-02`..`EXP-07`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum FilterDialect {
-    Cql,
-    Ecql,
-    Cql2Text,
-    Cql2Json,
-    Fes10Xml,
-    Fes11Xml,
-    Fes20Xml,
+/// Parse a filter string in any supported [`FilterDialect`] using default DoS [`ParserLimits`].
+pub fn parse_filter(dialect: FilterDialect, input: &str) -> GsResult<Expr> {
+    parse_with_limits(dialect, input, &ParserLimits::default())
 }
 
-/// Target SQL compilation dialect (`EXP-15`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SqlDialect {
-    PostGis,
-    SqliteGeoPackage,
+/// Parse a CQL2-Text expression with default [`ParserLimits`].
+pub fn parse_cql2_text(input: &str) -> GsResult<Expr> {
+    parse_filter(FilterDialect::Cql2Text, input)
 }
 
-/// Literal scalar / spatial / temporal constant inside [`Expr`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
-pub enum Literal {
-    Null,
-    Bool(bool),
-    Int(i64),
-    Float(f64),
-    String(String),
-    Timestamp(DateTime<Utc>),
-    BBox(BBox2D),
-    Geometry(Geometry<f64>),
-    Array(Vec<Literal>),
+/// Parse a Classic CQL expression with default [`ParserLimits`].
+pub fn parse_cql(input: &str) -> GsResult<Expr> {
+    parse_filter(FilterDialect::Cql, input)
 }
 
-/// Binary comparison / logical / arithmetic operator.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum BinaryOp {
-    And,
-    Or,
-    Eq,
-    Neq,
-    Lt,
-    Lte,
-    Gt,
-    Gte,
-    Add,
-    Sub,
-    Mul,
-    Div,
-    Mod,
+/// Parse an ECQL expression with default [`ParserLimits`].
+pub fn parse_ecql(input: &str) -> GsResult<Expr> {
+    parse_filter(FilterDialect::Ecql, input)
 }
 
-/// OGC CQL2 / FES spatial relationship predicate (`EXP-08`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SpatialOp {
-    BBox,
-    Intersects,
-    Contains,
-    Within,
-    Disjoint,
-    Touches,
-    Overlaps,
-    Crosses,
-    Equals,
-    DWithin,
-    Beyond,
+/// Parse an OGC Filter 1.0, Filter 1.1, or FES 2.0 XML expression with default [`ParserLimits`].
+pub fn parse_fes_xml(dialect: FilterDialect, input: &str) -> GsResult<Expr> {
+    parser::xml::parse_fes_xml(input, dialect, &ParserLimits::default())
 }
 
-/// OGC CQL2 temporal predicate (`EXP-09`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TemporalOp {
-    TBefore,
-    TAfter,
-    TMeets,
-    TMetBy,
-    TOverlaps,
-    TOverlappedBy,
-    TBegins,
-    TBegunBy,
-    TDuring,
-    TContains,
-    TEnds,
-    TEndedBy,
-    TEquals,
-    TIntersects,
-    TDisjoint,
+/// Default production [`FilterEngine`] implementation combining multi-dialect parsing,
+/// configurable DoS caps, extensible in-memory evaluation, and parameterized SQL compilation.
+#[derive(Debug, Clone)]
+pub struct DefaultFilterEngine {
+    pub limits: ParserLimits,
+    pub functions: FunctionRegistry,
 }
 
-/// OGC CQL2 array predicate (`EXP-11`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ArrayOp {
-    AEquals,
-    AContains,
-    AContainedBy,
-    AOverlaps,
+impl Default for DefaultFilterEngine {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
-/// Unified Filter & Expression AST (`EXP-01`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "data", rename_all = "snake_case")]
-pub enum Expr {
-    Literal(Literal),
-    Property(String),
-    Not(Box<Expr>),
-    Binary {
-        op: BinaryOp,
-        left: Box<Expr>,
-        right: Box<Expr>,
-    },
-    Like {
-        expr: Box<Expr>,
-        pattern: String,
-        case_insensitive: bool,
-        escape: Option<char>,
-    },
-    Between {
-        expr: Box<Expr>,
-        low: Box<Expr>,
-        high: Box<Expr>,
-        negated: bool,
-    },
-    InList {
-        expr: Box<Expr>,
-        items: Vec<Expr>,
-        negated: bool,
-    },
-    IsNull {
-        expr: Box<Expr>,
-        negated: bool,
-    },
-    Spatial {
-        op: SpatialOp,
-        left: Box<Expr>,
-        right: Box<Expr>,
-        distance: Option<f64>,
-        units: Option<String>,
-    },
-    Temporal {
-        op: TemporalOp,
-        left: Box<Expr>,
-        right: Box<Expr>,
-    },
-    Array {
-        op: ArrayOp,
-        left: Box<Expr>,
-        right: Box<Expr>,
-    },
-    Function {
-        name: String,
-        args: Vec<Expr>,
-    },
-}
-
-impl Expr {
-    /// Combine two filter expressions with logical `AND`.
+impl DefaultFilterEngine {
+    /// Create a filter engine with default DoS caps (`max_depth=32`, `max_nodes=512`)
+    /// and all built-in functions.
     #[must_use]
-    pub fn and(self, rhs: Self) -> Self {
-        Self::Binary {
-            op: BinaryOp::And,
-            left: Box::new(self),
-            right: Box::new(rhs),
+    pub fn new() -> Self {
+        Self {
+            limits: ParserLimits::default(),
+            functions: FunctionRegistry::with_builtins(),
         }
     }
 
-    /// Combine two filter expressions with logical `OR`.
+    /// Override DoS complexity limits.
     #[must_use]
-    pub fn or(self, rhs: Self) -> Self {
-        Self::Binary {
-            op: BinaryOp::Or,
-            left: Box::new(self),
-            right: Box::new(rhs),
-        }
+    pub const fn with_limits(mut self, limits: ParserLimits) -> Self {
+        self.limits = limits;
+        self
     }
 
-    /// Negate an expression with logical `NOT`.
+    /// Override or extend the function registry.
     #[must_use]
-    pub fn negate(self) -> Self {
-        Self::Not(Box::new(self))
+    pub fn with_functions(mut self, functions: FunctionRegistry) -> Self {
+        self.functions = functions;
+        self
     }
 
-    /// Count total AST nodes for DoS complexity checks (`EXP-20`).
-    #[must_use]
-    pub fn node_count(&self) -> usize {
-        match self {
-            Self::Literal(_) | Self::Property(_) => 1,
-            Self::Not(e) | Self::Like { expr: e, .. } | Self::IsNull { expr: e, .. } => {
-                1 + e.node_count()
-            }
-            Self::Binary { left, right, .. }
-            | Self::Spatial { left, right, .. }
-            | Self::Temporal { left, right, .. }
-            | Self::Array { left, right, .. } => 1 + left.node_count() + right.node_count(),
-            Self::Between {
-                expr, low, high, ..
-            } => 1 + expr.node_count() + low.node_count() + high.node_count(),
-            Self::InList { expr, items, .. } => {
-                1 + expr.node_count() + items.iter().map(Self::node_count).sum::<usize>()
-            }
-            Self::Function { args, .. } => 1 + args.iter().map(Self::node_count).sum::<usize>(),
+    /// Evaluate an expression with explicit runtime environment variables (`env()`) and feature ID.
+    pub fn evaluate_with_env(
+        &self,
+        expr: &Expr,
+        properties: &BTreeMap<String, Literal>,
+        geometry: Option<&Geometry<f64>>,
+        env: &BTreeMap<String, Literal>,
+        feature_id: Option<&str>,
+    ) -> GsResult<Literal> {
+        let mut ctx = EvalContext::new(properties, geometry, env);
+        if let Some(fid) = feature_id {
+            ctx = ctx.with_feature_id(fid);
         }
+        evaluate_expr(expr, &ctx, &self.functions)
+    }
+
+    /// Evaluate a boolean predicate with explicit runtime `env()` variables and feature ID.
+    pub fn matches_with_env(
+        &self,
+        expr: &Expr,
+        properties: &BTreeMap<String, Literal>,
+        geometry: Option<&Geometry<f64>>,
+        env: &BTreeMap<String, Literal>,
+        feature_id: Option<&str>,
+    ) -> GsResult<bool> {
+        let mut ctx = EvalContext::new(properties, geometry, env);
+        if let Some(fid) = feature_id {
+            ctx = ctx.with_feature_id(fid);
+        }
+        evaluate_predicate(expr, &ctx, &self.functions)
+    }
+
+    /// Simplify and constant-fold an expression using this engine's function registry.
+    #[must_use]
+    pub fn simplify(&self, expr: &Expr) -> Expr {
+        simplify_with_registry(expr, &self.functions)
     }
 }
 
-/// Parameterized SQL clause produced by the SQL compiler (`EXP-15`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct CompiledSql {
-    /// Parameterized SQL predicate using `$1..$n` (PostGIS) or `?1..?n` (SQLite).
-    pub sql: String,
-    /// Bound parameter values (never string-interpolated!).
-    pub params: Vec<Literal>,
-    /// Residual expression that could not be pushed down and must run in memory (`EXP-19`).
-    pub residual: Option<Expr>,
-}
+impl FilterEngine for DefaultFilterEngine {
+    fn parse(&self, dialect: FilterDialect, input: &str) -> GsResult<Expr> {
+        parse_with_limits(dialect, input, &self.limits)
+    }
 
-/// Contract for parsing, evaluating, and compiling filter expressions.
-pub trait FilterEngine: Send + Sync {
-    fn parse(&self, dialect: FilterDialect, input: &str) -> GsResult<Expr>;
     fn evaluate(
         &self,
         expr: &Expr,
         properties: &BTreeMap<String, Literal>,
         geometry: Option<&Geometry<f64>>,
-    ) -> GsResult<Literal>;
+    ) -> GsResult<Literal> {
+        let empty_env = BTreeMap::new();
+        let ctx = EvalContext::new(properties, geometry, &empty_env);
+        evaluate_expr(expr, &ctx, &self.functions)
+    }
+
     fn compile_sql(
         &self,
         dialect: SqlDialect,
         expr: &Expr,
         column_map: &BTreeMap<String, String>,
-    ) -> GsResult<CompiledSql>;
+    ) -> GsResult<CompiledSql> {
+        compile_sql(dialect, expr, column_map)
+    }
 }
