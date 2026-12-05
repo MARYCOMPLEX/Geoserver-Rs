@@ -1,0 +1,54 @@
+[package]
+name = "gs-render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Clean-room CPU rendering pipeline (tiny-skia, cosmic-text, rstar label placement, DirectRasterPipeline, MVT/image/vector encoders, render transforms, legends)"
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+cosmic-text.workspace = true
+csv.workspace = true
+dashmap.workspace = true
+flatgeobuf.workspace = true
+futures.workspace = true
+geo.workspace = true
+geo-types.workspace = true
+geojson.workspace = true
+gs-catalog.workspace = true
+gs-cql2.workspace = true
+gs-crs.workspace = true
+gs-geo.workspace = true
+gs-kernel.workspace = true
+gs-security.workspace = true
+gs-store-api.workspace = true
+gs-style.workspace = true
+i_overlay.workspace = true
+image.workspace = true
+jpeg-encoder.workspace = true
+metrics.workspace = true
+moka.workspace = true
+png.workspace = true
+prost.workspace = true
+quick-xml.workspace = true
+rayon.workspace = true
+resvg.workspace = true
+rstar.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+shapefile.workspace = true
+thiserror.workspace = true
+tiff.workspace = true
+tiny-skia.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+url.workspace = true
+zip.workspace = true

@@ -1,0 +1,29 @@
+[package]
+name = "gs-geo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Clean-room geometry model, WKB/WKT/GeoJSON/GML codecs, spatial clipping, simplification, and R-tree operators"
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes.workspace = true
+geo.workspace = true
+geo-types.workspace = true
+geojson.workspace = true
+gs-kernel.workspace = true
+i_overlay.workspace = true
+quick-xml.workspace = true
+rstar.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+wkt.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

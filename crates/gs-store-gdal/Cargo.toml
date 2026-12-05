@@ -1,0 +1,27 @@
+[package]
+name = "gs-store-gdal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Optional GDAL/OGR extension adapter for GeoServer-RS (enabled via gdal-ext feature)"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+gdal-ext = []
+
+[dependencies]
+async-trait.workspace = true
+gs-crs.workspace = true
+gs-geo.workspace = true
+gs-kernel.workspace = true
+gs-store-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true

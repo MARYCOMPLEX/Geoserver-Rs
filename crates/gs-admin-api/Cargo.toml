@@ -1,0 +1,48 @@
+[package]
+name = "gs-admin-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Clean-room /api/v1/* management REST API, OpenAPI 3.1, zero-copy registration, resumable uploads, sync protocol, and SSE streams"
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait.workspace = true
+axum.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+futures.workspace = true
+gs-catalog.workspace = true
+gs-cql2.workspace = true
+gs-crs.workspace = true
+gs-geo.workspace = true
+gs-kernel.workspace = true
+gs-render.workspace = true
+gs-security.workspace = true
+gs-store-api.workspace = true
+gs-stores.workspace = true
+gs-style.workspace = true
+gs-tilecache.workspace = true
+hex.workspace = true
+http.workspace = true
+metrics.workspace = true
+mime_guess.workspace = true
+object_store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+tracing.workspace = true
+url.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+zip.workspace = true

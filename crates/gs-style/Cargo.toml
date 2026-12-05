@@ -1,0 +1,25 @@
+[package]
+name = "gs-style"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Clean-room unified StyleIR, lossy SLD 1.0/SE 1.1 and MapLibre Style v8 compilers with conversion reports"
+
+[lints]
+workspace = true
+
+[dependencies]
+compact_str.workspace = true
+gs-cql2.workspace = true
+gs-kernel.workspace = true
+quick-xml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

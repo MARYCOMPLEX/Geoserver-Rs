@@ -1,0 +1,61 @@
+[package]
+name = "gs-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "GeoServer-RS unified headless server, CLI, embedded Web UI, and desktop sidecar engine binary"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+gdal-ext = ["gs-store-gdal/gdal-ext"]
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+chrono.workspace = true
+clap.workspace = true
+gs-admin-api.workspace = true
+gs-catalog.workspace = true
+gs-cql2.workspace = true
+gs-crs.workspace = true
+gs-geo.workspace = true
+gs-kernel.workspace = true
+gs-migrator.workspace = true
+gs-ogcapi.workspace = true
+gs-ows.workspace = true
+gs-render.workspace = true
+gs-security.workspace = true
+gs-store-api.workspace = true
+gs-store-gdal.workspace = true
+gs-stores.workspace = true
+gs-style.workspace = true
+gs-tilecache.workspace = true
+hex.workspace = true
+http.workspace = true
+metrics.workspace = true
+metrics-exporter-prometheus.workspace = true
+mime_guess.workspace = true
+rand.workspace = true
+rust-embed.workspace = true
+rustls.workspace = true
+rustls-pemfile.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-rustls.workspace = true
+tokio-util.workspace = true
+toml.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+uuid.workspace = true

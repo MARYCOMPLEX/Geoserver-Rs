@@ -1,0 +1,50 @@
+[package]
+name = "gs-stores"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Clean-room pure-Rust geospatial data store drivers: PostGIS, GeoPackage, Shapefile, GeoJSON, FlatGeobuf, COG/GeoTIFF, PMTiles, MBTiles, Mosaic, and Cascading OGC"
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+csv.workspace = true
+dashmap.workspace = true
+encoding_rs.workspace = true
+flate2.workspace = true
+flatgeobuf.workspace = true
+futures.workspace = true
+geo.workspace = true
+geo-types.workspace = true
+geojson.workspace = true
+gs-cql2.workspace = true
+gs-crs.workspace = true
+gs-geo.workspace = true
+gs-kernel.workspace = true
+gs-security.workspace = true
+gs-store-api.workspace = true
+moka.workspace = true
+object_store.workspace = true
+pmtiles.workspace = true
+quick-xml.workspace = true
+reqwest.workspace = true
+rstar.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+shapefile.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tiff.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+url.workspace = true
+uuid.workspace = true
+zip.workspace = true

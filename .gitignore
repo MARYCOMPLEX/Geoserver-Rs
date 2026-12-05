@@ -1,0 +1,43 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+*.pdb
+
+# Local runtime & data directories
+/data_dir/
+/.geoserver/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Node / Frontend (ui/)
+ui/node_modules/
+ui/dist/
+ui/.vite/
+*.tsbuildinfo
+
+# Tauri desktop build artifacts
+apps/gs-desktop/target/
+apps/gs-desktop/gen/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs & temporary files
+*.log
+/tmp/
+/staging/
+.env
+.env.local

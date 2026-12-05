@@ -1,0 +1,28 @@
+[package]
+name = "gs-cql2"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Clean-room CQL, ECQL, CQL2-Text, CQL2-JSON, and OGC Filter XML AST, evaluator, and parameterized SQL compiler"
+
+[lints]
+workspace = true
+
+[dependencies]
+chrono.workspace = true
+geo.workspace = true
+geo-types.workspace = true
+gs-crs.workspace = true
+gs-geo.workspace = true
+gs-kernel.workspace = true
+quick-xml.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

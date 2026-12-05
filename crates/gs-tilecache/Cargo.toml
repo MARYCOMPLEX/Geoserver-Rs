@@ -1,0 +1,40 @@
+[package]
+name = "gs-tilecache"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Clean-room built-in tile cache (Rust GWC): GridSets, 3x3 metatile Singleflight, moka L1 + object_store L2, seeding, and WFS-T invalidation"
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+dashmap.workspace = true
+futures.workspace = true
+gs-catalog.workspace = true
+gs-crs.workspace = true
+gs-geo.workspace = true
+gs-kernel.workspace = true
+gs-render.workspace = true
+gs-security.workspace = true
+gs-store-api.workspace = true
+gs-style.workspace = true
+hex.workspace = true
+metrics.workspace = true
+moka.workspace = true
+object_store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+uuid.workspace = true
