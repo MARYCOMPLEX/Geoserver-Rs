@@ -17,3 +17,7 @@ check-revoke = false
 [net]
 git-fetch-with-cli = false
 retry = 3
+
+[build]
+jobs = 2
+
