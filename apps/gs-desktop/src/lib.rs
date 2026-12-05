@@ -1,78 +1,60 @@
 //! GeoServer-RS Tauri v2 Desktop Workstation Shell (`gs-desktop`, Decision D-13).
 //!
-//! Supervises `gs-server` as an isolated sidecar child process so engine or native
-//! crashes never terminate the desktop UI (`DSK-02`..`DSK-33`).
+//! Clean-room Rust desktop shell (`Apache-2.0 OR MIT`) supervising `gs-server` as an
+//! isolated sidecar child process so engine or native library crashes never terminate
+//! the desktop UI (`DSK-01`..`DSK-33`, Spec §2.2/§2.3/§9.2, Review B3/B4/R12).
+//!
+//! Default features build the complete platform-independent sidecar supervisor, OS
+//! process-binding helpers, lockfiles, rolling logs, credential vault, multi-profile
+//! state managers, and offline signed update verifier with zero WebView2 dependency.
+//! Enable the `tauri-app` feature to compile the full Tauri v2 native GUI runtime.
 
-use chrono::{DateTime, Utc};
-use gs_kernel::GsResult;
-use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+pub mod app_state;
+pub mod credentials;
+pub mod dialogs;
+pub mod locks;
+pub mod logs;
+pub mod process_binding;
+pub mod profiles;
+pub mod protocol;
+pub mod supervisor;
+#[cfg(feature = "tauri-app")]
+pub mod tauri_shell;
+pub mod updater;
 
-/// Handshake payload read from `gs-server serve --child` stdout (`DSK-23`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct EngineHandshake {
-    pub port: u16,
-    pub bind_addr: String,
-    pub version: String,
-    pub pid: u32,
-}
-
-/// Lock file written inside a data directory to enforce single-engine attachment (`DSK-27`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct EngineLockFile {
-    pub pid: u32,
-    pub port: u16,
-    pub version: String,
-    pub started_at: DateTime<Utc>,
-    pub detached: bool,
-}
-
-/// Lifecycle state of the supervised local `gs-server` engine.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum EngineState {
-    Stopped,
-    Starting,
-    Running,
-    Restarting,
-    CircuitOpen,
-    SafeMode,
-}
-
-/// Desktop supervisor configuration (`DSK-02`, `DSK-25`, `DSK-26`, `DSK-31`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SupervisorConfig {
-    pub engine_binary: PathBuf,
-    pub data_dir: PathBuf,
-    pub keep_running_on_close: bool,
-    pub max_rapid_restarts: u32,
-    pub rapid_restart_window_secs: u64,
-    pub lan_sharing_enabled: bool,
-}
-
-/// Connection profile for a managed remote GeoServer-RS instance (`D-07`, `SYNC-01`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RemoteInstanceProfile {
-    pub id: String,
-    pub name: String,
-    pub base_url: String,
-    pub auth_mode: String,
-    pub allow_insecure_tls: bool,
-}
-
-/// Session credentials delivered from the Tauri shell to the WebView strictly via IPC (`B3`, `DSK-04`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LocalEngineConnectionInfo {
-    pub base_url: String,
-    pub session_token: String,
-    pub version: String,
-    pub state: EngineState,
-}
-
-/// Contract for supervising the `gs-server` child process.
-pub trait SidecarSupervisor: Send + Sync {
-    fn state(&self) -> EngineState;
-    fn start(&self) -> GsResult<EngineHandshake>;
-    fn restart_safe_mode(&self) -> GsResult<EngineHandshake>;
-    fn stop(&self) -> GsResult<()>;
-}
+pub use app_state::DesktopShellController;
+pub use credentials::{
+    ChainedCredentialStore, CredentialBackend, EncryptedFileCredentialStore, OsKeyringBackend,
+    RemoteProfileStore,
+};
+pub use dialogs::{
+    format_windows_dialog_filter, save_bytes_atomically, NativeDialogProvider,
+    OsNativeDialogProvider, PickFilesRequest, SaveFileRequest,
+};
+pub use locks::{
+    engine_lock_path, inspect_running_engine, probe_local_port, read_engine_lock,
+    remove_engine_lock, write_engine_lock_atomic, EngineLockProbe, SingleInstanceGuard,
+    SingleInstanceLockRecord, ENGINE_LOCK_FILENAME, SINGLE_INSTANCE_LOCK_FILENAME,
+};
+pub use logs::{CrashReport, LogStream, RollingLogStore};
+pub use process_binding::{
+    configure_command_lifecycle, is_pid_alive, terminate_pid, ChildLifecycleGuard,
+};
+pub use profiles::{
+    DataDirProfile, DataDirProfileManager, DesktopSettings, ExternalGisEndpoints, WindowState,
+};
+pub use protocol::{
+    check_engine_compatibility, generate_session_token, parse_semver_triplet, token_fingerprint,
+    DropPosition, EngineEventKind, EngineHandshake, EngineLifecycleEvent, EngineLifecycleState,
+    EngineLockFile, EngineState, FileDialogFilter, LanSharingConfig, LocalEngineConnectionInfo,
+    LocalEngineSession, NativeFileDropPayload, ProtocolCompatibility, RemoteAuthKind,
+    RemoteEnvironment, RemoteInstanceProfile, TrayEngineStatus, ENGINE_PROTOCOL_VERSION,
+    ENGINE_STATUS_EVENT, SESSION_TOKEN_BYTES,
+};
+pub use supervisor::{EngineSupervisor, SidecarSupervisor, SupervisorConfig};
+pub use updater::{
+    sha256_hex, sign_manifest_bytes, verify_offline_update_bundle, TrustedSigningKey,
+    UpdateArtifactEntry, UpdateBundleManifest, UpdateManifestSignatureClaims,
+    UpdateSignatureAlgorithm, UpdateVerificationPolicy, VerifiedUpdateReport,
+    MAX_BUNDLE_UNCOMPRESSED_BYTES, MAX_MANIFEST_BYTES, UPDATE_MANIFEST_SCHEMA_VERSION,
+};

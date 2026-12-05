@@ -7,9 +7,18 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "GeoServer-RS Tauri v2 desktop workstation shell supervising gs-server as an isolated sidecar child process"
+build = "build.rs"
 
-[lints]
-workspace = true
+[lints.rust]
+# Scoped to `deny` (per REPO-03) so audited Win32 Job Object / Unix PR_SET_PDEATHSIG FFI
+# in `process_binding.rs` can opt in locally while forbidding `unsafe` everywhere else.
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
 
 [features]
 default = []
@@ -18,14 +27,30 @@ tauri-app = ["dep:tauri"]
 
 [dependencies]
 anyhow.workspace = true
+base64.workspace = true
 chrono.workspace = true
 gs-kernel.workspace = true
+hex.workspace = true
+jsonwebtoken.workspace = true
+parking_lot.workspace = true
 rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tauri = { workspace = true, optional = true }
+sha2.workspace = true
+subtle.workspace = true
+tauri = { workspace = true, optional = true, features = ["tray-icon"] }
 thiserror.workspace = true
 tokio.workspace = true
+tokio-util.workspace = true
 tracing.workspace = true
+tracing-subscriber.workspace = true
 url.workspace = true
 uuid.workspace = true
+zeroize.workspace = true
+zip.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
