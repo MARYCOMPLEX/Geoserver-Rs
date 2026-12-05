@@ -1,150 +1,54 @@
 //! GeoServer-RS Coordinate Reference Systems (`gs-crs`).
 //!
-//! Clean-room implementation based on OGC Topic 2 / ISO 19111, OGC WMS 1.3.0 §6.7.3,
-//! WFS 2.0, WCS 2.0, and OGC API CRS specifications.
+//! Clean-room implementation based on:
+//! - OGC Topic 2 / ISO 19111 (Referencing by Coordinates)
+//! - OGC Coordinate Transformation Services (OGC 01-009, WKT1)
+//! - ISO 19162:2015 / ISO 19162:2019 (OGC 18-010r7, WKT2)
+//! - OGC Name Type Specification (OGC 09-048r5)
+//! - OGC WMS 1.1.1 §6.5.5, WMS 1.3.0 §6.7.3 & §7.2.4.6.9
+//! - OGC WFS 1.1.0 §9.2, WFS 2.0.0 §7.9.2.4, WCS 2.0.1, WMTS 1.0.0, OGC API CRS
+//! - OGC Symbology Encoding 1.1.0 §10.2 (0.28 mm standardized rendering pixel)
 
-use geo_types::{Coord, Geometry};
-use gs_kernel::{BBox2D, GsResult};
-use serde::{Deserialize, Serialize};
-use std::fmt;
+pub mod axis;
+pub mod id;
+pub mod registry;
+pub mod scale;
+pub mod transform;
+pub mod types;
+pub mod vertical;
+pub mod wkt;
 
-/// Canonical CRS identifier reference (`CRS-03`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct CrsRef {
-    /// Authority code such as `"EPSG"` or `"OGC"`.
-    pub authority: String,
-    /// Code value such as `"4326"`, `"3857"`, `"4490"`, `"CRS84"`.
-    pub code: String,
-}
-
-impl CrsRef {
-    pub const EPSG_4326: &'static str = "EPSG:4326";
-    pub const EPSG_3857: &'static str = "EPSG:3857";
-    pub const EPSG_4490: &'static str = "EPSG:4490";
-    pub const OGC_CRS84: &'static str = "OGC:CRS84";
-
-    #[must_use]
-    pub fn new(authority: impl Into<String>, code: impl Into<String>) -> Self {
-        Self {
-            authority: authority.into().to_ascii_uppercase(),
-            code: code.into().to_ascii_uppercase(),
-        }
-    }
-
-    #[must_use]
-    pub fn epsg(code: u32) -> Self {
-        Self {
-            authority: "EPSG".to_owned(),
-            code: code.to_string(),
-        }
-    }
-
-    #[must_use]
-    pub fn crs84() -> Self {
-        Self::new("OGC", "CRS84")
-    }
-
-    /// Parse `EPSG:4326`, `CRS:84`, `urn:ogc:def:crs:EPSG::4326`, or `http://www.opengis.net/def/crs/EPSG/0/4326`.
-    pub fn parse(raw: &str) -> GsResult<Self> {
-        let s = raw.trim();
-        if s.eq_ignore_ascii_case("CRS:84")
-            || s.eq_ignore_ascii_case("OGC:CRS84")
-            || s.ends_with("/CRS84")
-            || s.ends_with(":CRS84")
-        {
-            return Ok(Self::crs84());
-        }
-        if let Some(rest) = s.strip_prefix("urn:ogc:def:crs:") {
-            let parts: Vec<&str> = rest.split(':').collect();
-            if parts.len() >= 3 {
-                return Ok(Self::new(parts[0], parts[parts.len() - 1]));
-            }
-        }
-        if let Some(pos) = s.find("/def/crs/") {
-            let rest = &s[pos + "/def/crs/".len()..];
-            let parts: Vec<&str> = rest.split('/').collect();
-            if parts.len() >= 3 {
-                return Ok(Self::new(parts[0], parts[parts.len() - 1]));
-            }
-        }
-        if let Some((auth, code)) = s.split_once(':') {
-            if !auth.is_empty() && !code.is_empty() {
-                return Ok(Self::new(auth, code));
-            }
-        }
-        Err(gs_kernel::GsError::Crs {
-            message: format!("unrecognized CRS identifier '{raw}'"),
-            code: Some(raw.to_owned()),
-        })
-    }
-
-    /// Canonical `AUTHORITY:CODE` string.
-    #[must_use]
-    pub fn as_auth_code(&self) -> String {
-        format!("{}:{}", self.authority, self.code)
-    }
-
-    /// Numeric EPSG code if this is an EPSG identifier.
-    #[must_use]
-    pub fn epsg_code(&self) -> Option<u32> {
-        if self.authority == "EPSG" {
-            self.code.parse().ok()
-        } else {
-            None
-        }
-    }
-}
-
-impl fmt::Display for CrsRef {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}:{}", self.authority, self.code)
-    }
-}
-
-/// Axis order semantics (`CRS-04`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "UPPERCASE")]
-pub enum AxisOrder {
-    /// Easting/Northing or Longitude/Latitude (`X, Y`).
-    En,
-    /// Northing/Easting or Latitude/Longitude (`Y, X`, e.g. EPSG:4326 in WMS 1.3.0).
-    Ne,
-}
-
-/// Linear or angular coordinate unit (`CRS-16`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum CrsUnit {
-    Degree,
-    Metre,
-    Foot,
-    UsSurveyFoot,
-}
-
-/// Full CRS entry stored in the embedded EPSG + user projection registry (`CRS-01`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct CrsDefinition {
-    pub crs: CrsRef,
-    pub name: String,
-    pub proj4: String,
-    pub axis_order: AxisOrder,
-    pub unit: CrsUnit,
-    pub area_bbox: Option<BBox2D>,
-    pub is_geographic: bool,
-}
-
-/// Coordinate transformation contract (`CRS-09`, `CRS-10`).
-pub trait CoordTransform: Send + Sync {
-    fn source_crs(&self) -> &CrsRef;
-    fn target_crs(&self) -> &CrsRef;
-    fn transform_coord(&self, coord: Coord<f64>) -> GsResult<Coord<f64>>;
-    fn transform_bbox(&self, bbox: BBox2D) -> GsResult<BBox2D>;
-    fn transform_geometry(&self, geom: &Geometry<f64>) -> GsResult<Geometry<f64>>;
-}
-
-/// Registry contract for resolving CRS definitions and building cached transforms (`CRS-01`..`CRS-19`).
-pub trait CrsRegistry: Send + Sync {
-    fn lookup(&self, crs: &CrsRef) -> GsResult<CrsDefinition>;
-    fn search(&self, query: &str, limit: usize) -> Vec<CrsDefinition>;
-    fn transform(&self, source: &CrsRef, target: &CrsRef) -> GsResult<std::sync::Arc<dyn CoordTransform>>;
-}
+// Preserved public root exports (backwards-compatible with all workspace crates)
+pub use axis::{
+    from_internal_en_bbox, from_internal_en_coord, from_internal_en_geometry, swap_bbox,
+    swap_coord, swap_geometry, to_internal_en_bbox, to_internal_en_coord, to_internal_en_geometry,
+    AxisOrder, AxisOrderPolicy, AxisOrderRules, OgcProtocol,
+};
+pub use id::{CrsIdentifierFormat, CrsRef, ParsedCrsId};
+pub use registry::{
+    compress_registry_definitions, decompress_registry_definitions, CrsRegistry, CrsSearchFilter,
+    DatumFamily, HelmertParams, Ntv2GridInfo, OfflineCrsRegistry,
+};
+pub use scale::{
+    convert_linear_units, degrees_to_meters_at_latitude, meters_per_degree_at_latitude,
+    meters_to_degrees_at_latitude, pixel_size_meters, scale_denominator_from_resolution,
+    scale_denominator_ogc, scale_denominator_to_zoom, unit_to_meters_equator,
+    zoom_to_scale_denominator, METERS_PER_DEGREE_EQUATOR, METERS_PER_FOOT, METERS_PER_INCH,
+    METERS_PER_US_SURVEY_FOOT, OGC_STANDARD_DPI, OGC_STANDARD_PIXEL_SIZE_M,
+    WGS84_EQUATORIAL_CIRCUMFERENCE_M, WGS84_SEMI_MAJOR_M,
+};
+pub use transform::{
+    apply_domain_policy_wgs84, check_wgs84_bbox_in_domain, check_wgs84_coord_in_domain,
+    normalize_longitude, round_bbox, round_coord, round_f64, round_geometry,
+    split_antimeridian_bbox, split_antimeridian_linestring, CoordPrecision, CoordTransform,
+    DomainCheckResult, OutOfBoundsPolicy, ProjTransform, WEB_MERCATOR_MAX_LAT,
+};
+pub use types::{CrsDefinition, CrsUnit};
+pub use vertical::{
+    classify_vertical_or_3d_epsg, is_vertical_or_3d_epsg, reject_3d_transform, validate_2d_crs_ref,
+    validate_2d_proj4, validate_2d_wkt, VerticalRejectionKind,
+};
+pub use wkt::{
+    parse_wkt, parse_wkt_to_definition, to_esri_wkt1, to_wkt1, to_wkt2, wkt_to_proj4,
+    ParsedWktCrs, WktVersion,
+};

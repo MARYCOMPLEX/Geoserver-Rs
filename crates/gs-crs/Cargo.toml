@@ -15,9 +15,7 @@ workspace = true
 dashmap.workspace = true
 flate2.workspace = true
 geo-types.workspace = true
-gs-geo.workspace = true
 gs-kernel.workspace = true
-moka.workspace = true
 proj4rs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -25,3 +23,4 @@ thiserror.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+tempfile.workspace = true
