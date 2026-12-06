@@ -148,6 +148,15 @@ def build_registry_entries() -> list[dict[str, Any]]:
                 False,
             ),
             _entry(
+                "EPSG:4267",
+                "NAD27",
+                "+proj=longlat +ellps=clrk66 +towgs84=-8,160,176 +no_defs",
+                "NE",
+                "degree",
+                [-172.54, 23.81, -47.74, 86.46],
+                True,
+            ),
+            _entry(
                 "EPSG:4269",
                 "NAD83",
                 "+proj=longlat +datum=NAD83 +no_defs",
@@ -501,6 +510,23 @@ def build_registry_entries() -> list[dict[str, Any]]:
             )
         )
 
+    # 6. NAD27 / UTM North zones 1N-22N (26701-26722, Clarke 1866 + EPSG:1173 CONUS 3-param Helmert)
+    for zone in range(1, 23):
+        code = 26700 + zone
+        west = float((zone - 1) * 6 - 180)
+        east = float(zone * 6 - 180)
+        entries.append(
+            _entry(
+                f"EPSG:{code}",
+                f"NAD27 / UTM zone {zone}N",
+                f"+proj=utm +zone={zone} +ellps=clrk66 +towgs84=-8,160,176 +units=m +no_defs",
+                "EN",
+                "metre",
+                [west, 14.0, east, 84.0],
+                False,
+            )
+        )
+
     return entries
 
 
@@ -550,10 +576,14 @@ def verify_with_pyproj(entries: list[dict[str, Any]]) -> None:
                 or 2401 <= epsg_num <= 2442
                 or 2327 <= epsg_num <= 2390
             )
+            is_nad27 = epsg_num == 4267 or 26701 <= epsg_num <= 26722
             ref_target = pyproj.CRS.from_proj4(ref.to_proj4()) if is_china_legacy else ref
             tr_ref = pyproj.Transformer.from_crs(wgs84, ref_target, always_xy=True)
             rx, ry = tr_ref.transform(cx, cy)
-            tol = 5.0 if epsg_num == 27700 else (1e-3 if not item["is_geographic"] else 1e-6)
+            if is_nad27:
+                tol = 1e-3 if item["is_geographic"] else 50.0
+            else:
+                tol = 5.0 if epsg_num == 27700 else (1e-3 if not item["is_geographic"] else 1e-6)
             assert abs(x - rx) < tol and abs(y - ry) < tol, (
                 f"coord mismatch on {code}: ({x},{y}) vs ref ({rx},{ry})"
             )

@@ -40,7 +40,7 @@ use gs_kernel::{GsError, RequestContext};
 use gs_render::{RenderFormat, RenderLayerSpec, RenderRequest};
 use gs_security::AccessMode;
 use gs_store_api::{DimensionSlice, StoreHandle, TileCoord, VectorQuery};
-use gs_style::StyleIR;
+use gs_style::{StyleCompiler, StyleIR, UnifiedStyleCompiler};
 use gs_tilecache::{GridSet, TileCacheKey};
 use minijinja::context;
 use serde::Deserialize;
@@ -954,7 +954,12 @@ pub async fn get_tile_impl(
         let specs: Vec<RenderLayerSpec> = target_cols
             .iter()
             .map(|c| {
-                let style = resolve_layer_style(&snap, c, q.style.as_deref());
+                let style = resolve_layer_style(
+                    &snap,
+                    c,
+                    q.style.as_deref(),
+                    state.style_compiler.as_deref(),
+                );
                 RenderLayerSpec {
                     layer_id: c.layer.id,
                     style,
@@ -1054,7 +1059,12 @@ pub async fn get_tile_impl(
                     .native_crs
                     .clone()
                     .unwrap_or_else(|| col.resource.declared_crs.clone());
-                let style = find_style_ir(&snap, col, q.style.as_deref());
+                let style = find_style_ir(
+                    &snap,
+                    col,
+                    q.style.as_deref(),
+                    state.style_compiler.as_deref(),
+                );
                 store_specs.push((handle, col.resource.native_name.clone(), storage_crs, style));
             }
         }
@@ -1116,32 +1126,76 @@ fn finalize_tile_response(
     ))
 }
 
+fn compile_style_info_ir(
+    style: &gs_catalog::StyleInfo,
+    compiler: Option<&dyn StyleCompiler>,
+) -> Option<StyleIR> {
+    if let Some(ref ir) = style.compiled_ir {
+        return Some(ir.clone());
+    }
+    if style.raw_content.trim().is_empty() {
+        return None;
+    }
+    if let Some(comp) = compiler {
+        if let Ok((ir, _)) = comp.parse(style.format, &style.raw_content) {
+            return Some(ir);
+        }
+    } else if let Ok((ir, _)) =
+        UnifiedStyleCompiler::new().parse(style.format, &style.raw_content)
+    {
+        return Some(ir);
+    }
+    None
+}
+
 pub(crate) fn find_style_ir(
     snap: &gs_catalog::CatalogSnapshot,
     col: &ResolvedCollection,
     requested_style: Option<&str>,
+    compiler: Option<&dyn StyleCompiler>,
 ) -> Option<StyleIR> {
     if let Some(name) = requested_style.map(str::trim).filter(|s| !s.is_empty()) {
-        for st in snap.styles_by_id.values() {
-            if st.name == name {
-                if let Some(ref ir) = st.compiled_ir {
-                    return Some(ir.clone());
-                }
+        let matched = if let Some((ws_prefix, local_name)) = name.split_once(':') {
+            let ws_id = snap.workspaces_by_name.get(ws_prefix).copied();
+            snap.styles_by_id
+                .values()
+                .find(|st| st.name == local_name && st.workspace_id == ws_id)
+                .or_else(|| {
+                    snap.styles_by_id.values().find(|st| {
+                        st.name == local_name
+                            && (st.workspace_id.is_none()
+                                || st.workspace_id == Some(col.layer.workspace_id))
+                    })
+                })
+        } else {
+            snap.styles_by_id
+                .values()
+                .find(|st| st.name == name && st.workspace_id == Some(col.layer.workspace_id))
+                .or_else(|| {
+                    snap.styles_by_id
+                        .values()
+                        .find(|st| st.name == name && st.workspace_id.is_none())
+                })
+        };
+        if let Some(st) = matched {
+            if let Some(ir) = compile_style_info_ir(st, compiler) {
+                return Some(ir);
             }
         }
     }
     col.layer
         .default_style_id
         .and_then(|sid| snap.styles_by_id.get(&sid))
-        .and_then(|s| s.compiled_ir.clone())
+        .and_then(|s| compile_style_info_ir(s, compiler))
 }
 
 pub(crate) fn resolve_layer_style(
     snap: &gs_catalog::CatalogSnapshot,
     col: &ResolvedCollection,
     requested_style: Option<&str>,
+    compiler: Option<&dyn StyleCompiler>,
 ) -> StyleIR {
-    find_style_ir(snap, col, requested_style).unwrap_or_else(|| StyleIR {
+    find_style_ir(snap, col, requested_style, compiler).unwrap_or_else(|| StyleIR {
         name: "default".to_owned(),
         title: Some(col.collection_id.clone()),
         abstract_text: None,

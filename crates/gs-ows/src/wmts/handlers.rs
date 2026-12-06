@@ -9,7 +9,9 @@ use crate::common::{
 };
 use crate::state::OwsAppState;
 use crate::wms::feature_info::format_feature_info_response;
-use crate::wms::get_map::{expand_published_layer, parse_render_format, resolve_layer_style};
+use crate::wms::get_map::{
+    expand_published_layer, parse_render_format, resolve_layer_style_with_compiler,
+};
 use crate::wmts::gridset::{find_tile_matrix, resolve_gridset, tile_bbox};
 use crate::{OwsRequest, OwsServiceType};
 use axum::extract::{Path, State};
@@ -916,8 +918,13 @@ async fn serve_tile_core(
         if acl.row_filter.is_some() || acl.allowed_area.is_some() {
             has_acl_constraint = true;
         }
-        let (style_ir, sname) =
-            resolve_layer_style(snapshot, layer_info, *override_sid, req_style.as_deref())?;
+        let (style_ir, sname) = resolve_layer_style_with_compiler(
+            snapshot,
+            layer_info,
+            *override_sid,
+            req_style.as_deref(),
+            state.style_compiler.as_deref(),
+        )?;
         if idx == 0 {
             primary_style_name = sname;
         }
@@ -1088,8 +1095,13 @@ async fn serve_wmts_feature_info_core(
             "GetFeatureInfo",
             AccessMode::Read,
         )?;
-        let (style_ir, _) =
-            resolve_layer_style(snapshot, layer_info, override_sid, req_style.as_deref())?;
+        let (style_ir, _) = resolve_layer_style_with_compiler(
+            snapshot,
+            layer_info,
+            override_sid,
+            req_style.as_deref(),
+            state.style_compiler.as_deref(),
+        )?;
         render_layers.push(RenderLayerSpec {
             layer_id: layer_info.id,
             style: style_ir,

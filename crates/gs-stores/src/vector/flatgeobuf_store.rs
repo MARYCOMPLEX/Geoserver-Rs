@@ -2,7 +2,7 @@
 //! reading via FlatGeobuf's built-in packed Hilbert R-tree spatial index (`VEC-23`).
 
 use crate::common::query_eval::{apply_query_pipeline, features_to_stream};
-use crate::common::{compute_field_stats, DefaultOutboundUrlGuard};
+use crate::common::{compute_field_stats, extract_path_param, DefaultOutboundUrlGuard};
 use crate::store_types;
 use async_trait::async_trait;
 use chrono::DateTime;
@@ -1099,15 +1099,13 @@ impl StoreFactory for FlatGeobufStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let has_path = params
-            .get("path")
-            .and_then(Value::as_str)
-            .is_some_and(|s| !s.trim().is_empty());
-        let has_url = params
+        let has_local = extract_path_param(params, &["path", "url", "file"]).is_some();
+        let has_http = params
             .get("url")
             .and_then(Value::as_str)
-            .is_some_and(|s| !s.trim().is_empty());
-        if !has_path && !has_url {
+            .map(str::trim)
+            .is_some_and(|s| s.starts_with("http://") || s.starts_with("https://"));
+        if !has_local && !has_http {
             return Err(GsError::missing_param(
                 "path",
                 "FlatGeobuf requires either 'path' or 'url'",
@@ -1121,15 +1119,14 @@ impl StoreFactory for FlatGeobufStoreFactory {
         if let Some(url) = params
             .get("url")
             .and_then(Value::as_str)
-            .filter(|s| !s.trim().is_empty())
+            .map(str::trim)
+            .filter(|s| s.starts_with("http://") || s.starts_with("https://"))
         {
             let guard: Arc<dyn OutboundUrlGuard> = Arc::new(DefaultOutboundUrlGuard::strict());
             let store = FlatGeobufStore::open_http(url, guard).await?;
             return Ok(StoreHandle::Vector(Arc::new(store)));
         }
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         Ok(StoreHandle::Vector(Arc::new(FlatGeobufStore::open_local(
             path,

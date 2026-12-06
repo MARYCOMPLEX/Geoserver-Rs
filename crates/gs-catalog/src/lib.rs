@@ -49,9 +49,10 @@ pub use model::{
     CatalogEntityKind, ChangelogEntry, ClusterNodeInfo, ContactInfo, DataLink, DimensionConfig,
     DimensionDefaultStrategy, DimensionPresentation, ExpectedVersion, GlobalSettings,
     InternationalString, LayerAttribution, LayerGroupInfo, LayerGroupMode, LayerGroupTarget,
-    LayerIdentifier, LayerInfo, MetadataLink, NamespaceInfo, ProjectionPolicy, PublishedRef,
-    ResourceInfo, ResourceKind, ServiceConfig, ServiceType, SqlParamStyle, SqlViewDef,
-    SqlViewParam, StoreInfo, StyleInfo, StyleVersionInfo, WorkspaceInfo,
+    LayerIdentifier, LayerInfo, MetadataLink, NamespaceInfo, PersistedSecurityRole,
+    PersistedSecurityUser, ProjectionPolicy, PublishedRef, ResourceInfo, ResourceKind,
+    ServiceConfig, ServiceType, SqlParamStyle, SqlViewDef, SqlViewParam, StoreInfo, StyleInfo,
+    StyleVersionInfo, WorkspaceInfo,
 };
 pub use pool::{
     normalize_connection_key, CachedCapabilities, CircuitBreakerConfig, CircuitState, ResourcePool,

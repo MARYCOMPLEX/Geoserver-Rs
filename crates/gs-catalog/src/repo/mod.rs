@@ -17,8 +17,8 @@ use crate::batch::CatalogMutation;
 use crate::model::{
     AttributeOverride, AuthorityUrl, ChangelogEntry, ClusterNodeInfo, DataLink, DimensionConfig,
     GlobalSettings, InternationalString, LayerGroupInfo, LayerIdentifier, LayerInfo, MetadataLink,
-    ResourceInfo, ServiceConfig, ServiceType, StoreInfo, StyleInfo, StyleVersionInfo,
-    WorkspaceInfo,
+    PersistedSecurityRole, PersistedSecurityUser, ResourceInfo, ServiceConfig, ServiceType,
+    StoreInfo, StyleInfo, StyleVersionInfo, WorkspaceInfo,
 };
 use crate::snapshot::CatalogSnapshot;
 use async_trait::async_trait;
@@ -197,6 +197,42 @@ pub trait CatalogRepository: Send + Sync + 'static {
         Err(GsError::UnsupportedOperation {
             operation: "upsert_global_settings".to_owned(),
             message: "repository does not implement global settings persistence".to_owned(),
+        })
+    }
+
+    /// Upsert a spatial/data [`gs_security::AclRule`] into `acl_rules` (`ACL-06`, `MIG-06`).
+    async fn upsert_acl_rule(
+        &self,
+        _ctx: &RequestContext,
+        _rule: &gs_security::AclRule,
+    ) -> GsResult<u64> {
+        Err(GsError::UnsupportedOperation {
+            operation: "upsert_acl_rule".to_owned(),
+            message: "repository does not implement ACL rule persistence".to_owned(),
+        })
+    }
+
+    /// Upsert a security role into `security_roles` (`ACL-01`, `MIG-05`).
+    async fn upsert_security_role(
+        &self,
+        _ctx: &RequestContext,
+        _role: &PersistedSecurityRole,
+    ) -> GsResult<u64> {
+        Err(GsError::UnsupportedOperation {
+            operation: "upsert_security_role".to_owned(),
+            message: "repository does not implement security role persistence".to_owned(),
+        })
+    }
+
+    /// Upsert a security user into `security_users` (and matching `role_members`) (`AUTH-02`, `MIG-05`).
+    async fn upsert_security_user(
+        &self,
+        _ctx: &RequestContext,
+        _user: &PersistedSecurityUser,
+    ) -> GsResult<u64> {
+        Err(GsError::UnsupportedOperation {
+            operation: "upsert_security_user".to_owned(),
+            message: "repository does not implement security user persistence".to_owned(),
         })
     }
 

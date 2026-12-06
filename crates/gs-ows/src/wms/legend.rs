@@ -3,7 +3,9 @@
 use crate::common::kvp::parse_semicolon_kv;
 use crate::common::{enforce_layer_acl, PublicUrlBuilder};
 use crate::state::OwsAppState;
-use crate::wms::get_map::{expand_published_layer, parse_render_format, resolve_layer_style};
+use crate::wms::get_map::{
+    expand_published_layer, parse_render_format, resolve_layer_style_with_compiler,
+};
 use crate::OwsRequest;
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -56,8 +58,13 @@ pub async fn handle_get_legend_graphic(
         AccessMode::Read,
     )?;
 
-    let (mut style_ir, resolved_style_name) =
-        resolve_layer_style(snapshot, layer_info, *override_sid, style_name.as_deref())?;
+    let (mut style_ir, resolved_style_name) = resolve_layer_style_with_compiler(
+        snapshot,
+        layer_info,
+        *override_sid,
+        style_name.as_deref(),
+        state.style_compiler.as_deref(),
+    )?;
 
     // Optional RULE filter
     if let Some(rule_name) = req.kvp.get("RULE").filter(|s| !s.trim().is_empty()) {
@@ -287,14 +294,21 @@ pub fn handle_get_styles(
                 )
                     .into_response());
             }
-            if let (Some(ref compiler), Some(ref ir)) = (&state.style_compiler, &style.compiled_ir) {
-                if let Ok((sld_xml, _)) = compiler.emit(ir, StyleFormat::Sld10) {
-                    return Ok((
-                        StatusCode::OK,
-                        [(header::CONTENT_TYPE, "application/vnd.ogc.sld+xml; charset=utf-8")],
-                        sld_xml,
-                    )
-                        .into_response());
+            if let Some(ref compiler) = state.style_compiler {
+                let compiled = style.compiled_ir.clone().or_else(|| {
+                    (!style.raw_content.trim().is_empty())
+                        .then(|| compiler.parse(style.format, &style.raw_content).ok().map(|(ir, _)| ir))
+                        .flatten()
+                });
+                if let Some(ref ir) = compiled {
+                    if let Ok((sld_xml, _)) = compiler.emit(ir, StyleFormat::Sld10) {
+                        return Ok((
+                            StatusCode::OK,
+                            [(header::CONTENT_TYPE, "application/vnd.ogc.sld+xml; charset=utf-8")],
+                            sld_xml,
+                        )
+                            .into_response());
+                    }
                 }
             }
         }

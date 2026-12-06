@@ -3,6 +3,7 @@
 //! Reads standard Mapbox MBTiles SQLite tables (`metadata` and `tiles`), handles TMS Y-axis
 //! flipping via [`TileCoord::flip_y`], and parses TileJSON `vector_layers` metadata.
 
+use crate::common::extract_path_param;
 use crate::store_types;
 use async_trait::async_trait;
 use bytes::Bytes;
@@ -19,7 +20,6 @@ use sqlx::{Row, SqlitePool};
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -43,16 +43,10 @@ impl MbTilesSource {
             ));
         }
 
-        let opts = SqliteConnectOptions::from_str(&format!(
-            "sqlite://{}",
-            path_buf.to_string_lossy()
-        ))
-        .map_err(|e| GsError::Store {
-            message: format!("invalid MBTiles path '{}': {e}", path_buf.display()),
-        })?
-        .filename(&path_buf)
-        .create_if_missing(false)
-        .read_only(true);
+        let opts = SqliteConnectOptions::new()
+            .filename(&path_buf)
+            .create_if_missing(false)
+            .read_only(true);
 
         let pool = SqlitePoolOptions::new()
             .max_connections(4)
@@ -250,9 +244,7 @@ impl StoreFactory for MbTilesStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "MBTiles 'path' is required"))?;
         if path.trim().is_empty() {
             return Err(GsError::invalid_param("path", "path cannot be empty"));
@@ -262,9 +254,7 @@ impl StoreFactory for MbTilesStoreFactory {
 
     async fn open(&self, _ctx: &RequestContext, params: &Value) -> GsResult<StoreHandle> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         Ok(StoreHandle::Tile(Arc::new(MbTilesSource::open(path).await?)))
     }
@@ -277,9 +267,7 @@ impl StoreFactory for MbTilesStoreFactory {
         ctx.check_cancelled()?;
         self.validate_params(params)?;
         let start = Instant::now();
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         let src = MbTilesSource::open(path).await?;
         let m = src.metadata();

@@ -12,7 +12,7 @@
 //!   ZSTD 50000, WebP 50001, JPEG2000 34712, JPEG-XL 50002).
 //! - Local filesystem AND `object_store::ObjectStore` Range reader with cached 64 KiB blocks (`RAS-08`).
 
-use crate::common::detect_crs_from_prj;
+use crate::common::{detect_crs_from_prj, extract_path_param};
 use crate::raster::{
     compute_band_stats, is_nodata_value, resample_window, AffineGeoTransform, RasterBandStats,
 };
@@ -105,6 +105,15 @@ impl std::fmt::Debug for GeoTiffCogReader {
 impl GeoTiffCogReader {
     /// Open a local GeoTIFF or COG file and parse its IFDs, GeoKeys, and metadata tags.
     pub fn open_local(path: impl AsRef<Path>) -> GsResult<Self> {
+        Self::open_local_with_fallback_prj(path, None)
+    }
+
+    /// Open a local GeoTIFF or COG file with an optional fallback WKT/PRJ string (e.g. from a
+    /// parent ImageMosaic directory) used when neither GeoKeys nor a sidecar `.prj` are present.
+    pub(crate) fn open_local_with_fallback_prj(
+        path: impl AsRef<Path>,
+        fallback_prj: Option<&str>,
+    ) -> GsResult<Self> {
         let path_buf = path.as_ref().to_path_buf();
         if !path_buf.exists() {
             return Err(GsError::not_found(
@@ -120,14 +129,20 @@ impl GeoTiffCogReader {
         let file = File::open(&path_buf).map_err(|e| GsError::Store {
             message: format!("failed to open GeoTIFF '{}': {e}", path_buf.display()),
         })?;
-        let prj_fallback = path_buf
-            .with_extension("prj")
-            .exists()
-            .then(|| std::fs::read_to_string(path_buf.with_extension("prj")).ok())
-            .flatten();
+        let prj_fallback = std::fs::read_to_string(path_buf.with_extension("prj"))
+            .or_else(|_| std::fs::read_to_string(path_buf.with_extension("PRJ")))
+            .ok()
+            .or_else(|| fallback_prj.map(str::to_owned));
+        let worldfile_fallback = crate::raster::worldfile::find_worldfile(&path_buf)
+            .and_then(|wf| std::fs::read_to_string(wf).ok())
+            .and_then(|txt| crate::raster::worldfile::parse_worldfile(&txt).ok());
 
-        let (metadata, geo_transform, base_ifd, overview_ifds) =
-            inspect_tiff(BufReader::new(file), &native_name, prj_fallback.as_deref())?;
+        let (metadata, geo_transform, base_ifd, overview_ifds) = inspect_tiff(
+            BufReader::new(file),
+            &native_name,
+            prj_fallback.as_deref(),
+            worldfile_fallback,
+        )?;
 
         Ok(Self {
             source: CogSource::Local(path_buf),
@@ -163,7 +178,7 @@ impl GeoTiffCogReader {
             tokio::task::spawn_blocking(move || -> GsResult<_> {
                 let reader =
                     ObjectStoreSeekReader::new(store_c, path_c, total_len, cache_c, handle);
-                inspect_tiff(reader, &native_name, None)
+                inspect_tiff(reader, &native_name, None, None)
             })
             .await
             .map_err(|e| GsError::internal(format!("COG inspect task error: {e}")))??;
@@ -445,6 +460,7 @@ fn inspect_tiff<R: Read + Seek>(
     reader: R,
     native_name: &str,
     prj_fallback: Option<&str>,
+    worldfile_fallback: Option<AffineGeoTransform>,
 ) -> GsResult<(
     CoverageMetadata,
     AffineGeoTransform,
@@ -457,7 +473,12 @@ fn inspect_tiff<R: Read + Seek>(
     // Explicitly check compression upfront so LERC/ZSTD/WebP give an immediate clear gdal-ext error (`R2`)!
     validate_supported_compression(base_ifd.compression_code)?;
 
-    let geo_transform = parse_geotransform(&mut decoder, base_ifd.width, base_ifd.height)?;
+    let geo_transform = parse_geotransform(
+        &mut decoder,
+        base_ifd.width,
+        base_ifd.height,
+        worldfile_fallback,
+    )?;
     let crs = parse_geokeys_crs(&mut decoder)
         .or_else(|| prj_fallback.and_then(detect_crs_from_prj))
         .unwrap_or_else(|| CrsRef::epsg(4326));
@@ -679,6 +700,7 @@ fn parse_geotransform<R: Read + Seek>(
     decoder: &mut Decoder<R>,
     _width: u32,
     height: u32,
+    worldfile_fallback: Option<AffineGeoTransform>,
 ) -> GsResult<AffineGeoTransform> {
     // 1. Check ModelTransformationTag (34264) — 4x4 affine matrix (16 doubles)
     if let Ok(Some(val)) = decoder.find_tag(Tag::ModelTransformationTag) {
@@ -717,7 +739,12 @@ fn parse_geotransform<R: Read + Seek>(
         }
     }
 
-    // 3. Fallback pixel-space identity if unreferenced plain TIFF
+    // 3. Companion ESRI worldfile (.tfw/.wld) fallback when GeoTIFF tags are absent
+    if let Some(gt) = worldfile_fallback {
+        return Ok(gt);
+    }
+
+    // 4. Fallback pixel-space identity if unreferenced plain TIFF
     Ok(AffineGeoTransform::north_up(
         0.0,
         f64::from(height),
@@ -1149,9 +1176,7 @@ impl StoreFactory for GeoTiffStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "GeoTIFF 'path' is required"))?;
         if path.trim().is_empty() {
             return Err(GsError::invalid_param("path", "path cannot be empty"));
@@ -1161,9 +1186,7 @@ impl StoreFactory for GeoTiffStoreFactory {
 
     async fn open(&self, _ctx: &RequestContext, params: &Value) -> GsResult<StoreHandle> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         Ok(StoreHandle::Raster(Arc::new(GeoTiffCogReader::open_local(
             path,
@@ -1178,9 +1201,7 @@ impl StoreFactory for GeoTiffStoreFactory {
         ctx.check_cancelled()?;
         self.validate_params(params)?;
         let start = Instant::now();
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         let reader = GeoTiffCogReader::open_local(path)?;
         let m = reader.metadata();
@@ -1247,9 +1268,7 @@ impl StoreFactory for CogStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "COG 'path' is required"))?;
         if path.trim().is_empty() {
             return Err(GsError::invalid_param("path", "path cannot be empty"));
@@ -1259,9 +1278,7 @@ impl StoreFactory for CogStoreFactory {
 
     async fn open(&self, _ctx: &RequestContext, params: &Value) -> GsResult<StoreHandle> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         if let Some(root_dir) = params
             .get("root_dir")
@@ -1272,7 +1289,7 @@ impl StoreFactory for CogStoreFactory {
                 .map_err(|e| GsError::Store {
                     message: format!("failed to open object_store root '{root_dir}': {e}"),
                 })?;
-            let obj_path = object_store::path::Path::from(path);
+            let obj_path = object_store::path::Path::from(path.as_str());
             let reader =
                 GeoTiffCogReader::open_object_store(Arc::new(fs_store), obj_path).await?;
             return Ok(StoreHandle::Raster(Arc::new(reader)));

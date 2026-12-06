@@ -7,20 +7,21 @@
 //! - Phase 2: Global cross-layer text labeling via [`crate::label::place_and_render_labels`].
 
 use crate::context::{
-    active_rules_for_scale, eval_filter_predicate, eval_label_text, parse_blend_mode,
+    active_indexed_rules_for_scale, eval_filter_predicate, eval_label_text, parse_blend_mode,
     rgba_to_skia_color, RenderErrorPolicy, RenderLimits, ViewportTransform,
 };
 use crate::icons::IconCache;
 use crate::label::{LabelCandidate, LabelPlacement};
-use geo::{Centroid, InteriorPoint, Simplify};
-use geo_types::{Coord, Geometry, LineString, Polygon};
+use geo::{Area, Centroid, InteriorPoint, Simplify};
+use geo_types::{Coord, Geometry, LineString, MultiPolygon, Polygon};
 use gs_cql2::Expr;
 use gs_kernel::{GsError, GsResult};
 use gs_store_api::{Feature, PropertyValue};
-use gs_style::{RgbaColor, StyleIR, StyleRule, Symbolizer};
+use gs_style::{GraphicFillSpec, MarkKind, RgbaColor, RichSymbolizer, StyleIR, StyleRule, Symbolizer};
 use serde_json::Value;
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Instant;
 use tiny_skia::{
     BlendMode, Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, Path, PathBuilder,
@@ -135,6 +136,7 @@ pub fn render_vector_layer(
         .get("fill_pattern")
         .and_then(Value::as_str)
         .and_then(FillPatternKind::parse);
+    let graphic_fills = extract_graphic_fills(params.style);
 
     // Optional z-order sorting (`RND-08`)
     let sort_spec = extract_z_order_spec(params.style);
@@ -167,25 +169,25 @@ pub fn render_vector_layer(
     let mut stats = VectorRenderStats::default();
 
     // Render FeatureTypeStyles strictly in declared order (`RND-08`)
-    for fts in &params.style.feature_type_styles {
+    for (fts_idx, fts) in params.style.feature_type_styles.iter().enumerate() {
         if cancel_token.is_cancelled() {
             return Err(GsError::Cancelled);
         }
         params.limits.check_deadline(params.started_at)?;
 
-        let active_rules = active_rules_for_scale(fts, scale_denom);
+        let active_rules = active_indexed_rules_for_scale(fts, scale_denom);
         if active_rules.is_empty() {
             continue;
         }
-        let regular_rules: Vec<&StyleRule> = active_rules
+        let regular_rules: Vec<(usize, &StyleRule)> = active_rules
             .iter()
             .copied()
-            .filter(|r| !r.else_filter)
+            .filter(|(_, r)| !r.else_filter)
             .collect();
-        let else_rules: Vec<&StyleRule> = active_rules
+        let else_rules: Vec<(usize, &StyleRule)> = active_rules
             .iter()
             .copied()
-            .filter(|r| r.else_filter)
+            .filter(|(_, r)| r.else_filter)
             .collect();
 
         for (step_idx, &feat_idx) in feature_indices.iter().enumerate() {
@@ -208,14 +210,14 @@ pub fn render_vector_layer(
                 continue;
             };
 
-            let mut matched_rules: Vec<&StyleRule> = Vec::new();
-            for rule in &regular_rules {
+            let mut matched_rules: Vec<(usize, &StyleRule)> = Vec::new();
+            for &(rule_idx, rule) in &regular_rules {
                 let matches = rule
                     .filter
                     .as_ref()
                     .is_none_or(|f| eval_filter_predicate(f, feature, params.env_vars));
                 if matches {
-                    matched_rules.push(rule);
+                    matched_rules.push((rule_idx, rule));
                 }
             }
             if matched_rules.is_empty() && !else_rules.is_empty() {
@@ -228,8 +230,9 @@ pub fn render_vector_layer(
             let draw_geom = simplify_if_large(geom, simplify_tol);
             let mut drew_any = false;
 
-            for rule in matched_rules {
-                for sym in &rule.symbolizers {
+            for (rule_idx, rule) in matched_rules {
+                for (sym_idx, sym) in rule.symbolizers.iter().enumerate() {
+                    let graphic_fill = graphic_fills.get(&(fts_idx, rule_idx, sym_idx));
                     match draw_symbolizer(
                         target,
                         &draw_geom,
@@ -238,6 +241,7 @@ pub fn render_vector_layer(
                         params,
                         dpi_scale,
                         fill_pattern,
+                        graphic_fill,
                         icon_cache,
                         label_queue,
                     ) {
@@ -289,6 +293,7 @@ fn draw_symbolizer(
     params: &VectorLayerRenderParams<'_>,
     dpi_scale: f32,
     fill_pattern: Option<FillPatternKind>,
+    graphic_fill: Option<&GraphicFillSpec>,
     icon_cache: &IconCache,
     label_queue: &mut Vec<LabelCandidate>,
 ) -> GsResult<bool> {
@@ -300,6 +305,25 @@ fn draw_symbolizer(
             stroke_width,
             dash_array,
         } => {
+            let graphic_fill_tile = graphic_fill.and_then(|gf| {
+                let tile = rasterize_graphic_fill_tile(gf, dpi_scale, icon_cache)?;
+                let eff_opacity = (*fill_opacity * gf.graphic.opacity).clamp(0.0, 1.0);
+                let mut tf = Transform::identity();
+                if gf.explicit_size.is_none()
+                    && matches!(
+                        gf.graphic.mark,
+                        MarkKind::ExternalImage { .. } | MarkKind::SvgInline(_)
+                    )
+                    && (dpi_scale - 1.0).abs() > 1e-3
+                {
+                    tf = tf.post_scale(dpi_scale, dpi_scale);
+                }
+                if gf.graphic.rotation_deg.abs() > 1e-3 {
+                    tf = tf.post_rotate(gf.graphic.rotation_deg);
+                }
+                Some((tile, eff_opacity, tf))
+            });
+
             let mut drew = false;
             for_each_polygon(geom, &mut |poly: &Polygon<f64>| {
                 if let Some(path) = polygon_to_skia_path(poly, params.viewport) {
@@ -339,6 +363,28 @@ fn draw_symbolizer(
                             );
                             drew = true;
                         }
+                    }
+
+                    if let Some((ref tile_pm, gf_opacity, pattern_tf)) = graphic_fill_tile {
+                        let paint = Paint {
+                            shader: Pattern::new(
+                                Pixmap::as_ref(tile_pm),
+                                SpreadMode::Repeat,
+                                FilterQuality::Bilinear,
+                                gf_opacity,
+                                pattern_tf,
+                            ),
+                            anti_alias: params.antialias,
+                            ..Paint::default()
+                        };
+                        pixmap.fill_path(
+                            &path,
+                            &paint,
+                            FillRule::EvenOdd,
+                            Transform::identity(),
+                            None,
+                        );
+                        drew = true;
                     }
 
                     if let Some(sc) = stroke_color {
@@ -423,16 +469,39 @@ fn draw_symbolizer(
                 let (px, py) = params.viewport.world_to_pixel(coord.x, coord.y);
                 if let Some(href) = icon_href {
                     let dim = scaled_size.round().clamp(1.0, 512.0) as u32;
-                    let sprite = icon_cache.get_or_rasterize(href, dim, dim)?;
-                    let tf = Transform::from_translate(-(dim as f32) * 0.5, -(dim as f32) * 0.5)
-                        .post_rotate(*rotation_deg)
-                        .post_translate(px, py);
-                    let pp = PixmapPaint {
-                        opacity: 1.0,
-                        blend_mode: BlendMode::SourceOver,
-                        quality: FilterQuality::Bilinear,
-                    };
-                    pixmap.draw_pixmap(0, 0, Pixmap::as_ref(&sprite), &pp, tf, None);
+                    match icon_cache.get_or_rasterize(href, dim, dim) {
+                        Ok(sprite) => {
+                            let tf =
+                                Transform::from_translate(-(dim as f32) * 0.5, -(dim as f32) * 0.5)
+                                    .post_rotate(*rotation_deg)
+                                    .post_translate(px, py);
+                            let pp = PixmapPaint {
+                                opacity: 1.0,
+                                blend_mode: BlendMode::SourceOver,
+                                quality: FilterQuality::Bilinear,
+                            };
+                            pixmap.draw_pixmap(0, 0, Pixmap::as_ref(&sprite), &pp, tf, None);
+                        }
+                        Err(err) => {
+                            tracing::warn!(
+                                icon_href = %href,
+                                error = %err,
+                                "external graphic icon unavailable, falling back to vector mark"
+                            );
+                            draw_vector_mark(
+                                pixmap,
+                                mark_shape,
+                                px,
+                                py,
+                                scaled_size,
+                                *fill_color,
+                                *stroke_color,
+                                *stroke_width * dpi_scale,
+                                *rotation_deg,
+                                params.antialias,
+                            );
+                        }
+                    }
                     drew = true;
                 } else {
                     draw_vector_mark(
@@ -667,6 +736,150 @@ fn build_wkt_mark_path(wkt_str: &str, half_size: f32) -> Option<Path> {
         return None;
     }
     pb.finish()
+}
+
+/// Extract all polygon [`GraphicFillSpec`] definitions from `style`'s `StyleExtensions`,
+/// indexed by `(fts_idx, rule_idx, sym_idx)`.
+pub(crate) fn extract_graphic_fills(
+    style: &StyleIR,
+) -> HashMap<(usize, usize, usize), GraphicFillSpec> {
+    let mut map = HashMap::new();
+    let Some(ext) = style.extensions() else {
+        return map;
+    };
+    for (fts_idx, pass) in ext.passes.into_iter().enumerate() {
+        for (rule_idx, rule) in pass.rules.into_iter().enumerate() {
+            let mut core_sym_idx = 0usize;
+            for rsym in rule.rich_symbolizers {
+                if matches!(
+                    rsym,
+                    RichSymbolizer::Background(_) | RichSymbolizer::Heatmap(_)
+                ) {
+                    continue;
+                }
+                match rsym {
+                    RichSymbolizer::Polygon(poly) => {
+                        if let Some(gf) = poly.fill.and_then(|f| f.graphic_fill) {
+                            map.insert((fts_idx, rule_idx, core_sym_idx), gf);
+                        }
+                    }
+                    RichSymbolizer::FillExtrusion(fe) => {
+                        if let Some(gf) = fe.fill.graphic_fill {
+                            map.insert((fts_idx, rule_idx, core_sym_idx), gf);
+                        }
+                    }
+                    _ => {}
+                }
+                core_sym_idx += 1;
+            }
+        }
+    }
+    map
+}
+
+/// Resolve and rasterize a [`GraphicFillSpec`] into a repeatable tile [`Pixmap`] (`RND-06`, `STY-03`).
+pub(crate) fn rasterize_graphic_fill_tile(
+    gf: &GraphicFillSpec,
+    dpi_scale: f32,
+    icon_cache: &IconCache,
+) -> Option<Arc<Pixmap>> {
+    match &gf.graphic.mark {
+        MarkKind::ExternalImage { href, .. } | MarkKind::SvgInline(href) => {
+            if href.trim().is_empty() {
+                return None;
+            }
+            let explicit_sz = gf
+                .explicit_size
+                .filter(|&s| s.is_finite() && s > 0.0)
+                .map(|s| (s * dpi_scale).round().clamp(1.0, 512.0) as u32);
+            match icon_cache.get_or_rasterize_natural(href, explicit_sz) {
+                Ok(pm) => Some(pm),
+                Err(err) => {
+                    tracing::warn!(
+                        icon_href = %href,
+                        error = %err,
+                        "polygon GraphicFill texture unavailable"
+                    );
+                    None
+                }
+            }
+        }
+        MarkKind::WellKnown(wk) => {
+            let name = wk.as_str();
+            let norm = name.strip_prefix("shape://").unwrap_or(name);
+            let pattern_kind = match norm.to_ascii_lowercase().as_str() {
+                "slash" | "hatch" | "hatch_forward" => Some(FillPatternKind::HatchForward),
+                "backslash" | "hatch_backward" => Some(FillPatternKind::HatchBackward),
+                "times" | "crosshatch" | "cross_hatch" => Some(FillPatternKind::CrossHatch),
+                "horline" | "horizontal" => Some(FillPatternKind::Horizontal),
+                "vertline" | "vertical" => Some(FillPatternKind::Vertical),
+                "dot" | "dots" => Some(FillPatternKind::Dots),
+                _ => None,
+            };
+            if let Some(kind) = pattern_kind {
+                let color = gf
+                    .graphic
+                    .stroke
+                    .as_ref()
+                    .map(|s| s.color)
+                    .or_else(|| gf.graphic.fill.as_ref().and_then(|f| f.color))
+                    .unwrap_or(RgbaColor {
+                        r: 0.25,
+                        g: 0.25,
+                        b: 0.25,
+                        a: 1.0,
+                    });
+                let opacity = gf
+                    .graphic
+                    .stroke
+                    .as_ref()
+                    .map(|s| s.opacity)
+                    .or_else(|| gf.graphic.fill.as_ref().map(|f| f.opacity))
+                    .unwrap_or(1.0);
+                return build_pattern_tile(kind, color, opacity).map(Arc::new);
+            }
+            let dim = (gf.explicit_size.unwrap_or(gf.graphic.size).max(4.0) * dpi_scale)
+                .round()
+                .clamp(4.0, 256.0) as u32;
+            let mut tile = Pixmap::new(dim, dim)?;
+            let cx = dim as f32 * 0.5;
+            let cy = dim as f32 * 0.5;
+            draw_vector_mark(
+                &mut tile,
+                name,
+                cx,
+                cy,
+                (dim as f32) * 0.75,
+                gf.graphic.fill.as_ref().and_then(|f| f.color),
+                gf.graphic.stroke.as_ref().map(|s| s.color),
+                gf.graphic.stroke.as_ref().map_or(0.0, |s| s.width) * dpi_scale,
+                0.0,
+                true,
+            );
+            Some(Arc::new(tile))
+        }
+        MarkKind::Wkt(wkt) => {
+            let dim = (gf.explicit_size.unwrap_or(gf.graphic.size).max(4.0) * dpi_scale)
+                .round()
+                .clamp(4.0, 256.0) as u32;
+            let mut tile = Pixmap::new(dim, dim)?;
+            let cx = dim as f32 * 0.5;
+            let cy = dim as f32 * 0.5;
+            draw_vector_mark(
+                &mut tile,
+                &format!("wkt://{wkt}"),
+                cx,
+                cy,
+                (dim as f32) * 0.75,
+                gf.graphic.fill.as_ref().and_then(|f| f.color),
+                gf.graphic.stroke.as_ref().map(|s| s.color),
+                gf.graphic.stroke.as_ref().map_or(0.0, |s| s.width) * dpi_scale,
+                0.0,
+                true,
+            );
+            Some(Arc::new(tile))
+        }
+    }
 }
 
 /// Build a repeating procedural tile pixmap for polygon pattern fills (`RND-06`).
@@ -961,23 +1174,42 @@ fn build_label_placements(
                 }]
             })
             .unwrap_or_default(),
-        Geometry::MultiPolygon(mp) => mp
-            .0
-            .iter()
-            .filter_map(polygon_interior_anchor)
-            .map(|c| {
-                let (x, y) = vp.world_to_pixel(c.x, c.y);
-                LabelPlacement::Point {
-                    x,
-                    y,
-                    anchor_x,
-                    anchor_y,
-                    offset_x,
-                    offset_y,
-                    rotation_deg,
-                }
-            })
-            .collect(),
+        Geometry::MultiPolygon(mp) => {
+            let label_all = vendor_options
+                .get("labelAllGroup")
+                .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "true" | "yes" | "1"));
+            if label_all {
+                mp.0.iter()
+                    .filter_map(polygon_interior_anchor)
+                    .map(|c| {
+                        let (x, y) = vp.world_to_pixel(c.x, c.y);
+                        LabelPlacement::Point {
+                            x,
+                            y,
+                            anchor_x,
+                            anchor_y,
+                            offset_x,
+                            offset_y,
+                            rotation_deg,
+                        }
+                    })
+                    .collect()
+            } else {
+                select_best_multipolygon_anchor(mp, vp)
+                    .map(|(x, y)| {
+                        vec![LabelPlacement::Point {
+                            x,
+                            y,
+                            anchor_x,
+                            anchor_y,
+                            offset_x,
+                            offset_y,
+                            rotation_deg,
+                        }]
+                    })
+                    .unwrap_or_default()
+            }
+        }
         Geometry::Rect(r) => {
             let c = r.center();
             let (x, y) = vp.world_to_pixel(c.x, c.y);
@@ -1021,6 +1253,40 @@ fn build_label_placements(
             .flat_map(|g| build_label_placements(g, vp, follow_line, vendor_options))
             .collect(),
     }
+}
+
+/// Select a single representative label anchor for a [`MultiPolygon`] (`LBL-05`):
+/// chooses the largest constituent polygon (by `unsigned_area`), preferring polygons whose
+/// interior anchor falls inside the current viewport so zoomed-in island/exclaves remain labeled.
+fn select_best_multipolygon_anchor(
+    mp: &MultiPolygon<f64>,
+    vp: &ViewportTransform,
+) -> Option<(f32, f32)> {
+    let vp_w = vp.width as f32;
+    let vp_h = vp.height as f32;
+    let mut best_in_view: Option<(f64, (f32, f32))> = None;
+    let mut best_overall: Option<(f64, (f32, f32))> = None;
+
+    for poly in &mp.0 {
+        let Some(anchor) = polygon_interior_anchor(poly) else {
+            continue;
+        };
+        let (px, py) = vp.world_to_pixel(anchor.x, anchor.y);
+        let raw_area = poly.unsigned_area();
+        let area = if raw_area.is_finite() { raw_area } else { 0.0 };
+
+        if best_overall.is_none_or(|(best_a, _)| area > best_a) {
+            best_overall = Some((area, (px, py)));
+        }
+        if (0.0..=vp_w).contains(&px)
+            && (0.0..=vp_h).contains(&py)
+            && best_in_view.is_none_or(|(best_a, _)| area > best_a)
+        {
+            best_in_view = Some((area, (px, py)));
+        }
+    }
+
+    best_in_view.or(best_overall).map(|(_, pt)| pt)
 }
 
 /// Compute a guaranteed interior label anchor for a polygon (`LBL-05`, `GEO-11`).

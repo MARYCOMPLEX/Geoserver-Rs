@@ -39,7 +39,7 @@ pub use remap::{parse_remap_spec, AppliedPathRemapping, PathRemapper};
 pub use security::{
     parse_java_properties, MigratedGroup, MigratedRole, MigratedSecurity, MigratedUser,
 };
-pub use styles::{LegacyStyleFormat, MigratedStyle};
+pub use styles::{LegacyStyleFormat, MigratedStyle, MigratedStyleAsset};
 pub use templates::{convert_ftl_to_minijinja, ConvertedTemplate, UntranslatableDirective};
 
 use async_trait::async_trait;

@@ -25,15 +25,15 @@ use std::sync::Arc;
 // ============================================================================
 
 #[test]
-fn embedded_registry_has_all_334_entries_and_all_compile_in_proj4rs() {
+fn embedded_registry_has_all_357_entries_and_all_compile_in_proj4rs() {
     let reg = OfflineCrsRegistry::new();
-    assert_eq!(reg.embedded_count(), 334);
+    assert_eq!(reg.embedded_count(), 357);
 
     let wgs84 = CrsRef::epsg(4326);
     let defs = reg.all_definitions();
-    assert_eq!(defs.len(), 334);
+    assert_eq!(defs.len(), 357);
 
-    // Every single one of the 334 embedded entries must compile into a working proj4rs transform
+    // Every single one of the 357 embedded entries must compile into a working proj4rs transform
     // and transform the center of its declared area_bbox back and forth cleanly.
     for def in &defs {
         let fwd = reg
@@ -120,6 +120,39 @@ fn embedded_registry_contains_china_systems_and_all_120_utm_zones() {
         assert_eq!(n.unit, CrsUnit::Metre);
         assert_eq!(s.unit, CrsUnit::Metre);
     }
+
+    // NAD27 Geographic (EPSG:4267) and NAD27 / UTM North zones 1N-22N (EPSG:26701..=26722, incl. 26713 Spearfish)
+    let nad27 = reg.lookup(&CrsRef::epsg(4267)).unwrap();
+    assert!(nad27.is_geographic);
+    assert_eq!(nad27.axis_order, AxisOrder::Ne);
+    for zone in 1..=22 {
+        let utm = reg.lookup(&CrsRef::epsg(26700 + zone)).unwrap();
+        assert!(!utm.is_geographic);
+        assert_eq!(utm.axis_order, AxisOrder::En);
+        assert_eq!(utm.unit, CrsUnit::Metre);
+    }
+    // Verify Spearfish (EPSG:26713) <-> WGS84 (EPSG:4326) & Web Mercator (EPSG:3857)
+    let spearfish_tr = reg
+        .get_proj_transform(&CrsRef::epsg(26713), &CrsRef::epsg(4326))
+        .unwrap();
+    let wgs = spearfish_tr
+        .transform_coord(Coord {
+            x: 590_000.0,
+            y: 4_920_000.0,
+        })
+        .unwrap();
+    assert!(wgs.x > -104.5 && wgs.x < -103.0, "unexpected lon: {}", wgs.x);
+    assert!(wgs.y > 44.0 && wgs.y < 45.0, "unexpected lat: {}", wgs.y);
+    let to_3857 = reg
+        .get_proj_transform(&CrsRef::epsg(26713), &CrsRef::epsg(3857))
+        .unwrap();
+    let merc = to_3857
+        .transform_coord(Coord {
+            x: 590_000.0,
+            y: 4_920_000.0,
+        })
+        .unwrap();
+    assert!(merc.x.is_finite() && merc.y.is_finite());
 }
 
 #[test]
@@ -139,7 +172,7 @@ fn registry_gzip_compression_roundtrip() {
     assert_eq!(restored, original);
 
     let snap = reg.export_compressed_snapshot().unwrap();
-    assert_eq!(decompress_registry_definitions(&snap).unwrap().len(), 334);
+    assert_eq!(decompress_registry_definitions(&snap).unwrap().len(), 357);
 }
 
 // ============================================================================

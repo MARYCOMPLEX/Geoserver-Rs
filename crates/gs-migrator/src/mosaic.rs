@@ -383,31 +383,100 @@ fn parse_mosaic_envelope(raw: &str) -> Option<BBox2D> {
 }
 
 /// Resolve an ImageMosaic store `<url>` relative to `data_dir` (stripping `file:` schemes).
+///
+/// Legacy GeoServer ImageMosaic `coveragestore.xml` `<url>` values may point either directly to
+/// the mosaic directory (e.g. `file:data/mosaics/sentinel`) OR to an index shapefile / file inside
+/// that directory (e.g. `file:coverages/mosaic_sample/mosaic.shp`). When the resolved path refers
+/// to an index file rather than a directory, its parent directory is returned so
+/// [`parse_mosaic_dir`] discovers the mosaic's `.properties` and raster granules.
 #[must_use]
 pub fn resolve_mosaic_path(data_dir: &Path, raw_url: &str) -> Option<PathBuf> {
     let trimmed = raw_url.trim();
-    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+    if trimmed.is_empty()
+        || trimmed.starts_with("http://")
+        || trimmed.starts_with("https://")
+        || trimmed.starts_with("s3://")
+        || trimmed.starts_with("gs://")
+    {
         return None;
     }
-    let stripped = if let Some(rest) = trimmed.strip_prefix("file:///") {
-        let bytes = rest.as_bytes();
-        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
-            rest
-        } else {
-            &trimmed["file://".len()..]
-        }
-    } else if let Some(rest) = trimmed.strip_prefix("file://") {
-        rest
-    } else if let Some(rest) = trimmed.strip_prefix("file:") {
-        rest
+    let stripped = strip_file_scheme(trimmed);
+    let candidate = Path::new(&stripped);
+    let resolved = if candidate.is_absolute() || stripped.starts_with('/') || stripped.starts_with('\\')
+    {
+        candidate.to_path_buf()
     } else {
-        trimmed
+        data_dir.join(candidate)
     };
 
-    let candidate = Path::new(stripped);
-    if candidate.is_absolute() {
-        Some(candidate.to_path_buf())
-    } else {
-        Some(data_dir.join(candidate))
+    if resolved.is_dir() {
+        return Some(resolved);
     }
+    let looks_like_index_file = resolved.is_file()
+        || resolved
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|ext| {
+                matches!(
+                    ext.to_ascii_lowercase().as_str(),
+                    "shp" | "properties" | "tif" | "tiff" | "xml" | "json"
+                )
+            });
+    if looks_like_index_file {
+        if let Some(parent) = resolved.parent() {
+            if !parent.as_os_str().is_empty() {
+                return Some(parent.to_path_buf());
+            }
+        }
+    }
+    Some(resolved)
+}
+
+fn strip_file_scheme(trimmed: &str) -> String {
+    let (had_scheme, body) = if let Some(rest) = trimmed.strip_prefix("file:///") {
+        let bytes = rest.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            (true, rest)
+        } else {
+            (true, &trimmed["file://".len()..])
+        }
+    } else if let Some(rest) = trimmed.strip_prefix("file://localhost/") {
+        let bytes = rest.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            (true, rest)
+        } else {
+            (true, &trimmed["file://localhost".len()..])
+        }
+    } else if let Some(rest) = trimmed.strip_prefix("file://") {
+        (true, rest)
+    } else if let Some(rest) = trimmed.strip_prefix("file:") {
+        (true, rest)
+    } else {
+        (false, trimmed)
+    };
+    if had_scheme {
+        percent_decode_uri_path(body)
+    } else {
+        body.to_owned()
+    }
+}
+
+fn percent_decode_uri_path(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hi = (bytes[i + 1] as char).to_digit(16);
+            let lo = (bytes[i + 2] as char).to_digit(16);
+            if let (Some(h), Some(l)) = (hi, lo) {
+                out.push(((h << 4) | l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8(out).unwrap_or_else(|_| input.to_owned())
 }

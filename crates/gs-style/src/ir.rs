@@ -859,6 +859,10 @@ pub struct GraphicFillSpec {
     pub pattern_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spacing: Option<[f32; 2]>,
+    /// Explicit `<Size>` in pixels if specified on the `<GraphicFill><Graphic>`.
+    /// When `None`, external raster/SVG textures tile at their natural intrinsic dimensions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub explicit_size: Option<f32>,
 }
 
 /// Polygon / mark fill specification (`STY-03`).

@@ -1,7 +1,7 @@
 //! WorldFile (`.tfw`/`.pgw`/`.jgw`/`.gfw`/`.wfw`/`.wld`) + PNG/JPEG/GIF/WebP coverage reader (`RAS-13`).
 
-use crate::common::detect_crs_from_prj;
-use crate::raster::{resample_window, AffineGeoTransform};
+use crate::common::{detect_crs_from_prj, extract_path_param};
+use crate::raster::{resample_window, AffineGeoTransform, GeoTiffCogReader};
 use crate::store_types;
 use async_trait::async_trait;
 use geo_types::Coord;
@@ -98,7 +98,9 @@ impl WorldFileReader {
         let crs = crs_override
             .or_else(|| {
                 let prj = img_path.with_extension("prj");
-                fs::read_to_string(prj)
+                let prj_upper = img_path.with_extension("PRJ");
+                fs::read_to_string(&prj)
+                    .or_else(|_| fs::read_to_string(&prj_upper))
                     .ok()
                     .and_then(|wkt| detect_crs_from_prj(&wkt))
             })
@@ -221,7 +223,7 @@ pub fn parse_worldfile(text: &str) -> GsResult<AffineGeoTransform> {
     })
 }
 
-fn find_worldfile(image_path: &Path) -> Option<PathBuf> {
+pub(crate) fn find_worldfile(image_path: &Path) -> Option<PathBuf> {
     let ext = image_path
         .extension()
         .and_then(|e| e.to_str())
@@ -383,9 +385,7 @@ impl StoreFactory for WorldFileStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "WorldFile image 'path' is required"))?;
         if path.trim().is_empty() {
             return Err(GsError::invalid_param("path", "path cannot be empty"));
@@ -395,9 +395,7 @@ impl StoreFactory for WorldFileStoreFactory {
 
     async fn open(&self, _ctx: &RequestContext, params: &Value) -> GsResult<StoreHandle> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         let crs = params
             .get("crs")
@@ -405,9 +403,21 @@ impl StoreFactory for WorldFileStoreFactory {
             .filter(|s| !s.trim().is_empty())
             .map(CrsRef::parse)
             .transpose()?;
-        Ok(StoreHandle::Raster(Arc::new(WorldFileReader::open(
-            path, crs,
-        )?)))
+        match WorldFileReader::open(&path, crs) {
+            Ok(reader) => Ok(StoreHandle::Raster(Arc::new(reader))),
+            Err(err) => {
+                let ext = Path::new(&path)
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(str::to_ascii_lowercase);
+                if matches!(ext.as_deref(), Some("tif" | "tiff")) {
+                    if let Ok(geotiff) = GeoTiffCogReader::open_local(&path) {
+                        return Ok(StoreHandle::Raster(Arc::new(geotiff)));
+                    }
+                }
+                Err(err)
+            }
+        }
     }
 
     async fn test_connection(
@@ -418,23 +428,47 @@ impl StoreFactory for WorldFileStoreFactory {
         ctx.check_cancelled()?;
         self.validate_params(params)?;
         let start = Instant::now();
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
-        let reader = WorldFileReader::open(path, None)?;
-        Ok(ConnectionTestResult {
-            ok: true,
-            latency_ms: start.elapsed().as_millis() as u64,
-            server_version: Some("ESRI-WorldFile".to_owned()),
-            message: format!(
-                "WorldFile image '{}' ({}x{}) paired with '{}'",
-                reader.image_path.display(),
-                reader.metadata.width,
-                reader.metadata.height,
-                reader.worldfile_path.display()
-            ),
-            native_layer_count: Some(1),
-        })
+        match WorldFileReader::open(&path, None) {
+            Ok(reader) => Ok(ConnectionTestResult {
+                ok: true,
+                latency_ms: start.elapsed().as_millis() as u64,
+                server_version: Some("ESRI-WorldFile".to_owned()),
+                message: format!(
+                    "WorldFile image '{}' ({}x{}) paired with '{}'",
+                    reader.image_path.display(),
+                    reader.metadata.width,
+                    reader.metadata.height,
+                    reader.worldfile_path.display()
+                ),
+                native_layer_count: Some(1),
+            }),
+            Err(err) => {
+                let ext = Path::new(&path)
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(str::to_ascii_lowercase);
+                if matches!(ext.as_deref(), Some("tif" | "tiff")) {
+                    if let Ok(reader) = GeoTiffCogReader::open_local(&path) {
+                        let m = reader.metadata();
+                        return Ok(ConnectionTestResult {
+                            ok: true,
+                            latency_ms: start.elapsed().as_millis() as u64,
+                            server_version: Some("OGC-GeoTIFF-WorldFile".to_owned()),
+                            message: format!(
+                                "TIFF WorldImage '{}' ({}x{}, {} band(s))",
+                                m.native_name,
+                                m.width,
+                                m.height,
+                                m.bands.len()
+                            ),
+                            native_layer_count: Some(1),
+                        });
+                    }
+                }
+                Err(err)
+            }
+        }
     }
 }

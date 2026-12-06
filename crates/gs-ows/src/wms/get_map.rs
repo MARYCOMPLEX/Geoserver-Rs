@@ -23,7 +23,10 @@ use gs_kernel::{GsError, GsResult, LayerId, RequestContext, StyleId};
 use gs_render::{RenderFormat, RenderLayerSpec, RenderRequest};
 use gs_security::AccessMode;
 use gs_store_api::DimensionSlice;
-use gs_style::{FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleFormat, StyleIR, StyleRule, Symbolizer};
+use gs_style::{
+    FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleCompiler, StyleFormat, StyleIR, StyleRule,
+    Symbolizer, UnifiedStyleCompiler,
+};
 use gs_tilecache::TileCacheKey;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -584,13 +587,34 @@ pub fn resolve_layer_style_with_compiler(
     layer: &LayerInfo,
     override_style_id: Option<StyleId>,
     requested_name: Option<&str>,
-    compiler: Option<&dyn gs_style::StyleCompiler>,
+    compiler: Option<&dyn StyleCompiler>,
 ) -> GsResult<(StyleIR, String)> {
     if let Some(name) = requested_name.filter(|s| !s.is_empty()) {
-        let matched = snapshot.styles_by_id.values().find(|s| {
-            s.name == name
-                && (s.workspace_id.is_none() || s.workspace_id == Some(layer.workspace_id))
-        });
+        let matched = if let Some((ws_prefix, local_name)) = name.split_once(':') {
+            let ws_id = snapshot.workspaces_by_name.get(ws_prefix).copied();
+            snapshot
+                .styles_by_id
+                .values()
+                .find(|s| s.name == local_name && s.workspace_id == ws_id)
+                .or_else(|| {
+                    snapshot.styles_by_id.values().find(|s| {
+                        s.name == local_name
+                            && (s.workspace_id.is_none()
+                                || s.workspace_id == Some(layer.workspace_id))
+                    })
+                })
+        } else {
+            snapshot
+                .styles_by_id
+                .values()
+                .find(|s| s.name == name && s.workspace_id == Some(layer.workspace_id))
+                .or_else(|| {
+                    snapshot
+                        .styles_by_id
+                        .values()
+                        .find(|s| s.name == name && s.workspace_id.is_none())
+                })
+        };
         let style = matched.ok_or_else(|| GsError::not_found("Style", name))?;
         return Ok((style_info_to_ir(style, compiler), style.name.clone()));
     }
@@ -602,12 +626,18 @@ pub fn resolve_layer_style_with_compiler(
     Ok((default_fallback_style(&layer.name), "default".to_owned()))
 }
 
-fn style_info_to_ir(style: &StyleInfo, compiler: Option<&dyn gs_style::StyleCompiler>) -> StyleIR {
+fn style_info_to_ir(style: &StyleInfo, compiler: Option<&dyn StyleCompiler>) -> StyleIR {
     if let Some(ref ir) = style.compiled_ir {
         return ir.clone();
     }
-    if let Some(comp) = compiler {
-        if let Ok((ir, _)) = comp.parse(style.format, &style.raw_content) {
+    if !style.raw_content.trim().is_empty() {
+        if let Some(comp) = compiler {
+            if let Ok((ir, _)) = comp.parse(style.format, &style.raw_content) {
+                return ir;
+            }
+        } else if let Ok((ir, _)) =
+            UnifiedStyleCompiler::new().parse(style.format, &style.raw_content)
+        {
             return ir;
         }
     }

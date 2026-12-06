@@ -584,6 +584,7 @@ async fn run_migrate_geoserver(args: MigrateGeoserverArgs) -> Result<()> {
                 Arc::new(sqlite_repo),
                 gs_kernel::RequestContext::system(cfg.mode),
             )
+            .with_target_data_dir(cfg.data_dir.clone())
             .with_target_master_key(master_key);
         migrator.migrate(&options).await?
     };

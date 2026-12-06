@@ -5,7 +5,7 @@
 //!   optional read-only wrapper in `--safe-mode`, or `gs-admin-api::InMemoryCatalogRepository`
 //! - Resource pooling: `gs-catalog::ResourcePool` + event-driven precision invalidation
 //! - Data drivers: `gs-stores` built-ins + optional `gs-store-gdal`
-//! - CRS: `gs-crs::OfflineCrsRegistry` (334 embedded CRSs + `<data_dir>/user_projections`)
+//! - CRS: `gs-crs::OfflineCrsRegistry` (357 embedded CRSs + `<data_dir>/user_projections`)
 //! - Filters: `gs-cql2::DefaultFilterEngine`
 //! - Styling: `gs-style::UnifiedStyleCompiler` (SLD 1.0 / SE 1.1 / MapLibre v8)
 //! - Rendering: `gs-render::DefaultMapRenderer` + `FontRegistry` (`<data_dir>/fonts`) + `IconCache`
@@ -26,11 +26,13 @@ use axum::response::Response;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use chrono::{DateTime, Utc};
+use gs_admin_api::dto::{AclRuleDto, RoleInfoDto, ServiceConfigDto};
 use gs_admin_api::state::StoredUser;
 use gs_admin_api::{AdminConfig, AdminState, InMemoryCatalogRepository};
 use gs_catalog::{
     CatalogBatch, CatalogEngine, CatalogMutation, CatalogRepository, CatalogSnapshot,
-    LayerGroupInfo, LayerInfo, ResourceInfo, ResourcePool, SqliteCatalogRepo, SqliteRepoConfig,
+    GlobalSettings, LayerGroupInfo, LayerInfo, PersistedSecurityRole, PersistedSecurityUser,
+    ResourceInfo, ResourcePool, ServiceConfig, ServiceType, SqliteCatalogRepo, SqliteRepoConfig,
     StoreInfo, StyleInfo, WorkspaceInfo,
 };
 use gs_cql2::{DefaultFilterEngine, FilterEngine};
@@ -50,8 +52,8 @@ use gs_render::{
     DefaultMapRenderer, FontRegistry, IconCache, LayerDataSource, MapRenderer, RenderDataProvider,
 };
 use gs_security::{
-    AccessMode, AclEngine, AclTarget, AnonymousPolicy, CatalogMode, CompiledAclIndex,
-    DefaultAclEngine, DefaultOutboundUrlGuard, OutboundUrlGuard, RoleHierarchy,
+    AccessMode, AclEffect, AclEngine, AclRule, AclTarget, AnonymousPolicy, CatalogMode,
+    CompiledAclIndex, DefaultAclEngine, DefaultOutboundUrlGuard, OutboundUrlGuard, RoleHierarchy,
 };
 use gs_store_api::{CoverageReader, StoreFactoryRegistry, StoreHandle, TileSource, VectorStore};
 use gs_store_gdal::GdalExtensionConfig;
@@ -80,12 +82,13 @@ pub fn canonical_store_type_alias(raw: &str) -> String {
         "GEOJSON" => "geojson".to_owned(),
         "POSTGIS" | "POSTGRES" | "POSTGRESQL" => "postgis".to_owned(),
         "GEOTIFF" | "TIFF" | "COG" => "geotiff".to_owned(),
-        "IMAGE_MOSAIC" | "MOSAIC" => "mosaic".to_owned(),
+        "WORLDIMAGE" | "WORLDFILE" => "worldfile".to_owned(),
+        "IMAGE_MOSAIC" | "IMAGEMOSAIC" | "MOSAIC" => "mosaic".to_owned(),
         "PMTILES" => "pmtiles".to_owned(),
         "MBTILES" => "mbtiles".to_owned(),
-        "WMS_CASCADE" | "WMS" => "wms".to_owned(),
-        "WMTS_CASCADE" | "WMTS" => "wmts".to_owned(),
-        "WFS_CASCADE" | "WFS" => "wfs".to_owned(),
+        "WMS_CASCADE" | "CASCADING_WMS" | "WMS" => "wms".to_owned(),
+        "WMTS_CASCADE" | "CASCADING_WMTS" | "WMTS" => "wmts".to_owned(),
+        "WFS_CASCADE" | "CASCADING_WFS" | "WFS" => "wfs".to_owned(),
         "REMOTE_XYZ" | "XYZ" => "xyz".to_owned(),
         other => other.to_ascii_lowercase(),
     }
@@ -226,6 +229,51 @@ impl CatalogRepository for ReadOnlyCatalogRepo {
         _ctx: &RequestContext,
         _mutations: &[CatalogMutation],
         _base_revision: Option<u64>,
+    ) -> GsResult<u64> {
+        Err(Self::err_read_only())
+    }
+
+    async fn upsert_service_config(
+        &self,
+        _ctx: &RequestContext,
+        _config: &ServiceConfig,
+    ) -> GsResult<u64> {
+        Err(Self::err_read_only())
+    }
+
+    async fn delete_service_config(
+        &self,
+        _ctx: &RequestContext,
+        _workspace_id: Option<WorkspaceId>,
+        _service_type: ServiceType,
+    ) -> GsResult<u64> {
+        Err(Self::err_read_only())
+    }
+
+    async fn upsert_global_settings(
+        &self,
+        _ctx: &RequestContext,
+        _settings: &GlobalSettings,
+    ) -> GsResult<u64> {
+        Err(Self::err_read_only())
+    }
+
+    async fn upsert_acl_rule(&self, _ctx: &RequestContext, _rule: &AclRule) -> GsResult<u64> {
+        Err(Self::err_read_only())
+    }
+
+    async fn upsert_security_role(
+        &self,
+        _ctx: &RequestContext,
+        _role: &PersistedSecurityRole,
+    ) -> GsResult<u64> {
+        Err(Self::err_read_only())
+    }
+
+    async fn upsert_security_user(
+        &self,
+        _ctx: &RequestContext,
+        _user: &PersistedSecurityUser,
     ) -> GsResult<u64> {
         Err(Self::err_read_only())
     }
@@ -492,6 +540,19 @@ pub async fn load_sqlite_users_into_admin_state(
             } else {
                 roles = vec![SecurityPrincipal::ROLE_AUTHENTICATED.to_owned()];
             }
+        } else {
+            // Map legacy GeoServer ADMIN role to GeoServer-RS ROLE_ADMINISTRATOR seamlessly.
+            if roles.iter().any(|r| r.eq_ignore_ascii_case("ADMIN"))
+                && !roles.iter().any(|r| r == SecurityPrincipal::ROLE_ADMIN)
+            {
+                roles.push(SecurityPrincipal::ROLE_ADMIN.to_owned());
+            }
+            if !roles
+                .iter()
+                .any(|r| r == SecurityPrincipal::ROLE_AUTHENTICATED)
+            {
+                roles.push(SecurityPrincipal::ROLE_AUTHENTICATED.to_owned());
+            }
         }
         let groups: Vec<String> = attrs
             .get("groups")
@@ -519,6 +580,157 @@ pub async fn load_sqlite_users_into_admin_state(
     }
 
     Ok(count)
+}
+
+/// Load persisted `security_roles` from SQLite into `AdminState.roles` while preserving system roles.
+async fn load_sqlite_roles_into_admin_state(
+    pool: &SqlitePool,
+    admin_state: &AdminState,
+) -> GsResult<usize> {
+    let rows = sqlx::query(
+        "SELECT id, name, parent_role_id, description FROM security_roles ORDER BY name ASC",
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|e| GsError::Store {
+        message: format!("failed loading security_roles from SQLite: {e}"),
+    })?;
+
+    let mut name_by_id = std::collections::BTreeMap::new();
+    let mut raw_rows = Vec::with_capacity(rows.len());
+    for row in rows {
+        let id: String = row.get("id");
+        let name: String = row.get("name");
+        let parent_id: Option<String> = row.get("parent_role_id");
+        let description: Option<String> = row.get("description");
+        name_by_id.insert(id.clone(), name.clone());
+        raw_rows.push((id, name, parent_id, description));
+    }
+
+    let mut count = 0usize;
+    let mut roles_map = admin_state.roles.write();
+    for (id, name, parent_id, description) in raw_rows {
+        let already_exists = roles_map
+            .values()
+            .any(|existing| existing.name.eq_ignore_ascii_case(&name));
+        if already_exists {
+            continue;
+        }
+        let parent_role = parent_id.and_then(|pid| name_by_id.get(&pid).cloned());
+        roles_map.insert(
+            id.clone(),
+            RoleInfoDto {
+                id,
+                name,
+                parent_role,
+                description,
+                system_role: false,
+            },
+        );
+        count += 1;
+    }
+
+    Ok(count)
+}
+
+fn core_acl_rule_to_dto(rule: &AclRule) -> AclRuleDto {
+    let access_mode = match rule.effect {
+        AclEffect::Deny => "DENY".to_owned(),
+        AclEffect::Allow => "ALLOW".to_owned(),
+    };
+    let catalog_mode = match rule.catalog_mode {
+        CatalogMode::Hide => "HIDE".to_owned(),
+        CatalogMode::Mixed => "MIXED".to_owned(),
+        CatalogMode::Challenge => "CHALLENGE".to_owned(),
+    };
+    AclRuleDto {
+        id: rule.id.to_string(),
+        priority: rule.priority,
+        enabled: true,
+        description: None,
+        role_match: rule.role_match.clone(),
+        user_match: rule.user_match.clone(),
+        ip_cidr: rule.ip_range.map(|ip| ip.to_string()),
+        service_match: rule.service_match.clone(),
+        operation_match: rule.operation_match.clone(),
+        workspace_match: rule.workspace_match.clone(),
+        layer_match: rule.layer_match.clone(),
+        access_mode,
+        catalog_mode,
+        cql2_filter: rule.cql2_filter.clone(),
+        write_cql2_filter: None,
+        allowed_attributes: rule.allowed_attributes.clone(),
+        allowed_area_wkt: None,
+        allowed_area_crs: rule.allowed_area_crs.as_ref().map(ToString::to_string),
+    }
+}
+
+/// Hydrate persisted ACL rules, service configs, and global settings from `CatalogSnapshot`
+/// into `AdminState` so `/api/v1/security/acl`, `/api/v1/services`, and `/api/v1/settings`
+/// reflect migrated and persisted database state immediately on boot.
+fn hydrate_admin_state_from_snapshot(snapshot: &CatalogSnapshot, admin_state: &AdminState) {
+    if !snapshot.acl_index.rules.is_empty() {
+        let dtos: Vec<AclRuleDto> = snapshot
+            .acl_index
+            .rules
+            .iter()
+            .map(core_acl_rule_to_dto)
+            .collect();
+        *admin_state.acl_rules.write() = dtos;
+    }
+
+    if !snapshot.service_configs.is_empty() {
+        let mut svc_map = admin_state.services.write();
+        for ((ws_id, svc_type), cfg) in &snapshot.service_configs {
+            let ws_key = ws_id.map(|id| id.to_string());
+            let svc_name = svc_type.as_str().to_owned();
+            svc_map.insert(
+                (ws_key.clone(), svc_name.clone()),
+                ServiceConfigDto {
+                    workspace_id: ws_key,
+                    service_type: svc_name.clone(),
+                    enabled: cfg.enabled,
+                    title: cfg
+                        .title
+                        .clone()
+                        .unwrap_or_else(|| format!("GeoServer-RS {svc_name}")),
+                    abstract_text: cfg.abstract_text.clone(),
+                    cite_compliant: cfg.cite_compliant,
+                    max_features: cfg.max_features,
+                    max_rendering_time_secs: cfg.max_rendering_time_ms.map(|ms| ms / 1000),
+                    max_rendering_memory_mb: cfg
+                        .max_rendering_memory_bytes
+                        .map(|b| b / (1024 * 1024)),
+                    srs_allowlist: (!cfg.srs_allowlist.is_empty())
+                        .then(|| cfg.srs_allowlist.clone()),
+                    settings: cfg.extra.clone(),
+                },
+            );
+        }
+    }
+
+    let gs = &snapshot.global_settings;
+    let mut settings = admin_state.settings.write();
+    if gs.proxy_base_url.is_some() {
+        settings.proxy_base_url = gs.proxy_base_url.clone();
+    }
+    if gs.contact.organization.is_some() {
+        settings.contact_organization = gs.contact.organization.clone();
+    }
+    if gs.contact.person.is_some() {
+        settings.contact_person = gs.contact.person.clone();
+    }
+    if gs.contact.email.is_some() {
+        settings.contact_email = gs.contact.email.clone();
+    }
+    if !gs.charset.trim().is_empty() {
+        settings.charset = gs.charset.clone();
+    }
+    settings.num_decimals = u32::from(gs.num_decimals);
+    settings.verbose_exceptions = gs.verbose_exceptions;
+    if !gs.default_locale.trim().is_empty() {
+        settings.default_language = gs.default_locale.clone();
+    }
 }
 
 /// Shared state for OGC principal extraction middleware on `/geoserver/*`.
@@ -831,17 +1043,20 @@ pub async fn wire_integrated_runtime(
 
     let default_acl_allow = resolve_default_acl_allow(config);
     let mut initial_snapshot = repo.load_full_snapshot().await?;
-    // Align default ACL index policy with ServerConfig when no persisted override exists
-    if initial_snapshot.acl_index.rules.is_empty() {
-        initial_snapshot.acl_index = Arc::new(CompiledAclIndex::compile(
-            Vec::new(),
-            default_acl_allow,
-            CatalogMode::Hide,
-        ));
-    }
+    // Align default ACL fallback policy with ServerConfig while preserving any persisted rules
+    let default_catalog_mode = initial_snapshot
+        .acl_index
+        .rules
+        .first()
+        .map_or(CatalogMode::Hide, |r| r.catalog_mode);
+    initial_snapshot.acl_index = Arc::new(CompiledAclIndex::compile(
+        initial_snapshot.acl_index.rules.clone(),
+        default_acl_allow,
+        default_catalog_mode,
+    ));
     let catalog = CatalogEngine::new(initial_snapshot, Arc::clone(&repo), events.clone());
 
-    // 5. Offline CRS registry (334 embedded EPSG entries + `<data_dir>/user_projections`)
+    // 5. Offline CRS registry (357 embedded EPSG entries + `<data_dir>/user_projections`)
     let crs_registry: Arc<dyn CrsRegistry> = if let Some(ref custom) = hooks.crs_registry {
         Arc::clone(custom)
     } else {
@@ -896,7 +1111,7 @@ pub async fn wire_integrated_runtime(
         Arc::clone(&shared_key_ring),
     );
 
-    // 10. CPU Cartographic MapRenderer + FontRegistry (`<data_dir>/fonts`) + IconCache
+    // 10. CPU Cartographic MapRenderer + FontRegistry (`<data_dir>/fonts`) + IconCache (`<data_dir>/styles`)
     let map_renderer: Arc<dyn MapRenderer> = if let Some(ref custom) = hooks.renderer {
         Arc::clone(custom)
     } else {
@@ -905,10 +1120,24 @@ pub async fn wire_integrated_runtime(
         if loaded_fonts > 0 {
             tracing::debug!(loaded_fonts, dir = %layout.fonts.display(), "loaded custom fonts");
         }
+        let icon_cache = Arc::new(IconCache::default());
+        let styles_dir = config.data_dir.join("styles");
+        icon_cache.add_search_dir(styles_dir.clone());
+        icon_cache.add_search_dir(styles_dir.join("icons"));
+        if let Ok(entries) = fs::read_dir(&styles_dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.is_dir() {
+                    icon_cache.add_search_dir(p);
+                }
+            }
+        }
+        icon_cache.add_search_dir(layout.resources.join("styles"));
+        icon_cache.add_search_dir(config.data_dir.join("assets").join("icons"));
         Arc::new(
             DefaultMapRenderer::new(Arc::clone(&live_provider) as Arc<dyn RenderDataProvider>)
                 .with_fonts(fonts)
-                .with_icons(Arc::new(IconCache::default()))
+                .with_icons(icon_cache)
                 .with_memory_budget(Arc::clone(&memory_budget))
                 .with_crs_registry(Arc::clone(&crs_registry)),
         )
@@ -927,10 +1156,10 @@ pub async fn wire_integrated_runtime(
         Arc::new(ObjectStoreTileBackend::in_memory(TilePathLayout::Xyz))
     };
 
-    let tile_delegate = Arc::new(MapRendererTileDelegate::new(
-        Arc::clone(&map_renderer),
-        Arc::clone(&catalog),
-    ));
+    let tile_delegate = Arc::new(
+        MapRendererTileDelegate::new(Arc::clone(&map_renderer), Arc::clone(&catalog))
+            .with_style_compiler(Arc::clone(&style_compiler)),
+    );
     let tile_cache_concrete = Arc::new(
         DefaultTileCacheEngine::builder(tile_delegate)
             .l2_store(l2_store)
@@ -952,6 +1181,7 @@ pub async fn wire_integrated_runtime(
     let migrator: Arc<dyn gs_migrator::LegacyMigrator> = Arc::new(
         DataDirMigrator::new()
             .with_target_repository(Arc::clone(&repo), RequestContext::system(config.mode))
+            .with_target_data_dir(config.data_dir.clone())
             .with_target_master_key(master_key.clone()),
     );
 
@@ -986,15 +1216,18 @@ pub async fn wire_integrated_runtime(
         *admin_mut.key_ring.write() = KeyRing::new(master_key);
     }
 
-    // Hydrate persisted SQLite users into AdminState so admin login works immediately
+    // Hydrate persisted SQLite users & roles into AdminState so admin login and RBAC UI work immediately
     if let Some(ref pool) = sqlite_pool {
         if let Err(err) = load_sqlite_users_into_admin_state(pool, &admin_state_arc).await {
             tracing::warn!(error = %err, "failed loading SQLite security_users into AdminState");
         }
+        if let Err(err) = load_sqlite_roles_into_admin_state(pool, &admin_state_arc).await {
+            tracing::warn!(error = %err, "failed loading SQLite security_roles into AdminState");
+        }
     }
 
-    // Also hydrate any persisted ACL rules from SQLite into AdminState's rule list
-    // (snapshot already contains them if loaded from SQLite, and AdminState reflects them cleanly)
+    // Hydrate persisted ACL rules, service configs, and global settings from the loaded CatalogSnapshot
+    hydrate_admin_state_from_snapshot(&catalog.snapshot(), &admin_state_arc);
     let _ = CatalogBatch::new(); // keep batch import reachable for future batch wiring
 
     // 14. Classic OWS state (`/geoserver/{ows,wms,wfs,wcs,gwc/service/wmts,tiles,...}`)

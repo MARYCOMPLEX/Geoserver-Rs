@@ -15,10 +15,10 @@ use crate::xml_util::{
 use crate::{MigrationFinding, MigrationSeverity};
 use gs_catalog::StyleInfo;
 use gs_kernel::WorkspaceId;
-use gs_style::StyleFormat;
+use gs_style::{StyleCompiler, StyleFormat, UnifiedStyleCompiler};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Detected legacy style source kind before conversion to GeoServer-RS [`StyleInfo`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -30,6 +30,70 @@ pub enum LegacyStyleFormat {
     Css,
     Ysld,
     Unknown,
+}
+
+/// Companion external graphic asset (e.g. `.svg`, `.png`) discovered under a legacy `styles/` tree.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MigratedStyleAsset {
+    pub source_path: PathBuf,
+    /// Relative path inside the source `styles/` directory (POSIX `/` separators).
+    pub relative_path: String,
+    pub workspace_name: Option<String>,
+}
+
+/// Discover companion style graphic assets (`.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`)
+/// inside `styles_dir` so they can be copied into the target `data_dir/styles/` directory.
+#[must_use]
+pub fn discover_style_assets(
+    styles_dir: &Path,
+    workspace_name: Option<&str>,
+) -> Vec<MigratedStyleAsset> {
+    if !styles_dir.is_dir() {
+        return Vec::new();
+    }
+    let mut assets = Vec::new();
+    collect_style_assets_rec(styles_dir, styles_dir, workspace_name, &mut assets);
+    assets.sort_by(|a, b| a.relative_path.cmp(&b.relative_path));
+    assets
+}
+
+fn collect_style_assets_rec(
+    root: &Path,
+    current: &Path,
+    workspace_name: Option<&str>,
+    out: &mut Vec<MigratedStyleAsset>,
+) {
+    let Ok(entries) = std::fs::read_dir(current) else {
+        return;
+    };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    paths.sort();
+    for p in paths {
+        if p.is_dir() {
+            collect_style_assets_rec(root, &p, workspace_name, out);
+        } else if p.is_file() {
+            let is_graphic = p
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(str::to_ascii_lowercase)
+                .is_some_and(|ext| {
+                    matches!(
+                        ext.as_str(),
+                        "svg" | "png" | "jpg" | "jpeg" | "gif" | "webp"
+                    )
+                });
+            if is_graphic {
+                if let Ok(rel) = p.strip_prefix(root) {
+                    let rel_posix = rel.to_string_lossy().replace('\\', "/");
+                    out.push(MigratedStyleAsset {
+                        source_path: p,
+                        relative_path: rel_posix,
+                        workspace_name: workspace_name.map(str::to_owned),
+                    });
+                }
+            }
+        }
+    }
 }
 
 /// Intermediate record coupling a migrated [`StyleInfo`] with its legacy XML ID for layer binding.
@@ -310,6 +374,27 @@ fn parse_single_style(
 
     let mut style = StyleInfo::new(workspace_id, name, target_format, final_raw);
     style.legend_config = legend_config;
+
+    // Pre-compile migrated style to StyleIR so GetLegendGraphic / WMTS / OGC API / TileCache
+    // all have immediate access to the parsed StyleIR without falling back to empty/default rules.
+    if !style.raw_content.trim().is_empty() {
+        let compiler = UnifiedStyleCompiler::new();
+        match compiler.parse(style.format, &style.raw_content) {
+            Ok((ir, _report)) => {
+                style.compiled_ir = Some(ir);
+            }
+            Err(err) => {
+                findings.push(MigrationFinding {
+                    severity: MigrationSeverity::Warning,
+                    source_path: body_rel,
+                    entity,
+                    message: format!(
+                        "style imported but could not be pre-compiled to StyleIR: {err}"
+                    ),
+                });
+            }
+        }
+    }
 
     Some(MigratedStyle {
         legacy_id,

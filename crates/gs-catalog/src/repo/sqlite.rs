@@ -13,8 +13,9 @@ use crate::migrations::{run_sqlite_migrations, CATALOG_SCHEMA_TABLES, CURRENT_SC
 use crate::model::{
     change_op_as_str, parse_change_op, parse_store_kind, parse_style_format, store_kind_as_str,
     style_format_as_str, ChangelogEntry, ClusterNodeInfo, GlobalSettings, LayerGroupInfo,
-    LayerGroupMode, LayerGroupTarget, LayerInfo, ProjectionPolicy, ResourceInfo, ResourceKind,
-    ServiceConfig, ServiceType, StoreInfo, StyleInfo, StyleVersionInfo, WorkspaceInfo,
+    LayerGroupMode, LayerGroupTarget, LayerInfo, PersistedSecurityRole, PersistedSecurityUser,
+    ProjectionPolicy, ResourceInfo, ResourceKind, ServiceConfig, ServiceType, StoreInfo,
+    StyleInfo, StyleVersionInfo, WorkspaceInfo,
 };
 use crate::repo::{
     CatalogRepository, LayerGroupMetadataBlob, LayerMetadataBlob, ResourceMetadataBlob,
@@ -1207,6 +1208,35 @@ impl CatalogRepository for SqliteCatalogRepo {
         Ok(rev)
     }
 
+    async fn upsert_acl_rule(&self, ctx: &RequestContext, rule: &AclRule) -> GsResult<u64> {
+        let mut tx = self.pool.begin().await.map_err(sqlx_err)?;
+        let rev = upsert_acl_rule_tx(&mut tx, &ctx.principal.username, rule).await?;
+        tx.commit().await.map_err(sqlx_err)?;
+        Ok(rev)
+    }
+
+    async fn upsert_security_role(
+        &self,
+        ctx: &RequestContext,
+        role: &PersistedSecurityRole,
+    ) -> GsResult<u64> {
+        let mut tx = self.pool.begin().await.map_err(sqlx_err)?;
+        let rev = upsert_security_role_tx(&mut tx, &ctx.principal.username, role).await?;
+        tx.commit().await.map_err(sqlx_err)?;
+        Ok(rev)
+    }
+
+    async fn upsert_security_user(
+        &self,
+        ctx: &RequestContext,
+        user: &PersistedSecurityUser,
+    ) -> GsResult<u64> {
+        let mut tx = self.pool.begin().await.map_err(sqlx_err)?;
+        let rev = upsert_security_user_tx(&mut tx, &ctx.principal.username, user).await?;
+        tx.commit().await.map_err(sqlx_err)?;
+        Ok(rev)
+    }
+
     async fn list_style_versions(&self, style_id: StyleId) -> GsResult<Vec<StyleVersionInfo>> {
         let rows = sqlx::query(
             "SELECT id, style_id, version, source_format, raw_content, compiled_ir_json, comment, author, created_at
@@ -2096,6 +2126,225 @@ async fn upsert_global_settings_tx(
     .await
     .map_err(sqlx_err)?;
     append_changelog_tx(tx, "global_settings", "global", ChangeOp::Modified, actor, None).await
+}
+
+async fn upsert_acl_rule_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    actor: &str,
+    rule: &AclRule,
+) -> GsResult<u64> {
+    let id_s = rule.id.to_string();
+    let effect_s = match rule.effect {
+        AclEffect::Allow => "ALLOW",
+        AclEffect::Deny => "DENY",
+    };
+    let mode_s = match rule.access_mode {
+        AccessMode::Read => "read",
+        AccessMode::Write => "write",
+        AccessMode::Admin => "admin",
+    };
+    let cmode_s = match rule.catalog_mode {
+        CatalogMode::Hide => "HIDE",
+        CatalogMode::Mixed => "MIXED",
+        CatalogMode::Challenge => "CHALLENGE",
+    };
+    let ip_s = rule.ip_range.map(|ip| ip.to_string());
+    let attrs_s = rule
+        .allowed_attributes
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(json_err)?;
+    let area_crs_s = rule.allowed_area_crs.as_ref().map(ToString::to_string);
+    let now = Utc::now().to_rfc3339();
+
+    sqlx::query(
+        "INSERT INTO acl_rules (
+            id, priority, effect, role_match, user_match, ip_range, workspace_match,
+            layer_match, service_match, operation_match, access_mode, catalog_mode,
+            cql2_filter, allowed_attributes_json, allowed_area_wkb, allowed_area_crs,
+            created_at, updated_at
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+            priority = excluded.priority,
+            effect = excluded.effect,
+            role_match = excluded.role_match,
+            user_match = excluded.user_match,
+            ip_range = excluded.ip_range,
+            workspace_match = excluded.workspace_match,
+            layer_match = excluded.layer_match,
+            service_match = excluded.service_match,
+            operation_match = excluded.operation_match,
+            access_mode = excluded.access_mode,
+            catalog_mode = excluded.catalog_mode,
+            cql2_filter = excluded.cql2_filter,
+            allowed_attributes_json = excluded.allowed_attributes_json,
+            allowed_area_wkb = excluded.allowed_area_wkb,
+            allowed_area_crs = excluded.allowed_area_crs,
+            updated_at = excluded.updated_at",
+    )
+    .bind(&id_s)
+    .bind(rule.priority)
+    .bind(effect_s)
+    .bind(&rule.role_match)
+    .bind(&rule.user_match)
+    .bind(&ip_s)
+    .bind(&rule.workspace_match)
+    .bind(&rule.layer_match)
+    .bind(&rule.service_match)
+    .bind(&rule.operation_match)
+    .bind(mode_s)
+    .bind(cmode_s)
+    .bind(&rule.cql2_filter)
+    .bind(&attrs_s)
+    .bind(None::<Vec<u8>>)
+    .bind(&area_crs_s)
+    .bind(&now)
+    .bind(&now)
+    .execute(&mut **tx)
+    .await
+    .map_err(sqlx_err)?;
+
+    append_changelog_tx(tx, "acl_rule", &id_s, ChangeOp::Added, actor, None).await
+}
+
+async fn upsert_security_role_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    actor: &str,
+    role: &PersistedSecurityRole,
+) -> GsResult<u64> {
+    let parent_role_id: Option<String> = if let Some(ref pname) = role.parent_role_name {
+        sqlx::query("SELECT id FROM security_roles WHERE name = ?")
+            .bind(pname)
+            .fetch_optional(&mut **tx)
+            .await
+            .map_err(sqlx_err)?
+            .and_then(|r| r.try_get::<String, _>("id").ok())
+    } else {
+        None
+    };
+
+    let id_s = role.id.to_string();
+    let now = Utc::now().to_rfc3339();
+    sqlx::query(
+        "INSERT INTO security_roles (id, name, parent_role_id, description, created_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(name) DO UPDATE SET
+            parent_role_id = COALESCE(excluded.parent_role_id, security_roles.parent_role_id),
+            description = COALESCE(excluded.description, security_roles.description)",
+    )
+    .bind(&id_s)
+    .bind(&role.name)
+    .bind(&parent_role_id)
+    .bind(&role.description)
+    .bind(&now)
+    .execute(&mut **tx)
+    .await
+    .map_err(sqlx_err)?;
+
+    append_changelog_tx(tx, "security_role", &role.name, ChangeOp::Added, actor, None).await
+}
+
+async fn upsert_security_user_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    actor: &str,
+    user: &PersistedSecurityUser,
+) -> GsResult<u64> {
+    let existing = sqlx::query(
+        "SELECT id, password_hash, legacy_hash_format FROM security_users WHERE username = ?",
+    )
+    .bind(&user.username)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(sqlx_err)?;
+
+    let (effective_id, effective_hash, effective_legacy) = if let Some(row) = existing {
+        let ex_id: String = row.try_get("id").map_err(sqlx_err)?;
+        let ex_hash: String = row.try_get("password_hash").map_err(sqlx_err)?;
+        let ex_legacy: Option<String> = row.try_get("legacy_hash_format").map_err(sqlx_err)?;
+        // Never overwrite an already-bootstrapped Argon2id credential with a legacy digest/crypt hash.
+        if ex_hash.starts_with("$argon2") && user.legacy_hash_format.is_some() {
+            (ex_id, ex_hash, ex_legacy)
+        } else {
+            (
+                ex_id,
+                user.password_hash.clone(),
+                user.legacy_hash_format.clone(),
+            )
+        }
+    } else {
+        (
+            user.id.to_string(),
+            user.password_hash.clone(),
+            user.legacy_hash_format.clone(),
+        )
+    };
+
+    let attrs_val = serde_json::json!({
+        "roles": user.roles,
+        "groups": user.groups,
+        "properties": user.properties,
+    });
+    let attrs_s = serde_json::to_string(&attrs_val).map_err(json_err)?;
+    let now = Utc::now().to_rfc3339();
+
+    sqlx::query(
+        "INSERT INTO security_users (
+            id, username, password_hash, legacy_hash_format, enabled,
+            attributes_json, created_at, updated_at
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(username) DO UPDATE SET
+            password_hash = excluded.password_hash,
+            legacy_hash_format = excluded.legacy_hash_format,
+            enabled = excluded.enabled,
+            attributes_json = excluded.attributes_json,
+            updated_at = excluded.updated_at",
+    )
+    .bind(&effective_id)
+    .bind(&user.username)
+    .bind(&effective_hash)
+    .bind(&effective_legacy)
+    .bind(i64::from(user.enabled))
+    .bind(&attrs_s)
+    .bind(&now)
+    .bind(&now)
+    .execute(&mut **tx)
+    .await
+    .map_err(sqlx_err)?;
+
+    for role_name in &user.roles {
+        if let Some(role_row) = sqlx::query("SELECT id FROM security_roles WHERE name = ?")
+            .bind(role_name)
+            .fetch_optional(&mut **tx)
+            .await
+            .map_err(sqlx_err)?
+        {
+            if let Ok(role_id) = role_row.try_get::<String, _>("id") {
+                sqlx::query(
+                    "INSERT INTO role_members (role_id, member_kind, member_id)
+                     VALUES (?, 'USER', ?)
+                     ON CONFLICT DO NOTHING",
+                )
+                .bind(&role_id)
+                .bind(&effective_id)
+                .execute(&mut **tx)
+                .await
+                .map_err(sqlx_err)?;
+            }
+        }
+    }
+
+    append_changelog_tx(
+        tx,
+        "security_user",
+        &user.username,
+        ChangeOp::Added,
+        actor,
+        None,
+    )
+    .await
 }
 
 fn sqlx_err(e: sqlx::Error) -> GsError {

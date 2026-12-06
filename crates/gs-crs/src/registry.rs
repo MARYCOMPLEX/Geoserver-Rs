@@ -23,7 +23,7 @@ use std::io::{BufReader, Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-/// Embedded offline EPSG registry JSON compiled into the binary (334 verified entries).
+/// Embedded offline EPSG registry JSON compiled into the binary (357 verified entries).
 const EMBEDDED_EPSG_REGISTRY_JSON: &str = include_str!("../../../assets/crs/epsg_registry.json");
 
 /// Registry contract for resolving CRS definitions and building cached transforms (`CRS-01`..`CRS-19`).
@@ -298,7 +298,7 @@ pub fn decompress_registry_definitions(gzip_bytes: &[u8]) -> GsResult<Vec<CrsDef
 const DEFAULT_TRANSFORM_CACHE_MAX: usize = 4096;
 
 /// Production offline CRS registry combining:
-/// 1. Embedded EPSG registry (334 verified CRSs, zero network access),
+/// 1. Embedded EPSG registry (357 verified CRSs, zero network access),
 /// 2. User-custom CRS overlay (`user_projections`),
 /// 3. 3/7-parameter Helmert `+towgs84` overrides (per-CRS and per-China datum family),
 /// 4. NTv2 shift grid hooks wired into `proj4rs::nadgrids::catalog`, and
@@ -334,7 +334,7 @@ impl Default for OfflineCrsRegistry {
 }
 
 impl OfflineCrsRegistry {
-    /// Create a new offline CRS registry backed by the embedded 334-entry EPSG dataset.
+    /// Create a new offline CRS registry backed by the embedded 357-entry EPSG dataset.
     #[must_use]
     pub fn new() -> Self {
         // Touch embedded index lazily on first use; cheap O(1) once initialized.
@@ -358,7 +358,7 @@ impl OfflineCrsRegistry {
         reg
     }
 
-    /// Number of built-in embedded CRS entries (334).
+    /// Number of built-in embedded CRS entries (357).
     #[must_use]
     pub fn embedded_count(&self) -> usize {
         embedded_index().ordered.len()

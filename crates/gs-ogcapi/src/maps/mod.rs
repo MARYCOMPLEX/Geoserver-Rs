@@ -498,7 +498,12 @@ async fn render_map_impl(
                 let st_name = requested_styles.get(i).copied().flatten();
                 RenderLayerSpec {
                     layer_id: col.layer.id,
-                    style: resolve_layer_style(&snap, col, st_name),
+                    style: resolve_layer_style(
+                        &snap,
+                        col,
+                        st_name,
+                        state.style_compiler.as_deref(),
+                    ),
                     filter: col.acl_decision.row_filter.clone(),
                     dimensions: dimensions.clone(),
                 }
@@ -530,7 +535,7 @@ async fn render_map_impl(
                 .clone()
                 .unwrap_or_else(|| col.resource.declared_crs.clone());
             let st_name = requested_styles.get(i).copied().flatten();
-            let style = find_style_ir(&snap, col, st_name);
+            let style = find_style_ir(&snap, col, st_name, state.style_compiler.as_deref());
             store_specs.push((handle, col.resource.native_name.clone(), storage_crs, style));
         }
         render_collections_fallback(
@@ -631,7 +636,12 @@ async fn get_legend_impl(
 
     let bytes = if let Some(ref renderer) = state.renderer {
         if fmt != ResponseFormat::Json {
-            let style = resolve_layer_style(&snap, &col, q.style.as_deref());
+            let style = resolve_layer_style(
+                &snap,
+                &col,
+                q.style.as_deref(),
+                state.style_compiler.as_deref(),
+            );
             let req = LegendRequest {
                 style,
                 width,
@@ -646,11 +656,21 @@ async fn get_legend_impl(
             };
             renderer.render_legend(&ctx, &req).await?.bytes.to_vec()
         } else {
-            let style = find_style_ir(&snap, &col, q.style.as_deref());
+            let style = find_style_ir(
+                &snap,
+                &col,
+                q.style.as_deref(),
+                state.style_compiler.as_deref(),
+            );
             render_legend_fallback(&title, style.as_ref(), width, height, fmt)?
         }
     } else {
-        let style = find_style_ir(&snap, &col, q.style.as_deref());
+        let style = find_style_ir(
+            &snap,
+            &col,
+            q.style.as_deref(),
+            state.style_compiler.as_deref(),
+        );
         render_legend_fallback(&title, style.as_ref(), width, height, fmt)?
     };
 

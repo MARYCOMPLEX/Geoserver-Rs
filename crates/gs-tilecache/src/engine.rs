@@ -30,7 +30,7 @@ use gs_kernel::{
 use gs_render::{MapRenderer, RenderFormat, RenderLayerSpec, RenderRequest, RenderedOutput};
 use gs_security::AclDecision;
 use gs_store_api::{DimensionSlice, TileCoord, TileSource};
-use gs_style::StyleIR;
+use gs_style::{StyleCompiler, StyleIR, UnifiedStyleCompiler};
 use moka::future::Cache;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -164,12 +164,14 @@ pub trait TileRenderDelegate: Send + Sync + Debug + 'static {
 pub struct MapRendererTileDelegate {
     renderer: Arc<dyn MapRenderer>,
     catalog: Arc<CatalogEngine>,
+    style_compiler: Option<Arc<dyn StyleCompiler>>,
 }
 
 impl Debug for MapRendererTileDelegate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("MapRendererTileDelegate")
             .field("catalog", &self.catalog)
+            .field("has_style_compiler", &self.style_compiler.is_some())
             .finish()
     }
 }
@@ -178,7 +180,36 @@ impl MapRendererTileDelegate {
     /// Construct a renderer delegate backed by [`MapRenderer`] and [`CatalogEngine`].
     #[must_use]
     pub fn new(renderer: Arc<dyn MapRenderer>, catalog: Arc<CatalogEngine>) -> Self {
-        Self { renderer, catalog }
+        Self {
+            renderer,
+            catalog,
+            style_compiler: None,
+        }
+    }
+
+    /// Attach a [`StyleCompiler`] used for on-the-fly compilation when `StyleInfo.compiled_ir` is `None`.
+    #[must_use]
+    pub fn with_style_compiler(mut self, compiler: Arc<dyn StyleCompiler>) -> Self {
+        self.style_compiler = Some(compiler);
+        self
+    }
+
+    fn style_to_ir(&self, style: &gs_catalog::StyleInfo) -> StyleIR {
+        if let Some(ref ir) = style.compiled_ir {
+            return ir.clone();
+        }
+        if !style.raw_content.trim().is_empty() {
+            if let Some(ref compiler) = self.style_compiler {
+                if let Ok((ir, _)) = compiler.parse(style.format, &style.raw_content) {
+                    return ir;
+                }
+            } else if let Ok((ir, _)) =
+                UnifiedStyleCompiler::new().parse(style.format, &style.raw_content)
+            {
+                return ir;
+            }
+        }
+        empty_style(&style.name)
     }
 
     fn resolve_style(&self, layer_id: LayerId, style_name: &str) -> GsResult<StyleIR> {
@@ -199,7 +230,7 @@ impl MapRendererTileDelegate {
             for sid in &candidate_ids {
                 if let Some(style) = snap.styles_by_id.get(sid) {
                     if style.name == style_name {
-                        return Ok(style.compiled_ir.clone().unwrap_or_else(|| empty_style(&style.name)));
+                        return Ok(self.style_to_ir(style));
                     }
                 }
             }
@@ -207,7 +238,7 @@ impl MapRendererTileDelegate {
 
         if let Some(def_id) = layer.default_style_id {
             if let Some(style) = snap.styles_by_id.get(&def_id) {
-                return Ok(style.compiled_ir.clone().unwrap_or_else(|| empty_style(&style.name)));
+                return Ok(self.style_to_ir(style));
             }
         }
 

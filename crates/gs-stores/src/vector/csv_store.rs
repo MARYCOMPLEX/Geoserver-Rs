@@ -2,7 +2,7 @@
 
 use crate::common::query_eval::{apply_query_pipeline, features_to_stream};
 use crate::common::{
-    bbox_to_aabb, compute_field_stats, infer_schema_fields, IndexedFeatureBBox,
+    bbox_to_aabb, compute_field_stats, extract_path_param, infer_schema_fields, IndexedFeatureBBox,
 };
 use crate::store_types;
 use async_trait::async_trait;
@@ -482,9 +482,7 @@ impl StoreFactory for CsvStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "CSV 'path' parameter is required"))?;
         if path.trim().is_empty() {
             return Err(GsError::invalid_param("path", "path cannot be empty"));
@@ -494,9 +492,7 @@ impl StoreFactory for CsvStoreFactory {
 
     async fn open(&self, _ctx: &RequestContext, params: &Value) -> GsResult<StoreHandle> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         let defaults = CsvStoreOptions::default();
         let delimiter = params
@@ -536,9 +532,7 @@ impl StoreFactory for CsvStoreFactory {
         params: &Value,
     ) -> GsResult<ConnectionTestResult> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         let store = CsvVectorStore::open(path)?;
         store.test_connection(ctx).await

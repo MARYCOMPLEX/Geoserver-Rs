@@ -11,8 +11,8 @@
 
 use crate::common::query_eval::bbox_to_polygon;
 use crate::common::{
-    bbox_to_aabb, compare_property_values, geojson_geometry_to_geo, json_to_property_value,
-    IndexedFeatureBBox,
+    bbox_to_aabb, compare_property_values, detect_crs_from_prj, extract_path_param,
+    geojson_geometry_to_geo, json_to_property_value, IndexedFeatureBBox,
 };
 use crate::raster::{f64_vec_to_sample_data, GeoTiffCogReader, WorldFileReader};
 use crate::store_types;
@@ -253,13 +253,15 @@ impl ImageMosaicStore {
             ));
         }
 
+        let dir_prj = find_directory_prj(dir_path);
+
         let mut files = Vec::new();
         collect_raster_files(dir_path, recursive, &mut files)?;
         files.sort();
 
         let mut granules = Vec::new();
         for file_path in files {
-            if let Ok(reader) = open_granule_reader(&file_path) {
+            if let Ok(reader) = open_granule_reader_with_fallback(&file_path, dir_prj.as_deref()) {
                 let meta = reader.metadata();
                 let id = file_path
                     .file_stem()
@@ -413,16 +415,80 @@ impl ImageMosaicStore {
     }
 }
 
+fn find_directory_prj(dir: &Path) -> Option<String> {
+    if let Some(stem) = dir.file_name().and_then(|s| s.to_str()) {
+        for candidate in [format!("{stem}.prj"), format!("{stem}.PRJ"), "mosaic.prj".to_owned()] {
+            let p = dir.join(candidate);
+            if p.is_file() {
+                if let Ok(text) = fs::read_to_string(&p) {
+                    if !text.trim().is_empty() {
+                        return Some(text);
+                    }
+                }
+            }
+        }
+    }
+    let mut prjs = Vec::new();
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_file()
+                && p.extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| e.eq_ignore_ascii_case("prj"))
+            {
+                prjs.push(p);
+            }
+        }
+    }
+    prjs.sort();
+    for p in prjs {
+        if let Ok(text) = fs::read_to_string(&p) {
+            if !text.trim().is_empty() {
+                return Some(text);
+            }
+        }
+    }
+    None
+}
+
 fn open_granule_reader(path: &Path) -> GsResult<Arc<dyn CoverageReader>> {
+    open_granule_reader_with_fallback(path, None)
+}
+
+fn open_granule_reader_with_fallback(
+    path: &Path,
+    dir_prj: Option<&str>,
+) -> GsResult<Arc<dyn CoverageReader>> {
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
     match ext.as_str() {
-        "tif" | "tiff" | "cog" => Ok(Arc::new(GeoTiffCogReader::open_local(path)?)),
+        "tif" | "tiff" | "cog" => {
+            match GeoTiffCogReader::open_local_with_fallback_prj(path, dir_prj) {
+                Ok(reader) => Ok(Arc::new(reader)),
+                Err(err) => {
+                    if matches!(ext.as_str(), "tif" | "tiff") {
+                        let crs_override = (!path.with_extension("prj").exists()
+                            && !path.with_extension("PRJ").exists())
+                        .then(|| dir_prj.and_then(detect_crs_from_prj))
+                        .flatten();
+                        if let Ok(wf) = WorldFileReader::open(path, crs_override) {
+                            return Ok(Arc::new(wf));
+                        }
+                    }
+                    Err(err)
+                }
+            }
+        }
         "png" | "jpg" | "jpeg" | "gif" | "webp" => {
-            Ok(Arc::new(WorldFileReader::open(path, None)?))
+            let crs_override = (!path.with_extension("prj").exists()
+                && !path.with_extension("PRJ").exists())
+            .then(|| dir_prj.and_then(detect_crs_from_prj))
+            .flatten();
+            Ok(Arc::new(WorldFileReader::open(path, crs_override)?))
         }
         other => Err(GsError::UnsupportedFormat {
             format: other.to_owned(),
@@ -883,6 +949,25 @@ impl CoverageReader for ImageMosaicStore {
     }
 }
 
+fn extract_mosaic_directory(params: &Value) -> Option<PathBuf> {
+    let raw = extract_path_param(params, &["directory", "url", "path"])?;
+    let p = PathBuf::from(raw);
+    if p.is_file() {
+        return p.parent().map(Path::to_path_buf);
+    }
+    if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+        if matches!(
+            ext.to_ascii_lowercase().as_str(),
+            "shp" | "properties" | "tif" | "tiff" | "xml" | "json" | "dat"
+        ) {
+            if let Some(parent) = p.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+                return Some(parent.to_path_buf());
+            }
+        }
+    }
+    Some(p)
+}
+
 /// Factory for [`ImageMosaicStore`] (`store_types::IMAGE_MOSAIC`).
 #[derive(Debug, Default, Clone, Copy)]
 pub struct MosaicStoreFactory;
@@ -965,10 +1050,7 @@ impl StoreFactory for MosaicStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let has_dir = params
-            .get("directory")
-            .and_then(Value::as_str)
-            .is_some_and(|s| !s.trim().is_empty());
+        let has_dir = extract_mosaic_directory(params).is_some();
         let has_stac = params
             .get("stac_json")
             .and_then(Value::as_str)
@@ -984,10 +1066,6 @@ impl StoreFactory for MosaicStoreFactory {
 
     async fn open(&self, _ctx: &RequestContext, params: &Value) -> GsResult<StoreHandle> {
         self.validate_params(params)?;
-        let name = params
-            .get("name")
-            .and_then(Value::as_str)
-            .unwrap_or("mosaic");
         let rule = match params
             .get("compositing")
             .and_then(Value::as_str)
@@ -1004,14 +1082,29 @@ impl StoreFactory for MosaicStoreFactory {
             .and_then(Value::as_str)
             .filter(|s| !s.trim().is_empty())
         {
+            let name = params
+                .get("name")
+                .and_then(Value::as_str)
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or("mosaic");
             return Ok(StoreHandle::Raster(Arc::new(
                 ImageMosaicStore::from_stac_json(name, stac, rule)?,
             )));
         }
-        let dir = params
-            .get("directory")
-            .and_then(Value::as_str)
+        let dir = extract_mosaic_directory(params)
             .ok_or_else(|| GsError::missing_param("directory", "missing directory"))?;
+        let name = params
+            .get("name")
+            .and_then(Value::as_str)
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                dir.file_name()
+                    .and_then(|s| s.to_str())
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            })
+            .unwrap_or_else(|| "mosaic".to_owned());
         let recursive = params
             .get("recursive")
             .and_then(Value::as_bool)

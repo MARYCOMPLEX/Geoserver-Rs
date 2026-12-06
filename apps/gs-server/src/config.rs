@@ -1024,7 +1024,8 @@ pub async fn bootstrap_data_dir(config: &ServerConfig) -> GsResult<FirstBootResu
 
     let pool = open_sqlite_pool(&db_path, false).await?;
 
-    // Check if an admin user already exists; if not, generate a strong random password (`AUTH-03`, `§8.1`).
+    // Check if an admin user already exists; if not (or if only legacy-hashed migrated users exist
+    // and GS_ADMIN_PASSWORD is explicitly configured), initialize/upgrade the Argon2id admin account (`AUTH-03`, `§8.1`).
     let user_count: i64 = sqlx::query("SELECT COUNT(*) as cnt FROM security_users")
         .fetch_one(&pool)
         .await
@@ -1032,24 +1033,36 @@ pub async fn bootstrap_data_dir(config: &ServerConfig) -> GsResult<FirstBootResu
             message: format!("failed querying security_users: {e}"),
         })?
         .get("cnt");
+    let argon2_count: i64 = sqlx::query(
+        "SELECT COUNT(*) as cnt FROM security_users WHERE password_hash LIKE '$argon2%'",
+    )
+    .fetch_one(&pool)
+    .await
+    .map_err(|e| GsError::Store {
+        message: format!("failed querying Argon2id security_users: {e}"),
+    })?
+    .get("cnt");
 
-    let generated_admin_password = if user_count == 0 && config.mode == RuntimeMode::ServerHeadless {
-        let env_pw = std::env::var("GS_ADMIN_PASSWORD")
-            .ok()
-            .or_else(|| std::env::var("GEOSERVER_RS_ADMIN_PASSWORD").ok())
-            .map(|s| s.trim().to_owned())
-            .filter(|s| !s.is_empty());
-        if let Some(configured_pw) = env_pw {
-            upsert_admin_user(&pool, "admin", &configured_pw).await?;
-            None
+    let generated_admin_password =
+        if argon2_count == 0 && config.mode == RuntimeMode::ServerHeadless {
+            let env_pw = std::env::var("GS_ADMIN_PASSWORD")
+                .ok()
+                .or_else(|| std::env::var("GEOSERVER_RS_ADMIN_PASSWORD").ok())
+                .map(|s| s.trim().to_owned())
+                .filter(|s| !s.is_empty());
+            if let Some(configured_pw) = env_pw {
+                upsert_admin_user(&pool, "admin", &configured_pw).await?;
+                None
+            } else if user_count == 0 {
+                let password = generate_random_password(24);
+                upsert_admin_user(&pool, "admin", password.expose_secret()).await?;
+                Some(password)
+            } else {
+                None
+            }
         } else {
-            let password = generate_random_password(24);
-            upsert_admin_user(&pool, "admin", password.expose_secret()).await?;
-            Some(password)
-        }
-    } else {
-        None
-    };
+            None
+        };
 
     // Bootstrap clean-room demo sample workspace if catalog is empty and enabled (`CFG-05`).
     let mut sample_workspace_created = false;
@@ -1131,9 +1144,9 @@ pub async fn upsert_admin_user(
         r#"{"roles":["ROLE_ADMINISTRATOR","ROLE_AUTHENTICATED"],"groups":["administrators"]}"#;
 
     sqlx::query(
-        "INSERT INTO security_users (id, username, password_hash, enabled, attributes_json, created_at, updated_at) \
-         VALUES (?1, ?2, ?3, 1, ?4, ?5, ?5) \
-         ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash, attributes_json = excluded.attributes_json, enabled = 1, updated_at = excluded.updated_at",
+        "INSERT INTO security_users (id, username, password_hash, legacy_hash_format, enabled, attributes_json, created_at, updated_at) \
+         VALUES (?1, ?2, ?3, NULL, 1, ?4, ?5, ?5) \
+         ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash, legacy_hash_format = NULL, attributes_json = excluded.attributes_json, enabled = 1, updated_at = excluded.updated_at",
     )
     .bind(&id)
     .bind(username)

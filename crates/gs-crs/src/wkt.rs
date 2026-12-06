@@ -1312,6 +1312,14 @@ fn append_datum_ellipsoid_proj4(parts: &mut Vec<String>, de: &ParsedDatumEllipso
             || dnorm == "nad_1983")
     {
         parts.push("+datum=NAD83".to_owned());
+    } else if !is_sphere
+        && (dnorm == "north_american_datum_1927"
+            || dnorm == "d_north_american_1927"
+            || dnorm == "nad27"
+            || dnorm == "nad_1927")
+    {
+        parts.push("+ellps=clrk66".to_owned());
+        parts.push("+towgs84=-8,160,176".to_owned());
     } else {
         append_ellipsoid_proj4(parts, de.a, de.rf, is_sphere);
     }
@@ -1328,6 +1336,8 @@ fn append_ellipsoid_proj4(parts: &mut Vec<String>, a: f64, rf: f64, is_sphere: b
         parts.push("+ellps=WGS84".to_owned());
     } else if (a - 6_378_137.0).abs() < 1e-3 && (rf - 298.257_222_101).abs() < 1e-6 {
         parts.push("+ellps=GRS80".to_owned());
+    } else if (a - 6_378_206.4).abs() < 1e-3 && (rf - 294.978_698_213_898_2).abs() < 1e-4 {
+        parts.push("+ellps=clrk66".to_owned());
     } else if (a - 6_378_245.0).abs() < 1e-3 && (rf - 298.3).abs() < 1e-4 {
         parts.push("+ellps=krass".to_owned());
     } else if (a - 6_377_563.396).abs() < 1e-3 && (rf - 299.324_964_6).abs() < 1e-5 {
@@ -1471,6 +1481,18 @@ fn resolve_ellipsoid_meta(def: &CrsDefinition, spec: &Proj4Spec) -> EllipsoidMet
                     towgs84,
                 };
             }
+            "NAD27" => {
+                return EllipsoidMeta {
+                    datum_name: "North_American_Datum_1927".to_owned(),
+                    esri_datum_name: "D_North_American_1927".to_owned(),
+                    geog_name: "NAD27".to_owned(),
+                    esri_geog_name: "GCS_North_American_1927".to_owned(),
+                    spheroid_name: "Clarke 1866".to_owned(),
+                    a: 6_378_206.4,
+                    rf: 294.978_698_213_898_2,
+                    towgs84,
+                };
+            }
             _ => {}
         }
     }
@@ -1523,6 +1545,18 @@ fn resolve_ellipsoid_meta(def: &CrsDefinition, spec: &Proj4Spec) -> EllipsoidMet
                     spheroid_name: "GRS 1980".to_owned(),
                     a: 6_378_137.0,
                     rf: 298.257_222_101,
+                    towgs84,
+                };
+            }
+            "clrk66" => {
+                return EllipsoidMeta {
+                    datum_name: "North_American_Datum_1927".to_owned(),
+                    esri_datum_name: "D_North_American_1927".to_owned(),
+                    geog_name: "NAD27".to_owned(),
+                    esri_geog_name: "GCS_North_American_1927".to_owned(),
+                    spheroid_name: "Clarke 1866".to_owned(),
+                    a: 6_378_206.4,
+                    rf: 294.978_698_213_898_2,
                     towgs84,
                 };
             }

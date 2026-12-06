@@ -78,6 +78,76 @@ pub fn quote_sql_ident(ident: &str) -> String {
     format!("\"{}\"", ident.replace('"', "\"\""))
 }
 
+/// Strip `file:///` / `file://` / `file:` URI prefixes from a store path parameter,
+/// decoding `%XX` URI escapes when a `file:` scheme was present.
+#[must_use]
+pub fn strip_file_uri_prefix(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let (had_scheme, body) = if let Some(rest) = trimmed.strip_prefix("file:///") {
+        let bytes = rest.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            (true, rest)
+        } else {
+            (true, &trimmed["file://".len()..])
+        }
+    } else if let Some(rest) = trimmed.strip_prefix("file://localhost/") {
+        let bytes = rest.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            (true, rest)
+        } else {
+            (true, &trimmed["file://localhost".len()..])
+        }
+    } else if let Some(rest) = trimmed.strip_prefix("file://") {
+        (true, rest)
+    } else if let Some(rest) = trimmed.strip_prefix("file:") {
+        (true, rest)
+    } else {
+        (false, trimmed)
+    };
+    if !had_scheme {
+        return body.to_owned();
+    }
+    let bytes = body.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hi = (bytes[i + 1] as char).to_digit(16);
+            let lo = (bytes[i + 2] as char).to_digit(16);
+            if let (Some(h), Some(l)) = (hi, lo) {
+                out.push(((h << 4) | l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8(out).unwrap_or_else(|_| body.to_owned())
+}
+
+/// Extract a filesystem path from store `params`, checking canonical and legacy fallback keys
+/// in priority order (e.g. `&["path", "url", "database"]`) and stripping `file:` URI prefixes.
+#[must_use]
+pub fn extract_path_param(params: &Value, keys: &[&str]) -> Option<String> {
+    for key in keys {
+        if let Some(raw) = params.get(*key).and_then(Value::as_str) {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+                continue;
+            }
+            let cleaned = strip_file_uri_prefix(trimmed);
+            if !cleaned.trim().is_empty() {
+                return Some(cleaned);
+            }
+        }
+    }
+    None
+}
+
 /// Detect an EPSG/OGC [`CrsRef`] from an ESRI `.prj` or OGC WKT1/WKT2 CRS string.
 #[must_use]
 pub fn detect_crs_from_prj(prj_wkt: &str) -> Option<CrsRef> {
@@ -138,6 +208,25 @@ pub fn detect_crs_from_prj(prj_wkt: &str) -> Option<CrsRef> {
             }
         }
     }
+    if upper.contains("NAD_1927_UTM_ZONE_") || upper.contains("NAD27 / UTM ZONE ") {
+        let rest_opt = upper
+            .find("NAD_1927_UTM_ZONE_")
+            .map(|idx| &upper[idx + "NAD_1927_UTM_ZONE_".len()..])
+            .or_else(|| {
+                upper
+                    .find("NAD27 / UTM ZONE ")
+                    .map(|idx| &upper[idx + "NAD27 / UTM ZONE ".len()..])
+            });
+        if let Some(rest) = rest_opt {
+            let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+            let hemi = rest[digits.len()..].chars().next();
+            if let Ok(zone) = digits.parse::<u32>() {
+                if (1..=22).contains(&zone) && matches!(hemi, Some('N') | None) {
+                    return Some(CrsRef::epsg(26700 + zone));
+                }
+            }
+        }
+    }
     if (upper.starts_with("GEOGCS") || upper.starts_with("GEOGCRS"))
         && (upper.contains("WGS_1984") || upper.contains("WGS 84") || upper.contains("WGS84"))
     {
@@ -147,6 +236,14 @@ pub fn detect_crs_from_prj(prj_wkt: &str) -> Option<CrsRef> {
         && (upper.contains("NAD83") || upper.contains("NORTH_AMERICAN_1983"))
     {
         return Some(CrsRef::epsg(4269));
+    }
+    if (upper.starts_with("GEOGCS") || upper.starts_with("GEOGCRS"))
+        && (upper.contains("NAD27")
+            || upper.contains("NAD_1927")
+            || upper.contains("NORTH_AMERICAN_1927")
+            || upper.contains("NORTH_AMERICAN_DATUM_1927"))
+    {
+        return Some(CrsRef::epsg(4267));
     }
     None
 }

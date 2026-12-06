@@ -12,7 +12,9 @@ use crate::common::query_eval::{
     apply_query_pipeline, compile_sql_filter, eval_filter, features_to_stream,
 };
 use crate::common::wkb::{decode_gpkg_geometry, encode_gpkg_geometry};
-use crate::common::{compute_field_stats, quote_sql_ident, validate_sql_ident};
+use crate::common::{
+    compute_field_stats, extract_path_param, quote_sql_ident, validate_sql_ident,
+};
 use crate::store_types;
 use async_trait::async_trait;
 use gs_cql2::{Literal, SqlDialect};
@@ -30,7 +32,6 @@ use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions, SqliteRow};
 use sqlx::{Column, Row, SqlitePool, TypeInfo, ValueRef};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -72,16 +73,10 @@ impl GeoPackageStore {
             ));
         }
 
-        let opts = SqliteConnectOptions::from_str(&format!(
-            "sqlite://{}",
-            path_buf.to_string_lossy()
-        ))
-        .map_err(|e| GsError::Store {
-            message: format!("invalid GeoPackage SQLite path '{}': {e}", path_buf.display()),
-        })?
-        .filename(&path_buf)
-        .create_if_missing(false)
-        .read_only(read_only);
+        let opts = SqliteConnectOptions::new()
+            .filename(&path_buf)
+            .create_if_missing(false)
+            .read_only(read_only);
 
         let pool = SqlitePoolOptions::new()
             .max_connections(if read_only { 4 } else { 1 })
@@ -1052,9 +1047,7 @@ impl StoreFactory for GeoPackageStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "database", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "GeoPackage 'path' is required"))?;
         if path.trim().is_empty() {
             return Err(GsError::invalid_param("path", "path cannot be empty"));
@@ -1064,15 +1057,13 @@ impl StoreFactory for GeoPackageStoreFactory {
 
     async fn open(&self, _ctx: &RequestContext, params: &Value) -> GsResult<StoreHandle> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "database", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         let read_only = params
             .get("read_only")
             .and_then(Value::as_bool)
             .unwrap_or(false);
-        let store = GeoPackageStore::open_with_mode(path, read_only).await?;
+        let store = GeoPackageStore::open_with_mode(&path, read_only).await?;
         Ok(StoreHandle::Vector(Arc::new(store)))
     }
 
@@ -1082,11 +1073,9 @@ impl StoreFactory for GeoPackageStoreFactory {
         params: &Value,
     ) -> GsResult<ConnectionTestResult> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "database", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
-        let store = GeoPackageStore::open_with_mode(path, true).await?;
+        let store = GeoPackageStore::open_with_mode(&path, true).await?;
         store.test_connection(ctx).await
     }
 }

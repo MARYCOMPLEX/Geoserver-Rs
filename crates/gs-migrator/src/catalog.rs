@@ -18,7 +18,9 @@ use crate::crypto::{
 use crate::global::{parse_service_configs_in_dir, MigratedServiceConfig};
 use crate::mosaic::{parse_mosaic_dir, resolve_mosaic_path, MigratedMosaicConfig};
 use crate::remap::{is_path_like_param, AppliedPathRemapping, PathRemapper};
-use crate::styles::{parse_styles_in_dir, MigratedStyle};
+use crate::styles::{
+    discover_style_assets, parse_styles_in_dir, MigratedStyle, MigratedStyleAsset,
+};
 use crate::xml_util::{parse_bbox_node, parse_crs_lenient, parse_xml_file, relative_display, XmlNode};
 use crate::{MigrationFinding, MigrationSeverity};
 use gs_catalog::{
@@ -45,6 +47,8 @@ pub struct MigratedCatalog {
     pub layers: Vec<LayerInfo>,
     pub layer_groups: Vec<LayerGroupInfo>,
     pub styles: Vec<MigratedStyle>,
+    #[serde(default)]
+    pub style_assets: Vec<MigratedStyleAsset>,
     pub workspace_services: Vec<MigratedServiceConfig>,
     pub mosaics: Vec<MigratedMosaicConfig>,
     pub sql_views_imported: usize,
@@ -88,7 +92,7 @@ pub fn parse_catalog_tree(ctx: &mut CatalogParseContext<'_>) -> MigratedCatalog 
     let mut group_id_by_name: BTreeMap<String, LayerGroupId> = BTreeMap::new();
     let mut pending_groups: Vec<RawLayerGroup> = Vec::new();
 
-    // 1. Parse global `styles/*.xml`.
+    // 1. Parse global `styles/*.xml` and discover companion external graphic assets.
     let global_styles_dir = ctx.data_dir.join("styles");
     for ms in parse_styles_in_dir(ctx.data_dir, &global_styles_dir, None, None, ctx.findings) {
         if let Some(ref lid) = ms.legacy_id {
@@ -97,6 +101,9 @@ pub fn parse_catalog_tree(ctx: &mut CatalogParseContext<'_>) -> MigratedCatalog 
         style_id_by_name.insert((None, ms.style.name.clone()), ms.style.id);
         catalog.styles.push(ms);
     }
+    catalog
+        .style_assets
+        .extend(discover_style_assets(&global_styles_dir, None));
 
     // 2. Discover default workspace ID/name from `workspaces/default.xml` (if present).
     let workspaces_dir = ctx.data_dir.join("workspaces");
@@ -124,7 +131,7 @@ pub fn parse_catalog_tree(ctx: &mut CatalogParseContext<'_>) -> MigratedCatalog 
             let _ = ws_legacy_id;
             catalog.workspaces.push(ws_info);
 
-            // Workspace-scoped styles (`workspaces/<ws>/styles/*.xml`).
+            // Workspace-scoped styles (`workspaces/<ws>/styles/*.xml`) and companion graphic assets.
             let ws_styles_dir = ws_dir.join("styles");
             for ms in parse_styles_in_dir(
                 ctx.data_dir,
@@ -139,6 +146,9 @@ pub fn parse_catalog_tree(ctx: &mut CatalogParseContext<'_>) -> MigratedCatalog 
                 style_id_by_name.insert((Some(ws_id), ms.style.name.clone()), ms.style.id);
                 catalog.styles.push(ms);
             }
+            catalog
+                .style_assets
+                .extend(discover_style_assets(&ws_styles_dir, Some(&ws_name)));
 
             // Workspace-scoped service overrides (`workspaces/<ws>/{wms,wfs,wcs,wmts}.xml`).
             let ws_svcs = parse_service_configs_in_dir(
@@ -514,6 +524,7 @@ fn parse_store_and_layers(
     }
 
     // If this is an ImageMosaic coverage store, parse companion `.properties` files (`MIG-09`).
+    let mut parsed_mosaic_recursive: Option<bool> = None;
     if store_kind == StoreKind::Mosaic {
         if let Some(ref url_str) = original_url {
             if let Some(mosaic_path) = resolve_mosaic_path(ctx.data_dir, url_str) {
@@ -531,6 +542,7 @@ fn parse_store_and_layers(
                     ctx.dry_run,
                     ctx.findings,
                 ) {
+                    parsed_mosaic_recursive = Some(mosaic_cfg.recursive);
                     if let Ok(val) = serde_json::to_value(&mosaic_cfg) {
                         json_params.insert("mosaic_config".to_owned(), val);
                     }
@@ -539,6 +551,17 @@ fn parse_store_and_layers(
             }
         }
     }
+
+    // Populate canonical `gs-stores` path/directory keys resolved against `ctx.data_dir` so
+    // migrated file/directory/mosaic stores open directly at runtime without missing-param errors.
+    populate_canonical_store_paths(
+        ctx.data_dir,
+        &store_name,
+        &store_type,
+        store_kind,
+        parsed_mosaic_recursive,
+        &mut json_params,
+    );
 
     let mut store_info = StoreInfo::new(
         ws_id,
@@ -646,6 +669,9 @@ fn map_store_type(
                 ("geopackage".to_owned(), StoreKind::Vector)
             } else if lower_type.contains("shapefile")
                 || lower_type.contains("directory of spatial files")
+                || params
+                    .get("filetype")
+                    .is_some_and(|ft| ft.eq_ignore_ascii_case("shapefile"))
                 || params.get("url").is_some_and(|u| u.ends_with(".shp"))
             {
                 ("shapefile".to_owned(), StoreKind::Vector)
@@ -704,6 +730,214 @@ fn normalize_store_type_id(raw: &str, default_name: &str) -> String {
     } else {
         trimmed.to_owned()
     }
+}
+
+/// Populate canonical `gs-stores` connection parameter keys (`"path"` for file/dir stores,
+/// `"directory"` for ImageMosaic stores) by stripping `file:` schemes and resolving relative
+/// references against the absolute source `data_dir` path.
+fn populate_canonical_store_paths(
+    data_dir: &Path,
+    store_name: &str,
+    store_type: &str,
+    store_kind: StoreKind,
+    mosaic_recursive: Option<bool>,
+    json_params: &mut Map<String, Value>,
+) {
+    if store_kind == StoreKind::Mosaic || store_type == "mosaic" {
+        let has_dir = json_params
+            .get("directory")
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty());
+        let raw_source = if has_dir {
+            json_params
+                .get("directory")
+                .and_then(Value::as_str)
+                .map(ToOwned::to_owned)
+        } else {
+            ["url", "path", "location"]
+                .iter()
+                .find_map(|k| json_params.get(*k).and_then(Value::as_str))
+                .map(ToOwned::to_owned)
+        };
+        if let Some(raw) = raw_source {
+            if let Some(mut resolved) = resolve_store_fs_path(data_dir, &raw) {
+                let looks_like_file = resolved.is_file()
+                    || (!resolved.is_dir()
+                        && resolved
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .is_some_and(|ext| {
+                                matches!(
+                                    ext.to_ascii_lowercase().as_str(),
+                                    "shp" | "properties" | "tif" | "tiff" | "xml" | "json"
+                                )
+                            }));
+                if looks_like_file {
+                    if let Some(parent) = resolved.parent() {
+                        if !parent.as_os_str().is_empty() {
+                            resolved = parent.to_path_buf();
+                        }
+                    }
+                }
+                json_params.insert(
+                    "directory".to_owned(),
+                    Value::String(resolved.to_string_lossy().into_owned()),
+                );
+            }
+        }
+        if !json_params.contains_key("name") {
+            json_params.insert("name".to_owned(), Value::String(store_name.to_owned()));
+        }
+        if let Some(rec) = mosaic_recursive {
+            json_params
+                .entry("recursive".to_owned())
+                .or_insert(Value::Bool(rec));
+        }
+        return;
+    }
+
+    let is_file_store = matches!(
+        store_type,
+        "shapefile"
+            | "geotiff"
+            | "cog"
+            | "geopackage"
+            | "gpkg"
+            | "geojson"
+            | "flatgeobuf"
+            | "geoparquet"
+            | "worldimage"
+            | "worldfile"
+            | "mbtiles"
+            | "pmtiles"
+            | "csv"
+    ) || matches!(store_kind, StoreKind::Raster | StoreKind::Tile);
+
+    if !is_file_store {
+        return;
+    }
+
+    let candidate_keys: &[&str] = if matches!(store_type, "geopackage" | "gpkg") {
+        &["path", "database", "url", "file", "location"]
+    } else {
+        &["path", "url", "file", "location"]
+    };
+
+    let raw_source = candidate_keys
+        .iter()
+        .find_map(|k| {
+            json_params
+                .get(*k)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        })
+        .map(ToOwned::to_owned);
+
+    if let Some(raw) = raw_source {
+        if let Some(resolved) = resolve_store_fs_path(data_dir, &raw) {
+            json_params.insert(
+                "path".to_owned(),
+                Value::String(resolved.to_string_lossy().into_owned()),
+            );
+        }
+    }
+}
+
+/// Strip `file:` / `file://` / `file:///` URI schemes and resolve relative store paths
+/// against the absolute `data_dir` directory.
+fn resolve_store_fs_path(data_dir: &Path, raw: &str) -> Option<PathBuf> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.starts_with("http://")
+        || trimmed.starts_with("https://")
+        || trimmed.starts_with("jdbc:")
+        || trimmed.starts_with("s3://")
+        || trimmed.starts_with("gs://")
+        || trimmed.starts_with("az://")
+    {
+        return None;
+    }
+
+    let (had_scheme, body) = if let Some(rest) = trimmed.strip_prefix("file:///") {
+        let bytes = rest.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            (true, rest)
+        } else {
+            (true, &trimmed["file://".len()..])
+        }
+    } else if let Some(rest) = trimmed.strip_prefix("file://localhost/") {
+        let bytes = rest.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            (true, rest)
+        } else {
+            (true, &trimmed["file://localhost".len()..])
+        }
+    } else if let Some(rest) = trimmed.strip_prefix("file://") {
+        (true, rest)
+    } else if let Some(rest) = trimmed.strip_prefix("file:") {
+        (true, rest)
+    } else {
+        (false, trimmed)
+    };
+
+    let decoded = if had_scheme {
+        percent_decode_file_uri(body)
+    } else {
+        body.to_owned()
+    };
+
+    let candidate = Path::new(&decoded);
+    // Treat both native absolute paths and POSIX `/...` paths (e.g. from `--remap-path`) as absolute.
+    if candidate.is_absolute() || decoded.starts_with('/') || decoded.starts_with('\\') {
+        return Some(candidate.to_path_buf());
+    }
+
+    let abs_base = absolutize_dir(data_dir);
+    Some(abs_base.join(candidate))
+}
+
+fn absolutize_dir(dir: &Path) -> PathBuf {
+    if let Ok(canon) = std::fs::canonicalize(dir) {
+        return strip_windows_verbatim_prefix(canon);
+    }
+    if dir.is_absolute() {
+        return dir.to_path_buf();
+    }
+    match std::env::current_dir() {
+        Ok(cwd) => cwd.join(dir),
+        Err(_) => dir.to_path_buf(),
+    }
+}
+
+fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
+    let raw = path.to_string_lossy();
+    if let Some(rest) = raw.strip_prefix(r"\\?\") {
+        if !rest.starts_with("UNC\\") {
+            return PathBuf::from(rest);
+        }
+    }
+    path
+}
+
+fn percent_decode_file_uri(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hi = (bytes[i + 1] as char).to_digit(16);
+            let lo = (bytes[i + 2] as char).to_digit(16);
+            if let (Some(h), Some(l)) = (hi, lo) {
+                out.push(((h << 4) | l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8(out).unwrap_or_else(|_| input.to_owned())
 }
 
 #[allow(clippy::too_many_arguments)]

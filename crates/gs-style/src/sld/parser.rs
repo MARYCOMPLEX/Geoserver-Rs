@@ -638,8 +638,10 @@ fn parse_fill(
             }
             "GraphicFill" => {
                 if let Some(g_el) = child.child("Graphic") {
+                    let has_explicit_size = g_el.child("Size").is_some();
                     let graphic =
                         parse_graphic(g_el, &format!("{path}/GraphicFill/Graphic"), xml, report);
+                    let explicit_size = (has_explicit_size && graphic.size > 0.0).then_some(graphic.size);
                     let pattern_name = match &graphic.mark {
                         MarkKind::ExternalImage { href, .. } => Some(href.clone()),
                         MarkKind::WellKnown(wk) => Some(wk.as_str().to_owned()),
@@ -649,6 +651,7 @@ fn parse_fill(
                         graphic: Box::new(graphic),
                         pattern_name,
                         spacing: None,
+                        explicit_size,
                     });
                     if !explicit_color {
                         fill.color = None;
@@ -786,6 +789,12 @@ fn parse_graphic(
                     .and_then(|r| {
                         r.attr("href")
                             .or_else(|| r.attr("xlink:href"))
+                            .map(str::to_owned)
+                    })
+                    .or_else(|| {
+                        child
+                            .attr("href")
+                            .or_else(|| child.attr("xlink:href"))
                             .map(str::to_owned)
                     })
                     .unwrap_or_default();

@@ -429,6 +429,7 @@ fn parse_fill_layer(
             }),
             pattern_name: Some(pat.to_owned()),
             spacing: None,
+            explicit_size: None,
         });
 
     let fill = Some(FillSpec {

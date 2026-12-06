@@ -10,17 +10,21 @@
 //! - WMS map decorations (`LEG-08`): dynamic metric ScaleBar, rotated NorthArrow, TextWatermark,
 //!   ImageWatermark, and InsetLegend.
 
-use crate::context::{active_rules_for_scale, rgba_to_skia_color, rgba_to_u8, ViewportTransform};
+use crate::context::{
+    active_indexed_rules_for_scale, active_rules_for_scale, rgba_to_skia_color, rgba_to_u8,
+    ViewportTransform,
+};
 use crate::icons::IconCache;
 use crate::label::FontRegistry;
 use crate::raster::{eval_colormap, ColorMapMode};
-use crate::vector::draw_vector_mark;
+use crate::vector::{draw_vector_mark, extract_graphic_fills, rasterize_graphic_fill_tile};
 use gs_kernel::GsResult;
-use gs_style::{RgbaColor, StyleIR, StyleRule, Symbolizer};
+use gs_style::{GraphicFillSpec, RgbaColor, StyleIR, StyleRule, Symbolizer};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use tiny_skia::{
-    BlendMode, Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, PathBuilder, Pixmap,
-    PixmapPaint, Rect, Stroke, StrokeDash, Transform,
+    BlendMode, Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, PathBuilder, Pattern,
+    Pixmap, PixmapPaint, Rect, SpreadMode, Stroke, StrokeDash, Transform,
 };
 
 /// Layout and formatting options for `GetLegendGraphic` (`LEG-03`).
@@ -123,24 +127,25 @@ pub fn render_legend_pixmap(
     fonts: &FontRegistry,
     icons: &IconCache,
 ) -> GsResult<Pixmap> {
-    let mut visible_rules: Vec<&StyleRule> = Vec::new();
-    for fts in &style.feature_type_styles {
-        let active: Vec<&StyleRule> = match opts.scale_denominator {
-            Some(sd) => active_rules_for_scale(fts, sd),
-            None => fts.rules.iter().collect(),
+    let graphic_fills = extract_graphic_fills(style);
+    let mut visible_rules: Vec<(usize, usize, &StyleRule)> = Vec::new();
+    for (fts_idx, fts) in style.feature_type_styles.iter().enumerate() {
+        let active: Vec<(usize, &StyleRule)> = match opts.scale_denominator {
+            Some(sd) => active_indexed_rules_for_scale(fts, sd),
+            None => fts.rules.iter().enumerate().collect(),
         };
-        for r in active {
+        for (rule_idx, r) in active {
             if let Some(ref rf) = opts.rule_filter {
                 if !r.name.eq_ignore_ascii_case(rf) {
                     continue;
                 }
             }
-            visible_rules.push(r);
+            visible_rules.push((fts_idx, rule_idx, r));
         }
     }
 
     // Check if the style is primarily a Raster ColorMap style (`LEG-02`)
-    let raster_cm = visible_rules.iter().find_map(|r| {
+    let raster_cm = visible_rules.iter().find_map(|(_, _, r)| {
         r.symbolizers.iter().find_map(|s| match s {
             Symbolizer::Raster {
                 colormap,
@@ -161,15 +166,15 @@ pub fn render_legend_pixmap(
     let pad = opts.padding;
     let gap = opts.row_gap;
 
-    let mut entries: Vec<(&StyleRule, String, f32)> = Vec::with_capacity(visible_rules.len());
-    for r in &visible_rules {
+    let mut entries: Vec<(usize, usize, &StyleRule, String, f32)> = Vec::with_capacity(visible_rules.len());
+    for &(fts_idx, rule_idx, r) in &visible_rules {
         let label = r.title.clone().unwrap_or_else(|| r.name.clone());
         let label_w = if show_labels && !label.is_empty() {
             fonts.measure_text(&label, &opts.font_family, opts.font_size, None).0 + 8.0
         } else {
             0.0
         };
-        entries.push((r, label, label_w));
+        entries.push((fts_idx, rule_idx, r, label, label_w));
     }
 
     let title_h = if opts.show_title {
@@ -183,7 +188,7 @@ pub fn render_legend_pixmap(
     } else if opts.horizontal {
         let total_w: u32 = entries
             .iter()
-            .map(|(_, _, lw)| sw + (lw.ceil() as u32) + gap * 2)
+            .map(|(_, _, _, _, lw)| sw + (lw.ceil() as u32) + gap * 2)
             .sum::<u32>()
             + pad * 2;
         let row_h = sh.max((opts.font_size * 1.4).ceil() as u32);
@@ -191,7 +196,7 @@ pub fn render_legend_pixmap(
     } else {
         let max_lw = entries
             .iter()
-            .map(|(_, _, lw)| lw.ceil() as u32)
+            .map(|(_, _, _, _, lw)| lw.ceil() as u32)
             .max()
             .unwrap_or(0);
         let row_h = sh.max((opts.font_size * 1.4).ceil() as u32);
@@ -227,8 +232,19 @@ pub fn render_legend_pixmap(
     let mut cur_y = pad + title_h;
     let row_h = sh.max((opts.font_size * 1.4).ceil() as u32);
 
-    for (rule, label, lw) in entries {
-        draw_rule_swatch(&mut pm, rule, cur_x as f32, cur_y as f32, sw as f32, sh as f32, icons);
+    for (fts_idx, rule_idx, rule, label, lw) in entries {
+        draw_rule_swatch(
+            &mut pm,
+            fts_idx,
+            rule_idx,
+            rule,
+            &graphic_fills,
+            cur_x as f32,
+            cur_y as f32,
+            sw as f32,
+            sh as f32,
+            icons,
+        );
         if show_labels && !label.is_empty() {
             let text_y = cur_y as f32 + (row_h as f32 - opts.font_size * 1.25).max(0.0) * 0.5;
             fonts.draw_simple_text(
@@ -414,16 +430,20 @@ fn render_raster_colormap_legend(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_rule_swatch(
     pm: &mut Pixmap,
+    fts_idx: usize,
+    rule_idx: usize,
     rule: &StyleRule,
+    graphic_fills: &HashMap<(usize, usize, usize), GraphicFillSpec>,
     x: f32,
     y: f32,
     w: f32,
     h: f32,
     icons: &IconCache,
 ) {
-    for sym in &rule.symbolizers {
+    for (sym_idx, sym) in rule.symbolizers.iter().enumerate() {
         match sym {
             Symbolizer::Polygon {
                 fill_color,
@@ -437,6 +457,24 @@ fn draw_rule_swatch(
                     if let Some(fc) = fill_color {
                         let mut p = Paint::default();
                         p.set_color(rgba_to_skia_color(*fc, *fill_opacity));
+                        pm.fill_path(&path, &p, FillRule::Winding, Transform::identity(), None);
+                    }
+                    if let Some((gf, tile)) = graphic_fills
+                        .get(&(fts_idx, rule_idx, sym_idx))
+                        .and_then(|gf| rasterize_graphic_fill_tile(gf, 1.0, icons).map(|t| (gf, t)))
+                    {
+                        let eff_opacity = (*fill_opacity * gf.graphic.opacity).clamp(0.0, 1.0);
+                        let p = Paint {
+                            shader: Pattern::new(
+                                Pixmap::as_ref(&tile),
+                                SpreadMode::Repeat,
+                                FilterQuality::Bilinear,
+                                eff_opacity,
+                                Transform::from_translate(x + 2.0, y + 2.0),
+                            ),
+                            anti_alias: true,
+                            ..Paint::default()
+                        };
                         pm.fill_path(&path, &p, FillRule::Winding, Transform::identity(), None);
                     }
                     if let Some(sc) = stroke_color {

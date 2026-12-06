@@ -8,7 +8,7 @@
 
 use crate::common::query_eval::{apply_query_pipeline, features_to_stream};
 use crate::common::{
-    bbox_to_aabb, compute_field_stats, detect_crs_from_prj, IndexedFeatureBBox,
+    bbox_to_aabb, compute_field_stats, detect_crs_from_prj, extract_path_param, IndexedFeatureBBox,
 };
 use crate::store_types;
 use async_trait::async_trait;
@@ -135,6 +135,17 @@ impl ShapefileStore {
         let entry = self
             .layers
             .get(native_name)
+            .or_else(|| {
+                self.layers
+                    .iter()
+                    .find(|(k, _)| k.eq_ignore_ascii_case(native_name))
+                    .map(|(_, v)| v)
+            })
+            .or_else(|| {
+                (!self.root_path.is_dir() && self.layers.len() == 1)
+                    .then(|| self.layers.values().next())
+                    .flatten()
+            })
             .ok_or_else(|| GsError::not_found("layer", native_name))?;
         if let Some(cached) = entry.loaded.read().as_ref() {
             return Ok(Arc::clone(cached));
@@ -786,9 +797,7 @@ impl StoreFactory for ShapefileStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "Shapefile 'path' is required"))?;
         if path.trim().is_empty() {
             return Err(GsError::invalid_param("path", "path cannot be empty"));
@@ -798,9 +807,7 @@ impl StoreFactory for ShapefileStoreFactory {
 
     async fn open(&self, _ctx: &RequestContext, params: &Value) -> GsResult<StoreHandle> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         let charset = params
             .get("charset")
@@ -808,7 +815,7 @@ impl StoreFactory for ShapefileStoreFactory {
             .filter(|s| !s.trim().is_empty())
             .map(ToOwned::to_owned);
         Ok(StoreHandle::Vector(Arc::new(
-            ShapefileStore::open_with_encoding(path, charset)?,
+            ShapefileStore::open_with_encoding(&path, charset)?,
         )))
     }
 
@@ -818,11 +825,9 @@ impl StoreFactory for ShapefileStoreFactory {
         params: &Value,
     ) -> GsResult<ConnectionTestResult> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
-        let store = ShapefileStore::open(path)?;
+        let store = ShapefileStore::open(&path)?;
         store.test_connection(ctx).await
     }
 }

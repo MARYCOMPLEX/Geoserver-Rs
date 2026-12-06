@@ -6,28 +6,33 @@
 //! conversion, path remapping, dry-run planning, and optional persistence into [`CatalogRepository`].
 
 use crate::catalog::{parse_catalog_tree, CatalogParseContext};
-use crate::crypto::{inspect_legacy_keystore, LegacyKeystoreInfo, MasterPasswordProvider};
+use crate::crypto::{
+    inspect_legacy_keystore, LegacyKeystoreInfo, LegacyPasswordScheme, MasterPasswordProvider,
+};
 use crate::global::{
     parse_global_xml, parse_logging_xml, parse_service_configs_in_dir, GlobalSettings,
-    LoggingConfig, MigratedServiceConfig,
+    LoggingConfig, MigratedServiceConfig, ServiceKind,
 };
 use crate::gwc::{parse_gwc_configs, MigratedGwc};
 use crate::mosaic::MigratedMosaicConfig;
 use crate::remap::{AppliedPathRemapping, PathRemapper};
 use crate::security::{parse_security_dir, MigratedSecurity};
-use crate::styles::MigratedStyle;
+use crate::styles::{MigratedStyle, MigratedStyleAsset};
 use crate::templates::{discover_and_convert_ftl_templates, ConvertedTemplate};
 use crate::{
     LegacyMigrator, MigrationFinding, MigrationOptions, MigrationReport, MigrationSeverity,
 };
 use async_trait::async_trait;
 use gs_catalog::{
-    CatalogRepository, LayerGroupInfo, LayerInfo, ResourceInfo, StoreInfo, WorkspaceInfo,
+    CatalogRepository, ContactInfo, GlobalSettings as CatalogGlobalSettings, LayerGroupInfo,
+    LayerInfo, PersistedSecurityRole, PersistedSecurityUser, ResourceInfo, ServiceConfig,
+    ServiceType, StoreInfo, WorkspaceInfo,
 };
-use gs_kernel::{GsError, GsResult, MasterKey, RequestContext};
+use gs_kernel::{GsError, GsResult, MasterKey, RequestContext, WorkspaceId};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 /// Complete structured output produced by [`DataDirMigrator::plan`] before/alongside persistence.
@@ -42,6 +47,8 @@ pub struct MigrationBundle {
     pub layers: Vec<LayerInfo>,
     pub layer_groups: Vec<LayerGroupInfo>,
     pub styles: Vec<MigratedStyle>,
+    #[serde(default)]
+    pub style_assets: Vec<MigratedStyleAsset>,
     pub security: MigratedSecurity,
     pub keystore: LegacyKeystoreInfo,
     pub gwc: MigratedGwc,
@@ -55,6 +62,7 @@ pub struct DataDirMigrator {
     master_password_provider: Option<Arc<dyn MasterPasswordProvider>>,
     target_master_key: Option<MasterKey>,
     target_repository: Option<Arc<dyn CatalogRepository>>,
+    target_data_dir: Option<PathBuf>,
     request_context: Option<RequestContext>,
 }
 
@@ -67,6 +75,7 @@ impl fmt::Debug for DataDirMigrator {
             )
             .field("has_target_master_key", &self.target_master_key.is_some())
             .field("has_target_repository", &self.target_repository.is_some())
+            .field("has_target_data_dir", &self.target_data_dir.is_some())
             .finish()
     }
 }
@@ -85,8 +94,17 @@ impl DataDirMigrator {
             master_password_provider: None,
             target_master_key: None,
             target_repository: None,
+            target_data_dir: None,
             request_context: None,
         }
+    }
+
+    /// Attach a target GeoServer-RS `data_dir` so companion style graphics (`.svg`, `.png`, etc.)
+    /// are copied into `<target_data_dir>/styles/` during non-dry-run migration.
+    #[must_use]
+    pub fn with_target_data_dir(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.target_data_dir = Some(dir.into());
+        self
     }
 
     /// Attach a lazy prompt/input hook invoked when encrypted legacy store passwords are found (`R7`).
@@ -285,6 +303,7 @@ impl DataDirMigrator {
             layers: catalog.layers,
             layer_groups: catalog.layer_groups,
             styles: catalog.styles,
+            style_assets: catalog.style_assets,
             security,
             keystore,
             gwc,
@@ -295,8 +314,13 @@ impl DataDirMigrator {
     }
 
     /// Persist a planned [`MigrationBundle`] into the attached [`CatalogRepository`] in dependency order:
-    /// workspaces → styles → stores → resources → layers → layer groups.
+    /// workspaces → styles → stores → resources → layers → layer groups → global/service settings →
+    /// security roles → security users → ACL rules, plus copying companion style graphics to `target_data_dir`.
     pub async fn apply_bundle(&self, bundle: &MigrationBundle) -> GsResult<()> {
+        if let Some(ref target_dir) = self.target_data_dir {
+            copy_style_assets(target_dir, &bundle.style_assets);
+        }
+
         let (Some(repo), Some(ctx)) = (&self.target_repository, &self.request_context) else {
             return Ok(());
         };
@@ -318,7 +342,247 @@ impl DataDirMigrator {
         for lg in &bundle.layer_groups {
             repo.upsert_layer_group(ctx, lg).await?;
         }
+
+        // Persist global settings (`MIG-01`).
+        if let Some(ref global) = bundle.global_settings {
+            let cat_global = to_catalog_global_settings(global);
+            ignore_unsupported(repo.upsert_global_settings(ctx, &cat_global).await)?;
+        }
+
+        // Persist global and workspace-scoped service configs (`MIG-01`).
+        let ws_id_by_name: BTreeMap<&str, WorkspaceId> = bundle
+            .workspaces
+            .iter()
+            .map(|w| (w.name.as_str(), w.id))
+            .collect();
+        for svc in &bundle.service_configs {
+            let ws_id = match svc.workspace_name.as_deref() {
+                Some(name) => match ws_id_by_name.get(name).copied() {
+                    Some(id) => Some(id),
+                    None => continue,
+                },
+                None => None,
+            };
+            let cat_svc = to_catalog_service_config(svc, ws_id);
+            ignore_unsupported(repo.upsert_service_config(ctx, &cat_svc).await)?;
+        }
+
+        // Persist security roles in two passes so parent role FKs resolve regardless of declaration order (`MIG-05`).
+        for role in &bundle.security.roles {
+            let p_role = PersistedSecurityRole {
+                id: role.id,
+                name: role.name.clone(),
+                parent_role_name: None,
+                description: role
+                    .properties
+                    .get("description")
+                    .cloned()
+                    .or_else(|| Some(format!("Migrated from role service '{}'", role.service_name))),
+            };
+            ignore_unsupported(repo.upsert_security_role(ctx, &p_role).await)?;
+        }
+        for role in &bundle.security.roles {
+            if role.parent_role.is_some() {
+                let p_role = PersistedSecurityRole {
+                    id: role.id,
+                    name: role.name.clone(),
+                    parent_role_name: role.parent_role.clone(),
+                    description: role.properties.get("description").cloned(),
+                };
+                ignore_unsupported(repo.upsert_security_role(ctx, &p_role).await)?;
+            }
+        }
+
+        // Persist security users & role memberships (`MIG-05`, `R7`).
+        for user in &bundle.security.users {
+            let legacy_fmt = user
+                .password
+                .needs_rehash_on_login
+                .then(|| legacy_hash_format_name(user.password.scheme))
+                .flatten();
+            let p_user = PersistedSecurityUser {
+                id: user.id,
+                username: user.username.clone(),
+                password_hash: user.password.raw_prefixed_hash.clone(),
+                legacy_hash_format: legacy_fmt,
+                enabled: user.enabled,
+                roles: user.roles.clone(),
+                groups: user.groups.clone(),
+                properties: user.properties.clone(),
+            };
+            ignore_unsupported(repo.upsert_security_user(ctx, &p_user).await)?;
+        }
+
+        // Persist migrated ACL rules (`MIG-06`, `MIG-07`).
+        for rule in &bundle.security.acl_rules {
+            ignore_unsupported(repo.upsert_acl_rule(ctx, rule).await)?;
+        }
+
         Ok(())
+    }
+}
+
+fn ignore_unsupported<T>(res: GsResult<T>) -> GsResult<()> {
+    match res {
+        Ok(_) => Ok(()),
+        Err(GsError::UnsupportedOperation { .. }) => Ok(()),
+        Err(err) => Err(err),
+    }
+}
+
+fn legacy_hash_format_name(scheme: LegacyPasswordScheme) -> Option<String> {
+    let label = match scheme {
+        LegacyPasswordScheme::Plain => "plain",
+        LegacyPasswordScheme::Digest1 => "digest1",
+        LegacyPasswordScheme::Crypt1 => "crypt1",
+        LegacyPasswordScheme::Pbe => "pbe",
+        LegacyPasswordScheme::WeakPbe => "weakpbe",
+        LegacyPasswordScheme::StrongPbe => "strongpbe",
+        LegacyPasswordScheme::Empty => "empty",
+        LegacyPasswordScheme::Unknown => return None,
+    };
+    Some(label.to_owned())
+}
+
+fn to_catalog_global_settings(src: &GlobalSettings) -> CatalogGlobalSettings {
+    let defaults = CatalogGlobalSettings::default();
+    CatalogGlobalSettings {
+        contact: ContactInfo {
+            person: src.contact.person.clone(),
+            organization: src.contact.organization.clone(),
+            position: src.contact.position.clone(),
+            email: src.contact.email.clone(),
+            phone: src.contact.voice.clone(),
+            address: src.contact.address.clone(),
+            city: src.contact.city.clone(),
+            country: src.contact.country.clone(),
+        },
+        charset: if src.charset.trim().is_empty() {
+            defaults.charset
+        } else {
+            src.charset.clone()
+        },
+        num_decimals: if src.num_decimals > 0 {
+            u8::try_from(src.num_decimals).unwrap_or(defaults.num_decimals)
+        } else {
+            defaults.num_decimals
+        },
+        verbose_exceptions: src.verbose_exceptions,
+        proxy_base_url: src.proxy_base_url.clone(),
+        extra: serde_json::json!({
+            "title": src.title,
+            "online_resource": src.online_resource,
+            "use_headers_proxy_url": src.use_headers_proxy_url,
+            "verbose": src.verbose,
+            "global_services": src.global_services,
+            "update_sequence": src.update_sequence,
+            "feature_type_cache_size": src.feature_type_cache_size,
+            "xml_external_entities_enabled": src.xml_external_entities_enabled,
+        }),
+        ..defaults
+    }
+}
+
+fn to_catalog_service_config(
+    src: &MigratedServiceConfig,
+    workspace_id: Option<WorkspaceId>,
+) -> ServiceConfig {
+    let service_type = match src.service {
+        ServiceKind::Wms => ServiceType::Wms,
+        ServiceKind::Wfs => ServiceType::Wfs,
+        ServiceKind::Wcs => ServiceType::Wcs,
+        ServiceKind::Wmts => ServiceType::Wmts,
+    };
+    let mut cfg = ServiceConfig::default_for(workspace_id, service_type);
+    cfg.enabled = src.enabled;
+    if src.title.is_some() {
+        cfg.title = src.title.clone();
+    }
+    cfg.abstract_text = src.abstract_text.clone();
+    cfg.keywords = src.keywords.clone();
+    cfg.maintainer = src.maintainer.clone();
+    if src.fees.is_some() {
+        cfg.fees = src.fees.clone();
+    }
+    if src.access_constraints.is_some() {
+        cfg.access_constraints = src.access_constraints.clone();
+    }
+    cfg.cite_compliant = src.cite_compliant;
+    cfg.max_features = src
+        .settings
+        .get("maxFeatures")
+        .and_then(serde_json::Value::as_u64)
+        .filter(|&v| v > 0);
+    if let Some(secs) = src
+        .settings
+        .get("maxRenderingTime")
+        .and_then(serde_json::Value::as_u64)
+        .filter(|&v| v > 0)
+    {
+        cfg.max_rendering_time_ms = Some(secs.saturating_mul(1000));
+    }
+    if let Some(kb) = src
+        .settings
+        .get("maxRequestMemory")
+        .and_then(serde_json::Value::as_u64)
+        .filter(|&v| v > 0)
+    {
+        cfg.max_rendering_memory_bytes = Some(kb.saturating_mul(1024));
+    }
+    if let Some(srs_arr) = src
+        .settings
+        .get("srs")
+        .and_then(serde_json::Value::as_array)
+    {
+        cfg.srs_allowlist = srs_arr
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect();
+    }
+    cfg.extra = serde_json::json!({
+        "name": src.name,
+        "online_resource": src.online_resource,
+        "versions": src.versions,
+        "settings": src.settings,
+    });
+    cfg
+}
+
+fn copy_style_assets(target_data_dir: &Path, assets: &[MigratedStyleAsset]) {
+    if assets.is_empty() {
+        return;
+    }
+    let styles_root = target_data_dir.join("styles");
+    for asset in assets {
+        let rel = Path::new(&asset.relative_path);
+        if rel.is_absolute()
+            || rel.components().any(|c| {
+                matches!(
+                    c,
+                    Component::ParentDir | Component::RootDir | Component::Prefix(_)
+                )
+            })
+        {
+            continue;
+        }
+        let dest = match asset.workspace_name.as_deref() {
+            Some(ws) if !ws.is_empty() => styles_root.join(ws).join(rel),
+            _ => styles_root.join(rel),
+        };
+        if let Some(parent) = dest.parent() {
+            if let Err(err) = std::fs::create_dir_all(parent) {
+                tracing::warn!(dir = %parent.display(), error = %err, "failed creating migrated style asset directory");
+                continue;
+            }
+        }
+        if let Err(err) = std::fs::copy(&asset.source_path, &dest) {
+            tracing::warn!(
+                src = %asset.source_path.display(),
+                dst = %dest.display(),
+                error = %err,
+                "failed copying migrated style graphic asset"
+            );
+        }
     }
 }
 

@@ -3,7 +3,7 @@
 //! Supports both local `.pmtiles` files (via `pmtiles::FileBackend` + `HashMapCache`) and
 //! SSRF-guarded HTTP Range remote `.pmtiles` archives!
 
-use crate::common::DefaultOutboundUrlGuard;
+use crate::common::{extract_path_param, DefaultOutboundUrlGuard};
 use crate::store_types;
 use async_trait::async_trait;
 use bytes::Bytes;
@@ -275,15 +275,13 @@ impl StoreFactory for PmTilesStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let has_path = params
-            .get("path")
-            .and_then(Value::as_str)
-            .is_some_and(|s| !s.trim().is_empty());
-        let has_url = params
+        let has_local = extract_path_param(params, &["path", "url", "file"]).is_some();
+        let has_http = params
             .get("url")
             .and_then(Value::as_str)
-            .is_some_and(|s| !s.trim().is_empty());
-        if !has_path && !has_url {
+            .map(str::trim)
+            .is_some_and(|s| s.starts_with("http://") || s.starts_with("https://"));
+        if !has_local && !has_http {
             return Err(GsError::missing_param(
                 "path",
                 "PMTiles requires either 'path' or 'url'",
@@ -297,16 +295,15 @@ impl StoreFactory for PmTilesStoreFactory {
         if let Some(url) = params
             .get("url")
             .and_then(Value::as_str)
-            .filter(|s| !s.trim().is_empty())
+            .map(str::trim)
+            .filter(|s| s.starts_with("http://") || s.starts_with("https://"))
         {
             let guard: Arc<dyn OutboundUrlGuard> = Arc::new(DefaultOutboundUrlGuard::strict());
             return Ok(StoreHandle::Tile(Arc::new(
                 PmTilesSource::open_http(url, guard).await?,
             )));
         }
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         Ok(StoreHandle::Tile(Arc::new(
             PmTilesSource::open_local(path).await?,

@@ -409,6 +409,19 @@ pub fn active_rules_for_scale(
         .collect()
 }
 
+/// Filter rules inside a [`FeatureTypeStyleIr`] by scale denominator, preserving original rule indices.
+#[must_use]
+pub fn active_indexed_rules_for_scale(
+    fts: &FeatureTypeStyleIr,
+    scale_denominator: f64,
+) -> Vec<(usize, &StyleRule)> {
+    fts.rules
+        .iter()
+        .enumerate()
+        .filter(|(_, rule)| scale_range_matches(rule.scale_range, scale_denominator))
+        .collect()
+}
+
 /// Compute the maximum symbol padding (in pixels) needed to expand the spatial query bbox (`RND-04`).
 #[must_use]
 pub fn compute_style_padding_px(style: &StyleIR, scale_denominator: f64, dpi_scale: f64) -> f64 {

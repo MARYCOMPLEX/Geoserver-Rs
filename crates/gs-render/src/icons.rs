@@ -71,10 +71,10 @@ impl IconCache {
         self
     }
 
-    /// Add a safe local directory (e.g. `data_dir/styles/icons` or `assets/icons`) to search.
+    /// Add a safe local directory (e.g. `data_dir/styles`, `data_dir/styles/icons`, or `assets/icons`) to search.
     pub fn add_search_dir(&self, dir: impl Into<PathBuf>) {
         let path = dir.into();
-        if path.is_dir() {
+        if !path.as_os_str().is_empty() {
             let mut dirs = self.search_dirs.write();
             if !dirs.contains(&path) {
                 dirs.push(path);
@@ -145,6 +145,61 @@ impl IconCache {
         Ok(arc)
     }
 
+    /// Resolve, rasterize, and cache an icon/texture at either an explicit square pixel size
+    /// (`Some(size)`) or its natural intrinsic dimensions (`None`, preserving PNG/JPEG/WebP/SVG
+    /// native tile aspect ratio for repeating `<GraphicFill>` textures) (`RND-09`, `RND-10`).
+    pub fn get_or_rasterize_natural(
+        &self,
+        href: &str,
+        explicit_size: Option<u32>,
+    ) -> GsResult<Arc<Pixmap>> {
+        if let Some(sz) = explicit_size {
+            return self.get_or_rasterize(href, sz, sz);
+        }
+
+        let key = (href.to_owned(), 0, 0);
+        if let Some(hit) = self.sprites.get(&key) {
+            return Ok(Arc::clone(hit.value()));
+        }
+
+        let raw_bytes = self.load_raw_bytes(href)?;
+        if raw_bytes.len() > MAX_ICON_BYTES {
+            return Err(GsError::PayloadTooLarge {
+                limit_bytes: MAX_ICON_BYTES as u64,
+            });
+        }
+
+        let pixmap = if looks_like_svg(&raw_bytes, href) {
+            let opts = usvg::Options::default();
+            let tree = usvg::Tree::from_data(&raw_bytes, &opts).map_err(|e| GsError::Render {
+                message: format!("failed to parse SVG icon: {e}"),
+            })?;
+            let size = tree.size();
+            let sw = size.width();
+            let sh = size.height();
+            let w = if sw.is_finite() && sw > 0.0 {
+                (sw.round() as u32).clamp(1, MAX_ICON_DIM_PX)
+            } else {
+                32
+            };
+            let h = if sh.is_finite() && sh > 0.0 {
+                (sh.round() as u32).clamp(1, MAX_ICON_DIM_PX)
+            } else {
+                32
+            };
+            rasterize_svg_bytes(&raw_bytes, w, h)?
+        } else {
+            rasterize_image_bytes_natural(&raw_bytes)?
+        };
+
+        let arc = Arc::new(pixmap);
+        if self.sprites.len() >= self.max_entries {
+            self.sprites.clear();
+        }
+        self.sprites.insert(key, Arc::clone(&arc));
+        Ok(arc)
+    }
+
     fn load_raw_bytes(&self, href: &str) -> GsResult<Vec<u8>> {
         let trimmed = href.trim();
         if trimmed.is_empty() {
@@ -192,7 +247,12 @@ impl IconCache {
         }
 
         // 5. Local relative path lookup in configured search directories
-        let safe_rel = validate_safe_relative_path(trimmed)?;
+        let without_scheme = trimmed
+            .strip_prefix("file:")
+            .filter(|rest| !rest.starts_with('/'))
+            .unwrap_or(trimmed);
+        let rel_candidate = without_scheme.strip_prefix("./").unwrap_or(without_scheme);
+        let safe_rel = validate_safe_relative_path(rel_candidate)?;
         let dirs = self.search_dirs.read().clone();
         for dir in dirs {
             let candidate = dir.join(&safe_rel);
@@ -255,6 +315,36 @@ pub fn rasterize_svg_bytes(svg_data: &[u8], width_px: u32, height_px: u32) -> Gs
     })?;
     let transform = Transform::from_scale(scale, scale).post_translate(tx, ty);
     resvg::render(&tree, transform, &mut pixmap.as_mut());
+    Ok(pixmap)
+}
+
+/// Rasterize a PNG/JPEG/GIF/WebP byte buffer at its natural intrinsic dimensions (clamped to
+/// `MAX_ICON_DIM_PX` preserving aspect ratio) into a premultiplied [`tiny_skia::Pixmap`] (`RND-10`).
+fn rasterize_image_bytes_natural(img_data: &[u8]) -> GsResult<Pixmap> {
+    let img = image::load_from_memory(img_data).map_err(|e| GsError::Render {
+        message: format!("failed to decode raster icon: {e}"),
+    })?;
+    let rgba = if img.width() > MAX_ICON_DIM_PX || img.height() > MAX_ICON_DIM_PX {
+        img.resize(MAX_ICON_DIM_PX, MAX_ICON_DIM_PX, FilterType::Triangle)
+            .to_rgba8()
+    } else {
+        img.to_rgba8()
+    };
+    let w = rgba.width().max(1);
+    let h = rgba.height().max(1);
+    let mut pixmap = Pixmap::new(w, h).ok_or_else(|| GsError::Render {
+        message: format!("failed to allocate {w}x{h} raster texture pixmap"),
+    })?;
+    let pixels = pixmap.pixels_mut();
+    for (dst, src) in pixels.iter_mut().zip(rgba.pixels()) {
+        let [r, g, b, a] = src.0;
+        let alpha = f32::from(a) / 255.0;
+        let pr = (f32::from(r) * alpha).round() as u8;
+        let pg = (f32::from(g) * alpha).round() as u8;
+        let pb = (f32::from(b) * alpha).round() as u8;
+        *dst = PremultipliedColorU8::from_rgba(pr, pg, pb, a)
+            .unwrap_or(PremultipliedColorU8::TRANSPARENT);
+    }
     Ok(pixmap)
 }
 

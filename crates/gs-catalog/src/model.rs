@@ -8,8 +8,8 @@
 use chrono::{DateTime, Utc};
 use gs_crs::CrsRef;
 use gs_kernel::{
-    BBox2D, ChangeOp, GsError, GsResult, LayerGroupId, LayerId, ResourceId, StoreId, StyleId,
-    WorkspaceId,
+    BBox2D, ChangeOp, GsError, GsResult, LayerGroupId, LayerId, ResourceId, RoleId, StoreId,
+    StyleId, UserId, WorkspaceId,
 };
 use gs_store_api::{DimensionDomain, FeatureSchema, FieldDef, FieldType, StoreKind};
 use gs_style::{StyleFormat, StyleIR};
@@ -1440,6 +1440,43 @@ pub struct ClusterNodeInfo {
     pub status: String,
     pub started_at: DateTime<Utc>,
     pub last_heartbeat: DateTime<Utc>,
+}
+
+/// Persisted RBAC role record stored in `security_roles` (`ACL-01`, `MIG-05`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PersistedSecurityRole {
+    pub id: RoleId,
+    pub name: String,
+    pub parent_role_name: Option<String>,
+    pub description: Option<String>,
+}
+
+/// Persisted local user record stored in `security_users` (`AUTH-02`, `MIG-05`).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PersistedSecurityUser {
+    pub id: UserId,
+    pub username: String,
+    pub password_hash: String,
+    pub legacy_hash_format: Option<String>,
+    pub enabled: bool,
+    pub roles: Vec<String>,
+    pub groups: Vec<String>,
+    #[serde(default)]
+    pub properties: BTreeMap<String, String>,
+}
+
+impl std::fmt::Debug for PersistedSecurityUser {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PersistedSecurityUser")
+            .field("id", &self.id)
+            .field("username", &self.username)
+            .field("password_hash", &gs_kernel::REDACTED_MARKER)
+            .field("legacy_hash_format", &self.legacy_hash_format)
+            .field("enabled", &self.enabled)
+            .field("roles", &self.roles)
+            .field("groups", &self.groups)
+            .finish()
+    }
 }
 
 /// Helper to serialize [`StoreKind`] to canonical database string.

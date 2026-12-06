@@ -10,6 +10,7 @@
 //! - When row-group data decoding is requested for compressed/Arrow Parquet columns, returns an
 //!   explicit diagnostic advising enabling `gdal-ext` (`gs-store-gdal`) / Arrow Parquet support.
 
+use crate::common::extract_path_param;
 use crate::store_types;
 use async_trait::async_trait;
 use gs_crs::CrsRef;
@@ -876,9 +877,7 @@ impl StoreFactory for GeoParquetStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "GeoParquet 'path' is required"))?;
         if path.trim().is_empty() {
             return Err(GsError::invalid_param("path", "path cannot be empty"));
@@ -888,9 +887,7 @@ impl StoreFactory for GeoParquetStoreFactory {
 
     async fn open(&self, _ctx: &RequestContext, params: &Value) -> GsResult<StoreHandle> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         Ok(StoreHandle::Vector(Arc::new(GeoParquetStore::open_local(
             path,
@@ -903,9 +900,7 @@ impl StoreFactory for GeoParquetStoreFactory {
         params: &Value,
     ) -> GsResult<ConnectionTestResult> {
         self.validate_params(params)?;
-        let path = params
-            .get("path")
-            .and_then(Value::as_str)
+        let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
         let store = GeoParquetStore::open_local(path)?;
         store.test_connection(ctx).await

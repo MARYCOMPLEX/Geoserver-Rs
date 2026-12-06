@@ -33,7 +33,10 @@ use gs_kernel::{
     RequestContext, StyleId,
 };
 use gs_security::AccessMode;
-use gs_style::{FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleFormat, StyleIR, StyleRule, Symbolizer};
+use gs_style::{
+    FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleCompiler, StyleFormat, StyleIR, StyleRule,
+    Symbolizer, UnifiedStyleCompiler,
+};
 use minijinja::context;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -659,13 +662,24 @@ fn get_style_metadata_impl(
         .map(|l| json!({ "id": l.name, "type": "geometry" }))
         .collect();
 
-    let title = style
-        .compiled_ir
+    let compiled_ir = style.compiled_ir.clone().or_else(|| {
+        if style.raw_content.trim().is_empty() {
+            return None;
+        }
+        if let Some(ref compiler) = state.style_compiler {
+            compiler.parse(style.format, &style.raw_content).ok().map(|(ir, _)| ir)
+        } else {
+            UnifiedStyleCompiler::new()
+                .parse(style.format, &style.raw_content)
+                .ok()
+                .map(|(ir, _)| ir)
+        }
+    });
+    let title = compiled_ir
         .as_ref()
         .and_then(|ir| ir.title.clone())
         .unwrap_or_else(|| style.name.clone());
-    let description = style
-        .compiled_ir
+    let description = compiled_ir
         .as_ref()
         .and_then(|ir| ir.abstract_text.clone())
         .or_else(|| style.description.clone());
@@ -1098,6 +1112,16 @@ fn serialize_style_summary(root: &str, style: &StyleInfo) -> Value {
         .compiled_ir
         .as_ref()
         .and_then(|ir| ir.title.clone())
+        .or_else(|| {
+            (!style.raw_content.trim().is_empty())
+                .then(|| {
+                    UnifiedStyleCompiler::new()
+                        .parse(style.format, &style.raw_content)
+                        .ok()
+                        .and_then(|(ir, _)| ir.title)
+                })
+                .flatten()
+        })
         .unwrap_or_else(|| style.name.clone());
     json!({
         "id": style.name,
