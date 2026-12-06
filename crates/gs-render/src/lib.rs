@@ -1,8 +1,20 @@
 //! GeoServer-RS Cartographic Rendering & Encoding Pipeline (`gs-render`).
 //!
 //! Clean-room CPU rendering stack combining `tiny-skia`, `cosmic-text`, `resvg`,
-//! `rstar` global label collision avoidance, `DirectRasterPipeline`, MVT encoding,
-//! legend graphic generation, WMS decorations, and rendering transforms.
+//! `rstar` global label collision avoidance, `DirectRasterPipeline`, MVT v2.1 Protobuf
+//! encoding (`prost`), legend graphic generation, WMS decorations, rendering transforms,
+//! and multi-format raster/vector output encoders.
+
+pub mod context;
+pub mod encode;
+pub mod engine;
+pub mod hit_test;
+pub mod icons;
+pub mod label;
+pub mod legend;
+pub mod raster;
+pub mod transform;
+pub mod vector;
 
 use async_trait::async_trait;
 use bytes::Bytes;
@@ -13,6 +25,30 @@ use gs_store_api::{DimensionSlice, PropertyValue, TileCoord};
 use gs_style::StyleIR;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+pub use context::{
+    active_rules_for_scale, compute_style_padding_px, eval_expr, eval_filter_predicate,
+    eval_label_text, MetatileSpec, RenderErrorPolicy, RenderLimits, ViewportTransform,
+    OGC_STANDARD_DPI,
+};
+pub use engine::{
+    render_legend_json_bytes, DefaultMapRenderer, LayerDataSource, MemoryRenderDataProvider,
+    RenderDataProvider,
+};
+pub use icons::{rasterize_image_bytes, rasterize_svg_bytes, IconCache};
+pub use label::{
+    place_and_render_labels, FontRegistry, LabelCandidate, LabelCollisionIndex, LabelPlacement,
+    LabelRenderReport, PlacedCurvedGlyph, PlacedLabel, ShieldStyle,
+};
+pub use legend::{
+    apply_decorations, build_legend_json, composite_group_legends, render_legend_pixmap,
+    DecorationAnchor, LegendJson, LegendOptions, MapDecoration,
+};
+pub use raster::{
+    ColorMapMode, ContrastStretch, DirectRasterPipeline, HillshadeConfig, RasterRenderConfig,
+};
+pub use transform::{RenderTransformSpec, TransformOutput};
+pub use vector::{create_canvas, render_vector_layer, FillPatternKind, VectorLayerRenderParams};
 
 /// Supported raster & vector map output formats (`ENC-01`..`ENC-11`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -43,6 +79,44 @@ impl RenderFormat {
             Self::GeoTiff => "image/tiff",
             Self::Svg => "image/svg+xml",
             Self::Mvt => "application/vnd.mapbox-vector-tile",
+        }
+    }
+
+    /// Parse a WMS / WMTS / OGC API MIME string into a [`RenderFormat`].
+    #[must_use]
+    pub fn from_mime(mime: &str) -> Option<Self> {
+        let norm = mime.trim().to_ascii_lowercase();
+        match norm.as_str() {
+            "image/png" | "png" => Some(Self::Png),
+            "image/png; mode=8bit" | "image/png8" | "png8" => Some(Self::Png8),
+            "image/jpeg" | "image/jpg" | "jpeg" | "jpg" => Some(Self::Jpeg { quality: 85 }),
+            "image/vnd.jpeg-png" | "image/vnd.jpeg-png8" | "jpeg-png" => {
+                Some(Self::JpegPng { quality: 85 })
+            }
+            "image/webp" | "webp" => Some(Self::WebpLossless),
+            "image/gif" | "gif" => Some(Self::Gif),
+            "image/tiff" | "image/geotiff" | "geotiff" | "tiff" => Some(Self::GeoTiff),
+            "image/svg+xml" | "svg" => Some(Self::Svg),
+            "application/vnd.mapbox-vector-tile"
+            | "application/x-protobuf"
+            | "mvt"
+            | "pbf" => Some(Self::Mvt),
+            _ => None,
+        }
+    }
+
+    /// Canonical file extension without leading dot.
+    #[must_use]
+    pub const fn file_extension(self) -> &'static str {
+        match self {
+            Self::Png | Self::Png8 => "png",
+            Self::Jpeg { .. } => "jpg",
+            Self::JpegPng { .. } => "png",
+            Self::WebpLossless => "webp",
+            Self::Gif => "gif",
+            Self::GeoTiff => "tif",
+            Self::Svg => "svg",
+            Self::Mvt => "mvt",
         }
     }
 }
