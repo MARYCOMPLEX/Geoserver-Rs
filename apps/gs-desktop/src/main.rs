@@ -35,6 +35,12 @@ fn main() {
 
         let config = SupervisorConfig::new(resolve_default_sidecar_path(), data_dir);
         if let Err(err) = run_desktop_app(base_dir, config) {
+            // If another instance is already running (or minimized to tray), restore & focus it!
+            if matches!(err, gs_kernel::GsError::Conflict { .. })
+                && gs_desktop::focus_existing_window_by_title("GeoServer-RS Studio")
+            {
+                return;
+            }
             eprintln!("GeoServer-RS Studio failed to start: {err}");
             std::process::exit(1);
         }

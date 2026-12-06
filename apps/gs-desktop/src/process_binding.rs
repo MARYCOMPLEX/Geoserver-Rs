@@ -198,6 +198,20 @@ pub fn is_pid_alive(pid: u32) -> bool {
     }
 }
 
+/// Bring an already-running desktop shell window matching `title` to the foreground (Windows).
+#[must_use]
+pub fn focus_existing_window_by_title(title: &str) -> bool {
+    #[cfg(windows)]
+    {
+        windows_impl::focus_existing_window_by_title(title)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = title;
+        false
+    }
+}
+
 /// Request termination of an OS process by PID.
 pub fn terminate_pid(pid: u32) -> GsResult<()> {
     if pid == 0 {
@@ -437,6 +451,30 @@ mod windows_impl {
             )));
         }
         Ok(())
+    }
+
+    pub fn focus_existing_window_by_title(title: &str) -> bool {
+        #[link(name = "user32")]
+        extern "system" {
+            fn FindWindowW(lp_class_name: *const u16, lp_window_name: *const u16) -> Handle;
+            fn ShowWindow(hwnd: Handle, n_cmd_show: i32) -> i32;
+            fn SetForegroundWindow(hwnd: Handle) -> i32;
+        }
+        const SW_RESTORE: i32 = 9;
+        const SW_SHOW: i32 = 5;
+        let wide: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
+        // SAFETY: `wide` is NUL-terminated UTF-16 valid for the duration of `FindWindowW`.
+        let hwnd = unsafe { FindWindowW(std::ptr::null(), wide.as_ptr()) };
+        if hwnd.is_null() {
+            return false;
+        }
+        // SAFETY: `hwnd` is a non-null top-level window returned by `FindWindowW`.
+        unsafe {
+            ShowWindow(hwnd, SW_SHOW);
+            ShowWindow(hwnd, SW_RESTORE);
+            SetForegroundWindow(hwnd);
+        }
+        true
     }
 }
 

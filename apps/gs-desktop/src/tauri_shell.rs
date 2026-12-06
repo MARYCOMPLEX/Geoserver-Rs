@@ -397,11 +397,21 @@ pub fn run_desktop_app(state_dir: PathBuf, supervisor_config: SupervisorConfig) 
 fn setup_window_state(app: &AppHandle, controller: &DesktopShellController) {
     let saved = controller.window_state();
     if let Some(win) = app.get_webview_window("main") {
-        let _ = win.set_size(PhysicalSize::new(saved.width, saved.height));
-        let _ = win.set_position(PhysicalPosition::new(saved.x, saved.y));
+        let w = saved.width.clamp(1024, 3840);
+        let h = saved.height.clamp(680, 2160);
+        let _ = win.set_size(PhysicalSize::new(w, h));
+        if saved.x >= 0 && saved.y >= 0 && saved.x < 3000 && saved.y < 2000 {
+            let _ = win.set_position(PhysicalPosition::new(saved.x, saved.y));
+        } else {
+            let _ = win.center();
+        }
         if saved.maximized {
             let _ = win.maximize();
         }
+        // Explicitly show & focus even if launched by a parent shell with SW_HIDE
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
     }
 }
 

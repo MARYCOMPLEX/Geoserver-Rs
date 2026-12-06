@@ -127,10 +127,26 @@ export const useInstanceStore = create<InstanceState>((set, get) => ({
 
   bootstrap: async () => {
     const adapter = getPlatformAdapter();
-    const [localSession, remoteProfiles] = await Promise.all([
+    let [localSession, remoteProfiles] = await Promise.all([
       adapter.getLocalEngineSession(),
       adapter.listRemoteProfiles(),
     ]);
+
+    // In Tauri desktop mode, the sidecar `gs-server --child` launches asynchronously right
+    // after window setup. Poll briefly until the session handshake completes so the UI never
+    // fires premature relative `/api/v1/*` requests against `http://tauri.localhost`.
+    if (adapter.isDesktop() && !localSession) {
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const alreadySet = get().localSession;
+        if (alreadySet) {
+          localSession = alreadySet;
+          break;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 250));
+        localSession = await adapter.getLocalEngineSession();
+        if (localSession) break;
+      }
+    }
 
     const tokensByInstance: Record<string, string> = {};
     if (localSession?.token) {
@@ -149,7 +165,9 @@ export const useInstanceStore = create<InstanceState>((set, get) => ({
         ? 'safe_mode'
         : localSession
           ? 'connected'
-          : 'connecting',
+          : adapter.isDesktop()
+            ? 'disconnected'
+            : 'connecting',
       initialized: true,
     });
   },

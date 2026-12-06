@@ -275,13 +275,18 @@ pub async fn host_and_origin_guard_middleware(
         return problem_json_response(&err, None, Some(path));
     }
 
-    if path.starts_with("/api/") || path == "/api" {
-        let origin_header = req
-            .headers()
-            .get(header::ORIGIN)
-            .and_then(|v| v.to_str().ok())
-            .map(ToOwned::to_owned);
+    let origin_header = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+        .map(ToOwned::to_owned);
 
+    let trusted_desktop_webview_origin = state.config.mode == RuntimeMode::DesktopLocal
+        && origin_header
+            .as_deref()
+            .is_some_and(is_tauri_origin);
+
+    if path.starts_with("/api/") || path == "/api" {
         if let Err(err) = validate_admin_origin_header(
             origin_header.as_deref(),
             host_header.as_deref(),
@@ -290,8 +295,38 @@ pub async fn host_and_origin_guard_middleware(
             return problem_json_response(&err, None, Some(path));
         }
 
-        // Explicitly reject CORS preflight OPTIONS on management APIs (`SEC-03`)
+        // Allow CORS preflight ONLY for trusted local Tauri WebView origins in DesktopLocal mode;
+        // strictly reject all other cross-origin preflights on management APIs (`SEC-03`).
         if req.method() == Method::OPTIONS && origin_header.is_some() {
+            if trusted_desktop_webview_origin {
+                let mut preflight = Response::new(Body::empty());
+                *preflight.status_mut() = StatusCode::NO_CONTENT;
+                if let Some(ref origin) = origin_header {
+                    if let Ok(val) = HeaderValue::from_str(origin) {
+                        preflight
+                            .headers_mut()
+                            .insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, val);
+                    }
+                }
+                preflight.headers_mut().insert(
+                    header::ACCESS_CONTROL_ALLOW_METHODS,
+                    HeaderValue::from_static("GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS"),
+                );
+                preflight.headers_mut().insert(
+                    header::ACCESS_CONTROL_ALLOW_HEADERS,
+                    HeaderValue::from_static(
+                        "authorization, content-type, accept, x-api-key, idempotency-key, if-match, cache-control, last-event-id",
+                    ),
+                );
+                preflight.headers_mut().insert(
+                    header::ACCESS_CONTROL_MAX_AGE,
+                    HeaderValue::from_static("600"),
+                );
+                preflight
+                    .headers_mut()
+                    .insert(header::VARY, HeaderValue::from_static("Origin"));
+                return preflight;
+            }
             let err = GsError::Forbidden {
                 message: "CORS preflight is disabled on management API endpoints".to_owned(),
             };
@@ -299,7 +334,27 @@ pub async fn host_and_origin_guard_middleware(
         }
     }
 
-    next.run(req).await
+    let mut resp = next.run(req).await;
+
+    // Echo CORS allow headers strictly for the trusted local Tauri WebView origin in DesktopLocal mode
+    // so the embedded desktop shell (`http://tauri.localhost` / `tauri://localhost`) can call its own
+    // loopback sidecar engine (`http://127.0.0.1:<port>`) without relaxing external browser security.
+    if trusted_desktop_webview_origin {
+        if let Some(ref origin) = origin_header {
+            if let Ok(val) = HeaderValue::from_str(origin) {
+                resp.headers_mut()
+                    .insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, val);
+                resp.headers_mut().insert(
+                    header::ACCESS_CONTROL_EXPOSE_HEADERS,
+                    HeaderValue::from_static("etag, x-request-id, content-disposition"),
+                );
+                resp.headers_mut()
+                    .insert(header::VARY, HeaderValue::from_static("Origin"));
+            }
+        }
+    }
+
+    resp
 }
 
 /// Middleware enforcing authentication on `/api/v1/*` (and on OGC endpoints when `lan_share` is active).

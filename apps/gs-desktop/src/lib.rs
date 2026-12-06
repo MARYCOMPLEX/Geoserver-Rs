@@ -38,7 +38,8 @@ pub use locks::{
 };
 pub use logs::{CrashReport, LogStream, RollingLogStore};
 pub use process_binding::{
-    configure_command_lifecycle, is_pid_alive, terminate_pid, ChildLifecycleGuard,
+    configure_command_lifecycle, focus_existing_window_by_title, is_pid_alive, terminate_pid,
+    ChildLifecycleGuard,
 };
 pub use profiles::{
     DataDirProfile, DataDirProfileManager, DesktopSettings, ExternalGisEndpoints, WindowState,
