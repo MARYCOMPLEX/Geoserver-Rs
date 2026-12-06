@@ -1,47 +1,47 @@
-# 服务配置、运行监控与登录鉴权
+# Services, Settings, Observability, and Authentication
 
-除了空间数据编排与制图，GeoServer-RS Studio 还提供完整的生产级运维控制面板，覆盖分协议参数治理、系统运行态可观测性、离线自检与多实例身份认证。
-
----
-
-## 1. OGC 服务全局启停与参数配置 (`/services`)
-
-![OGC 服务配置实机截图](/images/21-services.png)
-
-- **按协议精细治理**：支持独立启用或停用 **WMS / WFS / WMTS / WCS / OGC API**（停用后对应协议入口立即返回 `404 / ServiceDisabled`，缩小攻击面）。
-- **服务级配额与元数据**：可配置各协议的对外标题、摘要、单次出图最大像素尺寸、WFS 单页最大返回要素上限、默认抗锯齿与缓存策略，并支持按工作区覆盖配置。
+Beyond catalog authoring and cartography, GeoServer-RS Studio provides production operational controls covering per-protocol governance, runtime telemetry, diagnostic inspection, and multi-instance authentication.
 
 ---
 
-## 2. 全局系统设置 (`/settings`)
+## 1. OGC Service Controls and Quotas (`/services`)
 
-![全局系统设置实机截图](/images/22-settings.png)
+![OGC Services view showing per-protocol enable switches, metadata, and rendering quotas](/images/21-services.png)
 
-- **站点与运维配置**：集中管理服务对外代理基础 URL（`proxy_base_url`）、字符集、数值精度、联系信息与默认并发 QoS 配额。
-- **桌面工作站专属能力**：在 `gs-desktop` 模式下支持管理多套本地 `data_dir` 工程档案、切换“关闭窗口后保持托盘后台运行”、以及一键开启受认证保护的**局域网安全共享**。
-
----
-
-## 3. 运行监控与可观测性 (`/observability`)
-
-![运行监控与诊断台实机截图](/images/23-observability.png)
-
-- **实时核心指标面板**：自动采集并可视化展示请求 QPS、P50/P95/P99 响应延迟、活跃并发数、内存预算水位、目录快照版本号 (`rev`) 与数据库连接池健康度。
-- **内置 Prometheus 端点**：`/metrics` 原生暴露标准 Prometheus 文本指标，可直接接入 Grafana 监控大盘；`/healthz` 与 `/readyz` 原生适配 Kubernetes 探针。
-- **零重启动态调整日志级别**：支持在界面中实时切换 `tracing` 过滤表达式（如从 `info` 临时切至 `gs_render=debug,info`），无需重启服务即可在线定位复杂出图或 SQL 问题。
+- **Per-protocol toggles**: Independently enable or disable **WMS, WFS, WMTS, WCS, and OGC API** endpoints. Disabled protocols immediately return `404` / `ServiceDisabled` to minimize exposed surface area.
+- **Service quotas and metadata**: Configure service titles, abstracts, maximum WMS image dimensions, WFS maximum features per page, default anti-aliasing, and cache headers globally or overridden per workspace.
 
 ---
 
-## 4. 关于与模块清单 (`/about`)
+## 2. System Settings (`/settings`)
 
-![关于 GeoServer-RS 实机截图](/images/24-about.png)
+![System Settings view for proxy base URL, QoS concurrency limits, and desktop workspace options](/images/22-settings.png)
 
-- 直观展示当前引擎版本号、编译特性标志、已加载的纯 Rust 核心模块注册表状态（健康 / 降级 / 禁用）、开源双许可声明（`Apache-2.0 OR MIT`）与洁净室独立实现说明。
+- **Site and operational parameters**: Configure external reverse-proxy URL (`proxy_base_url`), character encoding, coordinate decimal precision, contact metadata, and global QoS concurrency budgets.
+- **Desktop workstation preferences**: In `gs-desktop`, manage multiple local `data_dir` profiles, configure close-to-tray background persistence, and toggle authenticated **LAN Sharing**.
 
 ---
 
-## 5. 双模式身份鉴权登录 (`/login`)
+## 3. Observability and Live Diagnostics (`/observability`)
 
-![登录认证页实机截图](/images/25-login.png)
+![Observability dashboard presenting request throughput, latency percentiles, memory budget, and live log controls](/images/23-observability.png)
 
-- 面向无头服务端与远端集群访问场景，支持 **账号密码（Argon2id + JWT）** 与 **API Key** 认证登录；在桌面端访问本地内置引擎时则由 Tauri 壳体通过 `stdin` 安全会话令牌自动免密完成握手。
+- **Live runtime metrics**: Visualizes request throughput (QPS), P50/P95/P99 latency distributions, active concurrency, memory budget utilization, current catalog snapshot revision (`rev`), and database connection pool health.
+- **Native Prometheus and Kubernetes probes**: Exposes standard Prometheus text metrics at `/metrics` for Grafana dashboards, along with `/healthz` and `/readyz` endpoints for Kubernetes liveness and readiness checks.
+- **Zero-restart log-level adjustment**: Update active `tracing` filter directives dynamically (for example, switching from `info` to `gs_render=debug,info`) from the console without restarting the server.
+
+---
+
+## 4. About and Module Registry (`/about`)
+
+![About view listing engine version, compiled Cargo features, loaded modules, and license details](/images/24-about.png)
+
+- Displays the running engine version, compiled Cargo feature flags, per-module runtime status (`healthy`, `degraded`, `disabled`), dual open-source license notice (`Apache-2.0 OR MIT`), and clean-room implementation statement.
+
+---
+
+## 5. Dual-Mode Authentication Sign In (`/login`)
+
+![Studio sign-in page supporting username/password JWT login and API Key authentication](/images/25-login.png)
+
+- For headless servers and remote cluster connections, supports **Username / Password (Argon2id + JWT)** and **API Key** authentication. When connecting from `gs-desktop` to its supervised local engine, the Tauri shell authenticates automatically using the ephemeral session token passed over `stdin`.

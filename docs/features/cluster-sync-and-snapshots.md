@@ -1,32 +1,32 @@
-# 集群同步、原版迁移与配置快照
+# Cluster Sync, Legacy Migration, and Configuration Snapshots
 
-围绕企业级空间数据从**“历史系统迁移 → 本地桌面配图 → 生产集群发布 → GitOps 灾备回滚”**的全生命周期，GeoServer-RS 原生提供了三大工程化运维工具。
-
----
-
-## 1. 集群与远端实例同步 (`/sync`)
-
-![集群与远端实例同步实机截图](/images/15-sync.png)
-
-- **声明式 Diff 对比**：在桌面端或主控节点选定目标远端 `gs-server` 实例后，系统自动计算本地与远端在工作区、数据源、图层、图层组、样式与 ACL 规则上的结构化差异（新增 / 修改 / 删除 / 冲突）。
-- **乐观锁冲突保护与原子推送**：基于目录修订号与 `ETag` 检测远端并发改动，防止误覆盖生产配置；确认差异清单后一键增量 `Apply` 并记录完整同步历史，便于审计与回溯。
+GeoServer-RS provides three operational workflows spanning the enterprise spatial catalog lifecycle: **Legacy Migration -> Local Desktop Authoring -> Incremental Cluster Sync -> GitOps Snapshot Rollback**.
 
 ---
 
-## 2. 原版 Java GeoServer 一键迁移向导 (`/migration`)
+## 1. Cluster and Remote Instance Sync (`/sync`)
 
-![原版 Java GeoServer 迁移向导实机截图](/images/16-migration.png)
+![Cluster Sync view showing structured catalog diff and incremental apply controls](/images/15-sync.png)
 
-- **全自动解析 `data_dir`**：洁净室解析原版目录中的工作区、命名空间、矢量/栅格数据源、图层、图层组、SLD 样式、安全规则与 GWC 配置。
-- **安全先行的预检流程**：
-  - 支持先勾选 **Dry-Run 预检模式**，可视化展示将导入的实体清单、路径重映射规则（`OLD_PREFIX=NEW_PREFIX`）以及任何近似转换或不支持项的诊断明细。
-  - 确认无误后一键执行正式导入，无需手写迁移脚本。
+- **Declarative catalog diffing**: Select a target remote `gs-server` instance from the desktop workstation or primary node to compute a structured diff across workspaces, stores, layers, layer groups, styles, and Spatial ACL rules (categorized as additions, modifications, deletions, and conflicts).
+- **Optimistic conflict protection and atomic apply**: Verifies remote catalog revisions and `ETag` headers before committing changes to prevent clobbering concurrent production edits. Approved diffs apply incrementally in a single operation and are recorded in the synchronization history for auditability.
 
 ---
 
-## 3. 配置快照与 GitOps 版本回滚 (`/snapshots`)
+## 2. Legacy Java GeoServer Migration Wizard (`/migration`)
 
-![配置快照与 GitOps 回滚实机截图](/images/17-snapshots.png)
+![Legacy Java GeoServer migration wizard with dry-run diagnostics and path remapping](/images/16-migration.png)
 
-- **人机可读的声明式快照**：一键将当前完整空间目录（工作区、数据源配置、图层、图层组、样式与服务设置）导出为确定性排序的 **YAML / JSON 快照文件**，可直接提交至 Git 仓库做 Code Review 与变更追踪。
-- **安全脱敏与灵活导入策略**：导出快照默认剥离明文密钥；恢复或跨环境导入时可选 `Skip`（跳过已有）、`Overwrite`（覆盖更新）或 `Fail`（遇冲突中止）策略，支持在灾难恢复或新机房克隆时秒级重建完整服务目录。
+- **Automated `data_dir` parsing**: Clean-room parser covering legacy workspaces, namespaces, vector and raster stores, layers, layer groups, SLD styles, security rules, and GWC configurations.
+- **Dry-run validation first**:
+  - Enable **Dry-Run** mode to preview the full list of discovered entities, path remapping rules (`OLD_PREFIX=NEW_PREFIX`), and itemized diagnostics for any approximated or unsupported entries before writing to the target catalog.
+  - Execute the full import directly from Studio once the dry-run report is verified.
+
+---
+
+## 3. Configuration Snapshots and GitOps Rollback (`/snapshots`)
+
+![Configuration Snapshots view for exporting and restoring deterministic YAML/JSON catalog archives](/images/17-snapshots.png)
+
+- **Human-readable declarative archives**: Export the complete catalog (workspaces, store configurations, layers, layer groups, styles, and service settings) as deterministically ordered **YAML or JSON** files suitable for Git version control and code review.
+- **Redacted secrets and selectable merge policies**: Exported snapshots automatically redact plaintext credentials. Restoring or promoting snapshots across environments supports `Skip`, `Overwrite`, and `Fail` conflict policies for predictable disaster recovery and environment cloning.

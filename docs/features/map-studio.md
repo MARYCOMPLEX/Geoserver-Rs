@@ -1,31 +1,31 @@
-# 交互式地图工作台
+# Interactive Map Studio
 
-**地图工作台（Map Studio）** 是面向日常制图核验、多图层叠放检查与要素属性查询的一体化交互画布。底层采用本地离线打包的 **MapLibre GL JS** 叠加纯 Rust `gs-render` 服务端实时 **WMS / MVT 瓦片**，同时支持 GPU 硬件加速与无 GPU 环境自动回退至服务端权威出图。
-
----
-
-## 实机界面展示（深色 / 浅色双主题）
-
-### 深色主题实机截图
-
-![交互式地图工作台深色主题](/images/04-map-studio-dark.png)
-
-### 浅色主题实机截图
-
-![交互式地图工作台浅色主题](/images/05-map-studio-light.png)
+**Map Studio** provides an integrated canvas for cartographic verification, multi-layer composition, and attribute inspection. It combines locally bundled **MapLibre GL JS** with real-time **WMS and MVT tiles** produced by the pure-Rust `gs-render` engine, supporting WebGL hardware acceleration with automatic fallback to authoritative server-rendered imagery on headless or software-rendered systems.
 
 ---
 
-## 核心功能亮点
+## Live Screenshots (Dark and Light Themes)
 
-1. **多图层叠放与实时显隐控制**：
-   - 左侧图层树支持勾选任意已发布矢量/栅格图层或图层组，动态调整图层叠放顺序、透明度滑块与绑定样式，并一键缩放到目标图层边界范围（Zoom to Layer）。
-2. **客户端预览 vs 服务端权威渲染卷帘对比（Swipe）**：
-   - 支持一键开启分屏卷帘模式，将同一图层的不同样式版本或 WebGL 矢量瓦片与服务端 `tiny-skia` 权威 WMS 栅格出图左右拖拽比对，确保上线出图像素级无偏差。
-3. **像素级要素属性拾取 (`GetFeatureInfo`)**：
-   - 在地图画布上直接点击任意要素，自动触发 OGC WMS `GetFeatureInfo` 请求（服务端依据当前符号化尺寸自动扩展命中缓冲半径，支持矢量要素与栅格波段像元值采样），并在右侧浮层展示结构化属性表。
-4. **CQL2 实时动态过滤**：
-   - 无需修改底层数据或新建图层，可直接在工作台输入标准 `CQL2` 过滤表达式（如 `PERSONS > 5000000` 或空间谓词 `S_INTERSECTS(...)`）即时筛选画布要素。
-5. **浮动玻璃态 GIS HUD 与快速分享**：
-   - 实时显示当前坐标参考系（如 `EPSG:3857` / `EPSG:4326`）、鼠标实时经纬度、OGC 标准比例尺分母与缩放级别。
-   - 支持一键复制当前视图对应的 WMS / WMTS / XYZ / TileJSON 链接，或导出原生 **QGIS (`.qgs`)** 工程文件直接在 QGIS 中打开。
+### Obsidian Dark Theme
+
+![Interactive Map Studio canvas in Obsidian Dark theme showing multi-layer overlay and GIS HUD](/images/04-map-studio-dark.png)
+
+### WCAG AA Daylight Theme
+
+![Interactive Map Studio canvas in WCAG AA Daylight theme](/images/05-map-studio-light.png)
+
+---
+
+## Core Capabilities
+
+1. **Multi-Layer Stacking and Visibility Control**:
+   - Toggle any published vector layer, raster layer, or layer group from the left layer tree, reorder drawing precedence, adjust per-layer opacity sliders, override active styles, and jump directly to layer extents via **Zoom to Layer**.
+2. **Client Preview vs. Authoritative Server Rendering Swipe Comparison**:
+   - Enable split-screen swipe mode to compare two style revisions side by side or compare WebGL vector tile previews against authoritative server-side `tiny-skia` WMS raster output at the pixel level before publishing.
+3. **Pixel-Accurate Feature Inspection (`GetFeatureInfo`)**:
+   - Clicking any location on the map dispatches an OGC WMS `GetFeatureInfo` request. The server automatically expands hit-testing buffers according to symbol size, supports both vector attributes and raster band pixel sampling, and renders structured results in the right-hand inspector overlay.
+4. **Live CQL2 Dynamic Filtering**:
+   - Apply standard `CQL2` filter expressions (for example `PERSONS > 5000000` or spatial predicates such as `S_INTERSECTS(...)`) directly from the workbench to filter rendered features without altering underlying stores or creating duplicate layers.
+5. **Floating GIS HUD and Quick Export**:
+   - Continuously displays the active CRS (such as `EPSG:3857` or `EPSG:4326`), live pointer coordinates, OGC scale denominator, and zoom level.
+   - Copies ready-to-use WMS, WMTS, XYZ, or TileJSON URLs for the current viewport, or exports a native **QGIS (`.qgs`)** project file.

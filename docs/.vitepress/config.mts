@@ -1,174 +1,1553 @@
-import { defineConfig } from 'vitepress';
+import { defineConfig, type DefaultTheme, type UserConfig } from 'vitepress';
+
+type LocalesMap = NonNullable<UserConfig<DefaultTheme.Config>['locales']>;
 
 const base = process.env.DOCS_BASE ?? '/';
+const REPO_URL = 'https://github.com/MARYCOMPLEX/Geoserver-Rs';
+const EDIT_LINK_PATTERN = `${REPO_URL}/edit/main/docs/:path`;
+
+interface SearchStrings {
+  buttonText: string;
+  buttonAriaLabel: string;
+  noResultsText: string;
+  resetButtonTitle: string;
+  selectText: string;
+  navigateText: string;
+  closeText: string;
+}
+
+interface LocaleSpec {
+  key: string;
+  label: string;
+  lang: string;
+  dir?: 'ltr' | 'rtl';
+  title: string;
+  description: string;
+  nav: {
+    guide: string;
+    features: string;
+    reference: string;
+    specs: string;
+    changelog: string;
+  };
+  specs: {
+    architecture: string;
+    protocolMatrix: string;
+    styleCompatibility: string;
+    offlineDeployment: string;
+    securityHardening: string;
+    migrationGuide: string;
+    cleanRoomPolicy: string;
+  };
+  sidebar: {
+    guideGroup: string;
+    guideIntroduction: string;
+    guideQuickStart: string;
+    guideDesktopVsServer: string;
+    guideMigration: string;
+    nextStepsGroup: string;
+    featuresCoreGroup: string;
+    featuresOverview: string;
+    featuresDashboardAndImport: string;
+    featuresMapStudio: string;
+    featuresStyleStudio: string;
+    featuresDataOpsGroup: string;
+    featuresCatalogManagement: string;
+    featuresTileCacheAndTasks: string;
+    featuresClusterSyncAndSnapshots: string;
+    featuresOgcProtocols: string;
+    featuresGovernanceGroup: string;
+    featuresSecurityAndAcl: string;
+    featuresObservabilityAndSettings: string;
+    referenceMainGroup: string;
+    referenceArchitecture: string;
+    referenceApiAndCli: string;
+    referenceDeployment: string;
+    referenceFaq: string;
+    referenceChangelog: string;
+    referenceSpecsGroup: string;
+  };
+  ui: {
+    outlineLabel: string;
+    prevLabel: string;
+    nextLabel: string;
+    lastUpdatedText: string;
+    editLinkText: string;
+    darkModeSwitchLabel: string;
+    lightModeSwitchTitle: string;
+    darkModeSwitchTitle: string;
+    sidebarMenuLabel: string;
+    returnToTopLabel: string;
+    langMenuLabel: string;
+    footerMessage: string;
+  };
+  search: SearchStrings;
+}
+
+const LOCALE_SPECS: LocaleSpec[] = [
+  {
+    key: 'root',
+    label: 'English',
+    lang: 'en-US',
+    title: 'GeoServer-RS',
+    description:
+      'Pure-Rust open-source geospatial data server and dual-mode desktop GIS workstation with zero JVM, full offline capability, and complete OGC protocol support.',
+    nav: {
+      guide: 'Guide',
+      features: 'Features',
+      reference: 'Reference',
+      specs: 'Specifications',
+      changelog: 'Changelog',
+    },
+    specs: {
+      architecture: 'System Architecture',
+      protocolMatrix: 'OGC Protocol Matrix',
+      styleCompatibility: 'SLD / MapLibre Style Compatibility',
+      offlineDeployment: 'Offline Deployment Specification',
+      securityHardening: 'Security Hardening Guide',
+      migrationGuide: 'GeoServer Migration Specification',
+      cleanRoomPolicy: 'Clean-Room Implementation Policy',
+    },
+    sidebar: {
+      guideGroup: 'Getting Started',
+      guideIntroduction: 'Introduction',
+      guideQuickStart: 'Quick Start',
+      guideDesktopVsServer: 'Desktop vs. Server Architecture',
+      guideMigration: 'Migrating from Java GeoServer',
+      nextStepsGroup: 'Next Steps',
+      featuresCoreGroup: 'Studio & Cartography',
+      featuresOverview: 'Feature Overview',
+      featuresDashboardAndImport: 'Dashboard & Data Import',
+      featuresMapStudio: 'Interactive Map Studio',
+      featuresStyleStudio: 'Style Studio',
+      featuresDataOpsGroup: 'Spatial Data & Operations',
+      featuresCatalogManagement: 'Catalog Management',
+      featuresTileCacheAndTasks: 'Tile Cache & Background Tasks',
+      featuresClusterSyncAndSnapshots: 'Cluster Sync, Snapshots & Migration',
+      featuresOgcProtocols: 'OGC Protocols & Inspector',
+      featuresGovernanceGroup: 'Security & Observability',
+      featuresSecurityAndAcl: 'Security Center & Spatial ACL',
+      featuresObservabilityAndSettings: 'Services, Observability & Auth',
+      referenceMainGroup: 'Architecture & Reference',
+      referenceArchitecture: 'Pure-Rust Architecture & Crates',
+      referenceApiAndCli: 'CLI & REST API Reference',
+      referenceDeployment: 'Production & Offline Deployment',
+      referenceFaq: 'Frequently Asked Questions',
+      referenceChangelog: 'Changelog',
+      referenceSpecsGroup: 'Technical Specifications',
+    },
+    ui: {
+      outlineLabel: 'On this page',
+      prevLabel: 'Previous',
+      nextLabel: 'Next',
+      lastUpdatedText: 'Last updated',
+      editLinkText: 'Edit this page on GitHub',
+      darkModeSwitchLabel: 'Appearance',
+      lightModeSwitchTitle: 'Switch to light theme',
+      darkModeSwitchTitle: 'Switch to dark theme',
+      sidebarMenuLabel: 'Menu',
+      returnToTopLabel: 'Return to top',
+      langMenuLabel: 'Change language',
+      footerMessage:
+        'Dual-licensed under Apache-2.0 / MIT. Independent clean-room Rust implementation, unaffiliated with OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'Search',
+      buttonAriaLabel: 'Search documentation',
+      noResultsText: 'No matching results found',
+      resetButtonTitle: 'Clear search query',
+      selectText: 'to select',
+      navigateText: 'to navigate',
+      closeText: 'to close',
+    },
+  },
+  {
+    key: 'zh',
+    label: '简体中文',
+    lang: 'zh-CN',
+    title: 'GeoServer-RS',
+    description:
+      '纯 Rust 开源空间数据服务器与双形态桌面 GIS 工作站：零 JVM、100% 离线可用、完整 OGC 协议栈与内核级空间围栏 ACL。',
+    nav: {
+      guide: '使用指南',
+      features: '功能文档',
+      reference: '参考手册',
+      specs: '技术规范',
+      changelog: '更新日志',
+    },
+    specs: {
+      architecture: '系统架构设计 (EN)',
+      protocolMatrix: 'OGC 协议支持矩阵 (EN)',
+      styleCompatibility: 'SLD / MapLibre 样式兼容 (EN)',
+      offlineDeployment: '离线内网部署规范 (EN)',
+      securityHardening: '安全加固指南 (EN)',
+      migrationGuide: '原版迁移工程规范 (EN)',
+      cleanRoomPolicy: '洁净室开源合规声明 (EN)',
+    },
+    sidebar: {
+      guideGroup: '快速开始',
+      guideIntroduction: '项目简介与核心架构',
+      guideQuickStart: '快速上手',
+      guideDesktopVsServer: '桌面端与服务端双形态',
+      guideMigration: '从 Java GeoServer 迁移',
+      nextStepsGroup: '延伸阅读',
+      featuresCoreGroup: '工作台与制图',
+      featuresOverview: '全功能概览',
+      featuresDashboardAndImport: '首页工作台与数据导入',
+      featuresMapStudio: '交互式地图工作台',
+      featuresStyleStudio: '样式配图工作室',
+      featuresDataOpsGroup: '空间数据与切片运维',
+      featuresCatalogManagement: '空间目录管理',
+      featuresTileCacheAndTasks: '切片缓存与后台任务',
+      featuresClusterSyncAndSnapshots: '集群同步、快照与迁移',
+      featuresOgcProtocols: 'OGC 协议与在线调试台',
+      featuresGovernanceGroup: '安全治理与监控',
+      featuresSecurityAndAcl: '安全中心与空间围栏 ACL',
+      featuresObservabilityAndSettings: '服务设置、监控诊断与登录鉴权',
+      referenceMainGroup: '架构与参考',
+      referenceArchitecture: '纯 Rust 架构与 Crate 分层',
+      referenceApiAndCli: 'CLI 命令与 REST API 参考',
+      referenceDeployment: '生产环境与离线部署',
+      referenceFaq: '常见问题与故障排查',
+      referenceChangelog: '版本更新日志',
+      referenceSpecsGroup: '深度技术规范',
+    },
+    ui: {
+      outlineLabel: '本页目录',
+      prevLabel: '上一篇',
+      nextLabel: '下一篇',
+      lastUpdatedText: '最近更新',
+      editLinkText: '在 GitHub 上编辑此页',
+      darkModeSwitchLabel: '外观主题',
+      lightModeSwitchTitle: '切换至浅色模式',
+      darkModeSwitchTitle: '切换至深色模式',
+      sidebarMenuLabel: '目录菜单',
+      returnToTopLabel: '回到顶部',
+      langMenuLabel: '切换语言',
+      footerMessage:
+        '基于 Apache-2.0 / MIT 双协议开源 · 独立洁净室纯 Rust 实现，与 OSGeo GeoServer 无隶属关系',
+    },
+    search: {
+      buttonText: '搜索文档',
+      buttonAriaLabel: '搜索文档',
+      noResultsText: '未找到匹配内容',
+      resetButtonTitle: '清除搜索条件',
+      selectText: '选择',
+      navigateText: '切换',
+      closeText: '关闭',
+    },
+  },
+  {
+    key: 'zh-TW',
+    label: '繁體中文',
+    lang: 'zh-TW',
+    title: 'GeoServer-RS',
+    description:
+      '純 Rust 開源空間資料伺服器與雙形態桌面 GIS 工作站：零 JVM、100% 離線就緒、完整 OGC 協定堆疊與核心級空間圍欄 ACL。',
+    nav: {
+      guide: '使用指南',
+      features: '功能文件',
+      reference: '參考手冊',
+      specs: '技術規範',
+      changelog: '變更日誌',
+    },
+    specs: {
+      architecture: '系統架構設計 (EN)',
+      protocolMatrix: 'OGC 協定支援矩陣 (EN)',
+      styleCompatibility: 'SLD / MapLibre 樣式相容性 (EN)',
+      offlineDeployment: '離線內網部署規範 (EN)',
+      securityHardening: '安全強化指南 (EN)',
+      migrationGuide: '原版遷移工程規範 (EN)',
+      cleanRoomPolicy: '潔淨室開源合規聲明 (EN)',
+    },
+    sidebar: {
+      guideGroup: '快速開始',
+      guideIntroduction: '專案簡介與核心架構',
+      guideQuickStart: '快速上手',
+      guideDesktopVsServer: '桌面端與伺服端雙形態',
+      guideMigration: '從 Java GeoServer 遷移',
+      nextStepsGroup: '延伸閱讀',
+      featuresCoreGroup: '工作台與製圖',
+      featuresOverview: '全功能總覽',
+      featuresDashboardAndImport: '首頁工作台與資料匯入',
+      featuresMapStudio: '互動式地圖工作台',
+      featuresStyleStudio: '樣式配圖工作室',
+      featuresDataOpsGroup: '空間資料與圖磚維運',
+      featuresCatalogManagement: '空間目錄管理',
+      featuresTileCacheAndTasks: '圖磚快取與背景任務',
+      featuresClusterSyncAndSnapshots: '叢集同步、快照與遷移',
+      featuresOgcProtocols: 'OGC 協定與線上除錯台',
+      featuresGovernanceGroup: '安全治理與監控',
+      featuresSecurityAndAcl: '安全中心與空間圍欄 ACL',
+      featuresObservabilityAndSettings: '服務設定、監控診斷與登入驗證',
+      referenceMainGroup: '架構與參考',
+      referenceArchitecture: '純 Rust 架構與 Crate 分層',
+      referenceApiAndCli: 'CLI 指令與 REST API 參考',
+      referenceDeployment: '生產環境與離線部署',
+      referenceFaq: '常見問題與故障排除',
+      referenceChangelog: '版本變更日誌',
+      referenceSpecsGroup: '深度技術規範',
+    },
+    ui: {
+      outlineLabel: '本頁目錄',
+      prevLabel: '上一篇',
+      nextLabel: '下一篇',
+      lastUpdatedText: '最後更新',
+      editLinkText: '在 GitHub 上編輯此頁',
+      darkModeSwitchLabel: '外觀主題',
+      lightModeSwitchTitle: '切換至淺色模式',
+      darkModeSwitchTitle: '切換至深色模式',
+      sidebarMenuLabel: '目錄選單',
+      returnToTopLabel: '返回頂部',
+      langMenuLabel: '切換語言',
+      footerMessage:
+        '採用 Apache-2.0 / MIT 雙授權開源 · 獨立潔淨室純 Rust 實作，與 OSGeo GeoServer 無隸屬關係',
+    },
+    search: {
+      buttonText: '搜尋文件',
+      buttonAriaLabel: '搜尋文件',
+      noResultsText: '找不到符合的結果',
+      resetButtonTitle: '清除搜尋條件',
+      selectText: '選取',
+      navigateText: '切換',
+      closeText: '關閉',
+    },
+  },
+  {
+    key: 'ja',
+    label: '日本語',
+    lang: 'ja-JP',
+    title: 'GeoServer-RS',
+    description:
+      'Pure Rust 製オープンソース空間データサーバーおよびデスクトップ GIS ワークステーション。JVM 不要、完全オフライン対応、OGC プロトコル群を実装。',
+    nav: {
+      guide: 'ガイド',
+      features: '機能一覧',
+      reference: 'リファレンス',
+      specs: '技術仕様',
+      changelog: '更新履歴',
+    },
+    specs: {
+      architecture: 'システムアーキテクチャ (EN)',
+      protocolMatrix: 'OGC プロトコル対応表 (EN)',
+      styleCompatibility: 'SLD / MapLibre スタイル互換性 (EN)',
+      offlineDeployment: 'オフライン配備仕様 (EN)',
+      securityHardening: 'セキュリティ強化ガイド (EN)',
+      migrationGuide: 'GeoServer 移行仕様 (EN)',
+      cleanRoomPolicy: 'クリーンルーム実装方針 (EN)',
+    },
+    sidebar: {
+      guideGroup: 'はじめに',
+      guideIntroduction: '概要とコアアーキテクチャ',
+      guideQuickStart: 'クイックスタート',
+      guideDesktopVsServer: 'デスクトップ版とサーバー版',
+      guideMigration: 'Java GeoServer からの移行',
+      nextStepsGroup: '次のステップ',
+      featuresCoreGroup: 'スタジオと地図作成',
+      featuresOverview: '機能概要',
+      featuresDashboardAndImport: 'ダッシュボードとデータ取込',
+      featuresMapStudio: 'インタラクティブマップスタジオ',
+      featuresStyleStudio: 'スタイルスタジオ',
+      featuresDataOpsGroup: '空間データとタイル運用',
+      featuresCatalogManagement: '空間カタログ管理',
+      featuresTileCacheAndTasks: 'タイルキャッシュとバックグラウンド処理',
+      featuresClusterSyncAndSnapshots: 'クラスター同期・スナップショット・移行',
+      featuresOgcProtocols: 'OGC プロトコルとインスペクター',
+      featuresGovernanceGroup: 'セキュリティと可観測性',
+      featuresSecurityAndAcl: 'セキュリティセンターと空間フェンス ACL',
+      featuresObservabilityAndSettings: 'サービス設定・監視診断・認証',
+      referenceMainGroup: 'アーキテクチャとリファレンス',
+      referenceArchitecture: 'Pure Rust アーキテクチャと Crate 構成',
+      referenceApiAndCli: 'CLI コマンドおよび REST API リファレンス',
+      referenceDeployment: '本番環境およびオフライン配備',
+      referenceFaq: 'よくある質問とトラブルシューティング',
+      referenceChangelog: '変更履歴',
+      referenceSpecsGroup: '詳細技術仕様',
+    },
+    ui: {
+      outlineLabel: '目次',
+      prevLabel: '前のページ',
+      nextLabel: '次のページ',
+      lastUpdatedText: '最終更新',
+      editLinkText: 'GitHub でこのページを編集',
+      darkModeSwitchLabel: '外観',
+      lightModeSwitchTitle: 'ライトテーマに切り替え',
+      darkModeSwitchTitle: 'ダークテーマに切り替え',
+      sidebarMenuLabel: 'メニュー',
+      returnToTopLabel: '先頭に戻る',
+      langMenuLabel: '言語を切り替え',
+      footerMessage:
+        'Apache-2.0 / MIT デュアルライセンス公開 · 独立したクリーンルーム Rust 実装であり、OSGeo GeoServer とは無関係です。',
+    },
+    search: {
+      buttonText: '検索',
+      buttonAriaLabel: 'ドキュメントを検索',
+      noResultsText: '該当する結果が見つかりません',
+      resetButtonTitle: '検索条件をクリア',
+      selectText: '選択',
+      navigateText: '移動',
+      closeText: '閉じる',
+    },
+  },
+  {
+    key: 'ko',
+    label: '한국어',
+    lang: 'ko-KR',
+    title: 'GeoServer-RS',
+    description:
+      '순수 Rust 기반 오픈소스 공간 데이터 서버 및 듀얼 모드 데스크톱 GIS 워크스테이션. JVM 불필요, 완전 오프라인 지원, 표준 OGC 프로토콜 스택 제공.',
+    nav: {
+      guide: '가이드',
+      features: '기능 안내',
+      reference: '레퍼런스',
+      specs: '기술 사양',
+      changelog: '변경 이력',
+    },
+    specs: {
+      architecture: '시스템 아키텍처 (EN)',
+      protocolMatrix: 'OGC 프로토콜 지원 매트릭스 (EN)',
+      styleCompatibility: 'SLD / MapLibre 스타일 호환성 (EN)',
+      offlineDeployment: '오프라인 배포 사양 (EN)',
+      securityHardening: '보안 강화 가이드 (EN)',
+      migrationGuide: 'GeoServer 마이그레이션 사양 (EN)',
+      cleanRoomPolicy: '클린룸 구현 정책 (EN)',
+    },
+    sidebar: {
+      guideGroup: '시작하기',
+      guideIntroduction: '소개 및 핵심 아키텍처',
+      guideQuickStart: '빠른 시작',
+      guideDesktopVsServer: '데스크톱 대 서버 아키텍처',
+      guideMigration: 'Java GeoServer 마이그레이션',
+      nextStepsGroup: '다음 단계',
+      featuresCoreGroup: '스튜디오 및 지도 제작',
+      featuresOverview: '기능 개요',
+      featuresDashboardAndImport: '대시보드 및 데이터 가져오기',
+      featuresMapStudio: '인터랙티브 맵 스튜디오',
+      featuresStyleStudio: '스타일 스튜디오',
+      featuresDataOpsGroup: '공간 데이터 및 타일 운영',
+      featuresCatalogManagement: '공간 카탈로그 관리',
+      featuresTileCacheAndTasks: '타일 캐시 및 백그라운드 작업',
+      featuresClusterSyncAndSnapshots: '클러스터 동기화, 스냅샷 및 마이그레이션',
+      featuresOgcProtocols: 'OGC 프로토콜 및 테스트 콘솔',
+      featuresGovernanceGroup: '보안 및 관측성',
+      featuresSecurityAndAcl: '보안 센터 및 공간 펜스 ACL',
+      featuresObservabilityAndSettings: '서비스 설정, 모니터링 및 인증',
+      referenceMainGroup: '아키텍처 및 레퍼런스',
+      referenceArchitecture: '순수 Rust 아키텍처 및 Crate 계층',
+      referenceApiAndCli: 'CLI 명령어 및 REST API 레퍼런스',
+      referenceDeployment: '운영 환경 및 오프라인 배포',
+      referenceFaq: '자주 묻는 질문 및 문제 해결',
+      referenceChangelog: '릴리스 변경 이력',
+      referenceSpecsGroup: '상세 기술 사양',
+    },
+    ui: {
+      outlineLabel: '이 페이지 목차',
+      prevLabel: '이전',
+      nextLabel: '다음',
+      lastUpdatedText: '최종 업데이트',
+      editLinkText: 'GitHub에서 이 페이지 편집',
+      darkModeSwitchLabel: '테마',
+      lightModeSwitchTitle: '라이트 모드로 전환',
+      darkModeSwitchTitle: '다크 모드로 전환',
+      sidebarMenuLabel: '메뉴',
+      returnToTopLabel: '맨 위로 이동',
+      langMenuLabel: '언어 변경',
+      footerMessage:
+        'Apache-2.0 / MIT 이중 라이선스 · 독립적인 클린룸 Rust 구현체이며 OSGeo GeoServer와 제휴 관계가 없습니다.',
+    },
+    search: {
+      buttonText: '검색',
+      buttonAriaLabel: '문서 검색',
+      noResultsText: '일치하는 결과가 없습니다',
+      resetButtonTitle: '검색어 지우기',
+      selectText: '선택',
+      navigateText: '이동',
+      closeText: '닫기',
+    },
+  },
+  {
+    key: 'de',
+    label: 'Deutsch',
+    lang: 'de-DE',
+    title: 'GeoServer-RS',
+    description:
+      'Quelloffener Geodatenserver und Desktop-GIS-Arbeitsplatz in reinem Rust: ohne JVM, vollständig offlinefähig und mit vollständigem OGC-Protokollstack.',
+    nav: {
+      guide: 'Leitfaden',
+      features: 'Funktionen',
+      reference: 'Referenz',
+      specs: 'Spezifikationen',
+      changelog: 'Änderungsprotokoll',
+    },
+    specs: {
+      architecture: 'Systemarchitektur (EN)',
+      protocolMatrix: 'OGC-Protokollmatrix (EN)',
+      styleCompatibility: 'SLD / MapLibre Stilkompatibilität (EN)',
+      offlineDeployment: 'Offline-Bereitstellungsspezifikation (EN)',
+      securityHardening: 'Leitfaden zur Sicherheitshärtung (EN)',
+      migrationGuide: 'Migrationsspezifikation (EN)',
+      cleanRoomPolicy: 'Clean-Room-Richtlinie (EN)',
+    },
+    sidebar: {
+      guideGroup: 'Erste Schritte',
+      guideIntroduction: 'Einführung',
+      guideQuickStart: 'Schnellstart',
+      guideDesktopVsServer: 'Desktop- vs. Server-Architektur',
+      guideMigration: 'Migration von Java GeoServer',
+      nextStepsGroup: 'Nächste Schritte',
+      featuresCoreGroup: 'Studio & Kartografie',
+      featuresOverview: 'Funktionsübersicht',
+      featuresDashboardAndImport: 'Dashboard & Datenimport',
+      featuresMapStudio: 'Interaktives Karten-Studio',
+      featuresStyleStudio: 'Stil-Studio',
+      featuresDataOpsGroup: 'Geodaten & Kachelbetrieb',
+      featuresCatalogManagement: 'Katalogverwaltung',
+      featuresTileCacheAndTasks: 'Kachel-Cache & Hintergrundaufgaben',
+      featuresClusterSyncAndSnapshots: 'Cluster-Synchronisation & Snapshots',
+      featuresOgcProtocols: 'OGC-Protokolle & Inspektor',
+      featuresGovernanceGroup: 'Sicherheit & Beobachtbarkeit',
+      featuresSecurityAndAcl: 'Sicherheitszentrale & räumliche ACL',
+      featuresObservabilityAndSettings: 'Dienste, Überwachung & Authentifizierung',
+      referenceMainGroup: 'Architektur & Referenz',
+      referenceArchitecture: 'Rust-Architektur & Crate-Struktur',
+      referenceApiAndCli: 'CLI- & REST-API-Referenz',
+      referenceDeployment: 'Produktions- & Offline-Bereitstellung',
+      referenceFaq: 'Häufig gestellte Fragen',
+      referenceChangelog: 'Änderungsprotokoll',
+      referenceSpecsGroup: 'Technische Spezifikationen',
+    },
+    ui: {
+      outlineLabel: 'Auf dieser Seite',
+      prevLabel: 'Zurück',
+      nextLabel: 'Weiter',
+      lastUpdatedText: 'Zuletzt aktualisiert',
+      editLinkText: 'Diese Seite auf GitHub bearbeiten',
+      darkModeSwitchLabel: 'Darstellung',
+      lightModeSwitchTitle: 'Zum hellen Design wechseln',
+      darkModeSwitchTitle: 'Zum dunklen Design wechseln',
+      sidebarMenuLabel: 'Menü',
+      returnToTopLabel: 'Nach oben',
+      langMenuLabel: 'Sprache ändern',
+      footerMessage:
+        'Doppelt lizenziert unter Apache-2.0 / MIT. Unabhängige Clean-Room-Implementierung in Rust, nicht verbunden mit OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'Suchen',
+      buttonAriaLabel: 'Dokumentation durchsuchen',
+      noResultsText: 'Keine passenden Ergebnisse gefunden',
+      resetButtonTitle: 'Suchanfrage zurücksetzen',
+      selectText: 'auswählen',
+      navigateText: 'navigieren',
+      closeText: 'schließen',
+    },
+  },
+  {
+    key: 'fr',
+    label: 'Français',
+    lang: 'fr-FR',
+    title: 'GeoServer-RS',
+    description:
+      'Serveur de données spatiales open source et poste de travail SIG en Rust pur : sans JVM, 100 % hors ligne et conforme aux protocoles OGC.',
+    nav: {
+      guide: 'Guide',
+      features: 'Fonctionnalités',
+      reference: 'Référence',
+      specs: 'Spécifications',
+      changelog: 'Journal des modifications',
+    },
+    specs: {
+      architecture: 'Architecture système (EN)',
+      protocolMatrix: 'Matrice des protocoles OGC (EN)',
+      styleCompatibility: 'Compatibilité des styles SLD / MapLibre (EN)',
+      offlineDeployment: 'Spécification de déploiement hors ligne (EN)',
+      securityHardening: 'Guide de durcissement sécurité (EN)',
+      migrationGuide: 'Spécification de migration (EN)',
+      cleanRoomPolicy: 'Politique de développement en salle blanche (EN)',
+    },
+    sidebar: {
+      guideGroup: 'Prise en main',
+      guideIntroduction: 'Introduction',
+      guideQuickStart: 'Démarrage rapide',
+      guideDesktopVsServer: 'Architecture poste client vs serveur',
+      guideMigration: 'Migration depuis Java GeoServer',
+      nextStepsGroup: 'Pour aller plus loin',
+      featuresCoreGroup: 'Studio et cartographie',
+      featuresOverview: 'Vue d’ensemble des fonctionnalités',
+      featuresDashboardAndImport: 'Tableau de bord et import de données',
+      featuresMapStudio: 'Studio cartographique interactif',
+      featuresStyleStudio: 'Studio de styles',
+      featuresDataOpsGroup: 'Données spatiales et exploitation',
+      featuresCatalogManagement: 'Gestion du catalogue',
+      featuresTileCacheAndTasks: 'Cache de tuiles et tâches d’arrière-plan',
+      featuresClusterSyncAndSnapshots: 'Synchronisation de cluster et instantanés',
+      featuresOgcProtocols: 'Protocoles OGC et console de test',
+      featuresGovernanceGroup: 'Sécurité et observabilité',
+      featuresSecurityAndAcl: 'Centre de sécurité et ACL spatiale',
+      featuresObservabilityAndSettings: 'Services, observabilité et authentification',
+      referenceMainGroup: 'Architecture et référence',
+      referenceArchitecture: 'Architecture Rust et couches de crates',
+      referenceApiAndCli: 'Référence CLI et API REST',
+      referenceDeployment: 'Déploiement en production et hors ligne',
+      referenceFaq: 'Foire aux questions',
+      referenceChangelog: 'Journal des modifications',
+      referenceSpecsGroup: 'Spécifications techniques',
+    },
+    ui: {
+      outlineLabel: 'Sur cette page',
+      prevLabel: 'Précédent',
+      nextLabel: 'Suivant',
+      lastUpdatedText: 'Dernière mise à jour',
+      editLinkText: 'Modifier cette page sur GitHub',
+      darkModeSwitchLabel: 'Apparence',
+      lightModeSwitchTitle: 'Passer au thème clair',
+      darkModeSwitchTitle: 'Passer au thème sombre',
+      sidebarMenuLabel: 'Menu',
+      returnToTopLabel: 'Haut de page',
+      langMenuLabel: 'Changer de langue',
+      footerMessage:
+        'Sous double licence Apache-2.0 / MIT. Implémentation indépendante en Rust en salle blanche, non affiliée à OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'Rechercher',
+      buttonAriaLabel: 'Rechercher dans la documentation',
+      noResultsText: 'Aucun résultat trouvé',
+      resetButtonTitle: 'Effacer la recherche',
+      selectText: 'sélectionner',
+      navigateText: 'naviguer',
+      closeText: 'fermer',
+    },
+  },
+  {
+    key: 'es',
+    label: 'Español',
+    lang: 'es-ES',
+    title: 'GeoServer-RS',
+    description:
+      'Servidor de datos espaciales de código abierto y estación SIG de escritorio en Rust puro: sin JVM, 100 % sin conexión y pila completa de protocolos OGC.',
+    nav: {
+      guide: 'Guía',
+      features: 'Funcionalidades',
+      reference: 'Referencia',
+      specs: 'Especificaciones',
+      changelog: 'Cambios',
+    },
+    specs: {
+      architecture: 'Arquitectura del sistema (EN)',
+      protocolMatrix: 'Matriz de protocolos OGC (EN)',
+      styleCompatibility: 'Compatibilidad de estilos SLD / MapLibre (EN)',
+      offlineDeployment: 'Especificación de despliegue sin conexión (EN)',
+      securityHardening: 'Guía de endurecimiento de seguridad (EN)',
+      migrationGuide: 'Especificación de migración (EN)',
+      cleanRoomPolicy: 'Política de implementación en sala limpia (EN)',
+    },
+    sidebar: {
+      guideGroup: 'Primeros pasos',
+      guideIntroduction: 'Introducción',
+      guideQuickStart: 'Inicio rápido',
+      guideDesktopVsServer: 'Arquitectura escritorio vs. servidor',
+      guideMigration: 'Migración desde Java GeoServer',
+      nextStepsGroup: 'Siguientes pasos',
+      featuresCoreGroup: 'Estudio y cartografía',
+      featuresOverview: 'Resumen de funcionalidades',
+      featuresDashboardAndImport: 'Panel principal e importación de datos',
+      featuresMapStudio: 'Estudio de mapas interactivo',
+      featuresStyleStudio: 'Estudio de estilos',
+      featuresDataOpsGroup: 'Datos espaciales y operación',
+      featuresCatalogManagement: 'Gestión del catálogo',
+      featuresTileCacheAndTasks: 'Caché de teselas y tareas en segundo plano',
+      featuresClusterSyncAndSnapshots: 'Sincronización de clúster e instantáneas',
+      featuresOgcProtocols: 'Protocolos OGC y consola de inspección',
+      featuresGovernanceGroup: 'Seguridad y observabilidad',
+      featuresSecurityAndAcl: 'Centro de seguridad y ACL espacial',
+      featuresObservabilityAndSettings: 'Servicios, observabilidad y autenticación',
+      referenceMainGroup: 'Arquitectura y referencia',
+      referenceArchitecture: 'Arquitectura Rust y estructura de crates',
+      referenceApiAndCli: 'Referencia de CLI y API REST',
+      referenceDeployment: 'Despliegue en producción y sin conexión',
+      referenceFaq: 'Preguntas frecuentes',
+      referenceChangelog: 'Registro de cambios',
+      referenceSpecsGroup: 'Especificaciones técnicas',
+    },
+    ui: {
+      outlineLabel: 'En esta página',
+      prevLabel: 'Anterior',
+      nextLabel: 'Siguiente',
+      lastUpdatedText: 'Última actualización',
+      editLinkText: 'Editar esta página en GitHub',
+      darkModeSwitchLabel: 'Apariencia',
+      lightModeSwitchTitle: 'Cambiar a tema claro',
+      darkModeSwitchTitle: 'Cambiar a tema oscuro',
+      sidebarMenuLabel: 'Menú',
+      returnToTopLabel: 'Volver arriba',
+      langMenuLabel: 'Cambiar idioma',
+      footerMessage:
+        'Doble licencia Apache-2.0 / MIT. Implementación independiente en Rust en sala limpia, sin afiliación con OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'Buscar',
+      buttonAriaLabel: 'Buscar en la documentación',
+      noResultsText: 'No se encontraron resultados',
+      resetButtonTitle: 'Limpiar búsqueda',
+      selectText: 'seleccionar',
+      navigateText: 'navegar',
+      closeText: 'cerrar',
+    },
+  },
+  {
+    key: 'pt',
+    label: 'Português',
+    lang: 'pt-BR',
+    title: 'GeoServer-RS',
+    description:
+      'Servidor de dados espaciais de código aberto e estação SIG desktop em Rust puro: sem JVM, 100% offline e pilha completa de protocolos OGC.',
+    nav: {
+      guide: 'Guia',
+      features: 'Recursos',
+      reference: 'Referência',
+      specs: 'Especificações',
+      changelog: 'Alterações',
+    },
+    specs: {
+      architecture: 'Arquitetura do sistema (EN)',
+      protocolMatrix: 'Matriz de protocolos OGC (EN)',
+      styleCompatibility: 'Compatibilidade de estilos SLD / MapLibre (EN)',
+      offlineDeployment: 'Especificação de implantação offline (EN)',
+      securityHardening: 'Guia de endurecimento de segurança (EN)',
+      migrationGuide: 'Especificação de migração (EN)',
+      cleanRoomPolicy: 'Política de implementação em sala limpa (EN)',
+    },
+    sidebar: {
+      guideGroup: 'Primeiros passos',
+      guideIntroduction: 'Introdução',
+      guideQuickStart: 'Início rápido',
+      guideDesktopVsServer: 'Arquitetura desktop vs. servidor',
+      guideMigration: 'Migração do Java GeoServer',
+      nextStepsGroup: 'Próximos passos',
+      featuresCoreGroup: 'Estúdio e cartografia',
+      featuresOverview: 'Visão geral de recursos',
+      featuresDashboardAndImport: 'Painel inicial e importação de dados',
+      featuresMapStudio: 'Estúdio de mapas interativo',
+      featuresStyleStudio: 'Estúdio de estilos',
+      featuresDataOpsGroup: 'Dados espaciais e operações',
+      featuresCatalogManagement: 'Gestão do catálogo',
+      featuresTileCacheAndTasks: 'Cache de blocos e tarefas em segundo plano',
+      featuresClusterSyncAndSnapshots: 'Sincronização de cluster e snapshots',
+      featuresOgcProtocols: 'Protocolos OGC e inspetor',
+      featuresGovernanceGroup: 'Segurança e observabilidade',
+      featuresSecurityAndAcl: 'Central de segurança e ACL espacial',
+      featuresObservabilityAndSettings: 'Serviços, observabilidade e autenticação',
+      referenceMainGroup: 'Arquitetura e referência',
+      referenceArchitecture: 'Arquitetura Rust e camadas de crates',
+      referenceApiAndCli: 'Referência de CLI e API REST',
+      referenceDeployment: 'Implantação em produção e offline',
+      referenceFaq: 'Perguntas frequentes',
+      referenceChangelog: 'Registro de alterações',
+      referenceSpecsGroup: 'Especificações técnicas',
+    },
+    ui: {
+      outlineLabel: 'Nesta página',
+      prevLabel: 'Anterior',
+      nextLabel: 'Próxima',
+      lastUpdatedText: 'Última atualização',
+      editLinkText: 'Editar esta página no GitHub',
+      darkModeSwitchLabel: 'Aparência',
+      lightModeSwitchTitle: 'Alternar para tema claro',
+      darkModeSwitchTitle: 'Alternar para tema escuro',
+      sidebarMenuLabel: 'Menu',
+      returnToTopLabel: 'Voltar ao topo',
+      langMenuLabel: 'Alterar idioma',
+      footerMessage:
+        'Licenciamento duplo Apache-2.0 / MIT. Implementação independente em Rust em sala limpa, sem afiliação ao OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'Pesquisar',
+      buttonAriaLabel: 'Pesquisar na documentação',
+      noResultsText: 'Nenhum resultado encontrado',
+      resetButtonTitle: 'Limpar pesquisa',
+      selectText: 'selecionar',
+      navigateText: 'navegar',
+      closeText: 'fechar',
+    },
+  },
+  {
+    key: 'ru',
+    label: 'Русский',
+    lang: 'ru-RU',
+    title: 'GeoServer-RS',
+    description:
+      'Открытый сервер пространственных данных и настольная ГИС-станция на чистом Rust: без JVM, полная автономная работа и стек протоколов OGC.',
+    nav: {
+      guide: 'Руководство',
+      features: 'Возможности',
+      reference: 'Справочник',
+      specs: 'Спецификации',
+      changelog: 'Изменения',
+    },
+    specs: {
+      architecture: 'Архитектура системы (EN)',
+      protocolMatrix: 'Матрица протоколов OGC (EN)',
+      styleCompatibility: 'Совместимость стилей SLD / MapLibre (EN)',
+      offlineDeployment: 'Спецификация автономного развертывания (EN)',
+      securityHardening: 'Руководство по усилению безопасности (EN)',
+      migrationGuide: 'Спецификация миграции (EN)',
+      cleanRoomPolicy: 'Политика чистой реализации (EN)',
+    },
+    sidebar: {
+      guideGroup: 'Начало работы',
+      guideIntroduction: 'Введение',
+      guideQuickStart: 'Быстрый старт',
+      guideDesktopVsServer: 'Настольный и серверный режимы',
+      guideMigration: 'Миграция с Java GeoServer',
+      nextStepsGroup: 'Дальнейшие шаги',
+      featuresCoreGroup: 'Студия и картография',
+      featuresOverview: 'Обзор возможностей',
+      featuresDashboardAndImport: 'Панель управления и импорт данных',
+      featuresMapStudio: 'Интерактивная картографическая студия',
+      featuresStyleStudio: 'Студия стилей',
+      featuresDataOpsGroup: 'Пространственные данные и эксплуатация',
+      featuresCatalogManagement: 'Управление каталогом',
+      featuresTileCacheAndTasks: 'Кэш тайлов и фоновые задачи',
+      featuresClusterSyncAndSnapshots: 'Синхронизация кластера и снимки',
+      featuresOgcProtocols: 'Протоколы OGC и инспектор запросов',
+      featuresGovernanceGroup: 'Безопасность и наблюдаемость',
+      featuresSecurityAndAcl: 'Центр безопасности и пространственный ACL',
+      featuresObservabilityAndSettings: 'Службы, мониторинг и аутентификация',
+      referenceMainGroup: 'Архитектура и справочник',
+      referenceArchitecture: 'Архитектура Rust и структура крейтов',
+      referenceApiAndCli: 'Справочник CLI и REST API',
+      referenceDeployment: 'Промышленное и автономное развертывание',
+      referenceFaq: 'Частые вопросы и диагностика',
+      referenceChangelog: 'Журнал изменений',
+      referenceSpecsGroup: 'Технические спецификации',
+    },
+    ui: {
+      outlineLabel: 'Содержание страницы',
+      prevLabel: 'Назад',
+      nextLabel: 'Далее',
+      lastUpdatedText: 'Обновлено',
+      editLinkText: 'Редактировать эту страницу на GitHub',
+      darkModeSwitchLabel: 'Оформление',
+      lightModeSwitchTitle: 'Переключить на светлую тему',
+      darkModeSwitchTitle: 'Переключить на темную тему',
+      sidebarMenuLabel: 'Меню',
+      returnToTopLabel: 'Наверх',
+      langMenuLabel: 'Сменить язык',
+      footerMessage:
+        'Двойная лицензия Apache-2.0 / MIT. Независимая чистая реализация на Rust, не аффилированная с OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'Поиск',
+      buttonAriaLabel: 'Поиск по документации',
+      noResultsText: 'Совпадений не найдено',
+      resetButtonTitle: 'Очистить запрос',
+      selectText: 'выбрать',
+      navigateText: 'перейти',
+      closeText: 'закрыть',
+    },
+  },
+  {
+    key: 'ar',
+    label: 'العربية',
+    lang: 'ar-SA',
+    dir: 'rtl',
+    title: 'GeoServer-RS',
+    description:
+      'خادم بيانات مكانية مفتوح المصدر ومحطة عمل لنظم المعلومات الجغرافية بلغة Rust الخالصة: دون JVM، جاهز للعمل دون اتصال، مع دعم كامل لبروتوكولات OGC.',
+    nav: {
+      guide: 'الدليل',
+      features: 'الميزات',
+      reference: 'المرجع',
+      specs: 'المواصفات الفنية',
+      changelog: 'سجل التغييرات',
+    },
+    specs: {
+      architecture: 'بنية النظام (EN)',
+      protocolMatrix: 'مصفوفة بروتوكولات OGC (EN)',
+      styleCompatibility: 'توافق أنماط SLD و MapLibre (EN)',
+      offlineDeployment: 'مواصفات النشر دون اتصال (EN)',
+      securityHardening: 'دليل تعزيز الأمان (EN)',
+      migrationGuide: 'مواصفات الترحيل من GeoServer (EN)',
+      cleanRoomPolicy: 'سياسة التنفيذ النظيف (EN)',
+    },
+    sidebar: {
+      guideGroup: 'البدء السريع',
+      guideIntroduction: 'مقدمة ومعمارية النواة',
+      guideQuickStart: 'دليل البدء السريع',
+      guideDesktopVsServer: 'وضع سطح المكتب مقابل الخادم',
+      guideMigration: 'الترحيل من Java GeoServer',
+      nextStepsGroup: 'الخطوات التالية',
+      featuresCoreGroup: 'الاستوديو ورسم الخرائط',
+      featuresOverview: 'نظرة عامة على الميزات',
+      featuresDashboardAndImport: 'لوحة التحكم واستيراد البيانات',
+      featuresMapStudio: 'استوديو الخرائط التفاعلي',
+      featuresStyleStudio: 'استوديو الأنماط والرموز',
+      featuresDataOpsGroup: 'البيانات المكانية والتشغيل',
+      featuresCatalogManagement: 'إدارة الفهرس المكاني',
+      featuresTileCacheAndTasks: 'ذاكرة التخزين المؤقت للبلاطات والمهام',
+      featuresClusterSyncAndSnapshots: 'مزامنة العناقيد واللقطات والترحيل',
+      featuresOgcProtocols: 'بروتوكولات OGC ووحدة الفحص',
+      featuresGovernanceGroup: 'الأمان والمراقبة',
+      featuresSecurityAndAcl: 'مركز الأمان وقوائم التحكم المكاني ACL',
+      featuresObservabilityAndSettings: 'الخدمات والمراقبة والمصادقة',
+      referenceMainGroup: 'المعمارية والمرجع',
+      referenceArchitecture: 'معمارية Rust وطبقات الحزم',
+      referenceApiAndCli: 'مرجع سطر الأوامر وواجهة REST API',
+      referenceDeployment: 'النشر الإنتاجي والنشر دون اتصال',
+      referenceFaq: 'الأسئلة الشائعة واستكشاف الأخطاء',
+      referenceChangelog: 'سجل التغييرات',
+      referenceSpecsGroup: 'المواصفات الفنية التفصيلية',
+    },
+    ui: {
+      outlineLabel: 'محتويات هذه الصفحة',
+      prevLabel: 'السابق',
+      nextLabel: 'التالي',
+      lastUpdatedText: 'آخر تحديث',
+      editLinkText: 'تعديل هذه الصفحة على GitHub',
+      darkModeSwitchLabel: 'المظهر',
+      lightModeSwitchTitle: 'التبديل إلى الوضع الفاتح',
+      darkModeSwitchTitle: 'التبديل إلى الوضع الداكن',
+      sidebarMenuLabel: 'القائمة',
+      returnToTopLabel: 'العودة إلى الأعلى',
+      langMenuLabel: 'تغيير اللغة',
+      footerMessage:
+        'مرخص بترخيص مزدوج Apache-2.0 / MIT. تنفيذ مستقل ونظيف بلغة Rust دون أي تبعية لمشروع OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'بحث',
+      buttonAriaLabel: 'البحث في التوثيق',
+      noResultsText: 'لم يتم العثور على نتائج مطابقة',
+      resetButtonTitle: 'مسح البحث',
+      selectText: 'تحديد',
+      navigateText: 'تنقل',
+      closeText: 'إغلاق',
+    },
+  },
+  {
+    key: 'it',
+    label: 'Italiano',
+    lang: 'it-IT',
+    title: 'GeoServer-RS',
+    description:
+      'Server di dati spaziali open source e workstation GIS desktop in puro Rust: senza JVM, 100% offline e stack completo di protocolli OGC.',
+    nav: {
+      guide: 'Guida',
+      features: 'Funzionalità',
+      reference: 'Riferimento',
+      specs: 'Specifiche',
+      changelog: 'Modifiche',
+    },
+    specs: {
+      architecture: 'Architettura di sistema (EN)',
+      protocolMatrix: 'Matrice dei protocolli OGC (EN)',
+      styleCompatibility: 'Compatibilità stili SLD / MapLibre (EN)',
+      offlineDeployment: 'Specifica di distribuzione offline (EN)',
+      securityHardening: 'Guida al rafforzamento della sicurezza (EN)',
+      migrationGuide: 'Specifica di migrazione (EN)',
+      cleanRoomPolicy: 'Politica di implementazione clean-room (EN)',
+    },
+    sidebar: {
+      guideGroup: 'Guida introduttiva',
+      guideIntroduction: 'Introduzione',
+      guideQuickStart: 'Avvio rapido',
+      guideDesktopVsServer: 'Architettura desktop vs. server',
+      guideMigration: 'Migrazione da Java GeoServer',
+      nextStepsGroup: 'Passaggi successivi',
+      featuresCoreGroup: 'Studio e cartografia',
+      featuresOverview: 'Panoramica delle funzionalità',
+      featuresDashboardAndImport: 'Dashboard e importazione dati',
+      featuresMapStudio: 'Map Studio interattivo',
+      featuresStyleStudio: 'Style Studio',
+      featuresDataOpsGroup: 'Dati spaziali e operazioni',
+      featuresCatalogManagement: 'Gestione del catalogo',
+      featuresTileCacheAndTasks: 'Cache dei tasselli e attività in background',
+      featuresClusterSyncAndSnapshots: 'Sincronizzazione cluster e snapshot',
+      featuresOgcProtocols: 'Protocolli OGC e console di ispezione',
+      featuresGovernanceGroup: 'Sicurezza e osservabilità',
+      featuresSecurityAndAcl: 'Centro sicurezza e ACL spaziale',
+      featuresObservabilityAndSettings: 'Servizi, osservabilità e autenticazione',
+      referenceMainGroup: 'Architettura e riferimento',
+      referenceArchitecture: 'Architettura Rust e struttura dei crate',
+      referenceApiAndCli: 'Riferimento CLI e API REST',
+      referenceDeployment: 'Distribuzione in produzione e offline',
+      referenceFaq: 'Domande frequenti',
+      referenceChangelog: 'Registro delle modifiche',
+      referenceSpecsGroup: 'Specifiche tecniche',
+    },
+    ui: {
+      outlineLabel: 'In questa pagina',
+      prevLabel: 'Precedente',
+      nextLabel: 'Successiva',
+      lastUpdatedText: 'Ultimo aggiornamento',
+      editLinkText: 'Modifica questa pagina su GitHub',
+      darkModeSwitchLabel: 'Aspetto',
+      lightModeSwitchTitle: 'Passa al tema chiaro',
+      darkModeSwitchTitle: 'Passa al tema scuro',
+      sidebarMenuLabel: 'Menu',
+      returnToTopLabel: 'Torna in alto',
+      langMenuLabel: 'Cambia lingua',
+      footerMessage:
+        'Doppia licenza Apache-2.0 / MIT. Implementazione indipendente clean-room in Rust, non affiliata a OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'Cerca',
+      buttonAriaLabel: 'Cerca nella documentazione',
+      noResultsText: 'Nessun risultato trovato',
+      resetButtonTitle: 'Cancella ricerca',
+      selectText: 'seleziona',
+      navigateText: 'naviga',
+      closeText: 'chiudi',
+    },
+  },
+  {
+    key: 'tr',
+    label: 'Türkçe',
+    lang: 'tr-TR',
+    title: 'GeoServer-RS',
+    description:
+      'Saf Rust ile geliştirilmiş açık kaynak mekânsal veri sunucusu ve masaüstü CBS iş istasyonu: JVM gerektirmez, tamamen çevrimdışı çalışır ve tam OGC protokol desteği sunar.',
+    nav: {
+      guide: 'Kılavuz',
+      features: 'Özellikler',
+      reference: 'Başvuru',
+      specs: 'Şartnameler',
+      changelog: 'Değişiklik Günlüğü',
+    },
+    specs: {
+      architecture: 'Sistem Mimarisi (EN)',
+      protocolMatrix: 'OGC Protokol Matrisi (EN)',
+      styleCompatibility: 'SLD / MapLibre Stil Uyumluluğu (EN)',
+      offlineDeployment: 'Çevrimdışı Dağıtım Şartnamesi (EN)',
+      securityHardening: 'Güvenlik Sıkılaştırma Kılavuzu (EN)',
+      migrationGuide: 'GeoServer Geçiş Şartnamesi (EN)',
+      cleanRoomPolicy: 'Temiz Oda Uygulama Politikası (EN)',
+    },
+    sidebar: {
+      guideGroup: 'Başlangıç',
+      guideIntroduction: 'Giriş',
+      guideQuickStart: 'Hızlı Başlangıç',
+      guideDesktopVsServer: 'Masaüstü ve Sunucu Mimarisi',
+      guideMigration: 'Java GeoServer Geçişi',
+      nextStepsGroup: 'Sonraki Adımlar',
+      featuresCoreGroup: 'Stüdyo ve Kartografya',
+      featuresOverview: 'Özelliklere Genel Bakış',
+      featuresDashboardAndImport: 'Gösterge Paneli ve Veri İçe Aktarma',
+      featuresMapStudio: 'Etkileşimli Harita Stüdyosu',
+      featuresStyleStudio: 'Stil Stüdyosu',
+      featuresDataOpsGroup: 'Mekânsal Veri ve Operasyonlar',
+      featuresCatalogManagement: 'Katalog Yönetimi',
+      featuresTileCacheAndTasks: 'Döşeme Önbelleği ve Arka Plan Görevleri',
+      featuresClusterSyncAndSnapshots: 'Küme Senkronizasyonu ve Anlık Görüntüler',
+      featuresOgcProtocols: 'OGC Protokolleri ve İnceleme Konsolu',
+      featuresGovernanceGroup: 'Güvenlik ve Gözlemlenebilirlik',
+      featuresSecurityAndAcl: 'Güvenlik Merkezi ve Mekânsal ACL',
+      featuresObservabilityAndSettings: 'Servisler, Gözlemlenebilirlik ve Kimlik Doğrulama',
+      referenceMainGroup: 'Mimari ve Başvuru',
+      referenceArchitecture: 'Saf Rust Mimarisi ve Crate Katmanları',
+      referenceApiAndCli: 'CLI ve REST API Başvurusu',
+      referenceDeployment: 'Üretim ve Çevrimdışı Dağıtım',
+      referenceFaq: 'Sık Sorulan Sorular',
+      referenceChangelog: 'Değişiklik Günlüğü',
+      referenceSpecsGroup: 'Teknik Şartnameler',
+    },
+    ui: {
+      outlineLabel: 'Bu sayfada',
+      prevLabel: 'Önceki',
+      nextLabel: 'Sonraki',
+      lastUpdatedText: 'Son güncelleme',
+      editLinkText: 'Bu sayfayı GitHub üzerinde düzenle',
+      darkModeSwitchLabel: 'Görünüm',
+      lightModeSwitchTitle: 'Açık temaya geç',
+      darkModeSwitchTitle: 'Koyu temaya geç',
+      sidebarMenuLabel: 'Menü',
+      returnToTopLabel: 'Başa dön',
+      langMenuLabel: 'Dili değiştir',
+      footerMessage:
+        'Apache-2.0 / MIT çift lisanslı açık kaynak yazılım. OSGeo GeoServer ile bağlantısı olmayan bağımsız temiz oda Rust uygulaması.',
+    },
+    search: {
+      buttonText: 'Ara',
+      buttonAriaLabel: 'Belgelerde ara',
+      noResultsText: 'Eşleşen sonuç bulunamadı',
+      resetButtonTitle: 'Aramayı temizle',
+      selectText: 'seç',
+      navigateText: 'gezin',
+      closeText: 'kapat',
+    },
+  },
+  {
+    key: 'vi',
+    label: 'Tiếng Việt',
+    lang: 'vi-VN',
+    title: 'GeoServer-RS',
+    description:
+      'Máy chủ dữ liệu không gian mã nguồn mở và trạm làm việc GIS bằng Rust thuần: không JVM, vận hành ngoại tuyến hoàn toàn và hỗ trợ đầy đủ giao thức OGC.',
+    nav: {
+      guide: 'Hướng dẫn',
+      features: 'Tính năng',
+      reference: 'Tham chiếu',
+      specs: 'Đặc tả kỹ thuật',
+      changelog: 'Thay đổi',
+    },
+    specs: {
+      architecture: 'Kiến trúc hệ thống (EN)',
+      protocolMatrix: 'Ma trận giao thức OGC (EN)',
+      styleCompatibility: 'Tương thích kiểu SLD / MapLibre (EN)',
+      offlineDeployment: 'Đặc tả triển khai ngoại tuyến (EN)',
+      securityHardening: 'Hướng dẫn tăng cường bảo mật (EN)',
+      migrationGuide: 'Đặc tả chuyển đổi từ GeoServer (EN)',
+      cleanRoomPolicy: 'Chính sách triển khai phòng sạch (EN)',
+    },
+    sidebar: {
+      guideGroup: 'Bắt đầu',
+      guideIntroduction: 'Giới thiệu',
+      guideQuickStart: 'Khởi động nhanh',
+      guideDesktopVsServer: 'Kiến trúc Desktop và Server',
+      guideMigration: 'Chuyển đổi từ Java GeoServer',
+      nextStepsGroup: 'Bước tiếp theo',
+      featuresCoreGroup: 'Studio và Bản đồ học',
+      featuresOverview: 'Tổng quan tính năng',
+      featuresDashboardAndImport: 'Bảng điều khiển và Nhập dữ liệu',
+      featuresMapStudio: 'Map Studio tương tác',
+      featuresStyleStudio: 'Style Studio',
+      featuresDataOpsGroup: 'Dữ liệu không gian và Vận hành',
+      featuresCatalogManagement: 'Quản lý danh mục không gian',
+      featuresTileCacheAndTasks: 'Bộ nhớ đệm mảnh bản đồ và Tác vụ nền',
+      featuresClusterSyncAndSnapshots: 'Đồng bộ cụm, Ảnh chụp và Chuyển đổi',
+      featuresOgcProtocols: 'Giao thức OGC và Bảng kiểm thử',
+      featuresGovernanceGroup: 'Bảo mật và Giám sát',
+      featuresSecurityAndAcl: 'Trung tâm bảo mật và ACL không gian',
+      featuresObservabilityAndSettings: 'Dịch vụ, Giám sát và Xác thực',
+      referenceMainGroup: 'Kiến trúc và Tham chiếu',
+      referenceArchitecture: 'Kiến trúc Rust thuần và Phân tầng Crate',
+      referenceApiAndCli: 'Tham chiếu CLI và REST API',
+      referenceDeployment: 'Triển khai thực tế và Ngoại tuyến',
+      referenceFaq: 'Câu hỏi thường gặp',
+      referenceChangelog: 'Nhật ký thay đổi',
+      referenceSpecsGroup: 'Đặc tả kỹ thuật chuyên sâu',
+    },
+    ui: {
+      outlineLabel: 'Trên trang này',
+      prevLabel: 'Trang trước',
+      nextLabel: 'Trang sau',
+      lastUpdatedText: 'Cập nhật lần cuối',
+      editLinkText: 'Chỉnh sửa trang này trên GitHub',
+      darkModeSwitchLabel: 'Giao diện',
+      lightModeSwitchTitle: 'Chuyển sang giao diện sáng',
+      darkModeSwitchTitle: 'Chuyển sang giao diện tối',
+      sidebarMenuLabel: 'Danh mục',
+      returnToTopLabel: 'Về đầu trang',
+      langMenuLabel: 'Đổi ngôn ngữ',
+      footerMessage:
+        'Cấp phép kép theo Apache-2.0 / MIT. Bản triển khai Rust độc lập theo quy trình phòng sạch, không liên kết với OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'Tìm kiếm',
+      buttonAriaLabel: 'Tìm kiếm tài liệu',
+      noResultsText: 'Không tìm thấy kết quả phù hợp',
+      resetButtonTitle: 'Xóa từ khóa',
+      selectText: 'chọn',
+      navigateText: 'di chuyển',
+      closeText: 'đóng',
+    },
+  },
+  {
+    key: 'id',
+    label: 'Bahasa Indonesia',
+    lang: 'id-ID',
+    title: 'GeoServer-RS',
+    description:
+      'Server data spasial sumber terbuka dan stasiun kerja GIS desktop berbasis Rust murni: tanpa JVM, 100% luring, dan dukungan penuh protokol OGC.',
+    nav: {
+      guide: 'Panduan',
+      features: 'Fitur',
+      reference: 'Referensi',
+      specs: 'Spesifikasi',
+      changelog: 'Catatan Perubahan',
+    },
+    specs: {
+      architecture: 'Arsitektur Sistem (EN)',
+      protocolMatrix: 'Matriks Protokol OGC (EN)',
+      styleCompatibility: 'Kompatibilitas Gaya SLD / MapLibre (EN)',
+      offlineDeployment: 'Spesifikasi Penerapan Luring (EN)',
+      securityHardening: 'Panduan Penguatan Keamanan (EN)',
+      migrationGuide: 'Spesifikasi Migrasi GeoServer (EN)',
+      cleanRoomPolicy: 'Kebijakan Implementasi Clean-Room (EN)',
+    },
+    sidebar: {
+      guideGroup: 'Memulai',
+      guideIntroduction: 'Pengantar',
+      guideQuickStart: 'Mulai Cepat',
+      guideDesktopVsServer: 'Arsitektur Desktop vs. Server',
+      guideMigration: 'Migrasi dari Java GeoServer',
+      nextStepsGroup: 'Langkah Selanjutnya',
+      featuresCoreGroup: 'Studio & Kartografi',
+      featuresOverview: 'Ringkasan Fitur',
+      featuresDashboardAndImport: 'Dasbor & Impor Data',
+      featuresMapStudio: 'Map Studio Interaktif',
+      featuresStyleStudio: 'Style Studio',
+      featuresDataOpsGroup: 'Data Spasial & Operasi',
+      featuresCatalogManagement: 'Manajemen Katalog Spasial',
+      featuresTileCacheAndTasks: 'Cache Ubin & Tugas Latar Belakang',
+      featuresClusterSyncAndSnapshots: 'Sinkronisasi Klaster & Snapshot',
+      featuresOgcProtocols: 'Protokol OGC & Inspektor',
+      featuresGovernanceGroup: 'Keamanan & Observabilitas',
+      featuresSecurityAndAcl: 'Pusat Keamanan & ACL Spasial',
+      featuresObservabilityAndSettings: 'Layanan, Observabilitas & Autentikasi',
+      referenceMainGroup: 'Arsitektur & Referensi',
+      referenceArchitecture: 'Arsitektur Rust Murni & Lapisan Crate',
+      referenceApiAndCli: 'Referensi CLI & REST API',
+      referenceDeployment: 'Penerapan Produksi & Luring',
+      referenceFaq: 'Pertanyaan Umum',
+      referenceChangelog: 'Catatan Perubahan',
+      referenceSpecsGroup: 'Spesifikasi Teknis',
+    },
+    ui: {
+      outlineLabel: 'Di halaman ini',
+      prevLabel: 'Sebelumnya',
+      nextLabel: 'Berikutnya',
+      lastUpdatedText: 'Terakhir diperbarui',
+      editLinkText: 'Sunting halaman ini di GitHub',
+      darkModeSwitchLabel: 'Tampilan',
+      lightModeSwitchTitle: 'Beralih ke tema terang',
+      darkModeSwitchTitle: 'Beralih ke tema gelap',
+      sidebarMenuLabel: 'Menu',
+      returnToTopLabel: 'Kembali ke atas',
+      langMenuLabel: 'Ubah bahasa',
+      footerMessage:
+        'Berlisensi ganda Apache-2.0 / MIT. Implementasi Rust clean-room independen, tidak berafiliasi dengan OSGeo GeoServer.',
+    },
+    search: {
+      buttonText: 'Cari',
+      buttonAriaLabel: 'Cari dokumentasi',
+      noResultsText: 'Tidak ditemukan hasil yang cocok',
+      resetButtonTitle: 'Hapus pencarian',
+      selectText: 'pilih',
+      navigateText: 'navigasi',
+      closeText: 'tutup',
+    },
+  },
+  {
+    key: 'hi',
+    label: 'हिन्दी',
+    lang: 'hi-IN',
+    title: 'GeoServer-RS',
+    description:
+      'शुद्ध Rust में निर्मित ओपन-सोर्स स्थानिक डेटा सर्वर और डुअल-मोड डेस्कटॉप GIS वर्कस्टेशन: शून्य JVM, पूर्ण ऑफ़लाइन क्षमता और मानक OGC प्रोटोकॉल समर्थन।',
+    nav: {
+      guide: 'मार्गदर्शिका',
+      features: 'विशेषताएँ',
+      reference: 'संदर्भ',
+      specs: 'तकनीकी विनिर्देश',
+      changelog: 'परिवर्तन लॉग',
+    },
+    specs: {
+      architecture: 'सिस्टम आर्किटेक्चर (EN)',
+      protocolMatrix: 'OGC प्रोटोकॉल मैट्रिक्स (EN)',
+      styleCompatibility: 'SLD / MapLibre स्टाइल संगतता (EN)',
+      offlineDeployment: 'ऑफ़लाइन परिनियोजन विनिर्देश (EN)',
+      securityHardening: 'सुरक्षा सुदृढ़ीकरण मार्गदर्शिका (EN)',
+      migrationGuide: 'GeoServer माइग्रेशन विनिर्देश (EN)',
+      cleanRoomPolicy: 'क्लीन-रूम कार्यान्वयन नीति (EN)',
+    },
+    sidebar: {
+      guideGroup: 'शुरुआत करें',
+      guideIntroduction: 'परिचय और मूल संरचना',
+      guideQuickStart: 'त्वरित प्रारंभ',
+      guideDesktopVsServer: 'डेस्कटॉप बनाम सर्वर आर्किटेक्चर',
+      guideMigration: 'Java GeoServer से माइग्रेशन',
+      nextStepsGroup: 'अगले चरण',
+      featuresCoreGroup: 'स्टूडियो और मानचित्रण',
+      featuresOverview: 'विशेषताओं का अवलोकन',
+      featuresDashboardAndImport: 'डैशबोर्ड और डेटा आयात',
+      featuresMapStudio: 'इंटरैक्टिव मैप स्टूडियो',
+      featuresStyleStudio: 'स्टाइल स्टूडियो',
+      featuresDataOpsGroup: 'स्थानिक डेटा और संचालन',
+      featuresCatalogManagement: 'स्थानिक कैटलॉग प्रबंधन',
+      featuresTileCacheAndTasks: 'टाइल कैश और पृष्ठभूमि कार्य',
+      featuresClusterSyncAndSnapshots: 'क्लस्टर सिंक्रनाइज़ेशन और स्नैपशॉट',
+      featuresOgcProtocols: 'OGC प्रोटोकॉल और निरीक्षण कंसोल',
+      featuresGovernanceGroup: 'सुरक्षा और निगरानी',
+      featuresSecurityAndAcl: 'सुरक्षा केंद्र और स्थानिक ACL',
+      featuresObservabilityAndSettings: 'सेवाएँ, निगरानी और प्रमाणीकरण',
+      referenceMainGroup: 'आर्किटेक्चर और संदर्भ',
+      referenceArchitecture: 'शुद्ध Rust आर्किटेक्चर और Crate स्तर',
+      referenceApiAndCli: 'CLI कमांड और REST API संदर्भ',
+      referenceDeployment: 'उत्पादन और ऑफ़लाइन परिनियोजन',
+      referenceFaq: 'सामान्य प्रश्न और समस्या निवारण',
+      referenceChangelog: 'संस्करण परिवर्तन लॉग',
+      referenceSpecsGroup: 'विस्तृत तकनीकी विनिर्देश',
+    },
+    ui: {
+      outlineLabel: 'इस पृष्ठ पर',
+      prevLabel: 'पिछला',
+      nextLabel: 'अगला',
+      lastUpdatedText: 'अंतिम अद्यतन',
+      editLinkText: 'GitHub पर इस पृष्ठ को संपादित करें',
+      darkModeSwitchLabel: 'थीम',
+      lightModeSwitchTitle: 'लाइट थीम पर जाएँ',
+      darkModeSwitchTitle: 'डार्क थीम पर जाएँ',
+      sidebarMenuLabel: 'मेनू',
+      returnToTopLabel: 'शीर्ष पर लौटें',
+      langMenuLabel: 'भाषा बदलें',
+      footerMessage:
+        'Apache-2.0 / MIT दोहरे लाइसेंस के अंतर्गत ओपन-सोर्स। स्वतंत्र क्लीन-रूम Rust कार्यान्वयन, OSGeo GeoServer से संबद्ध नहीं।',
+    },
+    search: {
+      buttonText: 'खोजें',
+      buttonAriaLabel: 'दस्तावेज़ खोजें',
+      noResultsText: 'कोई मेल खाता परिणाम नहीं मिला',
+      resetButtonTitle: 'खोज साफ़ करें',
+      selectText: 'चुनें',
+      navigateText: 'नेविगेट करें',
+      closeText: 'बंद करें',
+    },
+  },
+];
+
+function buildLocaleEntry(spec: LocaleSpec): LocalesMap[string] {
+  const isRoot = spec.key === 'root';
+  const prefix = isRoot ? '' : `/${spec.key}`;
+
+  const specItems: DefaultTheme.NavItemWithLink[] = [
+    { text: spec.specs.architecture, link: '/ARCHITECTURE' },
+    { text: spec.specs.protocolMatrix, link: '/PROTOCOL_MATRIX' },
+    { text: spec.specs.styleCompatibility, link: '/STYLE_COMPATIBILITY' },
+    { text: spec.specs.offlineDeployment, link: '/OFFLINE_DEPLOYMENT' },
+    { text: spec.specs.securityHardening, link: '/SECURITY_HARDENING' },
+    { text: spec.specs.migrationGuide, link: '/MIGRATION_GUIDE' },
+    { text: spec.specs.cleanRoomPolicy, link: '/CLEAN_ROOM_POLICY' },
+  ];
+
+  const guideSidebar: DefaultTheme.SidebarItem[] = [
+    {
+      text: spec.sidebar.guideGroup,
+      items: [
+        { text: spec.sidebar.guideIntroduction, link: `${prefix}/guide/introduction` },
+        { text: spec.sidebar.guideQuickStart, link: `${prefix}/guide/quick-start` },
+        { text: spec.sidebar.guideDesktopVsServer, link: `${prefix}/guide/desktop-vs-server` },
+        { text: spec.sidebar.guideMigration, link: `${prefix}/guide/migration` },
+      ],
+    },
+    {
+      text: spec.sidebar.nextStepsGroup,
+      items: [
+        { text: spec.sidebar.featuresOverview, link: `${prefix}/features/overview` },
+        { text: spec.sidebar.referenceApiAndCli, link: `${prefix}/reference/api-and-cli` },
+      ],
+    },
+  ];
+
+  const featuresSidebar: DefaultTheme.SidebarItem[] = [
+    {
+      text: spec.sidebar.featuresCoreGroup,
+      items: [
+        { text: spec.sidebar.featuresOverview, link: `${prefix}/features/overview` },
+        {
+          text: spec.sidebar.featuresDashboardAndImport,
+          link: `${prefix}/features/dashboard-and-import`,
+        },
+        { text: spec.sidebar.featuresMapStudio, link: `${prefix}/features/map-studio` },
+        { text: spec.sidebar.featuresStyleStudio, link: `${prefix}/features/style-studio` },
+      ],
+    },
+    {
+      text: spec.sidebar.featuresDataOpsGroup,
+      items: [
+        {
+          text: spec.sidebar.featuresCatalogManagement,
+          link: `${prefix}/features/catalog-management`,
+        },
+        {
+          text: spec.sidebar.featuresTileCacheAndTasks,
+          link: `${prefix}/features/tile-cache-and-tasks`,
+        },
+        {
+          text: spec.sidebar.featuresClusterSyncAndSnapshots,
+          link: `${prefix}/features/cluster-sync-and-snapshots`,
+        },
+        { text: spec.sidebar.featuresOgcProtocols, link: `${prefix}/features/ogc-protocols` },
+      ],
+    },
+    {
+      text: spec.sidebar.featuresGovernanceGroup,
+      items: [
+        { text: spec.sidebar.featuresSecurityAndAcl, link: `${prefix}/features/security-and-acl` },
+        {
+          text: spec.sidebar.featuresObservabilityAndSettings,
+          link: `${prefix}/features/observability-and-settings`,
+        },
+      ],
+    },
+  ];
+
+  const referenceSidebar: DefaultTheme.SidebarItem[] = [
+    {
+      text: spec.sidebar.referenceMainGroup,
+      items: [
+        { text: spec.sidebar.referenceArchitecture, link: `${prefix}/reference/architecture` },
+        { text: spec.sidebar.referenceApiAndCli, link: `${prefix}/reference/api-and-cli` },
+        { text: spec.sidebar.referenceDeployment, link: `${prefix}/reference/deployment` },
+        { text: spec.sidebar.referenceFaq, link: `${prefix}/reference/faq` },
+        { text: spec.sidebar.referenceChangelog, link: `${prefix}/reference/changelog` },
+      ],
+    },
+    {
+      text: spec.sidebar.referenceSpecsGroup,
+      items: specItems,
+    },
+  ];
+
+  const sidebar: DefaultTheme.SidebarMulti = {
+    [`${prefix}/guide/`]: guideSidebar,
+    [`${prefix}/features/`]: featuresSidebar,
+    [`${prefix}/reference/`]: referenceSidebar,
+  };
+
+  if (isRoot) {
+    sidebar['/'] = referenceSidebar;
+  }
+
+  return {
+    label: spec.label,
+    lang: spec.lang,
+    ...(spec.dir ? { dir: spec.dir } : {}),
+    ...(isRoot ? {} : { link: `${prefix}/` }),
+    title: spec.title,
+    description: spec.description,
+    themeConfig: {
+      nav: [
+        {
+          text: spec.nav.guide,
+          link: `${prefix}/guide/introduction`,
+          activeMatch: `^${prefix}/guide/`,
+        },
+        {
+          text: spec.nav.features,
+          link: `${prefix}/features/overview`,
+          activeMatch: `^${prefix}/features/`,
+        },
+        {
+          text: spec.nav.reference,
+          link: `${prefix}/reference/architecture`,
+          activeMatch: `^${prefix}/reference/(?!changelog)`,
+        },
+        {
+          text: spec.nav.specs,
+          items: specItems,
+        },
+        {
+          text: spec.nav.changelog,
+          link: `${prefix}/reference/changelog`,
+        },
+      ],
+      sidebar,
+      outline: {
+        level: [2, 3],
+        label: spec.ui.outlineLabel,
+      },
+      docFooter: {
+        prev: spec.ui.prevLabel,
+        next: spec.ui.nextLabel,
+      },
+      lastUpdated: {
+        text: spec.ui.lastUpdatedText,
+      },
+      editLink: {
+        pattern: EDIT_LINK_PATTERN,
+        text: spec.ui.editLinkText,
+      },
+      darkModeSwitchLabel: spec.ui.darkModeSwitchLabel,
+      lightModeSwitchTitle: spec.ui.lightModeSwitchTitle,
+      darkModeSwitchTitle: spec.ui.darkModeSwitchTitle,
+      sidebarMenuLabel: spec.ui.sidebarMenuLabel,
+      returnToTopLabel: spec.ui.returnToTopLabel,
+      langMenuLabel: spec.ui.langMenuLabel,
+      footer: {
+        message: spec.ui.footerMessage,
+        copyright: 'Copyright © 2026 GeoServer-RS Contributors',
+      },
+    },
+  };
+}
+
+function buildSearchTranslations(search: SearchStrings) {
+  return {
+    button: {
+      buttonText: search.buttonText,
+      buttonAriaLabel: search.buttonAriaLabel,
+    },
+    modal: {
+      noResultsText: search.noResultsText,
+      resetButtonTitle: search.resetButtonTitle,
+      footer: {
+        selectText: search.selectText,
+        navigateText: search.navigateText,
+        closeText: search.closeText,
+      },
+    },
+  };
+}
+
+const locales: LocalesMap = Object.fromEntries(
+  LOCALE_SPECS.map((spec) => [spec.key, buildLocaleEntry(spec)])
+);
+
+const searchLocales: NonNullable<DefaultTheme.LocalSearchOptions['locales']> = Object.fromEntries(
+  LOCALE_SPECS.map((spec) => [
+    spec.key,
+    { translations: buildSearchTranslations(spec.search) },
+  ])
+);
+
+const rootSpec = LOCALE_SPECS[0];
 
 export default defineConfig({
   base,
-  lang: 'zh-CN',
   title: 'GeoServer-RS',
-  description: '纯 Rust 开源空间数据服务器与双形态桌面 GIS 工作站 — 100% 离线、零 JVM、完整 OGC 协议栈',
+  description: rootSpec.description,
   cleanUrls: true,
   lastUpdated: true,
 
   // Exclude internal planning specs from public Pages build while keeping all deep technical docs live
   srcExclude: ['MASTER_BACKLOG.md', 'SPEC_REVIEW.md'],
-  ignoreDeadLinks: [/SPEC_REVIEW/, /MASTER_BACKLOG/, /PULL_REQUEST_TEMPLATE/, /localhost/, /127\.0\.0\.1/],
+  ignoreDeadLinks: [
+    /SPEC_REVIEW/,
+    /MASTER_BACKLOG/,
+    /PULL_REQUEST_TEMPLATE/,
+    /localhost/,
+    /127\.0\.0\.1/,
+  ],
 
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
-    ['meta', { name: 'theme-color', content: '#0284C7' }],
+    ['meta', { name: 'theme-color', content: '#0F4C81' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: 'GeoServer-RS 官方文档' }],
+    ['meta', { property: 'og:title', content: 'GeoServer-RS Documentation' }],
     [
       'meta',
       {
         property: 'og:description',
-        content: '纯 Rust 高性能开源空间服务器与桌面 GIS 工作站：WMS/WFS/WMTS/WCS、OGC API、空间围栏 ACL 与离线一键部署',
+        content: rootSpec.description,
       },
     ],
   ],
 
+  locales,
+
   themeConfig: {
     logo: '/logo.svg',
     siteTitle: 'GeoServer-RS',
-
-    nav: [
-      { text: '快速开始', link: '/guide/introduction', activeMatch: '/guide/' },
-      { text: '全功能图鉴', link: '/features/overview', activeMatch: '/features/' },
-      { text: '架构与参考', link: '/reference/architecture', activeMatch: '/reference/' },
-      {
-        text: '技术规范',
-        items: [
-          { text: '系统架构设计', link: '/ARCHITECTURE' },
-          { text: 'OGC 协议支持矩阵', link: '/PROTOCOL_MATRIX' },
-          { text: '样式引擎兼容性', link: '/STYLE_COMPATIBILITY' },
-          { text: '离线内网部署指南', link: '/OFFLINE_DEPLOYMENT' },
-          { text: '安全加固指南', link: '/SECURITY_HARDENING' },
-          { text: '原版迁移规范', link: '/MIGRATION_GUIDE' },
-          { text: '洁净室声明', link: '/CLEAN_ROOM_POLICY' },
-        ],
-      },
-      { text: '更新日志', link: '/reference/changelog' },
-    ],
-
-    sidebar: {
-      '/guide/': [
-        {
-          text: '快速开始',
-          items: [
-            { text: '项目简介与核心优势', link: '/guide/introduction' },
-            { text: '5 分钟快速上手', link: '/guide/quick-start' },
-            { text: '桌面端 vs 服务端双形态', link: '/guide/desktop-vs-server' },
-            { text: '从原版 Java GeoServer 迁移', link: '/guide/migration' },
-          ],
-        },
-        {
-          text: '下一步',
-          items: [
-            { text: '全功能实机图鉴总览', link: '/features/overview' },
-            { text: 'CLI 与配置参考', link: '/reference/api-and-cli' },
-          ],
-        },
-      ],
-
-      '/features/': [
-        {
-          text: '功能全景',
-          items: [
-            { text: '全功能实机演示总览', link: '/features/overview' },
-            { text: '首页工作台与数据导入', link: '/features/dashboard-and-import' },
-            { text: '交互式地图工作台', link: '/features/map-studio' },
-            { text: '样式配图工作室', link: '/features/style-studio' },
-          ],
-        },
-        {
-          text: '空间数据与切片运维',
-          items: [
-            { text: '空间目录管理（工作区/数据源/图层）', link: '/features/catalog-management' },
-            { text: '切片缓存与后台任务', link: '/features/tile-cache-and-tasks' },
-            { text: '集群同步、快照与原版迁移', link: '/features/cluster-sync-and-snapshots' },
-            { text: 'OGC 协议与在线调试台', link: '/features/ogc-protocols' },
-          ],
-        },
-        {
-          text: '安全治理与监控',
-          items: [
-            { text: '安全中心与空间围栏 ACL', link: '/features/security-and-acl' },
-            { text: '服务设置、运行监控与登录鉴权', link: '/features/observability-and-settings' },
-          ],
-        },
-      ],
-
-      '/reference/': [
-        {
-          text: '架构与开发参考',
-          items: [
-            { text: '纯 Rust 架构与 Crate 分层', link: '/reference/architecture' },
-            { text: 'CLI 命令与 /api/v1 接口速查', link: '/reference/api-and-cli' },
-            { text: '生产环境与离线部署', link: '/reference/deployment' },
-            { text: '常见问题与排障 FAQ', link: '/reference/faq' },
-            { text: '版本更新日志', link: '/reference/changelog' },
-          ],
-        },
-        {
-          text: '深度技术规范文档',
-          items: [
-            { text: '系统架构白皮书 (EN)', link: '/ARCHITECTURE' },
-            { text: 'OGC 协议与参数矩阵 (EN)', link: '/PROTOCOL_MATRIX' },
-            { text: 'SLD ↔ MapLibre 样式兼容 (EN)', link: '/STYLE_COMPATIBILITY' },
-            { text: '离线与内网部署规范 (EN)', link: '/OFFLINE_DEPLOYMENT' },
-            { text: '安全加固白皮书 (EN)', link: '/SECURITY_HARDENING' },
-            { text: '原版迁移工程指南 (EN)', link: '/MIGRATION_GUIDE' },
-            { text: '洁净室开源合规声明 (EN)', link: '/CLEAN_ROOM_POLICY' },
-          ],
-        },
-      ],
+    socialLinks: [{ icon: 'github', link: REPO_URL }],
+    editLink: {
+      pattern: EDIT_LINK_PATTERN,
+      text: rootSpec.ui.editLinkText,
     },
-
     search: {
       provider: 'local',
       options: {
-        translations: {
-          button: {
-            buttonText: '搜索文档',
-            buttonAriaLabel: '搜索文档',
-          },
-          modal: {
-            noResultsText: '未找到相关内容',
-            resetButtonTitle: '清除搜索条件',
-            footer: {
-              selectText: '选择',
-              navigateText: '切换',
-              closeText: '关闭',
-            },
-          },
-        },
+        translations: buildSearchTranslations(rootSpec.search),
+        locales: searchLocales,
       },
-    },
-
-    outline: {
-      level: [2, 3],
-      label: '本页目录',
-    },
-
-    docFooter: {
-      prev: '上一篇',
-      next: '下一篇',
-    },
-
-    lastUpdated: {
-      text: '最近更新',
-    },
-
-    darkModeSwitchLabel: '外观主题',
-    lightModeSwitchTitle: '切换至浅色模式',
-    darkModeSwitchTitle: '切换至深色模式',
-    sidebarMenuLabel: '目录菜单',
-    returnToTopLabel: '回到顶部',
-
-    footer: {
-      message: '基于 Apache-2.0 / MIT 双协议开源 · 100% 洁净室纯 Rust 实现，与 OSGeo GeoServer 无隶属关系',
-      copyright: 'Copyright © 2026 GeoServer-RS Contributors',
     },
   },
 });

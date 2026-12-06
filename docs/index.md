@@ -3,64 +3,64 @@ layout: home
 
 hero:
   name: "GeoServer-RS"
-  text: "纯 Rust 开源空间服务器 · 双形态 GIS 工作站"
-  tagline: "零 JVM · 零外部动态库 · 100% 离线可用 · 兼容 OGC WMS / WFS / WMTS / WCS 与现代 OGC API · 内置明暗双主题现代化 Studio"
+  text: "Pure-Rust Spatial Server and Dual-Mode GIS Workstation"
+  tagline: "Zero JVM. Zero external shared libraries. 100% offline-ready. Full OGC WMS, WFS, WMTS, WCS, and OGC API coverage with an integrated light/dark Studio interface."
   image:
     src: /logo.svg
     alt: GeoServer-RS Logo
   actions:
     - theme: brand
-      text: 5 分钟快速上手 →
+      text: Quick Start
       link: /guide/quick-start
     - theme: alt
-      text: 全功能实机图鉴 (25 张截图)
+      text: Feature Tour (25 Screenshots)
       link: /features/overview
     - theme: alt
-      text: 系统架构与协议矩阵
+      text: Architecture and Protocol Matrix
       link: /reference/architecture
 
 features:
-  - icon: 🦀
-    title: 纯 Rust 高性能空间内核
-    details: 基于 Tokio + Axum、tiny-skia、cosmic-text、geo、i_overlay 与 proj4rs 全栈重构。冷启动毫秒级，无 JVM 内存膨胀与 GC 停顿，单进程即可支撑高并发地图出图与要素流式分发。
-  - icon: 🖥️
-    title: 桌面工作站 + 集群服务端双形态
-    details: 一套引擎同时驱动 Tauri v2 原生桌面工作站（本地零拷贝发布、拖放导入、内置 Sidecar 引擎）与无头单二进制服务端 / Kubernetes 水平扩展集群，支持本地配图后一键增量同步至远端生产集群。
-  - icon: 🔌
-    title: 100% 离线内网就绪
-    details: 前端 Studio、MapLibre GL、Monaco 编辑器、离线开源可变字体、EPSG 坐标系库（含 CGCS2000）、基础符号库与参考底图全部内嵌于单二进制中，通过 CI 零外链审计，开箱适配政企涉密与断网环境。
-  - icon: 🌍
-    title: 完整 OGC 经典与现代协议栈
-    details: 全面覆盖 WMS 1.1.1/1.3.0、WFS 1.1/2.0（含 WFS-T 事务编辑）、WMTS 1.0/XYZ/TMS/TileJSON、WCS 2.0.1，以及 OGC API Features / Tiles / Maps / Styles / Coverages / Processes。
-  - icon: 🎨
-    title: SLD ↔ MapLibre 双向样式工作室
-    details: 以统一 StyleIR 为核心，支持 SLD 1.0 / SE 1.1 与 MapLibre v8 JSON 双向转换并生成逐项诊断报告；内置分级设色向导、实时权威服务端预览、卷帘对比与样式版本一键回滚。
-  - icon: 🛡️
-    title: 内核级空间围栏 ACL 与零信任安全
-    details: 原生内置 RBAC、JWT / API Key / OIDC 鉴权与流式空间权限矩阵，支持按角色配置行级 CQL2 过滤、属性字段白名单与多边形空间围栏裁剪，统一覆盖所有 OGC 协议且全链路审计可追溯。
+  - icon: { src: '/icons/engine.svg', width: 22, height: 22 }
+    title: Pure-Rust Spatial Engine
+    details: Built from the ground up on Tokio, Axum, tiny-skia, cosmic-text, geo, i_overlay, and proj4rs. Starts in milliseconds without JVM heap overhead or GC pauses, handling concurrent map rendering and streaming feature delivery in a single process.
+  - icon: { src: '/icons/topology.svg', width: 22, height: 22 }
+    title: Desktop Workstation and Cluster Server
+    details: One core engine powers both the Tauri v2 native desktop workstation (zero-copy local registration, drag-and-drop import, supervised sidecar server) and the headless single-binary server or horizontally scaled Kubernetes cluster, with incremental local-to-remote sync.
+  - icon: { src: '/icons/offline.svg', width: 22, height: 22 }
+    title: Air-Gapped and Offline-Ready
+    details: The Studio UI, MapLibre GL JS, Monaco Editor, open-source variable fonts, embedded EPSG coordinate reference registry (including CGCS2000), default symbol library, and reference basemap are compiled into a single binary and verified by CI to make zero external network requests.
+  - icon: { src: '/icons/protocols.svg', width: 22, height: 22 }
+    title: Classic OWS and Modern OGC APIs
+    details: Implements WMS 1.1.1/1.3.0, WFS 1.1/2.0 (including WFS-T transactions), WMTS 1.0/XYZ/TMS/TileJSON, and WCS 2.0.1 alongside OGC API Features, Tiles, Maps, Styles, Coverages, and Processes.
+  - icon: { src: '/icons/style.svg', width: 22, height: 22 }
+    title: Bidirectional SLD and MapLibre Style Studio
+    details: Centered on a unified StyleIR, enabling bidirectional conversion between SLD 1.0 / SE 1.1 and MapLibre v8 JSON with per-rule diagnostic reports, a visual classification wizard, authoritative server preview, swipe comparison, and version rollback.
+  - icon: { src: '/icons/security.svg', width: 22, height: 22 }
+    title: Kernel-Level Spatial ACL and Zero-Trust Security
+    details: Native RBAC, JWT / API Key / OIDC authentication, and a streaming spatial access control matrix supporting per-role row-level CQL2 predicates, attribute column allowlists, and polygon fence clipping across every OGC endpoint with full audit logging.
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="GeoServer-RS Studio 深色模式首页工作台实机截图" />
+  <img src="/images/01-dashboard-dark.png" alt="GeoServer-RS Studio home dashboard in Obsidian Dark theme" />
 </div>
 
 <div class="gs-hero-showcase">
   <div class="gs-metric-strip">
     <div class="gs-metric-item">
       <div class="gs-metric-value">16+ Crates</div>
-      <div class="gs-metric-label">纯 Rust 模块化空间引擎</div>
+      <div class="gs-metric-label">Modular pure-Rust spatial engine</div>
     </div>
     <div class="gs-metric-item">
       <div class="gs-metric-value">0 JVM / 0 CDN</div>
-      <div class="gs-metric-label">单文件部署 · 100% 离线内网</div>
+      <div class="gs-metric-label">Single-binary, 100% offline deployment</div>
     </div>
     <div class="gs-metric-item">
-      <div class="gs-metric-value">22 功能模块</div>
-      <div class="gs-metric-label">明暗双主题现代 Studio UI</div>
+      <div class="gs-metric-value">22 Modules</div>
+      <div class="gs-metric-label">Light and dark Studio workspace</div>
     </div>
     <div class="gs-metric-item">
       <div class="gs-metric-value">Apache-2.0 / MIT</div>
-      <div class="gs-metric-label">商业友好的洁净室双协议开源</div>
+      <div class="gs-metric-label">Clean-room dual open-source license</div>
     </div>
   </div>
 </div>
@@ -68,20 +68,20 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="交互式地图工作台实机截图" />
-      <div class="gs-shot-caption">交互式地图工作台：多图层叠放、比例尺 HUD、实时拾取与卷帘对比</div>
+      <img src="/images/04-map-studio-dark.png" alt="Interactive Map Studio showing multi-layer overlay and GIS HUD" />
+      <div class="gs-shot-caption">Map Studio: multi-layer stacking, scale HUD, feature inspection, and swipe comparison</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="样式配图工作室实机截图" />
-      <div class="gs-shot-caption">样式配图工作室：Monaco 编辑器、SLD ↔ MapLibre 双向转换与实时预览</div>
+      <img src="/images/06-style-studio-dark.png" alt="Style Studio showing Monaco Editor and live server rendering preview" />
+      <div class="gs-shot-caption">Style Studio: offline Monaco Editor, SLD and MapLibre conversion, and live server preview</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="浅色日间模式实机截图" />
-      <div class="gs-shot-caption">WCAG AA 浅色主题：明暗双主题无缝切换，苹果风格离线开源可变字体</div>
+      <img src="/images/02-dashboard-light.png" alt="GeoServer-RS Studio home dashboard in WCAG AA Daylight light theme" />
+      <div class="gs-shot-caption">WCAG AA Daylight theme: instant light/dark switching with bundled open-source variable fonts</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="空间围栏 ACL 权限矩阵实机截图" />
-      <div class="gs-shot-caption">空间围栏 ACL：行级 CQL2 过滤、字段白名单与规则模拟器</div>
+      <img src="/images/19-acl-studio.png" alt="Spatial ACL matrix and rule evaluation simulator" />
+      <div class="gs-shot-caption">Spatial ACL: row-level CQL2 filters, column allowlists, polygon clipping, and rule simulator</div>
     </div>
   </div>
 </div>

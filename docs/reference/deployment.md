@@ -1,12 +1,12 @@
-# 生产环境与离线内网部署
+# Production and Offline Deployment
 
-GeoServer-RS 原生面向 **政企断网/离线内网、传统 Linux/Windows 物理机以及云原生 Kubernetes 集群** 三类核心部署形态。
+GeoServer-RS supports three primary deployment topologies out of the box: **air-gapped enterprise intranets, standalone Linux/Windows servers, and stateless multi-replica Kubernetes clusters**.
 
 ---
 
-## 1. 单机 Linux (`systemd`) 离线部署
+## 1. Standalone Linux (`systemd`) Offline Deployment
 
-1. 将编译好的单二进制 `gs-server` 与示例配置 `geoserver.example.toml` 拷贝至目标离线主机（无需安装 JDK / GDAL / PROJ / OpenSSL）：
+1. Copy the statically compiled `gs-server` binary and `geoserver.example.toml` onto the offline host (no JDK, GDAL, PROJ, or external OpenSSL packages required):
 
 ```bash
 sudo install -m 0755 gs-server /usr/local/bin/gs-server
@@ -14,14 +14,14 @@ sudo mkdir -p /etc/geoserver /var/lib/geoserver /var/log/geoserver
 sudo cp geoserver.example.toml /etc/geoserver/geoserver.toml
 ```
 
-2. 生成 32 字节 AES-256-GCM 主密钥用于加密数据源密码（妥善备份、严禁提交至代码库）：
+2. Generate a 32-byte AES-256-GCM master key for encrypting store credentials at rest (back up securely and never commit to version control):
 
 ```bash
 openssl rand -base64 32 | sudo tee /etc/geoserver/master.key >/dev/null
 sudo chmod 0600 /etc/geoserver/master.key
 ```
 
-3. 校验配置并安装系统服务：
+3. Validate the configuration and register the system service:
 
 ```bash
 gs-server config validate --config /etc/geoserver/geoserver.toml
@@ -33,36 +33,36 @@ sudo systemctl enable --now geoserver-rs
 
 ---
 
-## 2. Docker & Kubernetes 集群部署
+## 2. Docker and Kubernetes Cluster Deployment
 
-仓库 `deploy/` 目录已内置完整的容器与编排资产：
+Deployment manifests are maintained under `deploy/`:
 
-- **Docker / Compose**：位于 `deploy/docker/`，基于多阶段编译生成极小镜像，开箱支持离线内网导入镜像运行。
-- **Helm Chart**：位于 `deploy/helm/`，原生配置 `/healthz`（Liveness）、`/readyz`（Readiness）、`/metrics`（Prometheus ServiceMonitor）及多副本水平扩展（HPA）。
-- **反向代理模板**：位于 `deploy/proxy/`，包含 Nginx / Caddy / systemd 加固模板，正确转发 `X-Forwarded-Proto`、`X-Forwarded-Host` 与 SSE 流（关闭缓冲）。
+- **Docker / Compose (`deploy/docker/`)**: Multi-stage Dockerfiles producing minimal container images suitable for exporting and loading inside offline registries.
+- **Helm Chart (`deploy/helm/`)**: Preconfigured `/healthz` (liveness), `/readyz` (readiness), `/metrics` (Prometheus `ServiceMonitor`), and Horizontal Pod Autoscaler (HPA) templates.
+- **Reverse Proxy Templates (`deploy/proxy/`)**: Hardened Nginx, Caddy, and `systemd` unit configurations preserving `X-Forwarded-Proto`, `X-Forwarded-Host`, and unbuffered SSE streams.
 
-### 多副本无状态集群推荐架构
+### Recommended Multi-Replica Stateless Topology
 
-当部署 2 个及以上 `gs-server` 副本时：
-1. **目录数据库**：使用 `PostgreSQL` 替代本地 SQLite（通过 `gs-server db migrate-to-postgres` 可将单机 SQLite 一键平滑迁移至 PostgreSQL）。目录变更通过 PostgreSQL `LISTEN/NOTIFY` 在毫秒级通知全集群刷新 `ArcSwap<CatalogSnapshot>`。
-2. **L2 瓦片缓存**：配置共享 S3 / MinIO 对象存储（`object_store`）或共享高性能存储卷，避免重复出图。
-3. **统一主密钥**：所有集群副本共享同一 `GS_MASTER_KEY` 以解密数据库内数据源凭据。
+When scaling to two or more `gs-server` replicas:
+1. **Shared catalog database**: Back the cluster with **PostgreSQL** instead of local SQLite (`gs-server db migrate-to-postgres` migrates an existing SQLite catalog directly to PostgreSQL). Catalog writes propagate across all replicas within milliseconds via PostgreSQL `LISTEN/NOTIFY`, refreshing each node's lock-free `ArcSwap<CatalogSnapshot>`.
+2. **Shared L2 tile cache**: Point the L2 cache backend to shared S3 / MinIO object storage (`object_store`) or a shared high-throughput volume to prevent redundant rendering across replicas.
+3. **Shared master key**: Provide the same `GS_MASTER_KEY` across all replicas so every node can decrypt stored datasource credentials consistently.
 
 ---
 
-## 3. 完全断网（Air-Gapped）源码离线构建
+## 3. Air-Gapped Source Build
 
-如目标安全域不允许任何外网访问，可在联网中转机提前准备离线包：
+When security policy requires compiling from source inside a network-isolated environment, vendor all Rust and frontend dependencies on a connected build host first:
 
 ```bash
-# 在联网环境打包 Rust 与前端离线依赖缓存
+# On an internet-connected staging host: vendor Rust and frontend caches
 cargo vendor vendor/
 pnpm --dir ui fetch
 
-# 拷贝整个仓库 + vendor/ + pnpm-store/ 进入内网后离线构建
+# Transfer the repository, vendor/, and pnpm-store/ into the air-gapped enclave
 pnpm --dir ui install --offline
 pnpm --dir ui run verify
 cargo build --release --offline -p gs-server
 ```
 
-更多内网证书配置、安全沙箱及离线包校验细则，请查阅 [离线与内网部署规范 (EN)](/OFFLINE_DEPLOYMENT)。
+For internal PKI certificates, systemd sandboxing profiles, and offline artifact verification checklists, refer to the [Offline Deployment Specification](/OFFLINE_DEPLOYMENT).

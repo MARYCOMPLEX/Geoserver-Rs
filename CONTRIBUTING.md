@@ -109,5 +109,5 @@ helm lint deploy/helm/geoserver-rs
 ## 6. Getting Help
 
 - Review [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/MASTER_BACKLOG.md](docs/MASTER_BACKLOG.md) before designing large changes.
-- Open a GitHub Discussion or Issue for architectural proposals before submitting large multi-crate PRs.
-- Report security issues privately according to [SECURITY.md](SECURITY.md) — **never** in a public issue or PR.
+- Open a GitHub [Discussion](https://github.com/MARYCOMPLEX/Geoserver-Rs/discussions) or [Issue](https://github.com/MARYCOMPLEX/Geoserver-Rs/issues) in `MARYCOMPLEX/Geoserver-Rs` for architectural proposals before submitting large multi-crate pull requests.
+- Report security issues privately according to [SECURITY.md](SECURITY.md) — **never** in a public issue or pull request.

@@ -17,8 +17,8 @@ GeoServer-RS maintains security fixes for the latest minor release series and th
 **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
 To report a suspected vulnerability privately:
-1. Use **GitHub Private Vulnerability Reporting** (Security tab -> *Report a vulnerability*) in the repository.
-2. If private reporting is unavailable, contact the maintainers directly at `security@geoserver-rs.org` (or the repository security contact listed in the project metadata) with the subject `[SECURITY] GeoServer-RS: <brief summary>`.
+1. Use **[GitHub Private Vulnerability Reporting](https://github.com/MARYCOMPLEX/Geoserver-Rs/security/advisories/new)** (Security tab -> *Report a vulnerability*) in the `MARYCOMPLEX/Geoserver-Rs` repository.
+2. If private reporting is unavailable, contact the repository maintainers via the security contact listed in the `MARYCOMPLEX/Geoserver-Rs` repository metadata with the subject `[SECURITY] GeoServer-RS: <brief summary>`.
 
 ### What to Include
 Please provide enough detail for maintainers to reproduce and triage the issue promptly:

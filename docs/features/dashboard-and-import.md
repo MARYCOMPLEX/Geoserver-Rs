@@ -1,51 +1,51 @@
-# 首页引导工作台与数据一键导入
+# Home Dashboard and One-Click Data Import
 
-GeoServer-RS Studio 针对首次接触空间服务器的用户进行了彻底的减负重构：取消了传统 GIS 后台晦涩的多层表单菜单，进入系统即呈现 **「导入数据 → 浏览与美化 → 发布标准服务」三步引导工作台**。
-
----
-
-## 1. 首页工作台（深色与浅色双主题）
-
-### 深色主题实机截图
-
-![GeoServer-RS Studio 深色模式首页工作台](/images/01-dashboard-dark.png)
-
-### 浅色主题实机截图
-
-![GeoServer-RS Studio 浅色模式首页工作台](/images/02-dashboard-light.png)
-
-### 界面功能分区说明
-
-1. **左侧清晰分组导航（236px 固定宽度）**：
-   - **工作台**：首页引导、导入发布数据、地图工作台、样式配图
-   - **空间数据**：工作区、数据源、图层管理、图层组、图标与字体
-   - **服务与运维**：切片缓存、后台任务、集群同步、原版迁移、配置快照、协议调试
-   - **系统治理**：空间权限、用户与密钥、服务与设置、监控与关于
-2. **顶部 3 步快速开始卡片**：
-   - **第 1 步（导入本地地图数据）**：直达拖拽/零拷贝发布向导；支持直接将文件拖放到卡片区域触发导入。
-   - **第 2 步（浏览地图与美化样式）**：一键进入交互式地图工作台或样式配图工作室。
-   - **第 3 步（对外发布与分发）**：快速访问协议调试台与集群同步。
-3. **核心运行状态 KPI（四等分对称卡片）**：实时汇总工作区与数据源数、已发布图层与目录修订号 (`rev`)、地图样式库总数，以及内置切片缓存命中率与容量占用。
-4. **我的空间图层 & 标准地图服务地址（50/50 对称双栏）**：
-   - 左侧展示最近活跃图层清单，点击即可一键在地图工作台打开预览。
-   - 右侧提供 **WMS 1.3.0 / WFS 2.0.0 / WMTS 1.0.0 / OGC API Features** 标准端点地址与一键复制按钮，可直接粘贴进 QGIS、OpenLayers、MapLibre 或 Leaflet。
+GeoServer-RS Studio streamlines spatial server onboarding by replacing deeply nested legacy forms with a guided three-step workflow: **Import Data -> Inspect & Style -> Publish Standard Services**.
 
 ---
 
-## 2. 数据一键导入与本地零拷贝直注 (`/import`)
+## 1. Home Dashboard (Dark and Light Themes)
 
-![数据一键导入向导实机截图](/images/03-import-wizard.png)
+### Obsidian Dark Theme
 
-### 支持的数据格式（默认纯 Rust，无需 GDAL）
+![GeoServer-RS Studio home dashboard in Obsidian Dark theme](/images/01-dashboard-dark.png)
 
-| 类别 | 支持格式 | 典型说明 |
+### WCAG AA Daylight Theme
+
+![GeoServer-RS Studio home dashboard in WCAG AA Daylight theme](/images/02-dashboard-light.png)
+
+### Layout Overview
+
+1. **Structured Sidebar Navigation (236 px fixed width)**:
+   - **Workbench**: Dashboard, Import & Publish, Map Studio, Style Studio
+   - **Spatial Data**: Workspaces, Stores, Layers, Layer Groups, Icons & Fonts
+   - **Services & Operations**: Tile Cache, Background Tasks, Cluster Sync, Legacy Migration, Config Snapshots, OGC Demo
+   - **System Governance**: Spatial ACL, Security & Keys, Services & Settings, Observability & About
+2. **Three-Step Quick-Start Strip**:
+   - **Step 1 (Import local geospatial data)**: Opens the drag-and-drop and zero-copy registration wizard; dropping files directly onto the card initiates ingestion.
+   - **Step 2 (Inspect maps and edit styles)**: Launches Map Studio or Style Studio directly.
+   - **Step 3 (Publish and distribute)**: Navigates to OGC Demo Builder and Cluster Sync.
+3. **Operational KPI Summary Cards**: Four symmetrical cards reporting live counts of workspaces and stores, published layers and catalog revision (`rev`), total style definitions, and tile cache hit ratio and disk usage.
+4. **Spatial Layers and Standard Service Endpoints (50/50 Split)**:
+   - The left panel lists recently active layers with direct links to open them in Map Studio.
+   - The right panel provides ready-to-copy **WMS 1.3.0, WFS 2.0.0, WMTS 1.0.0, and OGC API Features** endpoint URLs for QGIS, OpenLayers, MapLibre, and Leaflet.
+
+---
+
+## 2. Data Import Wizard and Zero-Copy Registration (`/import`)
+
+![Data import wizard supporting drag-and-drop upload and local zero-copy registration](/images/03-import-wizard.png)
+
+### Supported Data Formats (Pure Rust by Default, Zero GDAL Dependency)
+
+| Category | Formats | Notes |
 | :--- | :--- | :--- |
-| **矢量文件** | Shapefile (`.shp`/`.zip`)、GeoPackage (`.gpkg`)、GeoJSON (`.geojson`)、FlatGeobuf (`.fgb`)、GeoParquet (`.parquet`) | 自动推断属性表 Schema、几何类型与空间参考（含 `.prj` / `.cpg` 中文编码识别） |
-| **栅格影像** | GeoTIFF / COG (`.tif`/`.tiff`)、ImageMosaic 镶嵌目录 | 支持多波段 RGB、单波段 DEM 高程、金字塔概览图与 NoData 透明通道 |
-| **预切片包** | PMTiles (`.pmtiles`)、MBTiles (`.mbtiles`) | 零重渲染直接透传矢量/栅格瓦片 |
-| **空间数据库** | PostgreSQL / PostGIS | 在数据源页面配置直连，支持大表流式查询与 WFS-T 事务写入 |
+| **Vector files** | Shapefile (`.shp`/`.zip`), GeoPackage (`.gpkg`), GeoJSON (`.geojson`), FlatGeobuf (`.fgb`), GeoParquet (`.parquet`) | Automatic inference of attribute schema, geometry type, and CRS (including `.prj` and `.cpg` CJK character encoding detection) |
+| **Raster imagery** | GeoTIFF / COG (`.tif`/`.tiff`), ImageMosaic directories | Multi-band RGB, single-band elevation DEM, internal pyramid overviews, and NoData transparency masks |
+| **Pre-tiled packages** | PMTiles (`.pmtiles`), MBTiles (`.mbtiles`) | Direct passthrough serving of vector and raster tiles without re-rendering |
+| **Spatial databases** | PostgreSQL / PostGIS | Configured via the Stores view; supports streaming queries on large tables and WFS-T transactional edits |
 
-### 桌面端 vs 浏览器端双模式导入机制
+### Desktop vs. Browser Ingestion Modes
 
-- **桌面工作站 (`gs-desktop`) — 本地零拷贝直注**：拖入或选择本地 GB 级 GeoTIFF / GeoPackage 文件时，通过 Tauri 原生路径转发直接注册文件路径，**无需复制文件与占用双倍磁盘空间**，秒级完成发布。
-- **Web 浏览器端 — 分片断点上传**：基于 `/api/v1/import/uploads` 分片上传与 SHA-256 校验，自动解压 Shapefile ZIP 包并一步完成数据源创建、边界框计算与图层发布。
+- **Desktop Workstation (`gs-desktop`) — Zero-Copy Local Registration**: Selecting or dropping multi-gigabyte local GeoTIFF or GeoPackage files registers the native file path via Tauri IPC without copying data or duplicating disk usage, publishing layers in milliseconds.
+- **Web Browser — Chunked Resumable Upload**: Uploads files via `/api/v1/import/uploads` with chunk resumption and SHA-256 verification, automatically extracts Shapefile ZIP archives, computes spatial bounds, and publishes the store and layer in a single step.

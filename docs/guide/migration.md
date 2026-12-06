@@ -1,16 +1,16 @@
-# 从原版 Java GeoServer 迁移
+# Migrating from Legacy Java GeoServer
 
-GeoServer-RS 在**空间领域概念**（Workspace / Store / Layer / LayerGroup / Style）与 **OGC 服务端点路径**（`/geoserver/wms`、`/geoserver/wfs`、`/geoserver/wcs`、`/geoserver/gwc/service/wmts` 及工作区虚拟服务）层面与原版保持高度一致，现有的 **QGIS、OpenLayers、MapLibre、Leaflet、Cesium、ArcGIS** 业务前端通常无需修改代码即可平滑切换。
+GeoServer-RS aligns closely with legacy Java GeoServer in both its **spatial catalog hierarchy** (`Workspace` / `Store` / `Layer` / `LayerGroup` / `Style`) and its **OGC service endpoints** (`/geoserver/wms`, `/geoserver/wfs`, `/geoserver/wcs`, `/geoserver/gwc/service/wmts`, and per-workspace virtual services). Existing **QGIS, OpenLayers, MapLibre, Leaflet, Cesium, and ArcGIS** clients typically transition without application code changes.
 
-同时，GeoServer-RS 内置了洁净室实现的自动迁移引擎 `gs-migrator`，既支持命令行批量迁移，也提供图形化 **原版迁移向导**。
+The built-in clean-room migration engine (`gs-migrator`) supports both batch CLI execution and the interactive **Legacy Migration** wizard in Studio.
 
 ---
 
-## 迁移四步法
+## Four-Step Migration Procedure
 
-### 第 1 步：只读预检（Dry-Run）
+### Step 1: Read-Only Dry-Run Audit
 
-强烈建议先执行 `--dry-run` 生成结构化迁移诊断报告，确认路径映射、样式转换项与潜在告警，不会修改任何目标目录数据：
+Run `--dry-run` first to generate a structured diagnostic report detailing path remappings, style conversions, and compatibility warnings without modifying the target data directory:
 
 ```bash
 gs-server migrate-geoserver \
@@ -20,15 +20,15 @@ gs-server migrate-geoserver \
   --dry-run
 ```
 
-### 第 2 步：路径映射与凭据安全迁移
+### Step 2: Path Remapping and Credential Migration
 
-- **文件路径重写**：使用 `--remap-path "旧前缀=新前缀"`（可重复多次）自动修正原版 `datastore.xml` / `coveragestore.xml` 中的绝对文件路径。
-- **数据源加密口令**：如原版 `data_dir` 使用 JCEKS 密钥库加密了 PostGIS 等数据库连接口令，可通过 `--master-password-env LEGACY_MASTER_PW` 指定包含主口令的环境变量名（避免明文口令落入命令行历史），迁移引擎会自动解密并立即使用 GeoServer-RS 的 **AES-256-GCM** 主密钥重新加密入库。
-- **用户密码平滑升级**：原版旧哈希算法导入后会标记为历史哈希，用户在首次成功登录 GeoServer-RS 时自动透明升级为 **Argon2id**。
+- **Filesystem path rewriting**: Pass `--remap-path "OLD_PREFIX=NEW_PREFIX"` (repeatable) to rewrite legacy absolute file paths in `datastore.xml` and `coveragestore.xml`.
+- **Encrypted store credentials**: If the legacy `data_dir` encrypts PostGIS or store passwords with a JCEKS keystore, pass `--master-password-env LEGACY_MASTER_PW` referencing the environment variable holding the master password (avoiding plaintext secrets in shell history). The migrator decrypts each secret in memory and re-encrypts it immediately under the GeoServer-RS **AES-256-GCM** master key.
+- **Transparent password hash upgrades**: Imported legacy user password hashes are flagged and automatically re-hashed with **Argon2id** upon each user's next successful sign-in.
 
-### 第 3 步：执行正式迁移（CLI 或 Studio 可视化向导）
+### Step 3: Execute Migration (CLI or Studio Wizard)
 
-命令行执行：
+CLI execution:
 
 ```bash
 export LEGACY_MASTER_PW="<legacy-master-password>"
@@ -39,19 +39,19 @@ gs-server migrate-geoserver \
   --master-password-env LEGACY_MASTER_PW
 ```
 
-或在桌面端 / Web Studio 的 **「原版迁移」** 页面选择源目录路径、配置路径映射并点击一键导入，实时查看成功导入的工作区、数据源、图层、图层组与样式数量明细（详见 [集群同步、快照与原版迁移](/features/cluster-sync-and-snapshots)）。
+Alternatively, open **Legacy Migration** in Studio, specify the source directory path and path remapping rules, and execute the import while monitoring workspace, store, layer, layer group, and style totals in real time (see [Cluster Sync, Snapshots, and Migration](/features/cluster-sync-and-snapshots)).
 
-### 第 4 步：出图核验与切流
+### Step 4: Visual Verification and Traffic Cutover
 
-1. 查看 `migration-report.json` 中的每一条 `EXACT` / `APPROXIMATED` / `UNSUPPORTED` 提示（例如 CSS/YSLD 样式或 FreeMarker 模板转换详情）。
-2. 在 **地图工作台** 逐一预览关键业务图层与图层组，核验坐标系、边界框、中文注记与渲染样式。
-3. 核验无误后将反向代理或 DNS 切流至 GeoServer-RS。
+1. Inspect `migration-report.json` and review every `EXACT`, `APPROXIMATED`, and `UNSUPPORTED` entry (for example, CSS/YSLD style conversions or FreeMarker template notices).
+2. Preview critical layers and layer groups in **Map Studio** to verify coordinate reference systems, bounding boxes, CJK/multilingual labeling, and symbology.
+3. Cut over reverse-proxy routing or DNS traffic to GeoServer-RS once verification passes.
 
 ---
 
-## 有意做出的架构取舍（请提前评估）
+## Intentional Architectural Divergences
 
-为了保持代码精简、强类型与高安全性，GeoServer-RS 在以下两处不追求与原版 1:1 历史兼容：
+To maintain strong typing, smaller attack surface, and clean maintainability, GeoServer-RS intentionally diverges from legacy Java GeoServer in two areas:
 
-1. **管理控制面 REST API**：不再模拟老旧的 `/geoserver/rest/*` XML 接口，而是提供全新的 **OpenAPI 3.1 强类型 JSON `/api/v1/*`** 管理接口，强制鉴权并支持 `ETag` / `If-Match` 乐观并发控制与 RFC 7807 错误体。完整接口对照表见 [原版迁移工程指南 (EN)](/MIGRATION_GUIDE)。
-2. **已淘汰的遗留协议**：不再实现已逐步退出的 **CSW 2.0.2**、**XML WPS 1.0/2.0** 及 **WCS 1.0/1.1**，推荐使用对应的现代标准替代：**OGC API Processes** 与 **WCS 2.0.1 / OGC API Coverages**。
+1. **Management REST API**: Rather than emulating the legacy XML `/geoserver/rest/*` endpoints, GeoServer-RS provides a strongly typed **OpenAPI 3.1 JSON API at `/api/v1/*`** with mandatory authentication, `ETag` / `If-Match` optimistic concurrency control, and RFC 7807 error payloads. See the full endpoint mapping in the [Migration Engineering Guide](/MIGRATION_GUIDE).
+2. **Deprecated legacy protocols**: **CSW 2.0.2**, **XML WPS 1.0/2.0**, and **WCS 1.0/1.1** are not implemented. Use their modern replacements: **OGC API Processes** and **WCS 2.0.1 / OGC API Coverages**.

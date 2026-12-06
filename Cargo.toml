@@ -27,7 +27,8 @@ edition = "2021"
 rust-version = "1.85"
 license = "Apache-2.0 OR MIT"
 authors = ["GeoServer-RS Contributors"]
-repository = "https://github.com/geoserver-rs/geoserver-rs"
+repository = "https://github.com/MARYCOMPLEX/Geoserver-Rs"
+homepage = "https://marycomplex.github.io/Geoserver-Rs/"
 description = "Clean-room Rust geospatial server and dual-mode GIS workstation built from OGC standards"
 
 [workspace.lints.rust]

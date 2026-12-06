@@ -1,51 +1,51 @@
-# 桌面工作站 vs 服务端双形态架构
+# Desktop Workstation vs. Server Architecture
 
-GeoServer-RS 最大的工程特色之一是 **“一套纯 Rust 空间引擎，两种互补运行形态”**。无论是在个人笔记本上本地配图，还是在数据中心运行高可用集群，底层的几何计算、样式编译、渲染出图、空间 ACL 与 OGC 协议解析代码 **100% 复用**，彻底消除“本地配好图、上线效果不一致”的经典痛点。
+GeoServer-RS is built around a **single pure-Rust spatial engine serving two complementary runtime modes**. Whether authoring maps on a local workstation or serving production traffic from a high-availability cluster, geometry processing, style compilation, cartographic rendering, Spatial ACL enforcement, and OGC protocol handling execute the **exact same codebase**. This eliminates rendering divergence between local map authoring and production publishing.
 
 ---
 
-## 双形态架构对比
+## Dual-Mode Topology
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
 │                     GeoServer-RS Studio (React 19 UI)                      │
-│          同一套明暗双主题界面 · 100% 离线打包 · Apple 风格开源字体          │
+│     Unified Light & Dark UI · 100% Offline Bundle · Open Variable Fonts    │
 └───────────────────┬────────────────────────────────────┬───────────────────┘
                     │ Tauri IPC + 127.0.0.1 Ephemeral    │ Same-Origin HTTP/HTTPS
                     ▼                                    ▼
 ┌────────────────────────────────────┐   ┌────────────────────────────────────┐
-│    形态 A：原生桌面工作站           │   │     形态 B：无头服务端 / 集群      │
-│    gs-desktop (Tauri v2 Shell)     │   │     gs-server (Single Binary)      │
+│ Mode A: Native Desktop Workstation │   │ Mode B: Headless Server / Cluster  │
+│ gs-desktop (Tauri v2 Shell)        │   │ gs-server (Single Binary)          │
 ├────────────────────────────────────┤   ├────────────────────────────────────┤
-│ • 监管独立 gs-server --child 子进程 │   │ • 独立运行于 Linux / Windows / K8s │
-│ • CSPRNG 会话令牌通过 stdin 传递    │   │ • SQLite WAL 或 PostgreSQL 目录库  │
-│ • 本地目录零拷贝直注大文件          │   │ • LISTEN/NOTIFY 集群快照热同步     │
-│ • 系统托盘驻留 & 局域网安全共享     │   │ • 原生 systemd / Windows 服务管理  │
-│ • 一键导出 QGIS (.qgs) 工程文件    │   │ • 内置 rustls HTTPS 与 Prometheus  │
+│ • Supervises gs-server --child     │   │ • Runs on Linux, Windows, or K8s   │
+│ • CSPRNG session token via stdin   │   │ • SQLite WAL or PostgreSQL catalog │
+│ • Zero-copy local registration     │   │ • LISTEN/NOTIFY cluster snapshot   │
+│ • System tray & secured LAN share  │   │ • Native systemd / Windows service │
+│ • One-click QGIS (.qgs) export     │   │ • Embedded rustls TLS & Prometheus │
 └───────────────────┬────────────────┘   └───────────────────▲────────────────┘
                     │                                        │
-                    └────── 集群同步协议 (/api/v1/sync/*) ───┘
-                           Diff 对比 · 冲突检测 · 一键增量推送
+                    └────── Cluster Sync (/api/v1/sync/*) ───┘
+                         Diff Preview · Conflict Check · Atomic Apply
 ```
 
 ---
 
-## 适用场景与选型建议
+## Mode Selection Matrix
 
-| 维度 | 原生桌面工作站 (`gs-desktop`) | 服务端 / 集群 (`gs-server`) |
+| Dimension | Native Desktop Workstation (`gs-desktop`) | Headless Server / Cluster (`gs-server`) |
 | :--- | :--- | :--- |
-| **典型用户** | GIS 制图师、遥感/空间分析师、前后端联调工程师 | 运维工程师、GIS 平台架构师、企业地图中台 |
-| **启动方式** | 双击可执行文件，自动托管 `gs-server` 子进程 | CLI / `systemd` / Windows Service / Docker / Helm |
-| **数据导入** | 支持操作系统原生文件选择器与**本地路径零拷贝注册** | 支持浏览器分片断点上传、服务器目录挂载、PostGIS 直连 |
-| **安全默认策略** | 绑定 `127.0.0.1` 随机端口 + `stdin` 临时令牌；开启局域网共享时强制启用认证 | 默认强制认证（JWT / API Key / Basic / OIDC），支持 TLS 证书热加载 |
-| **崩溃保护与安全模式** | 内置指数退避重启与熔断机制，支持一键切换「只读安全模式」排障 | 支持 `systemd` 沙箱隔离与 Kubernetes Liveness/Readiness 探针 |
-| **多实例管理** | 顶部工作站选择器可在**本地引擎**与任意多个**远端生产/测试集群**间秒级切换 | 单实例或通过外部负载均衡构成多副本无状态集群 |
+| **Primary users** | Cartographers, geospatial analysts, frontend/backend developers | Operations engineers, GIS platform architects, enterprise map services |
+| **Startup model** | Native executable launching a supervised `gs-server` child process | CLI, `systemd`, Windows Service, Docker, or Helm |
+| **Data ingestion** | OS native file picker with **zero-copy local path registration** | Chunked resumable browser upload, server directory mounts, direct PostGIS connections |
+| **Default security posture** | Binds `127.0.0.1` on an ephemeral port with a `stdin`-delivered token; enforces authentication when LAN sharing is enabled | Mandatory authentication (JWT / API Key / Basic / OIDC) and hot-reloading TLS certificates |
+| **Fault isolation and recovery** | Exponential-backoff child restart, circuit breaker, and one-click Read-Only Safe Mode | `systemd` sandboxing and Kubernetes Liveness/Readiness probes |
+| **Multi-instance control** | Top bar instance switcher toggles between the **local engine** and any number of **remote staging/production clusters** | Single node or stateless multi-replica cluster behind a load balancer |
 
 ---
 
-## 推荐团队协作工作流：本地制图 → 一键发布集群
+## Recommended Team Workflow: Author Locally, Publish Incrementally
 
-1. **本地零拷贝快速迭代**：在个人电脑使用 `gs-desktop` 直接挂载本地海量 Shapefile / GeoPackage / GeoTIFF，利用 **样式配图工作室** 实时调整 SLD / MapLibre 样式，并用卷帘对比核对服务端权威渲染效果。
-2. **添加远端集群连接**：在顶部实例下拉菜单或 **集群同步** 页面添加测试/生产环境 `gs-server` 地址与凭据（桌面端凭据加密保存于操作系统原生 Keyring）。
-3. **差异预览与增量推送**：进入 **集群同步** 页面执行 `Diff` 对比，精确预览即将新增、变更或删除的工作区、图层与样式，确认无冲突后一键 `Apply` 原子发布到生产集群。
-4. **快照留档与快速回滚**：在 **配置快照** 页面导出 YAML/JSON 声明式快照纳入 Git 仓库，实现空间目录配置的 GitOps 审计与秒级回滚。
+1. **Zero-copy local iteration**: Open `gs-desktop` and mount large local Shapefile, GeoPackage, or GeoTIFF datasets directly from disk. Author SLD or MapLibre styles in **Style Studio** and verify authoritative output with split-screen swipe comparison.
+2. **Connect to a remote cluster**: Register staging or production `gs-server` endpoints and credentials in the top instance switcher or the **Cluster Sync** view. On desktop, credentials are stored in the operating system keyring.
+3. **Preview diffs and apply atomically**: Run a `Diff` check in **Cluster Sync** to inspect additions, updates, removals, and concurrent-edit conflicts across workspaces, layers, styles, and ACL rules, then execute an atomic `Apply`.
+4. **Archive snapshots for GitOps**: Export deterministic YAML/JSON snapshots from **Config Snapshots** into Git for code review, audit history, and fast rollback.

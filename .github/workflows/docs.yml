@@ -35,18 +35,24 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: "22"
           cache: pnpm
           cache-dependency-path: docs/pnpm-lock.yaml
 
       - name: Install documentation dependencies
         working-directory: docs
-        run: pnpm install --frozen-lockfile
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile
+          else
+            pnpm install
+          fi
 
       - name: Build VitePress site
         working-directory: docs
         env:
-          DOCS_BASE: /${{ github.event.repository.name }}/
+          DOCS_BASE: /${{ github.event.repository.name || 'Geoserver-Rs' }}/
+          NODE_OPTIONS: --max-old-space-size=4096
         run: pnpm run docs:build
 
       - name: Upload Pages artifact

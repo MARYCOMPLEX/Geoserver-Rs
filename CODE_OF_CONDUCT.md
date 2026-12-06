@@ -24,11 +24,11 @@ The following behaviors are unacceptable in all project spaces:
 
 ## 4. Scope
 
-This Code of Conduct applies across all official project spaces — including GitHub repositories, issues, pull requests, discussions, release notes, chat channels, and public representations of the project.
+This Code of Conduct applies across all official project spaces — including the `MARYCOMPLEX/Geoserver-Rs` GitHub repository (`https://github.com/MARYCOMPLEX/Geoserver-Rs`), issues, pull requests, discussions, documentation, release notes, and public representations of the project.
 
 ## 5. Reporting & Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported privately to the project maintainers at `conduct@geoserver-rs.org` (or via the repository maintainer contact). All reports will be reviewed promptly and handled with confidentiality.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported privately to the `MARYCOMPLEX/Geoserver-Rs` project maintainers via the repository maintainer contact listed in the repository metadata. All reports will be reviewed promptly and handled with confidentiality.
 
 Maintainers reserve the right to take fair, proportionate enforcement actions, including:
 1. **Private Warning**: A confidential explanation of the violation and expected corrective behavior.
