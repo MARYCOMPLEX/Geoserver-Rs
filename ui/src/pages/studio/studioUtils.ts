@@ -9,19 +9,24 @@
 import { useCallback } from 'react';
 import { apiClient } from '@/api/client';
 import type { BoundingBox, FeatureCollectionResponse, ServiceType } from '@/api/types';
-import { useWorkbenchStore } from '@/store/workbenchStore';
+import { translatePhrase } from '@/i18n/phraseEngine';
+import { useWorkbenchStore, type LocaleCode } from '@/store/workbenchStore';
 
 /* -------------------------------------------------------------------------- */
-/* Bilingual Studio Text Helper (reacts live to TopBar zh-CN / en-US toggle)  */
+/* Multilingual Studio Text Helper (reacts live to 16-language LocaleSwitcher)*/
 /* -------------------------------------------------------------------------- */
 
-export function useStudioLocale(): 'zh-CN' | 'en-US' {
+export function useStudioLocale(): LocaleCode {
   return useWorkbenchStore((s) => s.locale);
 }
 
 export function useStudioTr(): (en: string, zh: string) => string {
-  const locale = useStudioLocale();
-  return useCallback((en: string, zh: string) => (locale === 'zh-CN' ? zh : en), [locale]);
+  const locale = useWorkbenchStore((s) => s.locale);
+  const localeRevision = useWorkbenchStore((s) => s.localeRevision);
+  return useCallback(
+    (en: string, zh: string) => translatePhrase(locale, en, zh),
+    [locale, localeRevision],
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -54,11 +59,35 @@ export function formatUptime(secs: number): string {
   return `${rem}s`;
 }
 
-export function formatRelativeTime(iso: string, locale?: 'zh-CN' | 'en-US'): string {
+export function formatRelativeTime(iso: string, locale?: LocaleCode): string {
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return iso;
+  const resolvedLocale = locale ?? useWorkbenchStore.getState().locale;
+  const deltaSec = Math.round((ts - Date.now()) / 1000);
+  const absSec = Math.abs(deltaSec);
+
+  if (typeof Intl !== 'undefined' && typeof Intl.RelativeTimeFormat === 'function') {
+    try {
+      const rtf = new Intl.RelativeTimeFormat(resolvedLocale, { numeric: 'auto' });
+      if (absSec < 5) return rtf.format(0, 'second');
+      if (absSec < 60) return rtf.format(deltaSec, 'second');
+      const deltaMin = Math.round(deltaSec / 60);
+      if (Math.abs(deltaMin) < 60) return rtf.format(deltaMin, 'minute');
+      const deltaHr = Math.round(deltaSec / 3600);
+      if (Math.abs(deltaHr) < 24) return rtf.format(deltaHr, 'hour');
+      const deltaDays = Math.round(deltaSec / 86400);
+      if (Math.abs(deltaDays) < 30) return rtf.format(deltaDays, 'day');
+      const deltaMonths = Math.round(deltaSec / (86400 * 30));
+      if (Math.abs(deltaMonths) < 12) return rtf.format(deltaMonths, 'month');
+      const deltaYears = Math.round(deltaSec / (86400 * 365));
+      return rtf.format(deltaYears, 'year');
+    } catch {
+      // Fall through to safe fallback below
+    }
+  }
+
   const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
-  const isZh = locale === 'zh-CN';
+  const isZh = resolvedLocale === 'zh-CN';
   if (diffSec < 5) return isZh ? '刚刚' : 'just now';
   if (diffSec < 60) return isZh ? `${diffSec} 秒前` : `${diffSec}s ago`;
   const diffMin = Math.floor(diffSec / 60);

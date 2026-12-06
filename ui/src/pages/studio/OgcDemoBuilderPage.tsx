@@ -1606,6 +1606,7 @@ export function OgcDemoBuilderPage() {
                     <Button
                       size="sm"
                       variant="primary"
+                      data-testid="ogc-demo-send"
                       loading={sending}
                       leftIcon={<Play className="h-3.5 w-3.5" />}
                       onClick={() => void executeRequest()}

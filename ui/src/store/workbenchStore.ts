@@ -1,8 +1,16 @@
 import { create } from 'zustand';
+import {
+  LOCALE_STORAGE_KEY,
+  applyLocaleToDocument,
+  detectInitialLocale,
+  normalizeLocaleCode,
+  type LocaleCode,
+} from '@/i18n/locales';
+import { ensureLocaleLoaded } from '@/i18n';
 
+export type { LocaleCode } from '@/i18n/locales';
 export type ThemeMode = 'dark' | 'light';
 export type ThemePreference = ThemeMode | 'system';
-export type LocaleCode = 'zh-CN' | 'en-US';
 export type InspectorTab = 'layer' | 'style' | 'code' | 'acl';
 export type BottomDrawerTab = 'attributes' | 'waterfall' | 'logs' | 'report';
 export type MapPreviewMode = 'vector' | 'wms' | 'swipe' | 'tile-grid';
@@ -35,6 +43,7 @@ interface WorkbenchState {
   theme: ThemeMode;
   themePreference: ThemePreference;
   locale: LocaleCode;
+  localeRevision: number;
 
   /** Layout panel sizes and visibility */
   navCollapsed: boolean;
@@ -85,7 +94,7 @@ interface WorkbenchState {
 }
 
 const THEME_KEY = 'geoserver_rs.theme';
-const LOCALE_KEY = 'geoserver_rs.locale';
+const LOCALE_KEY = LOCALE_STORAGE_KEY;
 
 function getSystemTheme(): ThemeMode {
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
@@ -111,12 +120,11 @@ function readInitialThemePreference(): ThemePreference {
 function readInitialLocale(): LocaleCode {
   try {
     const saved = window.localStorage.getItem(LOCALE_KEY);
-    if (saved === 'zh-CN' || saved === 'en-US') return saved;
+    if (saved) return normalizeLocaleCode(saved);
   } catch {
     // ignore
   }
-  const nav = typeof navigator !== 'undefined' ? navigator.language : 'zh-CN';
-  return nav.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US';
+  return detectInitialLocale();
 }
 
 export function applyThemeToDocument(theme: ThemeMode): void {
@@ -135,6 +143,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   theme: initialTheme,
   themePreference: initialThemePreference,
   locale: readInitialLocale(),
+  localeRevision: 0,
 
   navCollapsed: false,
   sidebarOpen: false,
@@ -189,16 +198,18 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
     get().setTheme(next);
   },
 
-  setLocale: (locale) => {
+  setLocale: (rawLocale) => {
+    const locale = normalizeLocaleCode(rawLocale);
     try {
       window.localStorage.setItem(LOCALE_KEY, locale);
     } catch {
       // ignore
     }
-    if (typeof document !== 'undefined') {
-      document.documentElement.lang = locale;
-    }
+    applyLocaleToDocument(locale);
     set({ locale });
+    void ensureLocaleLoaded(locale).then(() => {
+      set((state) => ({ localeRevision: state.localeRevision + 1 }));
+    });
   },
 
   setNavCollapsed: (navCollapsed) => set({ navCollapsed }),

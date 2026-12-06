@@ -173,7 +173,7 @@ export function formatTimestamp(iso?: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const locale = useWorkbenchStore.getState().locale === 'zh-CN' ? 'zh-CN' : 'en-US';
+  const locale = useWorkbenchStore.getState().locale;
   return d.toLocaleString(locale, {
     year: 'numeric',
     month: '2-digit',

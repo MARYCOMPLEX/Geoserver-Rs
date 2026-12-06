@@ -668,7 +668,7 @@ export interface GlobalSettings {
   charset: string;
   num_decimals: number;
   verbose_exceptions: boolean;
-  default_language: 'zh-CN' | 'en-US';
+  default_language: string;
   audit_retention_days: number;
   rate_limit_enabled: boolean;
   max_concurrent_renders: number;

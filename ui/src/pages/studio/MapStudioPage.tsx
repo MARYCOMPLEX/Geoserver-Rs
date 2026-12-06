@@ -1258,6 +1258,8 @@ export function MapStudioPage() {
                                 </button>
                                 <button
                                   type="button"
+                                  data-testid="zoom-to-layer"
+                                  data-layer={item.qualifiedName}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleZoomToLayer(item.layerId);
@@ -1653,6 +1655,7 @@ export function MapStudioPage() {
                     {/* Mode 2: Authoritative WMS */}
                     <button
                       type="button"
+                      data-testid="map-mode-wms"
                       onClick={() => {
                         setTileGridOverlay(false);
                         setMapPreviewMode('wms');

@@ -18,10 +18,10 @@ import {
 import { apiClient } from '@/api/client';
 import { usePlatform } from '@/platform';
 import { useHasShellLoginChrome } from '@/components/layout/AppShell';
+import { LocaleSwitcher } from '@/components/layout/LocaleSwitcher';
 import { useInstanceStore } from '@/store/instanceStore';
 import { useWorkbenchStore } from '@/store/workbenchStore';
 import { toast } from '@/store/toastStore';
-import i18n from '@/i18n';
 import { Badge, Button, Input, Switch, cn } from '@/components/ui';
 
 export function LoginPage() {
@@ -37,8 +37,6 @@ export function LoginPage() {
 
   const theme = useWorkbenchStore((s) => s.theme);
   const setTheme = useWorkbenchStore((s) => s.setTheme);
-  const locale = useWorkbenchStore((s) => s.locale);
-  const setLocale = useWorkbenchStore((s) => s.setLocale);
   const setRemoteModalOpen = useWorkbenchStore((s) => s.setRemoteModalOpen);
 
   const [username, setUsername] = useState('admin');
@@ -58,12 +56,6 @@ export function LoginPage() {
           ? window.location.host
           : '127.0.0.1'
       : (activeRemote?.baseUrl ?? activeInstanceId);
-
-  const handleToggleLocale = () => {
-    const next = locale === 'zh-CN' ? 'en-US' : 'zh-CN';
-    setLocale(next);
-    void i18n.changeLanguage(next);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,20 +146,7 @@ export function LoginPage() {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleToggleLocale}
-            aria-label={t('topbar.toggleLanguage')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-default bg-bg-panel px-3 text-[13px] font-medium hover:bg-bg-hover transition-colors cursor-pointer"
-          >
-            <span className={locale === 'zh-CN' ? 'font-semibold text-accent' : 'text-text-muted'}>
-              中文
-            </span>
-            <span className="text-text-subtle">/</span>
-            <span className={locale === 'en-US' ? 'font-semibold text-accent' : 'text-text-muted'}>
-              EN
-            </span>
-          </button>
+          <LocaleSwitcher align="end" />
         </div>
       )}
 

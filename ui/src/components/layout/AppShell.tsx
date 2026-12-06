@@ -42,9 +42,9 @@ import { usePlatform, type NativeFileDropEvent } from '@/platform';
 import { useInstanceStore } from '@/store/instanceStore';
 import { useWorkbenchStore } from '@/store/workbenchStore';
 import { toast } from '@/store/toastStore';
-import i18n from '@/i18n';
 import { Badge, Button, SplitPane, Tooltip, cn } from '@/components/ui';
 import { TopBar } from './TopBar';
+import { LocaleSwitcher } from './LocaleSwitcher';
 import { CatalogSidebar } from './CatalogSidebar';
 import { InspectorPanel, type InspectorSlotOverrides } from './InspectorPanel';
 import { BottomDrawer } from './BottomDrawer';
@@ -261,8 +261,6 @@ export function AppShell({
 
   const theme = useWorkbenchStore((s) => s.theme);
   const setTheme = useWorkbenchStore((s) => s.setTheme);
-  const locale = useWorkbenchStore((s) => s.locale);
-  const setLocale = useWorkbenchStore((s) => s.setLocale);
   const navCollapsed = useWorkbenchStore((s) => s.navCollapsed);
   const setNavCollapsed = useWorkbenchStore((s) => s.setNavCollapsed);
   const sidebarOpen = useWorkbenchStore((s) => s.sidebarOpen);
@@ -385,12 +383,6 @@ export function AppShell({
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
-  const handleToggleLocale = () => {
-    const next = locale === 'zh-CN' ? 'en-US' : 'zh-CN';
-    setLocale(next);
-    void i18n.changeLanguage(next);
-  };
-
   const handleSafeModeRestart = async () => {
     setRestartingEngine(true);
     try {
@@ -457,20 +449,7 @@ export function AppShell({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handleToggleLocale}
-              aria-label={t('topbar.toggleLanguage')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-default bg-bg-panel px-3 text-[13px] font-medium hover:bg-bg-hover transition-colors cursor-pointer"
-            >
-              <span className={locale === 'zh-CN' ? 'font-semibold text-accent' : 'text-text-muted'}>
-                中文
-              </span>
-              <span className="text-text-subtle">/</span>
-              <span className={locale === 'en-US' ? 'font-semibold text-accent' : 'text-text-muted'}>
-                EN
-              </span>
-            </button>
+            <LocaleSwitcher align="end" />
           </div>
 
           <main className="flex-1 overflow-auto">{children}</main>

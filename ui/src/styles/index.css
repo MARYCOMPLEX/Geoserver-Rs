@@ -43,8 +43,34 @@
   --color-status-sync: var(--gs-status-sync);
   --color-status-sync-soft: var(--gs-status-sync-soft);
 
-  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Noto Sans SC Variable", "Noto Sans SC", "Noto Sans CJK SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Noto Sans SC Variable", "Noto Sans SC", "Noto Sans CJK SC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans Arabic", "Noto Sans Devanagari", "Nirmala UI", "Hiragino Sans GB", "Microsoft YaHei UI", "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Native script font stacks so Japanese, Traditional Chinese, Korean, Arabic, and Hindi use authentic regional glyphs offline */
+html:lang(zh-TW),
+html:lang(zh-TW) body {
+  font-family: "Inter Variable", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans SC Variable", sans-serif;
+}
+
+html:lang(ja),
+html:lang(ja) body {
+  font-family: "Inter Variable", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", "Noto Sans SC Variable", sans-serif;
+}
+
+html:lang(ko),
+html:lang(ko) body {
+  font-family: "Inter Variable", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+
+html:lang(hi),
+html:lang(hi) body {
+  font-family: "Inter Variable", "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", "Segoe UI", sans-serif;
+}
+
+html:lang(ar),
+html:lang(ar) body {
+  font-family: "Inter Variable", "Noto Sans Arabic", "Segoe UI", "Tahoma", "Arial", sans-serif;
 }
 
 :root,
@@ -185,6 +211,26 @@ kbd,
 samp {
   font-family: var(--font-mono);
   font-feature-settings: "liga" 1, "calt" 1;
+}
+
+/* RTL layout safeguards: keep code, editors, map canvas, and technical inputs LTR */
+[dir="rtl"] code,
+[dir="rtl"] pre,
+[dir="rtl"] kbd,
+[dir="rtl"] samp,
+[dir="rtl"] .monaco-editor,
+[dir="rtl"] .maplibregl-map,
+[dir="rtl"] .gs-code-surface {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input.font-mono,
+[dir="rtl"] textarea.font-mono {
+  direction: ltr;
+  text-align: left;
 }
 
 /* Studio 2.0 adaptive surface & GIS viewport utilities */

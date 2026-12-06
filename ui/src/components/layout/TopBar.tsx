@@ -24,7 +24,6 @@ import { usePlatform } from '@/platform';
 import { useInstanceStore } from '@/store/instanceStore';
 import { useWorkbenchStore } from '@/store/workbenchStore';
 import { toast } from '@/store/toastStore';
-import i18n from '@/i18n';
 import {
   Badge,
   Button,
@@ -37,6 +36,7 @@ import {
   Tooltip,
   cn,
 } from '@/components/ui';
+import { LocaleSwitcher } from './LocaleSwitcher';
 
 export interface TopBarProps {
   onSyncClick?: () => void;
@@ -59,8 +59,6 @@ export function TopBar({ onSyncClick }: TopBarProps) {
 
   const theme = useWorkbenchStore((s) => s.theme);
   const setTheme = useWorkbenchStore((s) => s.setTheme);
-  const locale = useWorkbenchStore((s) => s.locale);
-  const setLocale = useWorkbenchStore((s) => s.setLocale);
   const sidebarOpen = useWorkbenchStore((s) => s.sidebarOpen);
   const setSidebarOpen = useWorkbenchStore((s) => s.setSidebarOpen);
   const inspectorOpen = useWorkbenchStore((s) => s.inspectorOpen);
@@ -104,12 +102,6 @@ export function TopBar({ onSyncClick }: TopBarProps) {
   const userInitial = (principal?.username?.trim().charAt(0) || 'U').toUpperCase();
   const isLocalAutoAuth =
     !principal && activeInstanceId === 'local' && connectionState !== 'auth_required';
-
-  const handleToggleLocale = () => {
-    const next = locale === 'zh-CN' ? 'en-US' : 'zh-CN';
-    setLocale(next);
-    void i18n.changeLanguage(next);
-  };
 
   const handleReloadCatalog = async () => {
     try {
@@ -400,23 +392,8 @@ export function TopBar({ onSyncClick }: TopBarProps) {
           </Tooltip>
         </div>
 
-        {/* 中文 / EN Language Toggle Button */}
-        <Tooltip content={t('topbar.toggleLanguage')}>
-          <button
-            type="button"
-            onClick={handleToggleLocale}
-            aria-label={t('topbar.toggleLanguage')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-default bg-bg-panel px-3 text-[13px] font-medium hover:bg-bg-hover hover:border-border-strong transition-colors cursor-pointer shrink-0"
-          >
-            <span className={locale === 'zh-CN' ? 'font-semibold text-accent' : 'text-text-muted'}>
-              中文
-            </span>
-            <span className="text-text-subtle">/</span>
-            <span className={locale === 'en-US' ? 'font-semibold text-accent' : 'text-text-muted'}>
-              EN
-            </span>
-          </button>
-        </Tooltip>
+        {/* 16-Language Dropdown Picker */}
+        <LocaleSwitcher align="end" />
 
         {/* Clean Account Chip: Signed-in User / Local Auto-Auth / Sign In */}
         {principal ? (

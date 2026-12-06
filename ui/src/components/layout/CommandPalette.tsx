@@ -34,7 +34,7 @@ import { apiClient } from '@/api/client';
 import { STUDIO_ROUTES, type StudioRouteId } from '@/router/routes';
 import { useWorkbenchStore } from '@/store/workbenchStore';
 import { toast } from '@/store/toastStore';
-import i18n from '@/i18n';
+import { SUPPORTED_LOCALES, getLocaleMeta } from '@/i18n/locales';
 import { Badge, Dialog, DialogContent, Input, cn, type BadgeVariant } from '@/components/ui';
 
 type CommandCategory = 'all' | 'layers' | 'styles' | 'cache' | 'sync' | 'nav' | 'action';
@@ -165,6 +165,12 @@ export function CommandPalette() {
       };
     });
 
+    const currentLocaleIdx = SUPPORTED_LOCALES.findIndex((item) => item.code === locale);
+    const currentLocaleMeta = getLocaleMeta(locale);
+    const nextLocaleMeta =
+      SUPPORTED_LOCALES[(currentLocaleIdx + 1) % SUPPORTED_LOCALES.length] ??
+      SUPPORTED_LOCALES[0]!;
+
     const actionCommands: CommandItem[] = [
       {
         id: 'action:remote',
@@ -196,15 +202,11 @@ export function CommandPalette() {
       {
         id: 'action:locale',
         label: t('topbar.toggleLanguage'),
-        subtitle: locale === 'zh-CN' ? '中文 → EN' : 'EN → 中文',
+        subtitle: `${currentLocaleMeta.label} → ${nextLocaleMeta.label}`,
         category: 'action',
-        keywords: 'language locale zh en chinese english 中英文',
+        keywords: `language locale i18n ${SUPPORTED_LOCALES.map((item) => `${item.code} ${item.label} ${item.englishName}`).join(' ')}`,
         icon: <Globe className="h-3.5 w-3.5 text-accent" />,
-        run: () => {
-          const next = locale === 'zh-CN' ? 'en-US' : 'zh-CN';
-          setLocale(next);
-          void i18n.changeLanguage(next);
-        },
+        run: () => setLocale(nextLocaleMeta.code),
       },
       {
         id: 'action:reload-catalog',
