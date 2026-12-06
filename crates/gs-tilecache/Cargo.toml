@@ -26,9 +26,15 @@ gs-security.workspace = true
 gs-store-api.workspace = true
 gs-style.workspace = true
 hex.workspace = true
+http.workspace = true
+image.workspace = true
+jpeg-encoder.workspace = true
 metrics.workspace = true
 moka.workspace = true
 object_store.workspace = true
+parking_lot.workspace = true
+png.workspace = true
+regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
@@ -37,4 +43,11 @@ thiserror.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 tracing.workspace = true
+url.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+geo-types.workspace = true
+gs-cql2.workspace = true
+proptest.workspace = true
+tempfile.workspace = true

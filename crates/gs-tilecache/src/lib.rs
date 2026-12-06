@@ -1,141 +1,69 @@
 //! GeoServer-RS Built-In Tile Cache Engine (`gs-tilecache`, `TILE-01`..`TILE-19`).
 //!
-//! Clean-room implementation of OGC 2D TileMatrixSet / WMTS grid sets, 3x3 metatile
-//! Singleflight request coalescing, two-tier caching (L1 `moka` + L2 `object_store`/MBTiles),
-//! seeding/truncation background tasks, and WFS-T spatial invalidation.
+//! Clean-room implementation based on:
+//! - OGC 17-083r4 (OGC Two Dimensional Tile Matrix Set and Tile Set Metadata 2.0)
+//! - OGC 07-057r7 (WMTS 1.0.0), OSGeo TMS 1.0, TileJSON 3.0, MBTiles 1.3
+//! - Tianditu CGCS2000 (`EPSG:4490`) 20-level standard tile pyramid specification
+//! - RFC 9110 / RFC 9111 HTTP caching & conditional validation (`ETag`, `Last-Modified`, `304`)
+//!
+//! Features:
+//! - Built-in `WebMercatorQuad` (`EPSG:3857`), `WorldCRS84Quad` (`EPSG:4326`), Tianditu `CGCS2000`
+//!   (`EPSG:4490`), custom [`GridSetBuilder`], and OGC 2D TileMatrixSet JSON serialization.
+//! - Parameter filter whitelists (`STYLES`, `TIME`, `ELEVATION`, `CQL_FILTER`, `ENV`) and
+//!   ACL-aware role-partitioned cache keys or bypass (`TILE-18`).
+//! - Two-tier L1 (`moka`) + L2 (`object_store` GWC/XYZ/cloud URI & SQLite MBTiles) engine with
+//!   Singleflight 3x3 metatile coalescing, empty-tile deduplication, disk quota eviction, and
+//!   Prometheus metrics.
+//! - Resumable background Seed & Truncate jobs via `BackgroundTaskRegistry` + automatic
+//!   `CatalogEvent` spatial invalidation (`FeaturesMutated`, `StyleChanged`, `LayerChanged`).
+//! - WMS `tiled=true` grid alignment detector & cache interceptor + pre-tiled PMTiles/MBTiles passthrough.
 
-use async_trait::async_trait;
-use bytes::Bytes;
-use gs_crs::CrsRef;
-use gs_kernel::{BBox2D, GridSetId, GsResult, LayerId, RequestContext, TaskId};
-use gs_render::RenderFormat;
-use gs_store_api::TileCoord;
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+pub mod config;
+pub mod engine;
+pub mod gridset;
+pub mod http_cache;
+pub mod jobs;
+pub mod metatile;
+pub mod quota;
+pub mod storage;
+pub mod wms_bridge;
 
-/// Single zoom level matrix inside a [`GridSet`] (`TILE-01`, `TILE-02`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct TileMatrix {
-    pub identifier: String,
-    pub zoom: u8,
-    pub scale_denominator: f64,
-    pub resolution: f64,
-    pub top_left_x: f64,
-    pub top_left_y: f64,
-    pub tile_width: u32,
-    pub tile_height: u32,
-    pub matrix_width: u32,
-    pub matrix_height: u32,
-}
-
-/// Named tile pyramid grid set (`WebMercatorQuad`, `WorldCRS84Quad`, `CGCS2000`, custom).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct GridSet {
-    pub id: GridSetId,
-    pub name: String,
-    pub crs: CrsRef,
-    pub extent: BBox2D,
-    pub tile_width: u32,
-    pub tile_height: u32,
-    pub matrices: Vec<TileMatrix>,
-}
-
-/// Cache key uniquely identifying one rendered tile (`TILE-05`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct TileCacheKey {
-    pub layer_id: LayerId,
-    pub style_name: String,
-    pub gridset_name: String,
-    pub coord: TileCoord,
-    pub format: RenderFormat,
-    /// Deterministic hash of whitelisted parameter filters + ACL role partition (`TILE-04`, `TILE-18`).
-    pub params_hash: String,
-}
-
-/// Per-layer tile cache configuration (`TILE-03`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct TileLayerConfig {
-    pub enabled: bool,
-    pub gridsets: Vec<String>,
-    pub formats: Vec<RenderFormat>,
-    pub meta_tile_width: u32,
-    pub meta_tile_height: u32,
-    pub gutter_px: u32,
-    pub ttl_seconds: Option<u64>,
-    pub parameter_filters: BTreeMap<String, Vec<String>>,
-}
-
-impl Default for TileLayerConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            gridsets: vec!["WebMercatorQuad".to_owned(), "WorldCRS84Quad".to_owned()],
-            formats: vec![RenderFormat::Png, RenderFormat::Mvt],
-            meta_tile_width: 3,
-            meta_tile_height: 3,
-            gutter_px: 0,
-            ttl_seconds: None,
-            parameter_filters: BTreeMap::new(),
-        }
-    }
-}
-
-/// Cached tile response with cache hit telemetry and ETag (`TILE-13`).
-#[derive(Debug, Clone)]
-pub struct TileFetchResult {
-    pub bytes: Bytes,
-    pub content_type: String,
-    pub etag: String,
-    pub cache_tier: TileCacheTier,
-}
-
-/// Cache tier that satisfied a tile lookup.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TileCacheTier {
-    L1Memory,
-    L2Storage,
-    RenderedMiss,
-    PreTiledSource,
-}
-
-/// Seed or truncate job specification (`TILE-09`, `TILE-10`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct TileJobRequest {
-    pub layer_id: LayerId,
-    pub gridset_name: String,
-    pub style_name: Option<String>,
-    pub format: RenderFormat,
-    pub min_zoom: u8,
-    pub max_zoom: u8,
-    pub bbox: Option<BBox2D>,
-    pub concurrency: usize,
-}
-
-/// Core tile cache & seeding contract.
-#[async_trait]
-pub trait TileCacheEngine: Send + Sync + 'static {
-    async fn get_or_render_tile(
-        &self,
-        ctx: &RequestContext,
-        key: &TileCacheKey,
-    ) -> GsResult<TileFetchResult>;
-
-    async fn invalidate_bbox(
-        &self,
-        layer_id: LayerId,
-        bbox: Option<BBox2D>,
-    ) -> GsResult<u64>;
-
-    async fn start_seed(
-        &self,
-        ctx: &RequestContext,
-        req: TileJobRequest,
-    ) -> GsResult<TaskId>;
-
-    async fn start_truncate(
-        &self,
-        ctx: &RequestContext,
-        req: TileJobRequest,
-    ) -> GsResult<TaskId>;
-}
+pub use config::{
+    compute_params_hash, compute_role_partition_id, resolve_acl_cache_policy, AclCacheConfig,
+    AclCacheResolution, AclCacheStrategy, ParameterEvalResult, ParameterFilterRule,
+    ParameterFilterSet, TileCacheKey, TileLayerConfig, UnmatchedParamPolicy,
+    STANDARD_FILTER_PARAMS,
+};
+pub use engine::{
+    CachedTileEntry, DefaultTileCacheEngine, MapRendererTileDelegate, MetaTileRenderRequest,
+    TileCacheEngine, TileCacheEngineBuilder, TileCacheEngineConfig, TileCacheTier, TileFetchResult,
+    TileLookupRequest, TileRenderDelegate, TileResponse,
+};
+pub use gridset::{
+    crs_equivalent, GridSet, GridSetBuilder, GridSetRegistry, MetaTileSpec, MetaTileSubTile,
+    OgcBoundingBox, OgcTileMatrix, OgcTileMatrixSet, TileMatrix, TileRange,
+    EARTH_SEMI_MAJOR_AXIS_M, GRIDSET_CGCS2000, GRIDSET_WEB_MERCATOR_QUAD,
+    GRIDSET_WORLD_CRS84_QUAD, METRES_PER_DEGREE_EQUATOR, WEB_MERCATOR_HALF_EXTENT_M,
+};
+pub use http_cache::{
+    compute_etag, evaluate_conditional, format_http_date, parse_http_date, CacheControlPolicy,
+    ConditionalHeaders, ConditionalOutcome, TileHttpHeaders,
+};
+pub use jobs::{
+    CheckpointStore, InMemoryCheckpointStore, ObjectStoreCheckpointStore, TileJobCheckpoint,
+    TileJobKind, TileJobRequest, TileJobSummary,
+};
+pub use metatile::{
+    encode_rgba_png, is_blank_tile_bytes, is_rgba_fully_opaque, is_rgba_transparent_blank,
+    slice_metatile, SlicedTile,
+};
+pub use quota::{
+    DiskQuotaConfig, DiskQuotaTracker, EvictionPolicy, TileCacheMetrics, TileCacheStatsSnapshot,
+};
+pub use storage::{
+    format_extension, parse_blob_store_uri, BlobStoreProvider, L2StoreConfig, MbtilesTileBackend,
+    ObjectStoreTileBackend, ParsedBlobUri, StoredTile, TileBlobStore, TilePathLayout,
+};
+pub use wms_bridge::{
+    AlignmentMissReason, WmsAlignmentConfig, WmsAlignmentResult, WmsCacheInterceptor, WmsTileProbe,
+};
