@@ -207,10 +207,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       detail: message,
       code: 'NETWORK_UNREACHABLE',
     });
+    const prevState = store.connectionState;
     if (!options.overrideTarget) {
       store.setConnectionState('disconnected', message);
     }
-    if (!options.silent) {
+    const isReadOnlyGet = (options.method ?? 'GET') === 'GET';
+    if (!options.silent && (!isReadOnlyGet || prevState === 'connected')) {
       toast.error(apiErr.problem?.title ?? 'Connection Error', message, {
         code: 'NETWORK_UNREACHABLE',
       });
@@ -221,15 +223,28 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!res.ok) {
     let problem: ProblemDetails | undefined;
     const contentType = res.headers.get('content-type') ?? '';
+    let isHtmlGatewayError = false;
     try {
       if (contentType.includes('json')) {
         problem = (await res.json()) as ProblemDetails;
       } else {
         const text = await res.text();
+        isHtmlGatewayError =
+          contentType.includes('html') || /^\s*<!doctype\s+html|^\s*<html[\s>]/i.test(text);
+        const detail = isHtmlGatewayError
+          ? res.status === 404
+            ? '后端 API 服务尚未就绪或接口路径不可达，请确认 gs-server 空间引擎正在运行。'
+            : `服务端返回了非 JSON 的异常页面 (HTTP ${res.status})，请检查后端引擎或反向代理状态。`
+          : text.replace(/\s+/g, ' ').trim().slice(0, 240);
         problem = {
-          title: res.statusText || `HTTP ${res.status}`,
+          title: isHtmlGatewayError
+            ? res.status === 404
+              ? '后端接口不可达'
+              : `服务异常 (HTTP ${res.status})`
+            : res.statusText || `HTTP ${res.status}`,
           status: res.status,
-          detail: text.slice(0, 400),
+          detail: detail || undefined,
+          code: isHtmlGatewayError ? `BACKEND_HTTP_${res.status}` : undefined,
         };
       }
     } catch {
@@ -254,7 +269,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       store.setConnectionState('auth_required', apiErr.message);
     }
 
-    if (!options.silent) {
+    const isReadOnlyGet = (options.method ?? 'GET') === 'GET';
+    const suppressRedundantGetToast =
+      isReadOnlyGet && isHtmlGatewayError && store.connectionState !== 'connected';
+
+    if (!options.silent && !suppressRedundantGetToast) {
       toast.error(problem?.title ?? `HTTP ${res.status}`, problem?.detail ?? apiErr.message, {
         code: problem?.code,
         requestId,

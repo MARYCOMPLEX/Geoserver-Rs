@@ -54,14 +54,14 @@ export function Toaster() {
             {iconMap[item.variant]}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold text-text-primary leading-snug">{item.title}</div>
+            <div className="text-[13px] font-semibold text-text-primary leading-snug">{item.title}</div>
             {item.description && (
-              <div className="mt-0.5 text-[11px] text-text-secondary break-words leading-relaxed">
+              <div className="mt-0.5 text-xs text-text-secondary break-words leading-relaxed">
                 {item.description}
               </div>
             )}
             {(item.code || item.requestId) && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-text-muted">
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-text-muted">
                 {item.code && (
                   <span className="rounded-md bg-bg-panel border border-border-subtle px-1.5 py-0.5">
                     {item.code}
