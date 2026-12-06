@@ -187,7 +187,10 @@ pub async fn prometheus_metrics(State(state): State<Arc<AdminState>>) -> Respons
     security(("bearerAuth" = []), ("apiKeyAuth" = [])),
     responses((status = 200, description = "System status", body = SystemStatusDto))
 )]
-pub async fn system_status(State(state): State<Arc<AdminState>>) -> Json<SystemStatusDto> {
+pub async fn system_status(
+    State(state): State<Arc<AdminState>>,
+    Extension(caller): Extension<AdminCaller>,
+) -> Json<SystemStatusDto> {
     let snap = state.catalog.snapshot();
     let acl_count = state.acl_rules.read().len();
     let mode_str = match state.config.mode {
@@ -206,6 +209,7 @@ pub async fn system_status(State(state): State<Arc<AdminState>>) -> Json<SystemS
         uptime_secs: state.started_at.elapsed().as_secs(),
         memory_rss_bytes: 0,
         active_requests: state.shutdown.in_flight_count(),
+        principal: Some(caller.ctx.principal.username.clone()),
         enabled_features: vec![
             "admin-api-v1".to_owned(),
             "openapi-3.1".to_owned(),

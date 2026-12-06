@@ -59,6 +59,28 @@ fn unwrap_input<'a>(inputs: &'a Value, key: &str) -> GsResult<&'a Value> {
         .ok_or_else(|| GsError::missing_param(key, format!("required process input '{key}' is missing")))
 }
 
+fn unwrap_input_any<'a>(inputs: &'a Value, keys: &[&str]) -> GsResult<&'a Value> {
+    for &k in keys {
+        if let Some(v) = inputs.get(k) {
+            return Ok(v);
+        }
+    }
+    let primary = keys.first().copied().unwrap_or("input");
+    Err(GsError::missing_param(
+        primary,
+        format!("required process input '{primary}' is missing"),
+    ))
+}
+
+fn input_f64_any(inputs: &Value, keys: &[&str]) -> GsResult<f64> {
+    let raw = unwrap_input_any(inputs, keys)?;
+    let val = raw.get("value").unwrap_or(raw);
+    let primary = keys.first().copied().unwrap_or("value");
+    val.as_f64().ok_or_else(|| {
+        GsError::invalid_param(primary, format!("input '{primary}' must be a finite number"))
+    })
+}
+
 fn input_f64(inputs: &Value, key: &str) -> GsResult<f64> {
     let raw = unwrap_input(inputs, key)?;
     let val = raw.get("value").unwrap_or(raw);
@@ -120,8 +142,8 @@ impl OgcProcess for BufferProcess {
     }
 
     async fn execute(&self, ctx: &RequestContext, inputs: Value) -> GsResult<Value> {
-        let feat_input = unwrap_input(&inputs, "features")?;
-        let distance = input_f64(&inputs, "distance")?;
+        let feat_input = unwrap_input_any(&inputs, &["features", "geometry", "input"])?;
+        let distance = input_f64_any(&inputs, &["distance", "radius"])?;
         if !distance.is_finite() {
             return Err(GsError::invalid_param("distance", "distance must be finite"));
         }
@@ -194,8 +216,8 @@ impl OgcProcess for ClipProcess {
     }
 
     async fn execute(&self, ctx: &RequestContext, inputs: Value) -> GsResult<Value> {
-        let feat_input = unwrap_input(&inputs, "features")?;
-        let clip_input = unwrap_input(&inputs, "clip")?;
+        let feat_input = unwrap_input_any(&inputs, &["features", "geometry", "input"])?;
+        let clip_input = unwrap_input_any(&inputs, &["clip", "clip_geometry", "mask", "bbox"])?;
         let (features, _) = self.env.resolve_features(ctx, feat_input, "features").await?;
         let clip_mp = resolve_clip_multipolygon(ctx, &self.env, clip_input).await?;
         let clip_geom = Geometry::MultiPolygon(clip_mp.clone());

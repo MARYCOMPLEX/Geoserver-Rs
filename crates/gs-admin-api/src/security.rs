@@ -237,11 +237,16 @@ pub async fn admin_security_middleware(
         }
     }
 
-    // 5. Authenticate caller (all /api/v1/* routes except POST /api/v1/auth/login)
-    let is_login_route = method == Method::POST && path == "/api/v1/auth/login";
+    // 5. Authenticate caller (all /api/v1/* routes except login & read-only OpenAPI docs)
+    let is_public_route = (method == Method::POST && path == "/api/v1/auth/login")
+        || (method == Method::GET
+            && matches!(
+                path.as_str(),
+                "/api/v1/openapi.json" | "/api/v1/docs" | "/api/v1/docs/"
+            ));
     let caller_principal_name: Option<String>;
 
-    if is_login_route {
+    if is_public_route {
         let ctx = RequestContext::anonymous(state.config.mode).with_client_ip(client_ip);
         req.extensions_mut().insert(AdminCaller {
             ctx,

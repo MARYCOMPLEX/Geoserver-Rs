@@ -987,21 +987,9 @@ pub async fn open_sqlite_pool(db_path: &Path, read_only: bool) -> GsResult<Sqlit
     Ok(pool)
 }
 
-/// Apply core SQLite schema statements idempotently.
+/// Apply full 25-table SQLite schema migrations idempotently (`PER-04`, `PER-05`).
 pub async fn apply_sqlite_schema(pool: &SqlitePool) -> GsResult<()> {
-    for stmt in CORE_SQLITE_SCHEMA_SQL.split(';') {
-        let trimmed = stmt.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        sqlx::query(trimmed)
-            .execute(pool)
-            .await
-            .map_err(|e| GsError::Store {
-                message: format!("failed executing SQLite schema migration: {e}"),
-            })?;
-    }
-    Ok(())
+    gs_catalog::run_sqlite_migrations(pool).await.map(|_| ())
 }
 
 /// Initialize the data directory layout, SQLite database, random initial admin password
@@ -1046,9 +1034,19 @@ pub async fn bootstrap_data_dir(config: &ServerConfig) -> GsResult<FirstBootResu
         .get("cnt");
 
     let generated_admin_password = if user_count == 0 && config.mode == RuntimeMode::ServerHeadless {
-        let password = generate_random_password(24);
-        upsert_admin_user(&pool, "admin", password.expose_secret()).await?;
-        Some(password)
+        let env_pw = std::env::var("GS_ADMIN_PASSWORD")
+            .ok()
+            .or_else(|| std::env::var("GEOSERVER_RS_ADMIN_PASSWORD").ok())
+            .map(|s| s.trim().to_owned())
+            .filter(|s| !s.is_empty());
+        if let Some(configured_pw) = env_pw {
+            upsert_admin_user(&pool, "admin", &configured_pw).await?;
+            None
+        } else {
+            let password = generate_random_password(24);
+            upsert_admin_user(&pool, "admin", password.expose_secret()).await?;
+            Some(password)
+        }
     } else {
         None
     };
@@ -1129,17 +1127,18 @@ pub async fn upsert_admin_user(
     let hash = hash_password_argon2id(plaintext_password)?;
     let id = Uuid::now_v7().to_string();
     let now = Utc::now().to_rfc3339();
-    let roles_json = r#"["ROLE_ADMINISTRATOR","ROLE_AUTHENTICATED"]"#;
+    let attributes_json =
+        r#"{"roles":["ROLE_ADMINISTRATOR","ROLE_AUTHENTICATED"],"groups":["administrators"]}"#;
 
     sqlx::query(
-        "INSERT INTO security_users (id, username, password_hash, roles_json, enabled, created_at, updated_at) \
-         VALUES (?1, ?2, ?3, ?4, 1, ?5, ?5) \
-         ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash, roles_json = excluded.roles_json, enabled = 1, updated_at = excluded.updated_at",
+        "INSERT INTO security_users (id, username, password_hash, enabled, attributes_json, created_at, updated_at) \
+         VALUES (?1, ?2, ?3, 1, ?4, ?5, ?5) \
+         ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash, attributes_json = excluded.attributes_json, enabled = 1, updated_at = excluded.updated_at",
     )
     .bind(&id)
     .bind(username)
     .bind(&hash)
-    .bind(roles_json)
+    .bind(attributes_json)
     .bind(&now)
     .execute(pool)
     .await

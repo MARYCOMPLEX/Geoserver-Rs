@@ -15,7 +15,7 @@ use tokio_util::sync::{CancellationToken, DropGuard};
 use uuid::Uuid;
 
 /// Runtime topology mode (`KRN-02`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RuntimeMode {
     /// Local engine supervised as a child process by the Tauri desktop shell.
@@ -23,13 +23,8 @@ pub enum RuntimeMode {
     /// management APIs ALWAYS require the session bearer token handed over stdin.
     DesktopLocal,
     /// Headless standalone server or horizontally scaled cluster node.
+    #[default]
     ServerHeadless,
-}
-
-impl Default for RuntimeMode {
-    fn default() -> Self {
-        Self::ServerHeadless
-    }
 }
 
 /// OGC virtual service routing scope extracted by `VirtualServiceMiddleware` (`KRN-03`).

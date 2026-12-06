@@ -561,7 +561,32 @@ async fn run_migrate_geoserver(args: MigrateGeoserverArgs) -> Result<()> {
         include_gwc: !args.no_gwc,
     };
 
-    let report = inspect_legacy_data_dir(&options)?;
+    use gs_migrator::{DataDirMigrator, LegacyMigrator};
+    let report = if args.dry_run {
+        DataDirMigrator::new().migrate(&options).await?
+    } else {
+        let mut cfg = ServerConfig::default();
+        if let Some(ref target) = args.data_dir {
+            cfg.data_dir = target.clone();
+        }
+        cfg.layout().ensure_directories()?;
+        let master_key = crate::wiring::load_or_create_master_key(&cfg)?;
+        let db_path = cfg.sqlite_db_path().ok_or_else(|| {
+            anyhow::anyhow!("SQLite target database path is required for non-dry-run migration")
+        })?;
+        let sqlite_repo = gs_catalog::SqliteCatalogRepo::open(
+            gs_catalog::SqliteRepoConfig::file(&db_path),
+            gs_kernel::KeyRing::new(master_key.clone()),
+        )
+        .await?;
+        let migrator = DataDirMigrator::new()
+            .with_target_repository(
+                Arc::new(sqlite_repo),
+                gs_kernel::RequestContext::system(cfg.mode),
+            )
+            .with_target_master_key(master_key);
+        migrator.migrate(&options).await?
+    };
     println!("{}", serde_json::to_string_pretty(&report)?);
     Ok(())
 }

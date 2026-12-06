@@ -422,11 +422,12 @@ pub async fn parse_get_map_request(
             let (style_ir, resolved_style_name) = if let Some(ref sld) = override_sld_style {
                 (sld.clone(), sld.name.clone())
             } else {
-                resolve_layer_style(
+                resolve_layer_style_with_compiler(
                     snapshot,
                     layer_info,
                     style_override_id,
                     style_override_name.as_deref(),
+                    state.style_compiler.as_deref(),
                 )?
             };
 
@@ -574,30 +575,46 @@ pub fn resolve_layer_style(
     override_style_id: Option<StyleId>,
     requested_name: Option<&str>,
 ) -> GsResult<(StyleIR, String)> {
+    resolve_layer_style_with_compiler(snapshot, layer, override_style_id, requested_name, None)
+}
+
+/// Resolve a layer's [`StyleIR`] with an optional on-the-fly [`gs_style::StyleCompiler`] fallback.
+pub fn resolve_layer_style_with_compiler(
+    snapshot: &CatalogSnapshot,
+    layer: &LayerInfo,
+    override_style_id: Option<StyleId>,
+    requested_name: Option<&str>,
+    compiler: Option<&dyn gs_style::StyleCompiler>,
+) -> GsResult<(StyleIR, String)> {
     if let Some(name) = requested_name.filter(|s| !s.is_empty()) {
         let matched = snapshot.styles_by_id.values().find(|s| {
             s.name == name
                 && (s.workspace_id.is_none() || s.workspace_id == Some(layer.workspace_id))
         });
         let style = matched.ok_or_else(|| GsError::not_found("Style", name))?;
-        return Ok((style_info_to_ir(style), style.name.clone()));
+        return Ok((style_info_to_ir(style, compiler), style.name.clone()));
     }
     if let Some(sid) = override_style_id.or(layer.default_style_id) {
         if let Some(style) = snapshot.styles_by_id.get(&sid) {
-            return Ok((style_info_to_ir(style), style.name.clone()));
+            return Ok((style_info_to_ir(style, compiler), style.name.clone()));
         }
     }
     Ok((default_fallback_style(&layer.name), "default".to_owned()))
 }
 
-fn style_info_to_ir(style: &StyleInfo) -> StyleIR {
+fn style_info_to_ir(style: &StyleInfo, compiler: Option<&dyn gs_style::StyleCompiler>) -> StyleIR {
     if let Some(ref ir) = style.compiled_ir {
         return ir.clone();
+    }
+    if let Some(comp) = compiler {
+        if let Ok((ir, _)) = comp.parse(style.format, &style.raw_content) {
+            return ir;
+        }
     }
     default_fallback_style(&style.name)
 }
 
-/// Fallback clean-room [`StyleIR`] when a style has no precompiled IR attached yet.
+/// Fallback clean-room [`StyleIR`] covering Polygon, Line, Point, and Raster layers when no explicit style is bound.
 #[must_use]
 pub fn default_fallback_style(name: &str) -> StyleIR {
     StyleIR {
@@ -612,23 +629,66 @@ pub fn default_fallback_style(name: &str) -> StyleIR {
                 filter: None,
                 else_filter: false,
                 scale_range: ScaleRange::default(),
-                symbolizers: vec![Symbolizer::Polygon {
-                    fill_color: Some(RgbaColor {
-                        r: 0.25,
-                        g: 0.52,
-                        b: 0.85,
-                        a: 0.6,
-                    }),
-                    fill_opacity: 0.6,
-                    stroke_color: Some(RgbaColor {
-                        r: 0.1,
-                        g: 0.2,
-                        b: 0.4,
-                        a: 1.0,
-                    }),
-                    stroke_width: 1.0,
-                    dash_array: Vec::new(),
-                }],
+                symbolizers: vec![
+                    Symbolizer::Polygon {
+                        fill_color: Some(RgbaColor {
+                            r: 0.25,
+                            g: 0.52,
+                            b: 0.85,
+                            a: 0.6,
+                        }),
+                        fill_opacity: 0.6,
+                        stroke_color: Some(RgbaColor {
+                            r: 0.1,
+                            g: 0.2,
+                            b: 0.4,
+                            a: 1.0,
+                        }),
+                        stroke_width: 1.5,
+                        dash_array: Vec::new(),
+                    },
+                    Symbolizer::Line {
+                        stroke_color: RgbaColor {
+                            r: 0.12,
+                            g: 0.35,
+                            b: 0.72,
+                            a: 1.0,
+                        },
+                        stroke_width: 2.0,
+                        stroke_opacity: 1.0,
+                        dash_array: Vec::new(),
+                        line_cap: "round".to_owned(),
+                        line_join: "round".to_owned(),
+                        offset: 0.0,
+                    },
+                    Symbolizer::Point {
+                        mark_shape: "circle".to_owned(),
+                        size: 10.0,
+                        fill_color: Some(RgbaColor {
+                            r: 0.85,
+                            g: 0.22,
+                            b: 0.22,
+                            a: 1.0,
+                        }),
+                        stroke_color: Some(RgbaColor {
+                            r: 1.0,
+                            g: 1.0,
+                            b: 1.0,
+                            a: 1.0,
+                        }),
+                        stroke_width: 1.5,
+                        rotation_deg: 0.0,
+                        icon_href: None,
+                    },
+                    Symbolizer::Raster {
+                        opacity: 1.0,
+                        band_indices: Vec::new(),
+                        colormap: Vec::new(),
+                        colormap_mode: "ramp".to_owned(),
+                        hillshade_azimuth: None,
+                        hillshade_altitude: None,
+                    },
+                ],
             }],
             render_transform: None,
         }],

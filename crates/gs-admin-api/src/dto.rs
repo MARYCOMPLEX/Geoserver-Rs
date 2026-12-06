@@ -192,6 +192,8 @@ pub struct SystemStatusDto {
     pub uptime_secs: u64,
     pub memory_rss_bytes: u64,
     pub active_requests: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub principal: Option<String>,
     pub enabled_features: Vec<String>,
     pub counts: SystemCountsDto,
 }

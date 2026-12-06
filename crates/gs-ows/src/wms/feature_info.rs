@@ -46,6 +46,7 @@ pub async fn handle_get_feature_info(
         })?;
 
     let mut query_layer_ids = BTreeSet::new();
+    let mut allowed_attrs_by_layer: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for raw_name in raw_query_layers.split(',').map(str::trim).filter(|s| !s.is_empty()) {
         let expanded = expand_published_layer(snapshot, ctx, raw_name, None, &mut BTreeSet::new())?;
         for (layer_info, _, _) in expanded {
@@ -59,7 +60,7 @@ pub async fn handle_get_feature_info(
                 .workspaces_by_id
                 .get(&layer_info.workspace_id)
                 .ok_or_else(|| GsError::not_found("Workspace", layer_info.workspace_id.to_string()))?;
-            enforce_layer_acl(
+            let acl = enforce_layer_acl(
                 state,
                 snapshot,
                 ctx,
@@ -69,6 +70,10 @@ pub async fn handle_get_feature_info(
                 "GetFeatureInfo",
                 AccessMode::Read,
             )?;
+            if let Some(attrs) = acl.allowed_attributes {
+                allowed_attrs_by_layer.insert(layer_info.name.clone(), attrs.clone());
+                allowed_attrs_by_layer.insert(format!("{}:{}", ws.name, layer_info.name), attrs);
+            }
             query_layer_ids.insert(layer_info.id);
         }
     }
@@ -195,6 +200,17 @@ pub async fn handle_get_feature_info(
                         });
                     }
                 }
+            }
+        }
+    }
+
+    // Enforce ACL column whitelist (`ACL-08`) on all GetFeatureInfo property maps
+    if !allowed_attrs_by_layer.is_empty() {
+        for hit in &mut hits {
+            if let Some(allowed) = allowed_attrs_by_layer.get(&hit.layer_name) {
+                hit.properties.retain(|k, _| {
+                    allowed.iter().any(|a| a.eq_ignore_ascii_case(k))
+                });
             }
         }
     }

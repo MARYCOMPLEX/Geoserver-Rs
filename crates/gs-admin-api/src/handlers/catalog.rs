@@ -1074,7 +1074,7 @@ pub async fn create_store(
     let ui_kind = req.kind.trim().to_ascii_uppercase();
     let core_kind = parse_store_kind(&ui_kind);
     let category = store_category_for_kind(&ui_kind).to_owned();
-    let store_type = ui_kind.to_ascii_lowercase();
+    let store_type = canonical_store_type(&ui_kind);
 
     let extra_secrets = state
         .store_factories
@@ -1393,7 +1393,7 @@ pub async fn test_store_connection(
 ) -> ApiResult<Json<ConnectionTestResultDto>> {
     let started = Instant::now();
     let kind_upper = req.kind.trim().to_ascii_uppercase();
-    let kind_lower = kind_upper.to_ascii_lowercase();
+    let kind_lower = canonical_store_type(&kind_upper);
 
     if let Some(factory) = state.store_factories.get(&kind_lower) {
         let res = factory
@@ -3291,6 +3291,24 @@ fn parse_optional_bounds(
         _ => None,
     };
     Ok((Some(box2d), crs))
+}
+
+pub(crate) fn canonical_store_type(ui_kind: &str) -> String {
+    match ui_kind.trim().to_ascii_uppercase().as_str() {
+        "SHP" | "SHAPEFILE" => "shapefile".to_owned(),
+        "GPKG" | "GEOPACKAGE" => "gpkg".to_owned(),
+        "GEOJSON" | "GEOJSONSEQ" => "geojson".to_owned(),
+        "FGB" | "FLATGEOBUF" => "flatgeobuf".to_owned(),
+        "PARQUET" | "GEOPARQUET" => "geoparquet".to_owned(),
+        "TIFF" | "GEOTIFF" => "geotiff".to_owned(),
+        "COG" => "cog".to_owned(),
+        "MOSAIC" | "IMAGE_MOSAIC" => "mosaic".to_owned(),
+        "WMS_CASCADE" | "REMOTE_WMS" => "wms".to_owned(),
+        "WMTS_CASCADE" | "REMOTE_WMTS" => "wmts".to_owned(),
+        "WFS_CASCADE" | "REMOTE_WFS" => "wfs".to_owned(),
+        "XYZ" | "REMOTE_XYZ" => "xyz".to_owned(),
+        other => other.to_ascii_lowercase(),
+    }
 }
 
 pub(crate) fn parse_store_kind(kind: &str) -> StoreKind {

@@ -218,9 +218,79 @@ impl MapRendererTileDelegate {
 fn empty_style(name: &str) -> StyleIR {
     StyleIR {
         name: name.to_owned(),
-        title: None,
+        title: Some(name.to_owned()),
         abstract_text: None,
-        feature_type_styles: Vec::new(),
+        feature_type_styles: vec![gs_style::FeatureTypeStyleIr {
+            name: Some("default".to_owned()),
+            rules: vec![gs_style::StyleRule {
+                name: "default".to_owned(),
+                title: Some("Default".to_owned()),
+                filter: None,
+                else_filter: false,
+                scale_range: gs_style::ScaleRange::default(),
+                symbolizers: vec![
+                    gs_style::Symbolizer::Polygon {
+                        fill_color: Some(gs_style::RgbaColor {
+                            r: 0.25,
+                            g: 0.52,
+                            b: 0.85,
+                            a: 0.6,
+                        }),
+                        fill_opacity: 0.6,
+                        stroke_color: Some(gs_style::RgbaColor {
+                            r: 0.1,
+                            g: 0.2,
+                            b: 0.4,
+                            a: 1.0,
+                        }),
+                        stroke_width: 1.5,
+                        dash_array: Vec::new(),
+                    },
+                    gs_style::Symbolizer::Line {
+                        stroke_color: gs_style::RgbaColor {
+                            r: 0.12,
+                            g: 0.35,
+                            b: 0.72,
+                            a: 1.0,
+                        },
+                        stroke_width: 2.0,
+                        stroke_opacity: 1.0,
+                        dash_array: Vec::new(),
+                        line_cap: "round".to_owned(),
+                        line_join: "round".to_owned(),
+                        offset: 0.0,
+                    },
+                    gs_style::Symbolizer::Point {
+                        mark_shape: "circle".to_owned(),
+                        size: 10.0,
+                        fill_color: Some(gs_style::RgbaColor {
+                            r: 0.85,
+                            g: 0.22,
+                            b: 0.22,
+                            a: 1.0,
+                        }),
+                        stroke_color: Some(gs_style::RgbaColor {
+                            r: 1.0,
+                            g: 1.0,
+                            b: 1.0,
+                            a: 1.0,
+                        }),
+                        stroke_width: 1.5,
+                        rotation_deg: 0.0,
+                        icon_href: None,
+                    },
+                    gs_style::Symbolizer::Raster {
+                        opacity: 1.0,
+                        band_indices: Vec::new(),
+                        colormap: Vec::new(),
+                        colormap_mode: "ramp".to_owned(),
+                        hillshade_azimuth: None,
+                        hillshade_altitude: None,
+                    },
+                ],
+            }],
+            render_transform: None,
+        }],
         metadata: BTreeMap::new(),
     }
 }

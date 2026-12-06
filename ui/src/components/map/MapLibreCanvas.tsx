@@ -82,16 +82,18 @@ export function createOfflineBaseStyle(
   ];
 
   if (options?.wmsLayer) {
-    const wmsTileUrl = apiClient.ogc.wmsGetMapUrl({
-      layers: options.wmsLayer,
-      styles: options.wmsStyle ?? '',
-      crs: 'EPSG:3857',
-      bbox: '{bbox-epsg-3857}',
-      width: 256,
-      height: 256,
-      format: 'image/png',
-      transparent: true,
-    });
+    const wmsTileUrl = apiClient.ogc
+      .wmsGetMapUrl({
+        layers: options.wmsLayer,
+        styles: options.wmsStyle ?? '',
+        crs: 'EPSG:3857',
+        bbox: '{bbox-epsg-3857}',
+        width: 256,
+        height: 256,
+        format: 'image/png',
+        transparent: true,
+      })
+      .replace(/%7Bbbox-epsg-3857%7D/gi, '{bbox-epsg-3857}');
     sources['gs-active-wms'] = {
       type: 'raster',
       tiles: [wmsTileUrl],

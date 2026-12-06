@@ -1036,28 +1036,20 @@ impl DefaultMapRenderer {
                     store,
                     acl_clip_geometry,
                 } => {
-                    let mut query = VectorQuery::new(native_name)
-                        .with_bbox(query_bbox, Some(req.crs.clone()))
-                        .with_target_crs(req.crs.clone())
-                        .with_simplify(vp.simplify_tolerance())
-                        .with_limit(self.limits.max_features_per_layer as u64);
-                    query.dimensions = spec.dimensions.clone();
-                    query.clip_geometry = acl_clip_geometry;
-                    if let Some(f) = &spec.filter {
-                        query.and_filter(f.clone());
-                    }
-
-                    let mut stream = store.query_features(ctx, &query).await?;
-                    let mut features = Vec::new();
-                    while let Some(batch_res) = stream.next().await {
-                        ctx.check_cancelled()?;
-                        let batch = batch_res?;
-                        features.extend(batch.features);
-                        if features.len() >= self.limits.max_features_per_layer {
-                            features.truncate(self.limits.max_features_per_layer);
-                            break;
-                        }
-                    }
+                    let features = self
+                        .query_vector_features_reprojected(
+                            ctx,
+                            store.as_ref(),
+                            &native_name,
+                            query_bbox,
+                            &req.crs,
+                            Some(vp.simplify_tolerance()),
+                            self.limits.max_features_per_layer,
+                            &spec.dimensions,
+                            spec.filter.as_ref(),
+                            acl_clip_geometry,
+                        )
+                        .await?;
                     out.push(FetchedLayer::Vector {
                         layer_name,
                         features,
@@ -1085,9 +1077,14 @@ impl DefaultMapRenderer {
                 } => {
                     let rcfg = RasterRenderConfig::from_style(&spec.style);
                     let meta = reader.metadata();
+                    let inv_tf = self.resolve_inverse_transform(&req.crs, &meta.crs)?;
+                    let read_bbox = match &inv_tf {
+                        Some(tf) => tf.transform_bbox(req.bbox).unwrap_or(req.bbox),
+                        None => req.bbox,
+                    };
                     let plan = RasterReadPlan {
-                        bbox: req.bbox,
-                        target_crs: Some(req.crs.clone()),
+                        bbox: read_bbox,
+                        target_crs: Some(meta.crs.clone()),
                         out_width: req.width,
                         out_height: req.height,
                         bands: if rcfg.band_indices.is_empty() {
@@ -1101,7 +1098,6 @@ impl DefaultMapRenderer {
                         acl_clip_geometry: acl_clip_geometry.clone(),
                     };
                     let buf = reader.read_window(ctx, &plan).await?;
-                    let inv_tf = self.resolve_inverse_transform(&req.crs, &meta.crs)?;
                     out.push(FetchedLayer::Raster {
                         raster: buf,
                         style: spec.style.clone(),
@@ -1114,12 +1110,90 @@ impl DefaultMapRenderer {
         Ok(out)
     }
 
+    #[allow(clippy::too_many_arguments)]
+    async fn query_vector_features_reprojected(
+        &self,
+        ctx: &RequestContext,
+        store: &dyn VectorStore,
+        native_name: &str,
+        query_bbox: BBox2D,
+        target_crs: &CrsRef,
+        simplify_tolerance: Option<f64>,
+        max_features: usize,
+        dimensions: &gs_store_api::DimensionSlice,
+        filter: Option<&gs_cql2::Expr>,
+        acl_clip_geometry: Option<Geometry<f64>>,
+    ) -> GsResult<Vec<Feature>> {
+        let native_crs = store
+            .schema(ctx, native_name)
+            .await
+            .ok()
+            .and_then(|s| s.native_crs.clone());
+
+        let needs_reproject = native_crs
+            .as_ref()
+            .is_some_and(|src| !crs_equivalent(src, target_crs));
+
+        let (effective_bbox, effective_bbox_crs, forward_tf) =
+            if needs_reproject {
+                if let (Some(reg), Some(src_crs)) = (&self.crs_registry, native_crs.as_ref()) {
+                    let inv = reg.transform(target_crs, src_crs)?;
+                    let fwd = reg.transform(src_crs, target_crs)?;
+                    let native_bbox = inv.transform_bbox(query_bbox).unwrap_or(query_bbox);
+                    (native_bbox, src_crs.clone(), Some(fwd))
+                } else {
+                    (query_bbox, target_crs.clone(), None)
+                }
+            } else {
+                (query_bbox, target_crs.clone(), None)
+            };
+
+        let mut query = VectorQuery::new(native_name.to_owned())
+            .with_bbox(effective_bbox, Some(effective_bbox_crs))
+            .with_target_crs(target_crs.clone())
+            .with_limit(max_features as u64);
+        if forward_tf.is_none() {
+            if let Some(tol) = simplify_tolerance {
+                query = query.with_simplify(tol);
+            }
+        }
+        query.dimensions = dimensions.clone();
+        query.clip_geometry = acl_clip_geometry;
+        if let Some(f) = filter {
+            query.and_filter(f.clone());
+        }
+
+        let mut stream = store.query_features(ctx, &query).await?;
+        let mut features = Vec::new();
+        while let Some(batch_res) = stream.next().await {
+            ctx.check_cancelled()?;
+            let batch = batch_res?;
+            for mut feat in batch.features {
+                if let Some(ref fwd) = forward_tf {
+                    if let Some(ref geom) = feat.geometry {
+                        if let Ok(reprojected) = fwd.transform_geometry(geom) {
+                            feat.geometry = Some(reprojected);
+                        }
+                    }
+                }
+                features.push(feat);
+                if features.len() >= max_features {
+                    break;
+                }
+            }
+            if features.len() >= max_features {
+                break;
+            }
+        }
+        Ok(features)
+    }
+
     fn resolve_inverse_transform(
         &self,
         target_crs: &CrsRef,
         source_crs: &CrsRef,
     ) -> GsResult<Option<Arc<dyn CoordTransform>>> {
-        if target_crs == source_crs {
+        if crs_equivalent(target_crs, source_crs) {
             return Ok(None);
         }
         match &self.crs_registry {
@@ -1127,6 +1201,21 @@ impl DefaultMapRenderer {
             None => Ok(None),
         }
     }
+}
+
+fn crs_equivalent(a: &CrsRef, b: &CrsRef) -> bool {
+    if a == b {
+        return true;
+    }
+    let is_wgs84 = |c: &CrsRef| {
+        (c.authority.eq_ignore_ascii_case("EPSG") && c.code == "4326")
+            || (c.authority.eq_ignore_ascii_case("OGC") && c.code.eq_ignore_ascii_case("CRS84"))
+            || (c.authority.eq_ignore_ascii_case("CRS") && c.code == "84")
+    };
+    let is_web_merc = |c: &CrsRef| {
+        c.authority.eq_ignore_ascii_case("EPSG") && matches!(c.code.as_str(), "3857" | "900913")
+    };
+    (is_wgs84(a) && is_wgs84(b)) || (is_web_merc(a) && is_web_merc(b))
 }
 
 #[async_trait]
@@ -1208,26 +1297,20 @@ impl MapRenderer for DefaultMapRenderer {
                     store,
                     acl_clip_geometry,
                 } => {
-                    let mut query = VectorQuery::new(native_name)
-                        .with_bbox(query_bbox, Some(crs.clone()))
-                        .with_target_crs(crs.clone())
-                        .with_limit(self.limits.max_features_per_layer as u64);
-                    query.dimensions = spec.dimensions.clone();
-                    query.clip_geometry = acl_clip_geometry;
-                    if let Some(f) = &spec.filter {
-                        query.and_filter(f.clone());
-                    }
-                    let mut stream = store.query_features(ctx, &query).await?;
-                    let mut list = Vec::new();
-                    while let Some(batch_res) = stream.next().await {
-                        ctx.check_cancelled()?;
-                        let batch = batch_res?;
-                        list.extend(batch.features);
-                        if list.len() >= self.limits.max_features_per_layer {
-                            list.truncate(self.limits.max_features_per_layer);
-                            break;
-                        }
-                    }
+                    let list = self
+                        .query_vector_features_reprojected(
+                            ctx,
+                            store.as_ref(),
+                            &native_name,
+                            query_bbox,
+                            crs,
+                            None,
+                            self.limits.max_features_per_layer,
+                            &spec.dimensions,
+                            spec.filter.as_ref(),
+                            acl_clip_geometry,
+                        )
+                        .await?;
                     owned_layers.push((layer_name, list));
                 }
                 LayerDataSource::Coverage { .. } | LayerDataSource::InMemoryRaster { .. } => {}
@@ -1318,21 +1401,20 @@ impl MapRenderer for DefaultMapRenderer {
                     store,
                     acl_clip_geometry,
                 } => {
-                    let mut query = VectorQuery::new(native_name)
-                        .with_bbox(hit_bbox, Some(req.render.crs.clone()))
-                        .with_target_crs(req.render.crs.clone())
-                        .with_limit((remaining * 16).max(64) as u64);
-                    query.dimensions = spec.dimensions.clone();
-                    query.clip_geometry = acl_clip_geometry;
-                    if let Some(f) = &spec.filter {
-                        query.and_filter(f.clone());
-                    }
-                    let mut stream = store.query_features(ctx, &query).await?;
-                    let mut candidates = Vec::new();
-                    while let Some(batch_res) = stream.next().await {
-                        ctx.check_cancelled()?;
-                        candidates.extend(batch_res?.features);
-                    }
+                    let candidates = self
+                        .query_vector_features_reprojected(
+                            ctx,
+                            store.as_ref(),
+                            &native_name,
+                            hit_bbox,
+                            &req.render.crs,
+                            None,
+                            (remaining * 16).max(64),
+                            &spec.dimensions,
+                            spec.filter.as_ref(),
+                            acl_clip_geometry,
+                        )
+                        .await?;
                     let hits = hit_test_vector_layer(
                         &layer_name,
                         &candidates,
@@ -1353,8 +1435,15 @@ impl MapRenderer for DefaultMapRenderer {
                     reader,
                     ..
                 } => {
+                    let meta = reader.metadata();
+                    let sample_coord = match self.resolve_inverse_transform(&req.render.crs, &meta.crs)? {
+                        Some(tf) => tf
+                            .transform_coord(Coord { x: wx, y: wy })
+                            .unwrap_or(Coord { x: wx, y: wy }),
+                        None => Coord { x: wx, y: wy },
+                    };
                     if let Some(sample) = reader
-                        .sample_point(ctx, Coord { x: wx, y: wy }, &spec.dimensions)
+                        .sample_point(ctx, sample_coord, &spec.dimensions)
                         .await?
                     {
                         all_hits.push(raster_sample_to_hit(&layer_name, sample));

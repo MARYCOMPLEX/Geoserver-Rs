@@ -708,7 +708,10 @@ async fn child_mode_stdin_token_stdout_handshake_security_and_parent_eof_shutdow
         .unwrap();
     assert_eq!(wms_ok.status(), StatusCode::OK);
     let wms_xml = wms_ok.text().await.unwrap();
-    assert!(wms_xml.contains("<Capabilities"));
+    assert!(
+        wms_xml.contains("<WMS_Capabilities") || wms_xml.contains("<Capabilities"),
+        "expected WMS Capabilities XML, got: {wms_xml}"
+    );
 
     let rebind = client
         .get(format!(

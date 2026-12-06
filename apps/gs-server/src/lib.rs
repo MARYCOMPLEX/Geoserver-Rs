@@ -15,6 +15,7 @@ pub mod router;
 pub mod security;
 pub mod service_mgr;
 pub mod tls;
+pub mod wiring;
 
 pub use assets::{
     compute_etag, fallback_ui_html, has_embedded_assets, has_embedded_ui, EmbeddedCrsIndex,
