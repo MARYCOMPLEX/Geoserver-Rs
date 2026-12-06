@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Cloud,
   Database,
   Edit3,
   FolderOpen,
+  Gauge,
   Globe,
   Grid2x2,
   Image as ImageIcon,
@@ -16,9 +19,11 @@ import {
   Play,
   Plus,
   Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import {
   apiClient,
@@ -53,6 +58,7 @@ import {
   Input,
   JsonSchemaForm,
   Select,
+  StatCard,
   Switch,
   Textarea,
   buildDefaultValuesFromSchema,
@@ -98,7 +104,13 @@ const FALLBACK_STORE_TYPES: StoreTypeDescriptor[] = [
           default: 'prefer',
           enum: ['disable', 'prefer', 'require', 'verify-full'],
         },
-        max_connections: { type: 'integer', title: 'Pool Max Connections', default: 16, minimum: 1, maximum: 256 },
+        max_connections: {
+          type: 'integer',
+          title: 'Pool Max Connections',
+          default: 16,
+          minimum: 1,
+          maximum: 256,
+        },
       },
     },
   },
@@ -360,7 +372,13 @@ const FALLBACK_STORE_TYPES: StoreTypeDescriptor[] = [
         },
         username: { type: 'string', title: 'Username (optional)' },
         password: { type: 'string', title: 'Password (optional)', format: 'password', writeOnly: true },
-        timeout_secs: { type: 'integer', title: 'Request Timeout (s)', default: 30, minimum: 1, maximum: 300 },
+        timeout_secs: {
+          type: 'integer',
+          title: 'Request Timeout (s)',
+          default: 30,
+          minimum: 1,
+          maximum: 300,
+        },
       },
     },
   },
@@ -428,12 +446,94 @@ const FALLBACK_STORE_TYPES: StoreTypeDescriptor[] = [
   },
 ];
 
+/* -------------------------------------------------------------------------- */
+/* Categories & Figma Screen 05 Connector Gallery Taxonomy                    */
+/* -------------------------------------------------------------------------- */
+
 const CATEGORY_META: Record<StoreCategory, { label: string; icon: React.ReactNode }> = {
-  vector: { label: 'Vector', icon: <Database className="h-3.5 w-3.5 text-status-info" /> },
+  vector: { label: 'Vector', icon: <Layers className="h-3.5 w-3.5 text-status-info" /> },
   raster: { label: 'Raster', icon: <ImageIcon className="h-3.5 w-3.5 text-status-ok" /> },
   tile: { label: 'Pre-Tiled', icon: <Grid2x2 className="h-3.5 w-3.5 text-accent" /> },
   cascade: { label: 'Remote Cascade', icon: <Globe className="h-3.5 w-3.5 text-status-warn" /> },
 };
+
+type ConnectorGroup = 'database' | 'vector' | 'raster' | 'cloud';
+
+const CONNECTOR_GROUP_ORDER: ConnectorGroup[] = ['database', 'vector', 'raster', 'cloud'];
+
+const CONNECTOR_GROUP_META: Record<
+  ConnectorGroup,
+  {
+    label: string;
+    shortLabel: string;
+    description: string;
+    icon: React.ReactNode;
+    iconBoxClass: string;
+  }
+> = {
+  database: {
+    label: 'Spatial Databases',
+    shortLabel: 'Database',
+    description: 'Transactional SQL spatial engines with native ST_AsMVT acceleration.',
+    icon: <Database className="h-4 w-4" />,
+    iconBoxClass: 'bg-accent-soft text-accent border-accent/25',
+  },
+  vector: {
+    label: 'Vector Datasets',
+    shortLabel: 'Vector',
+    description: 'GeoPackage, Shapefile, GeoJSON, and local vector files with spatial indexes.',
+    icon: <Layers className="h-4 w-4" />,
+    iconBoxClass: 'bg-status-info-soft text-status-info border-status-info/25',
+  },
+  raster: {
+    label: 'Raster & Imagery',
+    shortLabel: 'Raster',
+    description: 'GeoTIFF / COG pyramids, multi-temporal mosaics, and GDAL extensions.',
+    icon: <ImageIcon className="h-4 w-4" />,
+    iconBoxClass: 'bg-status-ok-soft text-status-ok border-status-ok/25',
+  },
+  cloud: {
+    label: 'Cloud-Native & Remote',
+    shortLabel: 'Cloud-Native',
+    description: 'GeoParquet, FlatGeobuf, PMTiles/MBTiles archives, and upstream OGC Cascade.',
+    icon: <Cloud className="h-4 w-4" />,
+    iconBoxClass: 'bg-status-sync-soft text-status-sync border-status-sync/25',
+  },
+};
+
+function getConnectorGroup(desc: StoreTypeDescriptor): ConnectorGroup {
+  if (desc.kind === 'POSTGIS') return 'database';
+  if (
+    desc.kind === 'GEOPARQUET' ||
+    desc.kind === 'FLATGEOBUF' ||
+    desc.kind === 'PMTILES' ||
+    desc.kind === 'MBTILES' ||
+    desc.kind === 'XYZ' ||
+    desc.category === 'tile' ||
+    desc.category === 'cascade'
+  ) {
+    return 'cloud';
+  }
+  if (desc.category === 'raster') return 'raster';
+  return 'vector';
+}
+
+function isCloudNativeKind(kind: StoreKind): boolean {
+  return (
+    kind === 'COG' ||
+    kind === 'GEOPARQUET' ||
+    kind === 'FLATGEOBUF' ||
+    kind === 'PMTILES' ||
+    kind === 'MBTILES'
+  );
+}
+
+const WIZARD_STEPS: Array<{ step: 1 | 2 | 3 | 4; title: string; subtitle: string }> = [
+  { step: 1, title: 'Select Connector', subtitle: 'Workspace & driver' },
+  { step: 2, title: 'Connection Params', subtitle: 'Schema & secrets' },
+  { step: 3, title: 'Test & Benchmark', subtitle: 'Latency & create' },
+  { step: 4, title: 'Batch Publish', subtitle: 'Native layer setup' },
+];
 
 interface NativeSelectionConfig {
   selected: boolean;
@@ -443,6 +543,8 @@ interface NativeSelectionConfig {
   tileCacheEnabled: boolean;
 }
 
+type PageViewMode = 'stores' | 'wizard';
+
 export function StoresPage() {
   const { '*': routeRest } = useParams();
   const navigate = useNavigate();
@@ -451,12 +553,20 @@ export function StoresPage() {
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
   const setSelectedEntity = useWorkbenchStore((s) => s.setSelectedEntity);
 
+  const [pageMode, setPageMode] = useState<PageViewMode>('stores');
   const [search, setSearch] = useState('');
   const [workspaceFilter, setWorkspaceFilter] = useState<string>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
 
-  // Wizard state (Steps 1 -> 4)
-  const [wizardOpen, setWizardOpen] = useState(false);
+  // Connector Gallery filters (shared across Quick-Start Gallery & Wizard Step 1)
+  const [galleryGroup, setGalleryGroup] = useState<'ALL' | ConnectorGroup>('ALL');
+  const [gallerySearch, setGallerySearch] = useState('');
+
+  // Per-store quick connection latency probe results
+  const [storeLatencyMap, setStoreLatencyMap] = useState<Record<string, ConnectionTestResult>>({});
+  const [probingStoreId, setProbingStoreId] = useState<string | null>(null);
+
+  // 4-Step Wizard state (Steps 1 -> 4)
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1);
   const [wizWorkspaceId, setWizWorkspaceId] = useState<string>('');
   const [wizKind, setWizKind] = useState<StoreKind | null>(null);
@@ -469,6 +579,8 @@ export function StoresPage() {
   const [createdStore, setCreatedStore] = useState<Store | null>(null);
   const [nativeLayers, setNativeLayers] = useState<NativeLayerMeta[]>([]);
   const [nativeConfigs, setNativeConfigs] = useState<Record<string, NativeSelectionConfig>>({});
+  const [nativeSearch, setNativeSearch] = useState('');
+  const [batchDefaultStyle, setBatchDefaultStyle] = useState('__auto__');
   const [loadingNative, setLoadingNative] = useState(false);
 
   // Edit existing store dialog
@@ -526,6 +638,19 @@ export function StoresPage() {
     [storeTypes, wizKind],
   );
 
+  const selectedWorkspace = useMemo(
+    () => workspaces.find((w) => w.id === wizWorkspaceId) ?? null,
+    [workspaces, wizWorkspaceId],
+  );
+
+  // Auto-select default workspace when wizard workspace is empty
+  useEffect(() => {
+    if (!wizWorkspaceId && workspaces.length > 0) {
+      const def = workspaces.find((w) => w.is_default) ?? workspaces[0];
+      if (def) setWizWorkspaceId(def.id);
+    }
+  }, [workspaces, wizWorkspaceId]);
+
   // Deep-link `/stores/:id` once per route param
   useEffect(() => {
     const deepId = routeRest?.split('/')[0]?.trim() ?? '';
@@ -568,6 +693,9 @@ export function StoresPage() {
     onSuccess: async (store) => {
       toast.success('Data store created', `${store.name} (${store.kind})`);
       setCreatedStore(store);
+      if (testResult) {
+        setStoreLatencyMap((prev) => ({ ...prev, [store.id]: testResult }));
+      }
       invalidateStoresAndLayers();
       setWizardStep(4);
       await loadNativeLayersForStore(store);
@@ -590,6 +718,9 @@ export function StoresPage() {
     },
     onSuccess: (st) => {
       toast.success('Store updated', st.name);
+      if (editTestResult) {
+        setStoreLatencyMap((prev) => ({ ...prev, [st.id]: editTestResult }));
+      }
       invalidateStoresAndLayers();
       setEditingStore(null);
     },
@@ -645,13 +776,14 @@ export function StoresPage() {
         `Published ${published.length} layer(s) successfully.`,
       );
       invalidateStoresAndLayers();
-      setWizardOpen(false);
       setPublishStore(null);
+      setPageMode('stores');
     },
   });
 
   const loadNativeLayersForStore = async (store: Store) => {
     setLoadingNative(true);
+    setNativeSearch('');
     try {
       const list = await apiClient.stores.listNativeLayers(store.id);
       setNativeLayers(list);
@@ -673,21 +805,44 @@ export function StoresPage() {
     }
   };
 
-  const openWizard = () => {
+  const resetWizardState = (preselect?: StoreTypeDescriptor) => {
     const defaultWs = workspaces.find((w) => w.is_default) ?? workspaces[0];
-    setWizardStep(1);
     setWizWorkspaceId(defaultWs?.id ?? '');
-    setWizKind(null);
-    setWizName('');
     setWizDescription('');
     setWizEnabled(true);
-    setWizParams({});
     setWizErrors({});
     setTestResult(null);
     setCreatedStore(null);
     setNativeLayers([]);
     setNativeConfigs({});
-    setWizardOpen(true);
+    setNativeSearch('');
+    setBatchDefaultStyle('__auto__');
+
+    if (preselect && preselect.available) {
+      setWizKind(preselect.kind);
+      setWizParams(buildDefaultValuesFromSchema(preselect.json_schema));
+      setWizName(`${preselect.kind.toLowerCase()}_store`);
+      setWizardStep(defaultWs ? 2 : 1);
+    } else {
+      setWizKind(null);
+      setWizParams({});
+      setWizName('');
+      setWizardStep(1);
+    }
+  };
+
+  const openWizard = (preselect?: StoreTypeDescriptor) => {
+    if (preselect && !preselect.available) {
+      toast.warning(
+        `${preselect.name} unavailable`,
+        preselect.requires_feature
+          ? `Rebuild server with Cargo feature "${preselect.requires_feature}" to enable this store.`
+          : 'Driver unavailable in current build.',
+      );
+      return;
+    }
+    resetWizardState(preselect);
+    setPageMode('wizard');
   };
 
   const handleSelectKind = (desc: StoreTypeDescriptor) => {
@@ -709,19 +864,50 @@ export function StoresPage() {
     }
   };
 
+  const handleQuickProbeStore = (st: Store) => {
+    setProbingStoreId(st.id);
+    testConnMutation.mutate(
+      { kind: st.kind, connection_params: st.connection_params },
+      {
+        onSuccess: (res) => {
+          setStoreLatencyMap((prev) => ({ ...prev, [st.id]: res }));
+          if (res.ok) {
+            toast.success(
+              `${st.name} connected`,
+              `${res.latency_ms.toFixed(1)} ms — ${res.message}`,
+            );
+          } else {
+            toast.error(`${st.name} connection failed`, res.message);
+          }
+          setProbingStoreId(null);
+        },
+        onError: (err) => {
+          const fallback: ConnectionTestResult = {
+            ok: false,
+            latency_ms: 0,
+            message: err instanceof Error ? err.message : 'Connection failed',
+          };
+          setStoreLatencyMap((prev) => ({ ...prev, [st.id]: fallback }));
+          setProbingStoreId(null);
+        },
+      },
+    );
+  };
+
   const openEditStore = (store: Store) => {
     setEditingStore(store);
     setEditName(store.name);
     setEditDescription(store.description ?? '');
     setEditEnabled(store.enabled);
     setEditParams({ ...store.connection_params });
-    setEditTestResult(null);
+    setEditTestResult(storeLatencyMap[store.id] ?? null);
   };
 
   const openPublishForExisting = async (store: Store) => {
     setPublishStore(store);
     setNativeLayers([]);
     setNativeConfigs({});
+    setBatchDefaultStyle('__auto__');
     await loadNativeLayersForStore(store);
   };
 
@@ -739,6 +925,50 @@ export function StoresPage() {
     });
   }, [stores, search, workspaceFilter, categoryFilter, wsNameById]);
 
+  const kpiStats = useMemo(() => {
+    const enabledCount = stores.filter((s) => s.enabled).length;
+    const healthyCount = stores.filter((s) => s.health_status === 'healthy').length;
+    const issueCount = stores.filter(
+      (s) => s.health_status === 'degraded' || s.health_status === 'error',
+    ).length;
+    const availableDrivers = storeTypes.filter((t) => t.available).length;
+    const linkedWs = new Set(stores.map((s) => s.workspace_id)).size;
+    return { enabledCount, healthyCount, issueCount, availableDrivers, linkedWs };
+  }, [stores, storeTypes]);
+
+  const filteredConnectorGroups = useMemo(() => {
+    const q = gallerySearch.trim().toLowerCase();
+    return CONNECTOR_GROUP_ORDER.filter(
+      (grp) => galleryGroup === 'ALL' || galleryGroup === grp,
+    )
+      .map((grp) => {
+        const items = storeTypes.filter((desc) => {
+          if (getConnectorGroup(desc) !== grp) return false;
+          if (!q) return true;
+          return (
+            desc.name.toLowerCase().includes(q) ||
+            desc.kind.toLowerCase().includes(q) ||
+            desc.description.toLowerCase().includes(q)
+          );
+        });
+        return { group: grp, items };
+      })
+      .filter((section) => section.items.length > 0);
+  }, [storeTypes, galleryGroup, gallerySearch]);
+
+  const connectorGroupCounts = useMemo(() => {
+    const counts: Record<ConnectorGroup, number> = {
+      database: 0,
+      vector: 0,
+      raster: 0,
+      cloud: 0,
+    };
+    for (const desc of storeTypes) {
+      counts[getConnectorGroup(desc)] += 1;
+    }
+    return counts;
+  }, [storeTypes]);
+
   const columns = useMemo<ColumnDef<Store, unknown>[]>(
     () => [
       {
@@ -749,7 +979,9 @@ export function StoresPage() {
           const cat = CATEGORY_META[st.category];
           return (
             <div className="flex items-center gap-2 min-w-0">
-              {cat.icon}
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-bg-panel">
+                {cat.icon}
+              </div>
               <span className="font-medium text-text-primary truncate">{st.name}</span>
             </div>
           );
@@ -760,7 +992,9 @@ export function StoresPage() {
         header: 'Workspace',
         cell: ({ row }) => (
           <Badge variant="outline">
-            {row.original.workspace_name ?? wsNameById.get(row.original.workspace_id) ?? row.original.workspace_id}
+            {row.original.workspace_name ??
+              wsNameById.get(row.original.workspace_id) ??
+              row.original.workspace_id}
           </Badge>
         ),
       },
@@ -770,7 +1004,7 @@ export function StoresPage() {
         cell: ({ row }) => (
           <div className="flex items-center gap-1.5">
             <Badge variant="secondary">{row.original.kind}</Badge>
-            <span className="text-[11px] text-text-muted">{row.original.category}</span>
+            <span className="text-[11px] text-text-muted capitalize">{row.original.category}</span>
           </div>
         ),
       },
@@ -781,9 +1015,11 @@ export function StoresPage() {
       },
       {
         accessorKey: 'health_status',
-        header: 'Health',
+        header: 'Health & Latency',
         cell: ({ row }) => {
-          const h = row.original.health_status ?? 'unknown';
+          const st = row.original;
+          const probe = storeLatencyMap[st.id];
+          const h = st.health_status ?? 'unknown';
           const variant =
             h === 'healthy'
               ? 'success'
@@ -793,9 +1029,20 @@ export function StoresPage() {
                   ? 'destructive'
                   : 'secondary';
           return (
-            <Badge variant={variant} dot>
-              {h}
-            </Badge>
+            <div className="flex items-center gap-1.5">
+              <Badge variant={variant} dot>
+                {h}
+              </Badge>
+              {probe && (
+                <Badge
+                  variant={probe.ok ? 'success' : 'destructive'}
+                  className="tabular-nums"
+                  title={probe.message}
+                >
+                  {probe.ok ? `${probe.latency_ms.toFixed(1)} ms` : 'Error'}
+                </Badge>
+              )}
+            </div>
           );
         },
       },
@@ -803,7 +1050,9 @@ export function StoresPage() {
         accessorKey: 'updated_at',
         header: 'Updated',
         cell: ({ row }) => (
-          <span className="text-[11px] text-text-muted">{formatTimestamp(row.original.updated_at)}</span>
+          <span className="text-[11px] text-text-muted">
+            {formatTimestamp(row.original.updated_at)}
+          </span>
         ),
       },
       {
@@ -812,8 +1061,19 @@ export function StoresPage() {
         enableSorting: false,
         cell: ({ row }) => {
           const st = row.original;
+          const isProbing = probingStoreId === st.id && testConnMutation.isPending;
           return (
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+              <Button
+                size="xs"
+                variant="outline"
+                loading={isProbing}
+                leftIcon={<Zap className="h-3 w-3 text-status-ok" />}
+                onClick={() => handleQuickProbeStore(st)}
+                title="Test connection speed"
+              >
+                Ping
+              </Button>
               <Button
                 size="xs"
                 variant="subtle"
@@ -842,7 +1102,8 @@ export function StoresPage() {
         },
       },
     ],
-    [wsNameById],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [wsNameById, storeLatencyMap, probingStoreId, testConnMutation.isPending],
   );
 
   const selectedNativeCount = useMemo(
@@ -850,81 +1111,369 @@ export function StoresPage() {
     [nativeConfigs],
   );
 
-  const renderNativeLayersTable = (targetStore: Store) => (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs text-text-secondary">
-          Discovered <strong className="text-text-primary">{nativeLayers.length}</strong> native dataset(s) in{' '}
-          <code className="font-mono text-accent">{targetStore.name}</code>. Select layers for one-step or batch publish.
+  const publishedNativeCount = useMemo(
+    () => nativeLayers.filter((nl) => nl.already_published).length,
+    [nativeLayers],
+  );
+
+  const filteredNativeLayers = useMemo(() => {
+    const q = nativeSearch.trim().toLowerCase();
+    if (!q) return nativeLayers;
+    return nativeLayers.filter(
+      (nl) =>
+        nl.native_name.toLowerCase().includes(q) ||
+        nl.kind.toLowerCase().includes(q) ||
+        (nl.geometry_type ?? '').toLowerCase().includes(q),
+    );
+  }, [nativeLayers, nativeSearch]);
+
+  const applyBatchStyleToSelected = (styleValue: string) => {
+    setBatchDefaultStyle(styleValue);
+    const resolved = styleValue === '__auto__' ? '' : styleValue;
+    setNativeConfigs((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(next)) {
+        const cur = next[key];
+        if (cur?.selected) {
+          next[key] = { ...cur, defaultStyleId: resolved };
+        }
+      }
+      return next;
+    });
+  };
+
+  const applyBatchCacheToSelected = (enabled: boolean) => {
+    setNativeConfigs((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(next)) {
+        const cur = next[key];
+        if (cur?.selected) {
+          next[key] = { ...cur, tileCacheEnabled: enabled };
+        }
+      }
+      return next;
+    });
+  };
+
+  const renderConnectorGallery = (mode: 'quick-launch' | 'wizard-select') => (
+    <div className="space-y-4">
+      {/* Category Tabs + Search */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
+          <Button
+            size="xs"
+            variant={galleryGroup === 'ALL' ? 'primary' : 'ghost'}
+            onClick={() => setGalleryGroup('ALL')}
+          >
+            All ({storeTypes.length})
+          </Button>
+          {CONNECTOR_GROUP_ORDER.map((grp) => {
+            const meta = CONNECTOR_GROUP_META[grp];
+            return (
+              <Button
+                key={grp}
+                size="xs"
+                variant={galleryGroup === grp ? 'primary' : 'ghost'}
+                onClick={() => setGalleryGroup(grp)}
+              >
+                {meta.shortLabel} ({connectorGroupCounts[grp]})
+              </Button>
+            );
+          })}
         </div>
-        <div className="flex items-center gap-1.5">
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() =>
-              setNativeConfigs((prev) => {
-                const next = { ...prev };
-                for (const k of Object.keys(next)) {
-                  const cur = next[k];
-                  if (cur) next[k] = { ...cur, selected: true };
-                }
-                return next;
-              })
-            }
-          >
-            Select All
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={() =>
-              setNativeConfigs((prev) => {
-                const next = { ...prev };
-                for (const k of Object.keys(next)) {
-                  const cur = next[k];
-                  if (cur) next[k] = { ...cur, selected: false };
-                }
-                return next;
-              })
-            }
-          >
-            Deselect All
-          </Button>
-          <RefreshButton
-            loading={loadingNative}
-            label="Rescan"
-            onClick={() => void loadNativeLayersForStore(targetStore)}
+        <div className="w-60">
+          <Input
+            inputSize="sm"
+            leftIcon={<Search className="h-3.5 w-3.5" />}
+            placeholder="Filter connectors..."
+            value={gallerySearch}
+            clearable
+            onClear={() => setGallerySearch('')}
+            onChange={(e) => setGallerySearch(e.target.value)}
           />
         </div>
       </div>
 
-      <div className="max-h-[340px] overflow-auto rounded-md border border-border-subtle bg-bg-surface">
+      {filteredConnectorGroups.length === 0 ? (
+        <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-8 text-center text-xs text-text-muted">
+          No connectors match "{gallerySearch}". Try clearing the search filter.
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {filteredConnectorGroups.map(({ group, items }) => {
+            const meta = CONNECTOR_GROUP_META[group];
+            return (
+              <div key={group} className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div
+                      className={cn(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border',
+                        meta.iconBoxClass,
+                      )}
+                    >
+                      {meta.icon}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-xs font-semibold text-text-primary">{meta.label}</h3>
+                        <Badge variant="secondary" className="text-[10px]">
+                          {items.length}
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] text-text-muted truncate">{meta.description}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                  {items.map((desc) => {
+                    const isSelected = mode === 'wizard-select' && wizKind === desc.kind;
+                    const cloudNative = isCloudNativeKind(desc.kind);
+                    return (
+                      <button
+                        key={desc.kind}
+                        type="button"
+                        onClick={() =>
+                          mode === 'quick-launch' ? openWizard(desc) : handleSelectKind(desc)
+                        }
+                        className={cn(
+                          'group relative flex flex-col items-start rounded-xl border p-3.5 text-left transition-all cursor-pointer',
+                          isSelected
+                            ? 'border-accent bg-accent-soft/25 ring-1 ring-accent/40 shadow-xs'
+                            : 'border-border-subtle bg-bg-surface hover:border-border-strong hover:bg-bg-hover/40',
+                          !desc.available && 'opacity-60',
+                        )}
+                      >
+                        {isSelected && (
+                          <span className="absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-text-inverse shadow-xs">
+                            <Check className="h-3 w-3" />
+                          </span>
+                        )}
+
+                        <div className="flex w-full items-start gap-2.5 pr-6">
+                          <div
+                            className={cn(
+                              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
+                              meta.iconBoxClass,
+                            )}
+                          >
+                            {CATEGORY_META[desc.category].icon}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-text-primary leading-snug">
+                              {desc.name}
+                            </div>
+                            <div className="mt-1">
+                              <Badge
+                                variant={desc.available ? 'outline' : 'warning'}
+                                className="font-mono text-[10px]"
+                              >
+                                {desc.available ? desc.kind : desc.requires_feature ?? 'OFF'}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+
+                        <p className="mt-2.5 text-[11px] text-text-muted line-clamp-2 leading-relaxed">
+                          {desc.description}
+                        </p>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-2 border-t border-border-subtle/70 w-full">
+                          {desc.supports_transactions && (
+                            <Badge variant="success" className="text-[10px]">
+                              WFS-T
+                            </Badge>
+                          )}
+                          {desc.supports_native_mvt && (
+                            <Badge variant="info" className="text-[10px]">
+                              Native MVT
+                            </Badge>
+                          )}
+                          {cloudNative && (
+                            <Badge variant="sync" className="text-[10px]">
+                              Cloud-Native
+                            </Badge>
+                          )}
+                          {desc.category === 'cascade' && (
+                            <Badge variant="warning" className="text-[10px]">
+                              OGC Cascade
+                            </Badge>
+                          )}
+                          {mode === 'quick-launch' && desc.available && (
+                            <span className="ml-auto inline-flex items-center gap-0.5 text-[11px] font-medium text-accent opacity-0 group-hover:opacity-100 transition-opacity">
+                              Connect
+                              <ArrowRight className="h-3 w-3" />
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderNativeLayersPanel = (targetStore: Store) => (
+    <div className="space-y-3.5">
+      {/* Discovery Summary & Quick Actions */}
+      <div className="rounded-xl border border-border-subtle bg-bg-panel/70 p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+            <span>
+              Discovered{' '}
+              <strong className="text-text-primary tabular-nums">{nativeLayers.length}</strong>{' '}
+              native dataset(s) in{' '}
+              <code className="font-mono font-semibold text-accent">{targetStore.name}</code>
+            </span>
+            <Badge variant="default" dot className="tabular-nums">
+              {selectedNativeCount} selected
+            </Badge>
+            {publishedNativeCount > 0 && (
+              <Badge variant="info" className="tabular-nums">
+                {publishedNativeCount} already published
+              </Badge>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() =>
+                setNativeConfigs((prev) => {
+                  const next = { ...prev };
+                  for (const nl of nativeLayers) {
+                    const cur = next[nl.native_name];
+                    if (cur) next[nl.native_name] = { ...cur, selected: !nl.already_published };
+                  }
+                  return next;
+                })
+              }
+            >
+              Unpublished Only
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() =>
+                setNativeConfigs((prev) => {
+                  const next = { ...prev };
+                  for (const k of Object.keys(next)) {
+                    const cur = next[k];
+                    if (cur) next[k] = { ...cur, selected: true };
+                  }
+                  return next;
+                })
+              }
+            >
+              Select All
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() =>
+                setNativeConfigs((prev) => {
+                  const next = { ...prev };
+                  for (const k of Object.keys(next)) {
+                    const cur = next[k];
+                    if (cur) next[k] = { ...cur, selected: false };
+                  }
+                  return next;
+                })
+              }
+            >
+              Clear
+            </Button>
+            <RefreshButton
+              loading={loadingNative}
+              label="Rescan"
+              onClick={() => void loadNativeLayersForStore(targetStore)}
+            />
+          </div>
+        </div>
+
+        {/* Batch Filter & Defaults Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-border-subtle">
+          <div className="w-60">
+            <Input
+              inputSize="sm"
+              leftIcon={<Search className="h-3.5 w-3.5" />}
+              placeholder="Filter native datasets..."
+              value={nativeSearch}
+              clearable
+              onClear={() => setNativeSearch('')}
+              onChange={(e) => setNativeSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-[11px] font-medium text-text-muted">Batch apply to selected:</span>
+            <div className="w-44">
+              <Select
+                size="sm"
+                value={batchDefaultStyle}
+                onValueChange={applyBatchStyleToSelected}
+                options={[
+                  { value: '__auto__', label: 'Auto default style' },
+                  ...styles.map((s) => ({ value: s.id, label: s.name })),
+                ]}
+              />
+            </div>
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={selectedNativeCount === 0}
+              onClick={() => applyBatchCacheToSelected(true)}
+            >
+              Enable Cache
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={selectedNativeCount === 0}
+              onClick={() => applyBatchCacheToSelected(false)}
+            >
+              Disable Cache
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Native Layers Batch Table */}
+      <div className="max-h-[380px] overflow-auto rounded-xl border border-border-subtle bg-bg-surface shadow-xs">
         <table className="w-full border-collapse text-left text-xs">
-          <thead className="sticky top-0 bg-bg-panel border-b border-border-default text-[11px] uppercase text-text-muted">
+          <thead className="sticky top-0 z-10 bg-bg-panel border-b border-border-default text-[11px] uppercase tracking-wider text-text-muted">
             <tr>
-              <th className="px-2.5 py-2 w-8">Pub</th>
-              <th className="px-2.5 py-2">Native Name</th>
-              <th className="px-2.5 py-2">Published Name</th>
-              <th className="px-2.5 py-2">Declared SRS</th>
-              <th className="px-2.5 py-2">Default Style</th>
-              <th className="px-2.5 py-2 text-center">Cache</th>
+              <th className="px-3 py-2.5 w-10">Pub</th>
+              <th className="px-3 py-2.5">Native Dataset</th>
+              <th className="px-3 py-2.5">Published Name</th>
+              <th className="px-3 py-2.5">Declared SRS</th>
+              <th className="px-3 py-2.5">Default Style</th>
+              <th className="px-3 py-2.5 text-center">Tile Cache</th>
             </tr>
           </thead>
           <tbody>
             {loadingNative ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-text-muted">
+                <td colSpan={6} className="py-10 text-center text-text-muted">
                   Scanning native layers from store...
                 </td>
               </tr>
-            ) : nativeLayers.length === 0 ? (
+            ) : filteredNativeLayers.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-text-muted">
-                  No native layers returned by this store. You can also publish manually from the Layers page.
+                <td colSpan={6} className="py-10 text-center text-text-muted">
+                  {nativeLayers.length === 0
+                    ? 'No native layers returned by this store. You can also publish manually from the Layers page.'
+                    : 'No native layers match your current filter.'}
                 </td>
               </tr>
             ) : (
-              nativeLayers.map((nl) => {
+              filteredNativeLayers.map((nl) => {
                 const cfg = nativeConfigs[nl.native_name] ?? {
                   selected: false,
                   publishedName: nl.native_name,
@@ -933,8 +1482,14 @@ export function StoresPage() {
                   tileCacheEnabled: false,
                 };
                 return (
-                  <tr key={nl.native_name} className="border-b border-border-subtle/70 hover:bg-bg-hover/50">
-                    <td className="px-2.5 py-1.5">
+                  <tr
+                    key={nl.native_name}
+                    className={cn(
+                      'border-b border-border-subtle/70 transition-colors',
+                      cfg.selected ? 'bg-accent-soft/15 hover:bg-accent-soft/25' : 'hover:bg-bg-hover/50',
+                    )}
+                  >
+                    <td className="px-3 py-2">
                       <input
                         type="checkbox"
                         checked={cfg.selected}
@@ -944,18 +1499,20 @@ export function StoresPage() {
                             [nl.native_name]: { ...cfg, selected: e.target.checked },
                           }))
                         }
-                        className="accent-accent cursor-pointer"
+                        className="accent-accent cursor-pointer h-3.5 w-3.5"
                       />
                     </td>
-                    <td className="px-2.5 py-1.5">
+                    <td className="px-3 py-2">
                       <div className="font-mono font-medium text-text-primary">{nl.native_name}</div>
-                      <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-text-muted">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] text-text-muted">
                         <Badge variant="outline" className="text-[9px] py-0">
                           {nl.kind}
                         </Badge>
                         {nl.geometry_type && <span>{nl.geometry_type}</span>}
                         {nl.feature_count_estimate !== undefined && (
-                          <span className="tabular-nums">~{nl.feature_count_estimate.toLocaleString()} feats</span>
+                          <span className="tabular-nums">
+                            ~{nl.feature_count_estimate.toLocaleString()} feats
+                          </span>
                         )}
                         {nl.already_published && (
                           <Badge variant="info" className="text-[9px] py-0">
@@ -964,7 +1521,7 @@ export function StoresPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-2.5 py-1.5">
+                    <td className="px-3 py-2">
                       <Input
                         inputSize="sm"
                         value={cfg.publishedName}
@@ -976,7 +1533,7 @@ export function StoresPage() {
                         }
                       />
                     </td>
-                    <td className="px-2.5 py-1.5 w-32">
+                    <td className="px-3 py-2 w-36">
                       <Input
                         inputSize="sm"
                         className="font-mono"
@@ -989,7 +1546,7 @@ export function StoresPage() {
                         }
                       />
                     </td>
-                    <td className="px-2.5 py-1.5 w-40">
+                    <td className="px-3 py-2 w-44">
                       <Select
                         size="sm"
                         value={cfg.defaultStyleId || '__auto__'}
@@ -1008,7 +1565,7 @@ export function StoresPage() {
                         ]}
                       />
                     </td>
-                    <td className="px-2.5 py-1.5 text-center">
+                    <td className="px-3 py-2 text-center">
                       <input
                         type="checkbox"
                         checked={cfg.tileCacheEnabled}
@@ -1018,7 +1575,7 @@ export function StoresPage() {
                             [nl.native_name]: { ...cfg, tileCacheEnabled: e.target.checked },
                           }))
                         }
-                        className="accent-accent cursor-pointer"
+                        className="accent-accent cursor-pointer h-3.5 w-3.5"
                       />
                     </td>
                   </tr>
@@ -1036,7 +1593,7 @@ export function StoresPage() {
     : null;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
         title="Data Stores & Publish Wizard"
         subtitle="Connect PostGIS, GeoPackage, Shapefile, GeoParquet, COG, PMTiles, and remote OGC Cascade stores with dynamic schema forms."
@@ -1053,436 +1610,626 @@ export function StoresPage() {
               Quick File Import
             </Button>
             <RefreshButton loading={storesQuery.isFetching} onClick={invalidateStoresAndLayers} />
-            <Button
-              size="sm"
-              variant="primary"
-              leftIcon={<Plus className="h-3.5 w-3.5" />}
-              onClick={openWizard}
-            >
-              New Store Wizard
-            </Button>
+            {pageMode === 'wizard' ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+                onClick={() => setPageMode('stores')}
+              >
+                Back to Stores
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="primary"
+                leftIcon={<Plus className="h-3.5 w-3.5" />}
+                onClick={() => openWizard()}
+              >
+                New Store Wizard
+              </Button>
+            )}
           </>
         }
       />
 
-      <div className="flex flex-1 flex-col gap-3 overflow-hidden p-4">
-        {/* Filter bar */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="w-64">
-            <Input
-              inputSize="sm"
-              leftIcon={<Search className="h-3.5 w-3.5" />}
-              placeholder="Search stores or driver..."
-              value={search}
-              clearable
-              onClear={() => setSearch('')}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="w-48">
-            <Select
-              size="sm"
-              value={workspaceFilter}
-              onValueChange={setWorkspaceFilter}
-              options={[
-                { value: 'ALL', label: 'All Workspaces' },
-                ...workspaces.map((w) => ({ value: w.id, label: w.name })),
-              ]}
-            />
-          </div>
-          <div className="flex items-center gap-1 rounded-md border border-border-subtle bg-bg-panel p-0.5">
-            {(['ALL', 'vector', 'raster', 'tile', 'cascade'] as const).map((cat) => (
-              <Button
-                key={cat}
-                size="xs"
-                variant={categoryFilter === cat ? 'primary' : 'ghost'}
-                onClick={() => setCategoryFilter(cat)}
-              >
-                {cat === 'ALL' ? 'All' : CATEGORY_META[cat].label}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-hidden">
-          <DataTable
-            data={filteredStores}
-            columns={columns}
-            loading={storesQuery.isLoading}
-            getRowId={(r) => r.id}
-            onRowClick={(st) =>
-              setSelectedEntity({
-                kind: 'store',
-                id: st.id,
-                name: st.name,
-                workspaceId: st.workspace_id,
-                workspaceName: st.workspace_name ?? wsNameById.get(st.workspace_id),
-              })
+      <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        {/* Top KPI Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <StatCard
+            label="Total Data Stores"
+            value={stores.length}
+            sublabel={`${kpiStats.enabledCount} enabled · ${stores.length - kpiStats.enabledCount} disabled`}
+            icon={<Database className="h-4 w-4" />}
+            tone="accent"
+          />
+          <StatCard
+            label="Healthy Connections"
+            value={kpiStats.healthyCount}
+            sublabel={
+              kpiStats.issueCount > 0
+                ? `${kpiStats.issueCount} degraded or error`
+                : 'No degraded connections reported'
             }
-            onRowDoubleClick={(st) => openEditStore(st)}
-            emptyMessage="No data stores registered yet. Launch the New Store Wizard to connect a database or spatial dataset."
+            icon={<CheckCircle2 className="h-4 w-4" />}
+            tone={kpiStats.issueCount > 0 ? 'warn' : 'ok'}
+          />
+          <StatCard
+            label="Connector Drivers"
+            value={`${kpiStats.availableDrivers}/${storeTypes.length}`}
+            sublabel="Database · Vector · Raster · Cloud-Native"
+            icon={<Cloud className="h-4 w-4" />}
+            tone="info"
+          />
+          <StatCard
+            label="Linked Workspaces"
+            value={kpiStats.linkedWs}
+            sublabel={`Active across ${workspaces.length} workspace(s)`}
+            icon={<Sparkles className="h-4 w-4" />}
+            tone="sync"
           />
         </div>
-      </div>
 
-      {/* Multi-Step Store Creation & Layer Publish Wizard */}
-      <Dialog open={wizardOpen} onOpenChange={setWizardOpen}>
-        <DialogContent size="xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-accent" />
-              New Data Store & Publish Wizard
-            </DialogTitle>
-            <DialogDescription>
-              Step {wizardStep} of 4 —{' '}
-              {wizardStep === 1
-                ? 'Choose target workspace and store driver'
-                : wizardStep === 2
-                  ? 'Configure driver connection parameters'
-                  : wizardStep === 3
-                    ? 'Test connectivity and create store'
-                    : 'Select native layers for one-step or batch publish'}
-            </DialogDescription>
-          </DialogHeader>
-
-          {/* Stepper Bar */}
-          <div className="flex items-center gap-2 border-b border-border-subtle bg-bg-panel/60 px-4 py-2 text-xs">
-            {[
-              { step: 1, label: '1. Store Kind' },
-              { step: 2, label: '2. Parameters' },
-              { step: 3, label: '3. Test & Create' },
-              { step: 4, label: '4. Publish Layers' },
-            ].map((item) => (
-              <div
-                key={item.step}
-                className={cn(
-                  'flex items-center gap-1.5 rounded px-2 py-1 font-medium',
-                  wizardStep === item.step
-                    ? 'bg-accent-soft text-accent'
-                    : wizardStep > item.step
-                      ? 'text-status-ok'
-                      : 'text-text-muted',
-                )}
-              >
-                {wizardStep > item.step && <CheckCircle2 className="h-3.5 w-3.5" />}
-                <span>{item.label}</span>
-              </div>
-            ))}
+        {/* Studio View Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
+            <Button
+              size="sm"
+              variant={pageMode === 'stores' ? 'primary' : 'ghost'}
+              leftIcon={<Database className="h-3.5 w-3.5" />}
+              onClick={() => setPageMode('stores')}
+            >
+              Registered Stores ({stores.length})
+            </Button>
+            <Button
+              size="sm"
+              variant={pageMode === 'wizard' ? 'primary' : 'ghost'}
+              leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+              onClick={() => {
+                if (pageMode !== 'wizard') {
+                  openWizard();
+                }
+              }}
+            >
+              4-Step Wizard & Connector Gallery
+            </Button>
           </div>
+          {pageMode === 'stores' && (
+            <span className="text-xs text-text-muted">
+              Click any connector card below to jump directly into the 4-step wizard.
+            </span>
+          )}
+        </div>
 
-          <DialogBody className="space-y-4 min-h-[380px]">
-            {/* STEP 1: Select Workspace & Store Kind */}
-            {wizardStep === 1 && (
-              <div className="space-y-4">
-                <div className="max-w-sm">
-                  <FieldLabel required>Target Workspace</FieldLabel>
-                  <Select
-                    value={wizWorkspaceId}
-                    onValueChange={setWizWorkspaceId}
-                    placeholder="Select workspace..."
-                    options={workspaces.map((w) => ({
-                      value: w.id,
-                      label: w.name,
-                      description: w.namespace_uri,
-                    }))}
-                  />
-                  {workspaces.length === 0 && (
-                    <p className="mt-1 text-[11px] text-status-warn">
-                      Create a workspace first before adding a store.
-                    </p>
-                  )}
+        {/* MODE A: Registered Stores + Quick-Launch Connector Gallery */}
+        {pageMode === 'stores' && (
+          <div className="space-y-5">
+            <Card>
+              <CardHeader className="flex-wrap gap-3">
+                <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                  <div className="w-64">
+                    <Input
+                      inputSize="sm"
+                      leftIcon={<Search className="h-3.5 w-3.5" />}
+                      placeholder="Search stores, workspace, or driver..."
+                      value={search}
+                      clearable
+                      onClear={() => setSearch('')}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </div>
+                  <div className="w-48">
+                    <Select
+                      size="sm"
+                      value={workspaceFilter}
+                      onValueChange={setWorkspaceFilter}
+                      options={[
+                        { value: 'ALL', label: 'All Workspaces' },
+                        ...workspaces.map((w) => ({ value: w.id, label: w.name })),
+                      ]}
+                    />
+                  </div>
                 </div>
+                <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                  {(['ALL', 'vector', 'raster', 'tile', 'cascade'] as const).map((cat) => (
+                    <Button
+                      key={cat}
+                      size="xs"
+                      variant={categoryFilter === cat ? 'primary' : 'ghost'}
+                      onClick={() => setCategoryFilter(cat)}
+                    >
+                      {cat === 'ALL' ? 'All' : CATEGORY_META[cat].label}
+                    </Button>
+                  ))}
+                </div>
+              </CardHeader>
 
-                {(['vector', 'raster', 'tile', 'cascade'] as StoreCategory[]).map((cat) => {
-                  const items = storeTypes.filter((t) => t.category === cat);
-                  if (items.length === 0) return null;
+              <CardContent className="p-0">
+                <DataTable
+                  data={filteredStores}
+                  columns={columns}
+                  loading={storesQuery.isLoading}
+                  maxHeight={380}
+                  className="border-0 rounded-none rounded-b-xl"
+                  getRowId={(r) => r.id}
+                  onRowClick={(st) =>
+                    setSelectedEntity({
+                      kind: 'store',
+                      id: st.id,
+                      name: st.name,
+                      workspaceId: st.workspace_id,
+                      workspaceName: st.workspace_name ?? wsNameById.get(st.workspace_id),
+                    })
+                  }
+                  onRowDoubleClick={(st) => openEditStore(st)}
+                  emptyMessage="No data stores registered yet. Choose a connector from the gallery below or launch the 4-Step Store Wizard."
+                />
+              </CardContent>
+            </Card>
+
+            {/* Quick-Start Connector Gallery */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent/20">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <CardTitle>Connector Gallery</CardTitle>
+                    <p className="text-[11px] text-text-muted">
+                      Pure-Rust spatial drivers categorized by Database, Vector, Raster, and Cloud-Native. Click any card to start connecting.
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="outline">{kpiStats.availableDrivers} ready</Badge>
+              </CardHeader>
+              <CardContent>{renderConnectorGallery('quick-launch')}</CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* MODE B: Full Figma Screen 05 4-Step Data Store Wizard */}
+        {pageMode === 'wizard' && (
+          <div className="space-y-4">
+            {/* 4-Step Visual Progress Stepper */}
+            <div className="rounded-xl border border-border-subtle bg-bg-surface p-4 shadow-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {WIZARD_STEPS.map((item) => {
+                  const isActive = wizardStep === item.step;
+                  const isCompleted = wizardStep > item.step;
+                  const canJumpBack = isCompleted && wizardStep < 4;
                   return (
-                    <div key={cat} className="space-y-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
-                        {CATEGORY_META[cat].icon}
-                        <span>{CATEGORY_META[cat].label} Stores</span>
+                    <button
+                      key={item.step}
+                      type="button"
+                      disabled={!canJumpBack}
+                      onClick={() => canJumpBack && setWizardStep(item.step)}
+                      className={cn(
+                        'flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all',
+                        isActive
+                          ? 'border-accent bg-accent-soft/30 ring-1 ring-accent/30'
+                          : isCompleted
+                            ? 'border-status-ok/35 bg-status-ok-soft/60 hover:bg-status-ok-soft cursor-pointer'
+                            : 'border-border-subtle bg-bg-panel/50 opacity-75',
+                        !canJumpBack && 'cursor-default',
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
+                          isActive
+                            ? 'bg-accent text-text-inverse shadow-xs'
+                            : isCompleted
+                              ? 'bg-status-ok text-text-inverse'
+                              : 'border border-border-default bg-bg-surface text-text-muted',
+                        )}
+                      >
+                        {isCompleted ? <Check className="h-3.5 w-3.5" /> : item.step}
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                        {items.map((desc) => {
-                          const selected = wizKind === desc.kind;
-                          return (
-                            <button
-                              key={desc.kind}
-                              type="button"
-                              onClick={() => handleSelectKind(desc)}
-                              className={cn(
-                                'flex flex-col items-start rounded-md border p-3 text-left transition-colors cursor-pointer',
-                                selected
-                                  ? 'border-accent bg-accent-soft/50'
-                                  : 'border-border-subtle bg-bg-surface hover:border-border-strong hover:bg-bg-hover/50',
-                                !desc.available && 'opacity-55',
-                              )}
-                            >
-                              <div className="flex w-full items-center justify-between gap-1">
-                                <span className="text-xs font-semibold text-text-primary">
-                                  {desc.name}
-                                </span>
-                                <Badge variant={desc.available ? 'outline' : 'warning'} className="text-[9px]">
-                                  {desc.available ? desc.kind : desc.requires_feature ?? 'OFF'}
-                                </Badge>
-                              </div>
-                              <p className="mt-1 text-[11px] text-text-muted line-clamp-2">
-                                {desc.description}
-                              </p>
-                              <div className="mt-2 flex items-center gap-1.5">
-                                {desc.supports_transactions && (
-                                  <Badge variant="success" className="text-[9px] py-0">
-                                    WFS-T
-                                  </Badge>
-                                )}
-                                {desc.supports_native_mvt && (
-                                  <Badge variant="info" className="text-[9px] py-0">
-                                    Native MVT
-                                  </Badge>
-                                )}
-                              </div>
-                            </button>
-                          );
-                        })}
+                      <div className="min-w-0">
+                        <div
+                          className={cn(
+                            'text-xs font-semibold truncate',
+                            isActive
+                              ? 'text-accent'
+                              : isCompleted
+                                ? 'text-status-ok'
+                                : 'text-text-secondary',
+                          )}
+                        >
+                          {item.title}
+                        </div>
+                        <div className="text-[11px] text-text-muted truncate">{item.subtitle}</div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
-            )}
+            </div>
 
-            {/* STEP 2: Configure Parameters via JsonSchemaForm */}
-            {wizardStep === 2 && selectedDescriptor && (
-              <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-                <div className="lg:col-span-2 space-y-3">
-                  <div>
-                    <FieldLabel required>Store Name</FieldLabel>
-                    <Input
-                      value={wizName}
-                      placeholder="e.g. postgis_prod"
-                      onChange={(e) => setWizName(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel>Description</FieldLabel>
-                    <Textarea
-                      value={wizDescription}
-                      placeholder="Optional store description..."
-                      onChange={(e) => setWizDescription(e.target.value)}
-                    />
-                  </div>
-                  <div className="rounded-md border border-border-subtle bg-bg-panel/50 p-3">
-                    <Switch
-                      checked={wizEnabled}
-                      onCheckedChange={setWizEnabled}
-                      label="Enable Store Immediately"
-                      description="Disabled stores remain in the catalog without serving OGC requests."
-                    />
-                  </div>
-                  {platform.isDesktop() && (
-                    <div className="rounded-md border border-accent/30 bg-accent-soft/40 p-2.5 text-[11px] text-text-secondary">
-                      Desktop Workstation detected: file and directory fields include native zero-copy file picker buttons.
-                    </div>
-                  )}
+            {/* Step Body Container */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Badge variant="default">Step {wizardStep} / 4</Badge>
+                  <CardTitle className="truncate">
+                    {wizardStep === 1
+                      ? 'Choose Target Workspace & Connector Driver'
+                      : wizardStep === 2
+                        ? `Configure ${selectedDescriptor?.name ?? 'Store'} Parameters`
+                        : wizardStep === 3
+                          ? 'Verify Connection Speed & Create Store'
+                          : `Batch Publish Native Layers from ${createdStore?.name ?? 'Store'}`}
+                  </CardTitle>
                 </div>
+                {selectedDescriptor && (
+                  <Badge variant="secondary" className="font-mono">
+                    {selectedDescriptor.kind}
+                  </Badge>
+                )}
+              </CardHeader>
 
-                <div className="lg:col-span-3">
-                  <Card>
-                    <CardHeader className="py-2.5">
-                      <CardTitle className="text-xs">
-                        {selectedDescriptor.name} Connection Parameters
-                      </CardTitle>
-                      <Badge variant="secondary">{selectedDescriptor.kind}</Badge>
-                    </CardHeader>
-                    <CardContent className="p-3.5">
-                      <JsonSchemaForm
-                        schema={selectedDescriptor.json_schema}
-                        value={wizParams}
-                        errors={wizErrors}
-                        onChange={(next) => {
-                          setWizParams(next);
-                          setWizErrors({});
-                          setTestResult(null);
-                        }}
-                      />
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-            )}
+              <CardContent className="space-y-5">
+                {/* STEP 1: Workspace + Categorized Connector Gallery */}
+                {wizardStep === 1 && (
+                  <div className="space-y-5">
+                    <div className="rounded-xl border border-border-subtle bg-bg-panel/70 p-4 flex flex-wrap items-end justify-between gap-4">
+                      <div className="w-full max-w-sm">
+                        <FieldLabel required hint="Logical OGC namespace">
+                          Target Workspace
+                        </FieldLabel>
+                        <Select
+                          value={wizWorkspaceId}
+                          onValueChange={setWizWorkspaceId}
+                          placeholder="Select workspace..."
+                          options={workspaces.map((w) => ({
+                            value: w.id,
+                            label: w.name,
+                            description: w.namespace_uri,
+                          }))}
+                        />
+                        {workspaces.length === 0 && (
+                          <div className="mt-2 flex items-center gap-2 text-[11px] text-status-warn">
+                            <span>Create a workspace first before adding a store.</span>
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={() => navigate('/workspaces')}
+                            >
+                              Go to Workspaces
+                            </Button>
+                          </div>
+                        )}
+                      </div>
 
-            {/* STEP 3: Test Connection & Create Store */}
-            {wizardStep === 3 && selectedDescriptor && (
-              <div className="space-y-4">
-                <Card>
-                  <CardHeader className="py-2.5">
-                    <CardTitle className="text-xs">Configuration Summary</CardTitle>
-                    <Badge variant="default">{selectedDescriptor.kind}</Badge>
-                  </CardHeader>
-                  <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                    <div>
-                      <div className="text-[11px] text-text-muted">Workspace</div>
-                      <div className="font-medium">{wsNameById.get(wizWorkspaceId) ?? wizWorkspaceId}</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-text-muted">Store Name</div>
-                      <div className="font-mono font-medium">{wizName}</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-text-muted">Driver</div>
-                      <div>{selectedDescriptor.name}</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-text-muted">Enabled</div>
-                      <StatusPill enabled={wizEnabled} />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <div className="flex items-center gap-3">
-                  <Button
-                    variant="secondary"
-                    loading={testConnMutation.isPending}
-                    leftIcon={<Play className="h-3.5 w-3.5" />}
-                    onClick={() => {
-                      if (!wizKind) return;
-                      testConnMutation.mutate(
-                        { kind: wizKind, connection_params: wizParams },
-                        {
-                          onSuccess: (res) => setTestResult(res),
-                          onError: (err) =>
-                            setTestResult({
-                              ok: false,
-                              latency_ms: 0,
-                              message: err instanceof Error ? err.message : 'Connection failed',
-                            }),
-                        },
-                      );
-                    }}
-                  >
-                    Test Connection
-                  </Button>
-                  <span className="text-xs text-text-muted">
-                    Secrets are encrypted at rest with AES-256-GCM and never returned by API reads (SEC-12).
-                  </span>
-                </div>
-
-                {testResult && (
-                  <div
-                    className={cn(
-                      'rounded-md border p-3.5 text-xs space-y-1.5',
-                      testResult.ok
-                        ? 'border-status-ok/40 bg-status-ok/10'
-                        : 'border-status-err/40 bg-status-err/10',
-                    )}
-                  >
-                    <div className="flex items-center gap-2 font-semibold">
-                      {testResult.ok ? (
-                        <CheckCircle2 className="h-4 w-4 text-status-ok" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-status-err" />
-                      )}
-                      <span>{testResult.ok ? 'Connection Verified' : 'Connection Test Failed'}</span>
-                      {testResult.latency_ms > 0 && (
-                        <Badge variant="outline" className="tabular-nums">
-                          {testResult.latency_ms.toFixed(1)} ms
-                        </Badge>
+                      {selectedWorkspace && (
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                          <code className="rounded-md border border-border-subtle bg-bg-surface px-2 py-1 font-mono text-[11px] text-text-secondary">
+                            {selectedWorkspace.namespace_uri}
+                          </code>
+                          {selectedWorkspace.is_default && <Badge variant="default">Default</Badge>}
+                          {selectedWorkspace.isolated && <Badge variant="warning">Isolated</Badge>}
+                        </div>
                       )}
                     </div>
-                    <div className="text-text-secondary">{testResult.message}</div>
-                    <div className="flex items-center gap-4 text-[11px] text-text-muted">
-                      {testResult.server_version && <span>Engine: {testResult.server_version}</span>}
-                      {testResult.detected_layers !== undefined && (
-                        <span>Detected native datasets: {testResult.detected_layers}</span>
+
+                    {renderConnectorGallery('wizard-select')}
+                  </div>
+                )}
+
+                {/* STEP 2: Store Metadata + Dynamic JsonSchemaForm */}
+                {wizardStep === 2 && selectedDescriptor && (
+                  <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+                    <div className="lg:col-span-2 space-y-4">
+                      {/* Selected Driver Summary */}
+                      <div className="rounded-xl border border-accent/30 bg-accent-soft/20 p-3.5 flex items-start justify-between gap-2.5">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-text-primary">
+                              {selectedDescriptor.name}
+                            </span>
+                            <Badge variant="default" className="font-mono text-[10px]">
+                              {selectedDescriptor.kind}
+                            </Badge>
+                          </div>
+                          <p className="text-[11px] text-text-secondary">
+                            {selectedDescriptor.description}
+                          </p>
+                        </div>
+                        <Button size="xs" variant="outline" onClick={() => setWizardStep(1)}>
+                          Change
+                        </Button>
+                      </div>
+
+                      <div>
+                        <FieldLabel required htmlFor="wiz-store-name">
+                          Store Name
+                        </FieldLabel>
+                        <Input
+                          id="wiz-store-name"
+                          value={wizName}
+                          placeholder="e.g. postgis_prod"
+                          onChange={(e) => setWizName(e.target.value)}
+                        />
+                      </div>
+
+                      <div>
+                        <FieldLabel htmlFor="wiz-store-desc">Description</FieldLabel>
+                        <Textarea
+                          id="wiz-store-desc"
+                          value={wizDescription}
+                          placeholder="Optional administrative notes for this store..."
+                          onChange={(e) => setWizDescription(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="rounded-xl border border-border-subtle bg-bg-panel/60 p-3.5">
+                        <Switch
+                          checked={wizEnabled}
+                          onCheckedChange={setWizEnabled}
+                          label="Enable Store Immediately"
+                          description="Disabled stores remain registered in the catalog without serving OGC requests."
+                        />
+                      </div>
+
+                      {platform.isDesktop() && (
+                        <div className="rounded-xl border border-accent/30 bg-accent-soft/30 p-3 text-[11px] text-text-secondary">
+                          Desktop Workstation detected: file and directory fields include native zero-copy file picker buttons.
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-3">
+                      <Card>
+                        <CardHeader className="py-2.5">
+                          <CardTitle className="text-xs">
+                            {selectedDescriptor.name} Connection Parameters
+                          </CardTitle>
+                          <Badge variant="secondary" className="font-mono">
+                            {selectedDescriptor.kind}
+                          </Badge>
+                        </CardHeader>
+                        <CardContent className="p-4">
+                          <JsonSchemaForm
+                            schema={selectedDescriptor.json_schema}
+                            value={wizParams}
+                            errors={wizErrors}
+                            onChange={(next) => {
+                              setWizParams(next);
+                              setWizErrors({});
+                              setTestResult(null);
+                            }}
+                          />
+                        </CardContent>
+                      </Card>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 3: Connection Speed Benchmark & Create Store */}
+                {wizardStep === 3 && selectedDescriptor && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 rounded-xl border border-border-subtle bg-bg-panel/60 p-4 text-xs">
+                      <div>
+                        <div className="text-[11px] text-text-muted">Workspace</div>
+                        <div className="mt-1 font-semibold text-text-primary">
+                          {wsNameById.get(wizWorkspaceId) ?? wizWorkspaceId}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-text-muted">Store Name</div>
+                        <div className="mt-1 font-mono font-semibold text-text-primary">
+                          {wizName}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-text-muted">Connector Driver</div>
+                        <div className="mt-1 flex items-center gap-1.5">
+                          <span className="font-medium text-text-primary">
+                            {selectedDescriptor.name}
+                          </span>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-text-muted">Initial State</div>
+                        <div className="mt-1">
+                          <StatusPill enabled={wizEnabled} />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Speed Test & Security Banner */}
+                    <div className="rounded-xl border border-border-subtle bg-bg-surface p-4 space-y-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <Button
+                            variant="secondary"
+                            loading={testConnMutation.isPending}
+                            leftIcon={<Play className="h-3.5 w-3.5 text-status-ok" />}
+                            onClick={() => {
+                              if (!wizKind) return;
+                              testConnMutation.mutate(
+                                { kind: wizKind, connection_params: wizParams },
+                                {
+                                  onSuccess: (res) => setTestResult(res),
+                                  onError: (err) =>
+                                    setTestResult({
+                                      ok: false,
+                                      latency_ms: 0,
+                                      message:
+                                        err instanceof Error ? err.message : 'Connection failed',
+                                    }),
+                                },
+                              );
+                            }}
+                          >
+                            Test Connection & Latency
+                          </Button>
+                          {testResult?.ok && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-status-ok/40 bg-status-ok-soft px-3 py-1 text-xs font-semibold text-status-ok tabular-nums">
+                              <Gauge className="h-3.5 w-3.5" />
+                              {testResult.latency_ms.toFixed(1)} ms
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                          <ShieldCheck className="h-3.5 w-3.5 text-status-ok shrink-0" />
+                          <span>
+                            Secrets encrypted at rest with AES-256-GCM and redacted on read (SEC-12).
+                          </span>
+                        </div>
+                      </div>
+
+                      {testResult && (
+                        <div
+                          className={cn(
+                            'rounded-xl border p-4 text-xs space-y-2',
+                            testResult.ok
+                              ? 'border-status-ok/40 bg-status-ok-soft'
+                              : 'border-status-err/40 bg-status-err-soft',
+                          )}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 font-semibold text-text-primary">
+                              {testResult.ok ? (
+                                <CheckCircle2 className="h-4 w-4 text-status-ok" />
+                              ) : (
+                                <XCircle className="h-4 w-4 text-status-err" />
+                              )}
+                              <span>
+                                {testResult.ok ? 'Connection Verified' : 'Connection Test Failed'}
+                              </span>
+                            </div>
+
+                            {testResult.ok && (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Badge variant="success" dot className="tabular-nums">
+                                  <Gauge className="h-3 w-3" />
+                                  Latency {testResult.latency_ms.toFixed(1)} ms
+                                </Badge>
+                                {testResult.detected_layers !== undefined && (
+                                  <Badge variant="info" className="tabular-nums">
+                                    {testResult.detected_layers} dataset(s) detected
+                                  </Badge>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-text-secondary">{testResult.message}</div>
+                          {testResult.server_version && (
+                            <div className="text-[11px] font-mono text-text-muted">
+                              Engine: {testResult.server_version}
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
                 )}
-              </div>
-            )}
 
-            {/* STEP 4: Native Layer Selection & One-Step / Batch Publish */}
-            {wizardStep === 4 && createdStore && renderNativeLayersTable(createdStore)}
-          </DialogBody>
+                {/* STEP 4: Batch Native Layer Publishing Panel */}
+                {wizardStep === 4 && createdStore && renderNativeLayersPanel(createdStore)}
+              </CardContent>
+            </Card>
 
-          <DialogFooter className="justify-between">
-            <div>
-              {wizardStep > 1 && wizardStep < 4 && (
-                <Button
-                  variant="ghost"
-                  leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-                  onClick={() => setWizardStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                >
-                  Back
-                </Button>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" onClick={() => setWizardOpen(false)}>
-                {wizardStep === 4 ? 'Finish Without Publishing' : 'Cancel'}
-              </Button>
-
-              {wizardStep === 1 && (
-                <Button
-                  variant="primary"
-                  disabled={!wizWorkspaceId || !wizKind}
-                  rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                  onClick={() => setWizardStep(2)}
-                >
-                  Configure Parameters
-                </Button>
-              )}
-
-              {wizardStep === 2 && (
-                <Button
-                  variant="primary"
-                  rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                  onClick={() => {
-                    if (!wizName.trim()) {
-                      toast.error('Validation error', 'Store name is required');
-                      return;
+            {/* Wizard Action Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 shadow-xs">
+              <div>
+                {wizardStep > 1 && wizardStep < 4 ? (
+                  <Button
+                    variant="ghost"
+                    leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+                    onClick={() =>
+                      setWizardStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))
                     }
-                    if (selectedDescriptor) {
-                      const errs = validateJsonSchemaValue(selectedDescriptor.json_schema, wizParams);
-                      if (Object.keys(errs).length > 0) {
-                        setWizErrors(errs);
-                        toast.error('Invalid connection parameters', 'Please fix highlighted fields.');
+                  >
+                    Back
+                  </Button>
+                ) : (
+                  <Button variant="ghost" onClick={() => setPageMode('stores')}>
+                    {wizardStep === 4 ? 'Finish Without Publishing' : 'Cancel'}
+                  </Button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {wizardStep > 1 && wizardStep < 4 && (
+                  <Button variant="ghost" onClick={() => setPageMode('stores')}>
+                    Cancel
+                  </Button>
+                )}
+
+                {wizardStep === 1 && (
+                  <Button
+                    variant="primary"
+                    disabled={!wizWorkspaceId || !wizKind}
+                    rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                    onClick={() => setWizardStep(2)}
+                  >
+                    Configure Parameters
+                  </Button>
+                )}
+
+                {wizardStep === 2 && (
+                  <Button
+                    variant="primary"
+                    rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                    onClick={() => {
+                      if (!wizName.trim()) {
+                        toast.error('Validation error', 'Store name is required');
                         return;
                       }
-                    }
-                    setWizardStep(3);
-                  }}
-                >
-                  Review & Test
-                </Button>
-              )}
+                      if (selectedDescriptor) {
+                        const errs = validateJsonSchemaValue(
+                          selectedDescriptor.json_schema,
+                          wizParams,
+                        );
+                        if (Object.keys(errs).length > 0) {
+                          setWizErrors(errs);
+                          toast.error(
+                            'Invalid connection parameters',
+                            'Please fix highlighted fields.',
+                          );
+                          return;
+                        }
+                      }
+                      setWizardStep(3);
+                    }}
+                  >
+                    Review & Test
+                  </Button>
+                )}
 
-              {wizardStep === 3 && (
-                <Button
-                  variant="primary"
-                  loading={createStoreMutation.isPending}
-                  onClick={() => createStoreMutation.mutate()}
-                >
-                  Create Store & Discover Layers
-                </Button>
-              )}
+                {wizardStep === 3 && (
+                  <Button
+                    variant="primary"
+                    loading={createStoreMutation.isPending}
+                    rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                    onClick={() => createStoreMutation.mutate()}
+                  >
+                    Create Store & Discover Layers
+                  </Button>
+                )}
 
-              {wizardStep === 4 && createdStore && (
-                <Button
-                  variant="primary"
-                  loading={publishMutation.isPending}
-                  disabled={selectedNativeCount === 0}
-                  onClick={() => publishMutation.mutate(createdStore)}
-                >
-                  {selectedNativeCount === 1
-                    ? 'One-Step Publish (1 Layer)'
-                    : `Batch Publish (${selectedNativeCount} Layers)`}
-                </Button>
-              )}
+                {wizardStep === 4 && createdStore && (
+                  <Button
+                    variant="primary"
+                    loading={publishMutation.isPending}
+                    disabled={selectedNativeCount === 0}
+                    leftIcon={<Layers className="h-3.5 w-3.5" />}
+                    onClick={() => publishMutation.mutate(createdStore)}
+                  >
+                    {selectedNativeCount === 1
+                      ? 'One-Step Publish (1 Layer)'
+                      : `Batch Publish (${selectedNativeCount} Layers)`}
+                  </Button>
+                )}
+              </div>
             </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        )}
+      </div>
 
       {/* Edit Existing Store Dialog */}
       <Dialog open={Boolean(editingStore)} onOpenChange={(o) => !o && setEditingStore(null)}>
@@ -1509,18 +2256,23 @@ export function StoresPage() {
             </div>
             <div>
               <FieldLabel>Description</FieldLabel>
-              <Textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
+              <Textarea
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+              />
             </div>
 
             {editDescriptor && (
               <Card>
-                <CardHeader className="py-2">
-                  <CardTitle className="text-xs">Connection Parameters ({editDescriptor.kind})</CardTitle>
+                <CardHeader className="py-2.5">
+                  <CardTitle className="text-xs">
+                    Connection Parameters ({editDescriptor.kind})
+                  </CardTitle>
                   <Button
                     size="xs"
                     variant="outline"
                     loading={testConnMutation.isPending}
-                    leftIcon={<Play className="h-3 w-3" />}
+                    leftIcon={<Play className="h-3 w-3 text-status-ok" />}
                     onClick={() => {
                       if (!editingStore) return;
                       testConnMutation.mutate(
@@ -1547,11 +2299,24 @@ export function StoresPage() {
                     onChange={setEditParams}
                   />
                   {editTestResult && (
-                    <Badge variant={editTestResult.ok ? 'success' : 'destructive'}>
-                      {editTestResult.ok
-                        ? `OK (${editTestResult.latency_ms.toFixed(1)} ms) — ${editTestResult.message}`
-                        : `Failed: ${editTestResult.message}`}
-                    </Badge>
+                    <div
+                      className={cn(
+                        'flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs',
+                        editTestResult.ok
+                          ? 'border-status-ok/40 bg-status-ok-soft'
+                          : 'border-status-err/40 bg-status-err-soft',
+                      )}
+                    >
+                      <span className="text-text-primary font-medium">
+                        {editTestResult.ok ? editTestResult.message : `Failed: ${editTestResult.message}`}
+                      </span>
+                      {editTestResult.ok && (
+                        <Badge variant="success" dot className="tabular-nums">
+                          <Gauge className="h-3 w-3" />
+                          {editTestResult.latency_ms.toFixed(1)} ms
+                        </Badge>
+                      )}
+                    </div>
                   )}
                 </CardContent>
               </Card>
@@ -1576,13 +2341,19 @@ export function StoresPage() {
       <Dialog open={Boolean(publishStore)} onOpenChange={(o) => !o && setPublishStore(null)}>
         <DialogContent size="xl">
           <DialogHeader>
-            <DialogTitle>Publish Native Layers from {publishStore?.name}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-accent" />
+              Batch Publish Native Layers — {publishStore?.name}
+            </DialogTitle>
             <DialogDescription>
               Select unpublished tables, views, or coverages to publish into workspace{' '}
-              {publishStore ? wsNameById.get(publishStore.workspace_id) ?? publishStore.workspace_id : ''}.
+              {publishStore
+                ? wsNameById.get(publishStore.workspace_id) ?? publishStore.workspace_id
+                : ''}
+              .
             </DialogDescription>
           </DialogHeader>
-          <DialogBody>{publishStore && renderNativeLayersTable(publishStore)}</DialogBody>
+          <DialogBody>{publishStore && renderNativeLayersPanel(publishStore)}</DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setPublishStore(null)}>
               Cancel
@@ -1591,9 +2362,12 @@ export function StoresPage() {
               variant="primary"
               loading={publishMutation.isPending}
               disabled={selectedNativeCount === 0 || !publishStore}
+              leftIcon={<Layers className="h-3.5 w-3.5" />}
               onClick={() => publishStore && publishMutation.mutate(publishStore)}
             >
-              Publish Selected ({selectedNativeCount})
+              {selectedNativeCount === 1
+                ? 'One-Step Publish (1 Layer)'
+                : `Batch Publish (${selectedNativeCount} Layers)`}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1611,13 +2385,18 @@ export function StoresPage() {
               Removing this store disconnects it from the catalog. Source data files/databases are never deleted.
             </DialogDescription>
           </DialogHeader>
-          <DialogBody>
-            <Switch
-              checked={deleteCascade}
-              onCheckedChange={setDeleteCascade}
-              label="Cascade delete published layers"
-              description="Also remove all layers referencing this store."
-            />
+          <DialogBody className="space-y-3">
+            <div className="rounded-lg border border-status-warn/40 bg-status-warn-soft p-3 text-xs text-text-secondary">
+              Published layers referencing this store will stop serving OGC requests unless cascaded or reassigned.
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-3">
+              <Switch
+                checked={deleteCascade}
+                onCheckedChange={setDeleteCascade}
+                label="Cascade delete published layers"
+                description="Also remove all layers referencing this store."
+              />
+            </div>
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
@@ -1627,7 +2406,8 @@ export function StoresPage() {
               variant="destructive"
               loading={deleteStoreMutation.isPending}
               onClick={() =>
-                deleteTarget && deleteStoreMutation.mutate({ id: deleteTarget.id, cascade: deleteCascade })
+                deleteTarget &&
+                deleteStoreMutation.mutate({ id: deleteTarget.id, cascade: deleteCascade })
               }
             >
               Delete Store

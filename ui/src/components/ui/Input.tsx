@@ -29,9 +29,18 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const showClear = clearable && value !== undefined && String(value).length > 0;
 
     return (
-      <div className="relative flex items-center w-full">
+      <div
+        className={cn(
+          'group relative flex items-center w-full rounded-lg bg-bg-input border border-border-default shadow-2xs transition-all',
+          'hover:border-border-strong/80',
+          'focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20',
+          error &&
+            'border-status-err focus-within:border-status-err focus-within:ring-status-err/20',
+          props.disabled && 'opacity-50 cursor-not-allowed bg-bg-panel/60',
+        )}
+      >
         {leftIcon && (
-          <span className="pointer-events-none absolute left-2.5 flex items-center text-text-muted">
+          <span className="pointer-events-none pl-2.5 flex items-center text-text-muted group-focus-within:text-accent transition-colors shrink-0">
             {leftIcon}
           </span>
         )}
@@ -39,14 +48,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           value={value}
           className={cn(
-            'w-full rounded-md bg-bg-input text-text-primary placeholder:text-text-muted',
-            'border border-border-default transition-colors',
-            'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/50',
-            'disabled:opacity-50 disabled:cursor-not-allowed',
-            inputSize === 'sm' ? 'h-7 text-xs px-2' : 'h-8 text-[13px] px-2.5',
-            leftIcon && (inputSize === 'sm' ? 'pl-7' : 'pl-8'),
-            (rightElement || showClear) && 'pr-8',
-            error && 'border-status-err focus:border-status-err focus:ring-status-err/40',
+            'w-full min-w-0 bg-transparent text-text-primary placeholder:text-text-muted outline-none',
+            'disabled:cursor-not-allowed',
+            inputSize === 'sm' ? 'h-7 text-xs px-2.5' : 'h-8 text-[13px] px-3',
+            leftIcon && 'pl-2',
+            (rightElement || showClear) && 'pr-1.5',
             className,
           )}
           {...props}
@@ -56,13 +62,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type="button"
             onClick={onClear}
             aria-label="Clear"
-            className="absolute right-2 text-text-muted hover:text-text-primary p-0.5 rounded cursor-pointer"
+            className="mr-1.5 text-text-muted hover:text-text-primary hover:bg-bg-hover p-1 rounded-md transition-colors cursor-pointer shrink-0"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         )}
         {!showClear && rightElement && (
-          <span className="absolute right-2 flex items-center">{rightElement}</span>
+          <span className="pr-2 flex items-center shrink-0">{rightElement}</span>
         )}
       </div>
     );
@@ -79,11 +85,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     <textarea
       ref={ref}
       className={cn(
-        'w-full min-h-[72px] rounded-md bg-bg-input px-2.5 py-2 text-[13px] text-text-primary placeholder:text-text-muted',
-        'border border-border-default transition-colors resize-y',
-        'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/50',
-        'disabled:opacity-50 disabled:cursor-not-allowed',
-        error && 'border-status-err focus:border-status-err focus:ring-status-err/40',
+        'w-full min-h-[76px] rounded-lg bg-bg-input px-3 py-2 text-[13px] text-text-primary placeholder:text-text-muted',
+        'border border-border-default shadow-2xs transition-all resize-y hover:border-border-strong/80',
+        'focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20',
+        'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-bg-panel/60',
+        error && 'border-status-err focus:border-status-err focus:ring-status-err/20',
         className,
       )}
       {...props}

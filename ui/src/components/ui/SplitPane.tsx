@@ -130,11 +130,24 @@ export function SplitPane({
             }
           }}
           className={cn(
-            'relative shrink-0 bg-border-subtle transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none',
-            isHorizontal ? 'w-[3px] cursor-col-resize' : 'h-[3px] cursor-row-resize',
+            'group relative shrink-0 flex items-center justify-center bg-border-subtle transition-colors duration-150',
+            'hover:bg-accent focus-visible:bg-accent focus-visible:outline-none',
+            isHorizontal
+              ? 'w-[3px] cursor-col-resize after:absolute after:inset-y-0 after:-inset-x-1 after:content-[""]'
+              : 'h-[3px] cursor-row-resize after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]',
             dragging && 'bg-accent',
           )}
-        />
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none rounded-full bg-border-strong/70 transition-colors duration-150',
+              'group-hover:bg-accent group-focus-visible:bg-accent',
+              dragging && 'bg-accent',
+              isHorizontal ? 'h-7 w-[2px]' : 'w-7 h-[2px]',
+            )}
+          />
+        </div>
       )}
 
       <div style={secondStyle} className="overflow-hidden flex flex-col">

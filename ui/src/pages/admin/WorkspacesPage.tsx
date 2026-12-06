@@ -9,10 +9,15 @@ import {
   Folder,
   Globe,
   Layers,
+  LayoutGrid,
+  List,
   Lock,
   Palette,
   Plus,
+  RotateCcw,
+  Save,
   Search,
+  ShieldAlert,
   Star,
   Trash2,
 } from 'lucide-react';
@@ -30,6 +35,7 @@ import {
   Button,
   Card,
   CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
   DataTable,
@@ -41,8 +47,10 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  StatCard,
   Switch,
   Textarea,
+  cn,
   type ColumnDef,
 } from '@/components/ui';
 import {
@@ -61,6 +69,9 @@ interface WorkspaceFormState {
   description: string;
 }
 
+type ScopeFilter = 'ALL' | 'DEFAULT' | 'ISOLATED' | 'SHARED';
+type ViewMode = 'cards' | 'table';
+
 const DEFAULT_NS_PREFIX = 'https://gis.internal.example/ns/';
 
 const EMPTY_FORM: WorkspaceFormState = {
@@ -71,6 +82,16 @@ const EMPTY_FORM: WorkspaceFormState = {
   description: '',
 };
 
+function workspaceToForm(ws: Workspace): WorkspaceFormState {
+  return {
+    name: ws.name,
+    namespace_uri: ws.namespace_uri,
+    is_default: ws.is_default,
+    isolated: ws.isolated,
+    description: ws.description ?? '',
+  };
+}
+
 export function WorkspacesPage() {
   const { '*': routeRest } = useParams();
   const navigate = useNavigate();
@@ -79,6 +100,11 @@ export function WorkspacesPage() {
   const setSelectedEntity = useWorkbenchStore((s) => s.setSelectedEntity);
 
   const [search, setSearch] = useState('');
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('ALL');
+  const [viewMode, setViewMode] = useState<ViewMode>('cards');
+  const [selectedWsId, setSelectedWsId] = useState<string | null>(null);
+  const [inlineForm, setInlineForm] = useState<WorkspaceFormState>(EMPTY_FORM);
+
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingWs, setEditingWs] = useState<Workspace | null>(null);
   const [form, setForm] = useState<WorkspaceFormState>(EMPTY_FORM);
@@ -126,6 +152,41 @@ export function WorkspacesPage() {
   const allGroups = layerGroupsQuery.data?.items ?? [];
   const allStyles = stylesQuery.data?.items ?? [];
 
+  const selectedWs = useMemo<Workspace | null>(() => {
+    if (selectedWsId) {
+      const exact = workspaces.find((w) => w.id === selectedWsId);
+      if (exact) return exact;
+    }
+    return workspaces.find((w) => w.is_default) ?? workspaces[0] ?? null;
+  }, [workspaces, selectedWsId]);
+
+  useEffect(() => {
+    if (!selectedWs) {
+      setInlineForm(EMPTY_FORM);
+      return;
+    }
+    setInlineForm(workspaceToForm(selectedWs));
+  }, [
+    selectedWs?.id,
+    selectedWs?.name,
+    selectedWs?.namespace_uri,
+    selectedWs?.is_default,
+    selectedWs?.isolated,
+    selectedWs?.description,
+    selectedWs?.updated_at,
+  ]);
+
+  const inlineDirty = useMemo(() => {
+    if (!selectedWs) return false;
+    return (
+      inlineForm.name !== selectedWs.name ||
+      inlineForm.namespace_uri !== selectedWs.namespace_uri ||
+      inlineForm.is_default !== selectedWs.is_default ||
+      inlineForm.isolated !== selectedWs.isolated ||
+      inlineForm.description !== (selectedWs.description ?? '')
+    );
+  }, [inlineForm, selectedWs]);
+
   // Handle deep-link `/workspaces/:id` once per route param
   useEffect(() => {
     const deepId = routeRest?.split('/')[0]?.trim() ?? '';
@@ -137,7 +198,8 @@ export function WorkspacesPage() {
     const match = workspaces.find((w) => w.id === deepId || w.name === deepId);
     if (match) {
       lastAppliedRouteRef.current = deepId;
-      openEdit(match);
+      setSelectedWsId(match.id);
+      setSelectedEntity({ kind: 'workspace', id: match.id, name: match.name });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeRest, workspaces.length]);
@@ -156,16 +218,26 @@ export function WorkspacesPage() {
     onSuccess: (ws) => {
       toast.success('Workspace created', `${ws.name} (${ws.namespace_uri})`);
       invalidateCatalog();
+      setSelectedWsId(ws.id);
+      setSelectedEntity({ kind: 'workspace', id: ws.id, name: ws.name });
       setEditorOpen(false);
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, payload, etag }: { id: string; payload: Partial<CreateWorkspaceRequest>; etag?: string }) =>
-      apiClient.workspaces.update(id, payload, etag),
+    mutationFn: ({
+      id,
+      payload,
+      etag,
+    }: {
+      id: string;
+      payload: Partial<CreateWorkspaceRequest>;
+      etag?: string;
+    }) => apiClient.workspaces.update(id, payload, etag),
     onSuccess: (ws) => {
       toast.success('Workspace updated', ws.name);
       invalidateCatalog();
+      setSelectedWsId(ws.id);
       setEditorOpen(false);
     },
   });
@@ -173,9 +245,12 @@ export function WorkspacesPage() {
   const deleteMutation = useMutation({
     mutationFn: ({ id, cascade }: { id: string; cascade: boolean }) =>
       apiClient.workspaces.delete(id, cascade),
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
       toast.success('Workspace deleted', deleteTarget?.name);
       invalidateCatalog();
+      if (selectedWsId === vars.id) {
+        setSelectedWsId(null);
+      }
       setDeleteTarget(null);
       setDeleteConfirmText('');
       setCascadeDelete(false);
@@ -242,9 +317,16 @@ export function WorkspacesPage() {
         `${workspace.name} (${clonedStoreCount} stores, ${clonedStyleCount} styles cloned)`,
       );
       invalidateCatalog();
+      setSelectedWsId(workspace.id);
+      setSelectedEntity({ kind: 'workspace', id: workspace.id, name: workspace.name });
       setCloneTarget(null);
     },
   });
+
+  const handleSelectWorkspace = (ws: Workspace) => {
+    setSelectedWsId(ws.id);
+    setSelectedEntity({ kind: 'workspace', id: ws.id, name: ws.name });
+  };
 
   const openCreate = () => {
     setEditingWs(null);
@@ -254,14 +336,9 @@ export function WorkspacesPage() {
   };
 
   const openEdit = (ws: Workspace) => {
+    setSelectedWsId(ws.id);
     setEditingWs(ws);
-    setForm({
-      name: ws.name,
-      namespace_uri: ws.namespace_uri,
-      is_default: ws.is_default,
-      isolated: ws.isolated,
-      description: ws.description ?? '',
-    });
+    setForm(workspaceToForm(ws));
     setNsManuallyEdited(true);
     setEditorOpen(true);
   };
@@ -281,7 +358,7 @@ export function WorkspacesPage() {
     setDeleteConfirmText('');
   };
 
-  const handleSave = () => {
+  const handleSaveModal = () => {
     const trimmedName = form.name.trim();
     const trimmedUri = form.namespace_uri.trim() || `${DEFAULT_NS_PREFIX}${trimmedName}`;
     if (!trimmedName) {
@@ -302,6 +379,27 @@ export function WorkspacesPage() {
     }
   };
 
+  const handleSaveInline = () => {
+    if (!selectedWs) return;
+    const trimmedName = inlineForm.name.trim();
+    const trimmedUri = inlineForm.namespace_uri.trim() || `${DEFAULT_NS_PREFIX}${trimmedName}`;
+    if (!trimmedName) {
+      toast.error('Validation error', 'Workspace name is required');
+      return;
+    }
+    updateMutation.mutate({
+      id: selectedWs.id,
+      payload: {
+        name: trimmedName,
+        namespace_uri: trimmedUri,
+        is_default: inlineForm.is_default,
+        isolated: inlineForm.isolated,
+        description: inlineForm.description.trim() || undefined,
+      },
+      etag: selectedWs.etag,
+    });
+  };
+
   const countsByWs = useMemo(() => {
     const map = new Map<string, { stores: number; layers: number; groups: number; styles: number }>();
     const ensure = (id: string) => {
@@ -319,23 +417,33 @@ export function WorkspacesPage() {
     return map;
   }, [allStores, allLayers, allGroups, allStyles]);
 
+  const kpiStats = useMemo(() => {
+    const isolatedCount = workspaces.filter((w) => w.isolated).length;
+    const defaultWs = workspaces.find((w) => w.is_default) ?? null;
+    return { isolatedCount, defaultWs };
+  }, [workspaces]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return workspaces;
-    return workspaces.filter(
-      (ws) =>
+    return workspaces.filter((ws) => {
+      if (scopeFilter === 'DEFAULT' && !ws.is_default) return false;
+      if (scopeFilter === 'ISOLATED' && !ws.isolated) return false;
+      if (scopeFilter === 'SHARED' && ws.isolated) return false;
+      if (!q) return true;
+      return (
         ws.name.toLowerCase().includes(q) ||
         ws.namespace_uri.toLowerCase().includes(q) ||
-        (ws.description ?? '').toLowerCase().includes(q),
-    );
-  }, [workspaces, search]);
+        (ws.description ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [workspaces, search, scopeFilter]);
 
-  const deleteImpact = useMemo(() => {
-    if (!deleteTarget) return null;
-    const stores = allStores.filter((s) => s.workspace_id === deleteTarget.id);
-    const layers = allLayers.filter((l) => l.workspace_id === deleteTarget.id);
-    const groups = allGroups.filter((g) => g.workspace_id === deleteTarget.id);
-    const styles = allStyles.filter((st) => st.workspace_id === deleteTarget.id);
+  const computeImpact = (ws: Workspace | null) => {
+    if (!ws) return null;
+    const stores = allStores.filter((s) => s.workspace_id === ws.id);
+    const layers = allLayers.filter((l) => l.workspace_id === ws.id);
+    const groups = allGroups.filter((g) => g.workspace_id === ws.id);
+    const styles = allStyles.filter((st) => st.workspace_id === ws.id);
     return {
       stores,
       layers,
@@ -343,7 +451,19 @@ export function WorkspacesPage() {
       styles,
       total: stores.length + layers.length + groups.length + styles.length,
     };
-  }, [deleteTarget, allStores, allLayers, allGroups, allStyles]);
+  };
+
+  const selectedImpact = useMemo(
+    () => computeImpact(selectedWs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedWs, allStores, allLayers, allGroups, allStyles],
+  );
+
+  const deleteImpact = useMemo(
+    () => computeImpact(deleteTarget),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deleteTarget, allStores, allLayers, allGroups, allStyles],
+  );
 
   const columns = useMemo<ColumnDef<Workspace, unknown>[]>(
     () => [
@@ -354,7 +474,12 @@ export function WorkspacesPage() {
           const ws = row.original;
           return (
             <div className="flex items-center gap-2 min-w-0">
-              <Folder className="h-3.5 w-3.5 text-status-warn shrink-0" />
+              <Folder
+                className={cn(
+                  'h-3.5 w-3.5 shrink-0',
+                  ws.isolated ? 'text-status-warn' : ws.is_default ? 'text-accent' : 'text-text-muted',
+                )}
+              />
               <span className="font-medium text-text-primary truncate">{ws.name}</span>
               {ws.is_default && (
                 <Badge variant="default" className="text-[10px]">
@@ -377,7 +502,7 @@ export function WorkspacesPage() {
         header: 'Namespace URI',
         cell: ({ row }) => (
           <div className="flex items-center gap-1 font-mono text-[11px] text-text-secondary">
-            <span className="truncate max-w-[240px]">{row.original.namespace_uri}</span>
+            <span className="truncate max-w-[220px]">{row.original.namespace_uri}</span>
             <CopyInlineButton value={row.original.namespace_uri} size="icon-sm" />
           </div>
         ),
@@ -413,10 +538,7 @@ export function WorkspacesPage() {
         cell: ({ row }) => {
           const ws = row.original;
           return (
-            <div
-              className="flex items-center gap-2"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
               <Button
                 size="xs"
                 variant={ws.is_default ? 'subtle' : 'ghost'}
@@ -464,7 +586,7 @@ export function WorkspacesPage() {
           const ws = row.original;
           return (
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-              <Button size="xs" variant="ghost" onClick={() => openEdit(ws)} title="Edit">
+              <Button size="xs" variant="ghost" onClick={() => openEdit(ws)} title="Edit in modal">
                 <Edit3 className="h-3 w-3" />
               </Button>
               <Button size="xs" variant="ghost" onClick={() => openClone(ws)} title="Clone workspace">
@@ -495,8 +617,12 @@ export function WorkspacesPage() {
     [countsByWs, updateMutation, navigate],
   );
 
+  const selectedCounts = selectedWs
+    ? (countsByWs.get(selectedWs.id) ?? { stores: 0, layers: 0, groups: 0, styles: 0 })
+    : { stores: 0, layers: 0, groups: 0, styles: 0 };
+
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
         title="Workspaces & Namespaces"
         subtitle="Manage logical workspace isolation, XML namespace URIs, default virtual service resolution, and cascade deletion."
@@ -520,39 +646,670 @@ export function WorkspacesPage() {
         }
       />
 
-      <div className="flex flex-1 flex-col gap-3 overflow-hidden p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="w-72">
-            <Input
-              inputSize="sm"
-              leftIcon={<Search className="h-3.5 w-3.5" />}
-              placeholder="Search workspaces or namespace URI..."
-              value={search}
-              clearable
-              onClear={() => setSearch('')}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="flex items-center gap-2 text-xs text-text-muted">
-            <span>
-              Isolated workspaces are only accessible via virtual service paths (
-              <code className="font-mono text-text-secondary">/geoserver/&lt;ws&gt;/wms</code>).
-            </span>
-          </div>
+      <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        {/* Top KPI Stat Strip */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <StatCard
+            label="Total Workspaces"
+            value={workspaces.length}
+            sublabel={`${allStores.length} stores · ${allLayers.length} layers · ${allStyles.length} styles`}
+            icon={<Folder className="h-4 w-4" />}
+            tone="accent"
+          />
+          <StatCard
+            label="Isolated Workspaces"
+            value={kpiStats.isolatedCount}
+            sublabel={
+              kpiStats.isolatedCount > 0
+                ? 'Scoped to /geoserver/<ws>/* virtual OGC endpoints'
+                : 'All workspaces exposed in global OGC Capabilities'
+            }
+            icon={<Lock className="h-4 w-4" />}
+            tone="warn"
+          />
+          <StatCard
+            label="Default Namespace"
+            value={kpiStats.defaultWs ? kpiStats.defaultWs.name : 'None'}
+            sublabel={
+              kpiStats.defaultWs
+                ? kpiStats.defaultWs.namespace_uri
+                : 'Set a default workspace for unqualified layer resolution'
+            }
+            icon={<Star className="h-4 w-4" />}
+            tone={kpiStats.defaultWs ? 'ok' : 'info'}
+          />
         </div>
 
-        <div className="flex-1 overflow-hidden">
-          <DataTable
-            data={filtered}
-            columns={columns}
-            loading={workspacesQuery.isLoading}
-            getRowId={(r) => r.id}
-            onRowClick={(ws) =>
-              setSelectedEntity({ kind: 'workspace', id: ws.id, name: ws.name })
-            }
-            onRowDoubleClick={(ws) => openEdit(ws)}
-            emptyMessage="No workspaces found. Create a workspace to start registering stores and publishing layers."
-          />
+        {/* Main Split-Pane Workspace Directory + Property Inspector */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+          {/* Left Pane: Workspace List / Cards */}
+          <div className="xl:col-span-7 space-y-3">
+            {/* Search & Filter Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border-subtle bg-bg-surface p-3 shadow-xs">
+              <div className="flex-1 min-w-[200px]">
+                <Input
+                  inputSize="sm"
+                  leftIcon={<Search className="h-3.5 w-3.5" />}
+                  placeholder="Search workspaces, namespace URI, or notes..."
+                  value={search}
+                  clearable
+                  onClear={() => setSearch('')}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                  {(
+                    [
+                      { id: 'ALL', label: 'All' },
+                      { id: 'DEFAULT', label: 'Default' },
+                      { id: 'ISOLATED', label: 'Isolated' },
+                      { id: 'SHARED', label: 'Shared' },
+                    ] as const
+                  ).map((tab) => (
+                    <Button
+                      key={tab.id}
+                      size="xs"
+                      variant={scopeFilter === tab.id ? 'primary' : 'ghost'}
+                      onClick={() => setScopeFilter(tab.id)}
+                    >
+                      {tab.label}
+                    </Button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                  <Button
+                    size="icon-sm"
+                    variant={viewMode === 'cards' ? 'primary' : 'ghost'}
+                    onClick={() => setViewMode('cards')}
+                    title="Card view"
+                    aria-label="Card view"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant={viewMode === 'table' ? 'primary' : 'ghost'}
+                    onClick={() => setViewMode('table')}
+                    title="Table view"
+                    aria-label="Table view"
+                  >
+                    <List className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {viewMode === 'cards' ? (
+              <div className="space-y-2.5">
+                {workspacesQuery.isLoading && workspaces.length === 0 ? (
+                  <Card className="p-8 text-center text-xs text-text-muted">
+                    Loading workspaces...
+                  </Card>
+                ) : filtered.length === 0 ? (
+                  <Card className="p-8 text-center space-y-3">
+                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent border border-accent/20">
+                      <Folder className="h-5 w-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-text-primary">No matching workspaces</p>
+                      <p className="text-xs text-text-muted">
+                        {workspaces.length === 0
+                          ? 'Create a workspace to start registering data stores and publishing OGC layers.'
+                          : 'Try adjusting your search query or workspace isolation filter.'}
+                      </p>
+                    </div>
+                    {workspaces.length === 0 && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        leftIcon={<Plus className="h-3.5 w-3.5" />}
+                        onClick={openCreate}
+                      >
+                        Create First Workspace
+                      </Button>
+                    )}
+                  </Card>
+                ) : (
+                  filtered.map((ws) => {
+                    const isSelected = selectedWs?.id === ws.id;
+                    const counts = countsByWs.get(ws.id) ?? {
+                      stores: 0,
+                      layers: 0,
+                      groups: 0,
+                      styles: 0,
+                    };
+                    return (
+                      <div
+                        key={ws.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleSelectWorkspace(ws)}
+                        onDoubleClick={() => openEdit(ws)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleSelectWorkspace(ws);
+                          }
+                        }}
+                        className={cn(
+                          'rounded-xl border p-4 transition-all cursor-pointer space-y-3',
+                          isSelected
+                            ? 'border-accent bg-accent-soft/20 ring-1 ring-accent/30 shadow-xs'
+                            : 'border-border-subtle bg-bg-surface hover:border-border-strong hover:bg-bg-hover/40',
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={cn(
+                                'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
+                                ws.isolated
+                                  ? 'bg-status-warn-soft text-status-warn border-status-warn/30'
+                                  : ws.is_default
+                                    ? 'bg-accent-soft text-accent border-accent/25'
+                                    : 'bg-bg-panel text-text-secondary border-border-subtle',
+                              )}
+                            >
+                              {ws.isolated ? (
+                                <Lock className="h-4 w-4" />
+                              ) : ws.is_default ? (
+                                <Star className="h-4 w-4" />
+                              ) : (
+                                <Folder className="h-4 w-4" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-semibold text-text-primary truncate">
+                                  {ws.name}
+                                </span>
+                                {ws.is_default && (
+                                  <Badge variant="default" dot>
+                                    Default
+                                  </Badge>
+                                )}
+                                {ws.isolated ? (
+                                  <Badge variant="warning" dot>
+                                    Isolated
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="secondary">Shared</Badge>
+                                )}
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-text-muted">
+                                Updated {formatTimestamp(ws.updated_at)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div
+                            className="flex items-center gap-1 shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              onClick={() =>
+                                navigate(`/services?workspace=${encodeURIComponent(ws.id)}`)
+                              }
+                              title="Virtual OGC Services"
+                              aria-label="Virtual OGC Services"
+                            >
+                              <Globe className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              onClick={() => openClone(ws)}
+                              title="Clone workspace"
+                              aria-label="Clone workspace"
+                            >
+                              <CopyPlus className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              onClick={() => openEdit(ws)}
+                              title="Edit in dialog"
+                              aria-label="Edit in dialog"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              onClick={() => openDelete(ws)}
+                              title="Delete workspace"
+                              aria-label="Delete workspace"
+                              className="text-status-err hover:text-status-err"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Namespace URI row */}
+                        <div
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-panel/70 px-2.5 py-1.5"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="min-w-0 flex items-center gap-2">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-text-muted shrink-0">
+                              NS URI
+                            </span>
+                            <span className="font-mono text-[11px] text-text-secondary truncate">
+                              {ws.namespace_uri}
+                            </span>
+                          </div>
+                          <CopyInlineButton value={ws.namespace_uri} size="icon-sm" />
+                        </div>
+
+                        {ws.description && (
+                          <p className="text-xs text-text-muted line-clamp-2 leading-relaxed">
+                            {ws.description}
+                          </p>
+                        )}
+
+                        {/* Catalog footprint + quick toggles */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border-subtle/70">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant="outline" title="Data Stores">
+                              <Database className="h-2.5 w-2.5 text-status-info" />
+                              <span className="tabular-nums">{counts.stores}</span>
+                              <span className="text-text-muted">stores</span>
+                            </Badge>
+                            <Badge variant="outline" title="Published Layers">
+                              <Layers className="h-2.5 w-2.5 text-status-ok" />
+                              <span className="tabular-nums">{counts.layers}</span>
+                              <span className="text-text-muted">layers</span>
+                            </Badge>
+                            <Badge variant="outline" title="Workspace Styles">
+                              <Palette className="h-2.5 w-2.5 text-accent" />
+                              <span className="tabular-nums">{counts.styles}</span>
+                              <span className="text-text-muted">styles</span>
+                            </Badge>
+                          </div>
+
+                          <div
+                            className="flex items-center gap-1.5"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {!ws.is_default && (
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                disabled={updateMutation.isPending}
+                                onClick={() =>
+                                  updateMutation.mutate({
+                                    id: ws.id,
+                                    payload: { is_default: true },
+                                    etag: ws.etag,
+                                  })
+                                }
+                              >
+                                Set Default
+                              </Button>
+                            )}
+                            <Button
+                              size="xs"
+                              variant={ws.isolated ? 'subtle' : 'outline'}
+                              disabled={updateMutation.isPending}
+                              onClick={() =>
+                                updateMutation.mutate({
+                                  id: ws.id,
+                                  payload: { isolated: !ws.isolated },
+                                  etag: ws.etag,
+                                })
+                              }
+                            >
+                              {ws.isolated ? 'Make Shared' : 'Isolate'}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
+              <DataTable
+                data={filtered}
+                columns={columns}
+                loading={workspacesQuery.isLoading}
+                selectedRowId={selectedWs?.id}
+                maxHeight={560}
+                getRowId={(r) => r.id}
+                onRowClick={(ws) => handleSelectWorkspace(ws)}
+                onRowDoubleClick={(ws) => openEdit(ws)}
+                emptyMessage="No workspaces found. Create a workspace to start registering stores and publishing layers."
+              />
+            )}
+          </div>
+
+          {/* Right Pane: Selected Workspace Property Editor & Cascade Delete Impact Analysis */}
+          <div className="xl:col-span-5 space-y-4">
+            {selectedWs ? (
+              <>
+                <Card>
+                  <CardHeader>
+                    <div className="min-w-0 flex items-center gap-2.5">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent/20">
+                        <Folder className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <CardTitle className="truncate">{selectedWs.name}</CardTitle>
+                          {inlineDirty && (
+                            <Badge variant="warning" dot>
+                              Unsaved
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-text-muted truncate">
+                          Workspace Properties & Namespace Configuration
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        leftIcon={<Globe className="h-3 w-3" />}
+                        onClick={() =>
+                          navigate(`/services?workspace=${encodeURIComponent(selectedWs.id)}`)
+                        }
+                      >
+                        OGC Services
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        leftIcon={<CopyPlus className="h-3 w-3" />}
+                        onClick={() => openClone(selectedWs)}
+                      >
+                        Clone
+                      </Button>
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="space-y-4">
+                    {/* Footprint Counters */}
+                    <div className="grid grid-cols-4 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate('/stores')}
+                        className="rounded-lg border border-border-subtle bg-bg-panel/70 px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-bg-hover cursor-pointer"
+                      >
+                        <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                          Stores
+                        </div>
+                        <div className="mt-0.5 text-base font-semibold text-text-primary tabular-nums">
+                          {selectedCounts.stores}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/layers')}
+                        className="rounded-lg border border-border-subtle bg-bg-panel/70 px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-bg-hover cursor-pointer"
+                      >
+                        <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                          Layers
+                        </div>
+                        <div className="mt-0.5 text-base font-semibold text-text-primary tabular-nums">
+                          {selectedCounts.layers}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/layer-groups')}
+                        className="rounded-lg border border-border-subtle bg-bg-panel/70 px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-bg-hover cursor-pointer"
+                      >
+                        <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                          Groups
+                        </div>
+                        <div className="mt-0.5 text-base font-semibold text-text-primary tabular-nums">
+                          {selectedCounts.groups}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/styles')}
+                        className="rounded-lg border border-border-subtle bg-bg-panel/70 px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-bg-hover cursor-pointer"
+                      >
+                        <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                          Styles
+                        </div>
+                        <div className="mt-0.5 text-base font-semibold text-text-primary tabular-nums">
+                          {selectedCounts.styles}
+                        </div>
+                      </button>
+                    </div>
+
+                    {/* Editable Fields */}
+                    <div className="space-y-3.5">
+                      <div>
+                        <FieldLabel required htmlFor="ws-inline-name" hint="Letters, digits, _ or -">
+                          Workspace Name
+                        </FieldLabel>
+                        <Input
+                          id="ws-inline-name"
+                          value={inlineForm.name}
+                          placeholder="e.g. cartography"
+                          onChange={(e) =>
+                            setInlineForm((prev) => ({ ...prev, name: e.target.value }))
+                          }
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <label
+                            htmlFor="ws-inline-uri"
+                            className="text-xs font-medium text-text-secondary"
+                          >
+                            Namespace URI
+                            <span className="text-status-err ml-0.5">*</span>
+                          </label>
+                          <CopyInlineButton value={inlineForm.namespace_uri} size="xs" label="Copy URI" />
+                        </div>
+                        <Input
+                          id="ws-inline-uri"
+                          className="font-mono text-xs"
+                          value={inlineForm.namespace_uri}
+                          placeholder="https://gis.internal.example/ns/cartography"
+                          onChange={(e) =>
+                            setInlineForm((prev) => ({ ...prev, namespace_uri: e.target.value }))
+                          }
+                        />
+                      </div>
+
+                      <div>
+                        <FieldLabel htmlFor="ws-inline-desc">Description</FieldLabel>
+                        <Textarea
+                          id="ws-inline-desc"
+                          placeholder="Optional administrative notes about this workspace..."
+                          value={inlineForm.description}
+                          onChange={(e) =>
+                            setInlineForm((prev) => ({ ...prev, description: e.target.value }))
+                          }
+                        />
+                      </div>
+
+                      {/* Virtual Service Route Preview */}
+                      <div className="rounded-lg border border-border-subtle bg-bg-panel/70 px-3 py-2 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                            Virtual Service Path
+                          </div>
+                          <code className="font-mono text-[11px] text-accent truncate block mt-0.5">
+                            /geoserver/{inlineForm.name.trim() || selectedWs.name}/wms
+                          </code>
+                        </div>
+                        <CopyInlineButton
+                          value={`/geoserver/${inlineForm.name.trim() || selectedWs.name}/wms`}
+                          size="icon-sm"
+                        />
+                      </div>
+
+                      {/* Routing & Isolation Switches */}
+                      <div className="space-y-3 rounded-lg border border-border-subtle bg-bg-panel/60 p-3.5">
+                        <Switch
+                          checked={inlineForm.is_default}
+                          onCheckedChange={(v) =>
+                            setInlineForm((prev) => ({ ...prev, is_default: v }))
+                          }
+                          label="Default Workspace"
+                          description="Unqualified layer names (without ws: prefix) resolve against this workspace."
+                        />
+                        <div className="border-t border-border-subtle pt-3">
+                          <Switch
+                            checked={inlineForm.isolated}
+                            onCheckedChange={(v) =>
+                              setInlineForm((prev) => ({ ...prev, isolated: v }))
+                            }
+                            label="Isolated Workspace"
+                            description="Hide layers from global OGC Capabilities; only expose through /geoserver/<workspace>/* virtual services."
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+
+                  <CardFooter className="justify-between">
+                    <span className="text-[11px] text-text-muted">
+                      Updated {formatTimestamp(selectedWs.updated_at)}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {inlineDirty && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                          onClick={() => setInlineForm(workspaceToForm(selectedWs))}
+                        >
+                          Reset
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        loading={updateMutation.isPending}
+                        disabled={!inlineDirty}
+                        leftIcon={<Save className="h-3.5 w-3.5" />}
+                        onClick={handleSaveInline}
+                      >
+                        Save Properties
+                      </Button>
+                    </div>
+                  </CardFooter>
+                </Card>
+
+                {/* Cascade Delete Impact Analysis Card */}
+                {selectedImpact && (
+                  <div className="rounded-xl border border-status-warn/40 bg-status-warn-soft p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bg-surface/80 border border-status-warn/30 text-status-warn">
+                          <ShieldAlert className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-xs font-semibold text-text-primary">
+                            Cascade Delete Impact Analysis
+                          </h3>
+                          <p className="text-[11px] text-text-secondary">
+                            Dependent catalog footprint for{' '}
+                            <code className="font-mono font-medium text-text-primary">
+                              {selectedWs.name}
+                            </code>
+                          </p>
+                        </div>
+                      </div>
+                      <Badge variant={selectedImpact.total > 0 ? 'warning' : 'success'} dot>
+                        {selectedImpact.total} dependent
+                      </Badge>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                      <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex items-center justify-between">
+                        <span className="text-text-muted">Stores</span>
+                        <span className="font-mono font-semibold text-text-primary tabular-nums">
+                          {selectedImpact.stores.length}
+                        </span>
+                      </div>
+                      <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex items-center justify-between">
+                        <span className="text-text-muted">Layers</span>
+                        <span className="font-mono font-semibold text-text-primary tabular-nums">
+                          {selectedImpact.layers.length}
+                        </span>
+                      </div>
+                      <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex items-center justify-between">
+                        <span className="text-text-muted">Groups</span>
+                        <span className="font-mono font-semibold text-text-primary tabular-nums">
+                          {selectedImpact.groups.length}
+                        </span>
+                      </div>
+                      <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex items-center justify-between">
+                        <span className="text-text-muted">Styles</span>
+                        <span className="font-mono font-semibold text-text-primary tabular-nums">
+                          {selectedImpact.styles.length}
+                        </span>
+                      </div>
+                    </div>
+
+                    {selectedImpact.layers.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-medium text-text-secondary">
+                          Affected published layers:
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedImpact.layers.slice(0, 6).map((l) => (
+                            <span
+                              key={l.id}
+                              className="rounded-md border border-border-subtle bg-bg-surface/85 px-2 py-0.5 font-mono text-[11px] text-text-secondary"
+                            >
+                              {l.qualified_name}
+                            </span>
+                          ))}
+                          {selectedImpact.layers.length > 6 && (
+                            <span className="rounded-md border border-status-warn/30 bg-bg-surface/75 px-2 py-0.5 text-[11px] font-medium text-status-warn">
+                              +{selectedImpact.layers.length - 6} more
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-status-warn/25">
+                      <p className="text-[11px] text-text-secondary">
+                        {selectedImpact.total > 0
+                          ? 'Non-empty workspace: requires Cascade Delete confirmation to remove child objects.'
+                          : 'Workspace is empty and can be deleted cleanly without cascading.'}
+                      </p>
+                      <Button
+                        size="xs"
+                        variant="destructive"
+                        leftIcon={<Trash2 className="h-3 w-3" />}
+                        onClick={() => openDelete(selectedWs)}
+                      >
+                        Delete Workspace...
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <Card className="p-8 text-center space-y-2.5">
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-bg-panel text-text-muted border border-border-subtle">
+                  <Folder className="h-5 w-5" />
+                </div>
+                <p className="text-sm font-medium text-text-primary">No workspace selected</p>
+                <p className="text-xs text-text-muted">
+                  Select a workspace from the directory to edit its namespace properties or review deletion impact.
+                </p>
+              </Card>
+            )}
+          </div>
         </div>
       </div>
 
@@ -560,7 +1317,9 @@ export function WorkspacesPage() {
       <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>{editingWs ? `Edit Workspace: ${editingWs.name}` : 'Create Workspace'}</DialogTitle>
+            <DialogTitle>
+              {editingWs ? `Edit Workspace: ${editingWs.name}` : 'Create Workspace'}
+            </DialogTitle>
             <DialogDescription>
               Each workspace pairs a short identifier with a 1:1 XML Namespace URI for WFS/GML/OWS responses.
             </DialogDescription>
@@ -615,7 +1374,7 @@ export function WorkspacesPage() {
               />
             </div>
 
-            <div className="space-y-2.5 rounded-md border border-border-subtle bg-bg-panel/50 p-3">
+            <div className="space-y-2.5 rounded-lg border border-border-subtle bg-bg-panel/60 p-3.5">
               <Switch
                 checked={form.is_default}
                 onCheckedChange={(v) => setForm((prev) => ({ ...prev, is_default: v }))}
@@ -639,7 +1398,7 @@ export function WorkspacesPage() {
             <Button
               variant="primary"
               loading={createMutation.isPending || updateMutation.isPending}
-              onClick={handleSave}
+              onClick={handleSaveModal}
             >
               {editingWs ? 'Save Changes' : 'Create Workspace'}
             </Button>
@@ -675,19 +1434,21 @@ export function WorkspacesPage() {
                 onChange={(e) => setCloneNamespaceUri(e.target.value)}
               />
             </div>
-            <div className="space-y-2 rounded-md border border-border-subtle bg-bg-panel/50 p-3">
+            <div className="space-y-2.5 rounded-lg border border-border-subtle bg-bg-panel/60 p-3.5">
               <Switch
                 checked={cloneStores}
                 onCheckedChange={setCloneStores}
                 label="Clone Data Store Definitions"
                 description="Copies non-secret store parameters into the new workspace."
               />
-              <Switch
-                checked={cloneStyles}
-                onCheckedChange={setCloneStyles}
-                label="Clone Workspace-Scoped Styles"
-                description="Duplicates SLD / MapLibre JSON styles attached to this workspace."
-              />
+              <div className="border-t border-border-subtle pt-2.5">
+                <Switch
+                  checked={cloneStyles}
+                  onCheckedChange={setCloneStyles}
+                  label="Clone Workspace-Scoped Styles"
+                  description="Duplicates SLD / MapLibre JSON styles attached to this workspace."
+                />
+              </div>
             </div>
           </DialogBody>
           <DialogFooter>
@@ -718,54 +1479,64 @@ export function WorkspacesPage() {
               Review dependent catalog objects before removing this workspace.
             </DialogDescription>
           </DialogHeader>
-          <DialogBody className="space-y-3">
+          <DialogBody className="space-y-3.5">
             {deleteImpact && (
-              <Card>
-                <CardHeader className="py-2">
-                  <CardTitle className="text-xs">Deletion Impact Analysis</CardTitle>
-                  <Badge variant={deleteImpact.total > 0 ? 'warning' : 'success'}>
+              <div className="rounded-xl border border-status-warn/40 bg-status-warn-soft p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-text-primary flex items-center gap-1.5">
+                    <ShieldAlert className="h-3.5 w-3.5 text-status-warn" />
+                    Deletion Impact Analysis
+                  </span>
+                  <Badge variant={deleteImpact.total > 0 ? 'warning' : 'success'} dot>
                     {deleteImpact.total} dependent object(s)
                   </Badge>
-                </CardHeader>
-                <CardContent className="p-3 space-y-2 text-xs">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded bg-bg-panel px-2.5 py-1.5 flex justify-between">
-                      <span className="text-text-muted">Stores</span>
-                      <span className="font-mono font-semibold">{deleteImpact.stores.length}</span>
-                    </div>
-                    <div className="rounded bg-bg-panel px-2.5 py-1.5 flex justify-between">
-                      <span className="text-text-muted">Layers</span>
-                      <span className="font-mono font-semibold">{deleteImpact.layers.length}</span>
-                    </div>
-                    <div className="rounded bg-bg-panel px-2.5 py-1.5 flex justify-between">
-                      <span className="text-text-muted">Layer Groups</span>
-                      <span className="font-mono font-semibold">{deleteImpact.groups.length}</span>
-                    </div>
-                    <div className="rounded bg-bg-panel px-2.5 py-1.5 flex justify-between">
-                      <span className="text-text-muted">Styles</span>
-                      <span className="font-mono font-semibold">{deleteImpact.styles.length}</span>
-                    </div>
-                  </div>
+                </div>
 
-                  {deleteImpact.layers.length > 0 && (
-                    <div className="max-h-28 overflow-auto rounded border border-border-subtle bg-bg-input p-2 font-mono text-[11px] space-y-0.5">
-                      {deleteImpact.layers.slice(0, 15).map((l) => (
-                        <div key={l.id} className="text-text-secondary">
-                          layer: {l.qualified_name}
-                        </div>
-                      ))}
-                      {deleteImpact.layers.length > 15 && (
-                        <div className="text-text-muted">
-                          ...and {deleteImpact.layers.length - 15} more layers
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex justify-between">
+                    <span className="text-text-muted">Stores</span>
+                    <span className="font-mono font-semibold text-text-primary tabular-nums">
+                      {deleteImpact.stores.length}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex justify-between">
+                    <span className="text-text-muted">Layers</span>
+                    <span className="font-mono font-semibold text-text-primary tabular-nums">
+                      {deleteImpact.layers.length}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex justify-between">
+                    <span className="text-text-muted">Layer Groups</span>
+                    <span className="font-mono font-semibold text-text-primary tabular-nums">
+                      {deleteImpact.groups.length}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex justify-between">
+                    <span className="text-text-muted">Styles</span>
+                    <span className="font-mono font-semibold text-text-primary tabular-nums">
+                      {deleteImpact.styles.length}
+                    </span>
+                  </div>
+                </div>
+
+                {deleteImpact.layers.length > 0 && (
+                  <div className="max-h-28 overflow-auto rounded-lg border border-border-subtle bg-bg-input p-2 font-mono text-[11px] space-y-0.5">
+                    {deleteImpact.layers.slice(0, 15).map((l) => (
+                      <div key={l.id} className="text-text-secondary">
+                        layer: {l.qualified_name}
+                      </div>
+                    ))}
+                    {deleteImpact.layers.length > 15 && (
+                      <div className="text-text-muted">
+                        ...and {deleteImpact.layers.length - 15} more layers
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
 
-            <div className="rounded-md border border-status-err/30 bg-status-err/5 p-3 space-y-2.5">
+            <div className="rounded-xl border border-status-err/35 bg-status-err-soft p-3.5 space-y-2.5">
               <Switch
                 checked={cascadeDelete}
                 onCheckedChange={setCascadeDelete}
@@ -774,7 +1545,7 @@ export function WorkspacesPage() {
               />
 
               {deleteImpact && deleteImpact.total > 0 && !cascadeDelete && (
-                <p className="text-[11px] text-status-warn">
+                <p className="text-[11px] font-medium text-status-warn">
                   This workspace is non-empty. Enable Cascade Delete or manually remove child objects first.
                 </p>
               )}

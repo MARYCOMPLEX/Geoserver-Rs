@@ -2,10 +2,12 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 /*
- * GeoServer-RS Studio Design Tokens
- * Clean-room dark & light desktop GIS IDE theme (VS Code + QGIS inspired).
- * Zero external font URLs: uses crisp system UI & monospace font stacks.
+ * GeoServer-RS Studio 2.0 Design Tokens
+ * Dual-theme (Dark & WCAG AA Light) desktop GIS IDE design system.
+ * Zero external font URLs or CDN links (100% Air-Gapped).
  */
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
   --color-bg-canvas: var(--gs-bg-canvas);
@@ -23,6 +25,7 @@
   --color-text-primary: var(--gs-text-primary);
   --color-text-secondary: var(--gs-text-secondary);
   --color-text-muted: var(--gs-text-muted);
+  --color-text-subtle: var(--gs-text-subtle);
   --color-text-inverse: var(--gs-text-inverse);
 
   --color-accent: var(--gs-accent);
@@ -30,74 +33,122 @@
   --color-accent-soft: var(--gs-accent-soft);
 
   --color-status-ok: var(--gs-status-ok);
+  --color-status-ok-soft: var(--gs-status-ok-soft);
   --color-status-warn: var(--gs-status-warn);
+  --color-status-warn-soft: var(--gs-status-warn-soft);
   --color-status-err: var(--gs-status-err);
+  --color-status-err-soft: var(--gs-status-err-soft);
   --color-status-info: var(--gs-status-info);
+  --color-status-info-soft: var(--gs-status-info-soft);
+  --color-status-sync: var(--gs-status-sync);
+  --color-status-sync-soft: var(--gs-status-sync-soft);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
 }
 
-:root {
+:root,
+[data-theme="light"] {
   color-scheme: light;
-  --gs-bg-canvas: #f3f5f8;
-  --gs-bg-surface: #ffffff;
-  --gs-bg-elevated: #ffffff;
-  --gs-bg-panel: #f8fafc;
-  --gs-bg-hover: #eef2f7;
-  --gs-bg-active: #e2e8f0;
-  --gs-bg-input: #ffffff;
+  --gs-bg-canvas: #F3F5F8;
+  --gs-bg-surface: #FFFFFF;
+  --gs-bg-panel: #F8FAFC;
+  --gs-bg-elevated: #FFFFFF;
+  --gs-bg-hover: #EEF2F7;
+  --gs-bg-active: #E2E8F0;
+  --gs-bg-input: #FFFFFF;
 
-  --gs-border-subtle: #e5eaf1;
-  --gs-border-default: #d2dae5;
-  --gs-border-strong: #94a3b8;
+  --gs-border-subtle: #E2E8F0;
+  --gs-border-default: #CBD5E1;
+  --gs-border-strong: #94A3B8;
 
-  --gs-text-primary: #0f172a;
+  --gs-text-primary: #0F172A;
   --gs-text-secondary: #334155;
-  --gs-text-muted: #64748b;
-  --gs-text-inverse: #ffffff;
+  --gs-text-muted: #64748B;
+  --gs-text-subtle: #94A3B8;
+  --gs-text-inverse: #FFFFFF;
 
-  --gs-accent: #0284c7;
-  --gs-accent-hover: #0369a1;
+  --gs-accent: #0284C7;
+  --gs-accent-hover: #0369A1;
   --gs-accent-soft: rgba(2, 132, 199, 0.12);
 
-  --gs-status-ok: #16a34a;
-  --gs-status-warn: #d97706;
-  --gs-status-err: #dc2626;
-  --gs-status-info: #2563eb;
+  --gs-status-ok: #059669;
+  --gs-status-ok-soft: rgba(5, 150, 105, 0.12);
+  --gs-status-warn: #D97706;
+  --gs-status-warn-soft: rgba(217, 119, 6, 0.13);
+  --gs-status-err: #E11D48;
+  --gs-status-err-soft: rgba(225, 29, 72, 0.12);
+  --gs-status-info: #2563EB;
+  --gs-status-info-soft: rgba(37, 99, 235, 0.12);
+  --gs-status-sync: #7C3AED;
+  --gs-status-sync-soft: rgba(124, 58, 237, 0.12);
+
+  --gs-glass-bg: rgba(255, 255, 255, 0.86);
+  --gs-glass-border: rgba(203, 213, 225, 0.88);
+  --gs-glass-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.10), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
+  --gs-card-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --gs-code-bg: #F8FAFC;
+  --gs-map-bg: #E6EEF6;
+  --gs-map-grid: rgba(15, 23, 42, 0.055);
+  --gs-map-grid-major: rgba(2, 132, 199, 0.09);
+  --gs-glow-accent-shadow: 0 0 0 1px rgba(2, 132, 199, 0.24), 0 6px 20px -4px rgba(2, 132, 199, 0.22);
+  --gs-scrollbar-thumb: rgba(148, 163, 184, 0.55);
+  --gs-scrollbar-thumb-hover: rgba(100, 116, 139, 0.82);
 }
 
-.dark {
+.dark,
+[data-theme="dark"] {
   color-scheme: dark;
-  --gs-bg-canvas: #0d1117;
-  --gs-bg-surface: #131922;
-  --gs-bg-elevated: #1b2432;
-  --gs-bg-panel: #10161e;
-  --gs-bg-hover: #1d2736;
-  --gs-bg-active: #243247;
-  --gs-bg-input: #0b1016;
+  --gs-bg-canvas: #080C12;
+  --gs-bg-surface: #0E141F;
+  --gs-bg-panel: #0B1019;
+  --gs-bg-elevated: #151E2E;
+  --gs-bg-hover: #1B2639;
+  --gs-bg-active: #223049;
+  --gs-bg-input: #090E16;
 
-  --gs-border-subtle: #1e293b;
-  --gs-border-default: #293548;
-  --gs-border-strong: #475569;
+  --gs-border-subtle: #1B2537;
+  --gs-border-default: #26344B;
+  --gs-border-strong: #3B4F6E;
 
-  --gs-text-primary: #e6edf3;
-  --gs-text-secondary: #b1bac4;
-  --gs-text-muted: #7d8590;
-  --gs-text-inverse: #0d1117;
+  --gs-text-primary: #F1F5F9;
+  --gs-text-secondary: #CBD5E1;
+  --gs-text-muted: #8B9BB2;
+  --gs-text-subtle: #64748B;
+  --gs-text-inverse: #080C12;
 
-  --gs-accent: #38bdf8;
-  --gs-accent-hover: #0ea5e9;
+  --gs-accent: #38BDF8;
+  --gs-accent-hover: #0EA5E9;
   --gs-accent-soft: rgba(56, 189, 248, 0.14);
 
-  --gs-status-ok: #22c55e;
-  --gs-status-warn: #f59e0b;
-  --gs-status-err: #ef4444;
-  --gs-status-info: #60a5fa;
+  --gs-status-ok: #34D399;
+  --gs-status-ok-soft: rgba(52, 211, 153, 0.14);
+  --gs-status-warn: #FBBF24;
+  --gs-status-warn-soft: rgba(251, 191, 36, 0.15);
+  --gs-status-err: #FB7185;
+  --gs-status-err-soft: rgba(251, 113, 133, 0.15);
+  --gs-status-info: #60A5FA;
+  --gs-status-info-soft: rgba(96, 165, 250, 0.15);
+  --gs-status-sync: #A78BFA;
+  --gs-status-sync-soft: rgba(167, 139, 250, 0.15);
+
+  --gs-glass-bg: rgba(14, 20, 31, 0.84);
+  --gs-glass-border: rgba(59, 79, 110, 0.55);
+  --gs-glass-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.52), 0 2px 8px -2px rgba(0, 0, 0, 0.36);
+  --gs-card-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.28);
+  --gs-code-bg: #090E16;
+  --gs-map-bg: #0A101A;
+  --gs-map-grid: rgba(148, 163, 184, 0.065);
+  --gs-map-grid-major: rgba(56, 189, 248, 0.10);
+  --gs-glow-accent-shadow: 0 0 0 1px rgba(56, 189, 248, 0.32), 0 0 22px -4px rgba(56, 189, 248, 0.30);
+  --gs-scrollbar-thumb: rgba(59, 79, 110, 0.58);
+  --gs-scrollbar-thumb-hover: rgba(100, 116, 139, 0.86);
 }
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gs-scrollbar-thumb) transparent;
 }
 
 html,
@@ -115,12 +166,55 @@ body,
   color: var(--gs-text-primary);
 }
 
+/* Studio 2.0 adaptive surface & GIS viewport utilities */
+@layer components {
+  .gs-glass-hud {
+    background-color: var(--gs-glass-bg);
+    border: 1px solid var(--gs-glass-border);
+    box-shadow: var(--gs-glass-shadow);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+  }
+
+  .gs-card-elevated {
+    background-color: var(--gs-bg-surface);
+    border: 1px solid var(--gs-border-subtle);
+    box-shadow: var(--gs-card-shadow);
+  }
+
+  .gs-code-surface {
+    background-color: var(--gs-code-bg);
+    color: var(--gs-text-primary);
+    border: 1px solid var(--gs-border-subtle);
+    font-family: var(--font-mono);
+  }
+
+  .gs-map-backdrop {
+    background-color: var(--gs-map-bg);
+    background-image:
+      linear-gradient(to right, var(--gs-map-grid-major) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--gs-map-grid-major) 1px, transparent 1px),
+      linear-gradient(to right, var(--gs-map-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--gs-map-grid) 1px, transparent 1px);
+    background-size:
+      128px 128px,
+      128px 128px,
+      32px 32px,
+      32px 32px;
+    background-position: -1px -1px;
+  }
+
+  .gs-glow-accent {
+    box-shadow: var(--gs-glow-accent-shadow);
+  }
+}
+
 /* Tabular numbers for GIS coordinates, scales, latencies & metrics */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle IDE scrollbars */
+/* Subtle dual-theme IDE scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -131,36 +225,89 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--gs-border-default);
+  background: var(--gs-scrollbar-thumb);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--gs-border-strong);
+  background: var(--gs-scrollbar-thumb-hover);
 }
 
-/* MapLibre control theme alignment */
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* MapLibre control dual-theme glass alignment */
 .maplibregl-ctrl-group {
-  background: var(--gs-bg-elevated) !important;
-  border: 1px solid var(--gs-border-default) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+  background: var(--gs-glass-bg) !important;
+  border: 1px solid var(--gs-glass-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--gs-glass-shadow) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  overflow: hidden;
 }
 
 .maplibregl-ctrl-group button {
   background-color: transparent !important;
   color: var(--gs-text-primary) !important;
+  transition: background-color 140ms ease;
+}
+
+.maplibregl-ctrl-group button:hover {
+  background-color: var(--gs-bg-hover) !important;
 }
 
 .maplibregl-ctrl-group button + button {
   border-top: 1px solid var(--gs-border-subtle) !important;
 }
 
-.dark .maplibregl-ctrl-icon {
-  filter: invert(0.9);
+.dark .maplibregl-ctrl-icon,
+[data-theme="dark"] .maplibregl-ctrl-icon {
+  filter: invert(0.92) brightness(1.05);
+}
+
+.maplibregl-ctrl-scale {
+  background: var(--gs-glass-bg) !important;
+  color: var(--gs-text-secondary) !important;
+  border-color: var(--gs-border-strong) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  font-variant-numeric: tabular-nums;
+  border-radius: 0 0 4px 4px;
+  padding: 1px 6px !important;
 }
 
 .maplibregl-ctrl-attrib {
-  background: var(--gs-bg-elevated) !important;
+  background: var(--gs-glass-bg) !important;
   color: var(--gs-text-muted) !important;
+  border: 1px solid var(--gs-border-subtle) !important;
+  border-radius: 6px !important;
   font-size: 10px !important;
+}
+
+.maplibregl-popup-content {
+  background: var(--gs-bg-elevated) !important;
+  color: var(--gs-text-primary) !important;
+  border: 1px solid var(--gs-border-default) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--gs-glass-shadow) !important;
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--gs-bg-elevated) !important;
+}
+
+.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--gs-bg-elevated) !important;
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--gs-bg-elevated) !important;
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--gs-bg-elevated) !important;
 }

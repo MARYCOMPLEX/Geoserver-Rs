@@ -129,9 +129,9 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
         onValueChange={(v) => setDrawerTab(v as BottomDrawerTab)}
         className="flex h-full flex-col overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-border-subtle bg-bg-surface px-2">
-          <TabsList className="border-b-0 bg-transparent px-0">
-            <TabsTrigger value="attributes">
+        <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-2.5 py-1">
+          <TabsList variant="segmented" className="bg-bg-panel border-border-subtle">
+            <TabsTrigger variant="segmented" value="attributes">
               <Table2 className="h-3.5 w-3.5" />
               <span>{t('drawer.attributes')}</span>
               {selectedLayerName && (
@@ -140,20 +140,31 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="waterfall">
+            <TabsTrigger variant="segmented" value="waterfall">
               <Activity className="h-3.5 w-3.5" />
               <span>{t('drawer.waterfall')}</span>
-              {waterfallStatus === 'open' && <Badge variant="success" dot>LIVE</Badge>}
+              {waterfallStatus === 'open' && (
+                <Badge variant="success" dot className="text-[10px] py-0">
+                  LIVE
+                </Badge>
+              )}
             </TabsTrigger>
-            <TabsTrigger value="logs">
+            <TabsTrigger variant="segmented" value="logs">
               <Terminal className="h-3.5 w-3.5" />
               <span>{t('drawer.logs')}</span>
+              {logEntries.length > 0 && (
+                <Badge variant="secondary" className="text-[10px] py-0 tabular-nums">
+                  {logEntries.length}
+                </Badge>
+              )}
             </TabsTrigger>
-            <TabsTrigger value="report">
+            <TabsTrigger variant="segmented" value="report">
               <FileWarning className="h-3.5 w-3.5" />
               <span>{t('drawer.report')}</span>
               {conversionReport && conversionReport.issues.length > 0 && (
-                <Badge variant="warning">{conversionReport.issues.length}</Badge>
+                <Badge variant="warning" className="text-[10px] py-0 tabular-nums">
+                  {conversionReport.issues.length}
+                </Badge>
               )}
             </TabsTrigger>
           </TabsList>
@@ -169,16 +180,19 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
         </div>
 
         {/* Attributes Tab */}
-        <TabsContent value="attributes" className="flex-1 flex flex-col overflow-hidden p-2 gap-2">
+        <TabsContent value="attributes" className="flex-1 flex flex-col overflow-hidden p-2.5 gap-2">
           {selectedLayerName ? (
             <>
               <form
-                className="flex items-center gap-1.5 shrink-0"
+                className="flex items-center gap-2 shrink-0"
                 onSubmit={(e) => {
                   e.preventDefault();
                   setAppliedCql(cqlDraft.trim());
                 }}
               >
+                <Badge variant="info" className="font-mono shrink-0">
+                  CQL2
+                </Badge>
                 <Input
                   inputSize="sm"
                   className="font-mono"
@@ -192,6 +206,9 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
                   }}
                   onChange={(e) => setCqlDraft(e.target.value)}
                 />
+                <Badge variant="success" className="shrink-0 tabular-nums">
+                  {featureRows.length} {t('drawer.featureCount')}
+                </Badge>
                 <Button size="sm" variant="primary" type="submit">
                   {t('drawer.filterApply')}
                 </Button>
@@ -208,18 +225,31 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
               </div>
             </>
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-text-muted">
-              {t('drawer.noAttributeLayer')}
+            <div className="flex h-full flex-col items-center justify-center gap-2.5 text-center px-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-bg-surface text-text-muted">
+                <Table2 className="h-4 w-4" />
+              </div>
+              <span className="text-xs text-text-muted">{t('drawer.noAttributeLayer')}</span>
             </div>
           )}
         </TabsContent>
 
         {/* Live Request Waterfall Tab */}
-        <TabsContent value="waterfall" className="flex-1 flex flex-col overflow-hidden p-2 gap-1.5">
+        <TabsContent value="waterfall" className="flex-1 flex flex-col overflow-hidden p-2.5 gap-2">
           <div className="flex items-center justify-between shrink-0 text-[11px] text-text-muted">
-            <span>
-              SSE Stream: <code className="font-mono">/api/v1/observability/live-stream</code> ({waterfallStatus})
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-surface px-2.5 py-0.5 font-mono text-[10.5px] text-text-secondary">
+                <span
+                  className={
+                    waterfallStatus === 'open'
+                      ? 'h-1.5 w-1.5 rounded-full bg-status-ok'
+                      : 'h-1.5 w-1.5 rounded-full bg-status-warn'
+                  }
+                />
+                <span>/api/v1/observability/live-stream</span>
+                <span className="text-text-muted">({waterfallStatus})</span>
+              </span>
+            </div>
             <Button
               size="xs"
               variant="ghost"
@@ -229,16 +259,17 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
               {t('drawer.clearLogs')}
             </Button>
           </div>
-          <div className="flex-1 overflow-auto rounded border border-border-subtle bg-bg-surface font-mono text-[11px]">
+          <div className="flex-1 overflow-auto rounded-xl border border-border-subtle bg-bg-surface font-mono text-[11px]">
             {waterfallEvents.length === 0 ? (
-              <div className="p-6 text-center text-text-muted font-sans text-xs">
-                {t('drawer.noWaterfallEvents')}
+              <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-text-muted font-sans text-xs">
+                <Activity className="h-4 w-4 text-accent opacity-70" />
+                <span>{t('drawer.noWaterfallEvents')}</span>
               </div>
             ) : (
               waterfallEvents.map((ev) => (
                 <div
                   key={ev.request_id}
-                  className="flex items-center gap-2.5 border-b border-border-subtle/60 px-2.5 py-1 hover:bg-bg-hover/60 tabular-nums"
+                  className="flex items-center gap-2.5 border-b border-border-subtle/70 px-3 py-1.5 hover:bg-bg-hover/70 transition-colors tabular-nums"
                 >
                   <Badge variant={ev.status < 400 ? 'success' : 'destructive'}>{ev.status}</Badge>
                   <span className="font-semibold text-accent w-12 shrink-0">{ev.protocol}</span>
@@ -270,8 +301,11 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
         </TabsContent>
 
         {/* Engine Logs Tab */}
-        <TabsContent value="logs" className="flex-1 flex flex-col overflow-hidden p-2 gap-1.5">
-          <div className="flex items-center justify-end shrink-0">
+        <TabsContent value="logs" className="flex-1 flex flex-col overflow-hidden p-2.5 gap-2">
+          <div className="flex items-center justify-between shrink-0 text-[11px] text-text-muted">
+            <span className="font-mono text-[10.5px] text-text-secondary">
+              {platform.isDesktop() ? 'sidecar::gs-server' : 'sse::logs'} · {logEntries.length}
+            </span>
             <Button
               size="xs"
               variant="ghost"
@@ -281,24 +315,28 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
               {t('drawer.clearLogs')}
             </Button>
           </div>
-          <div className="flex-1 overflow-auto rounded border border-border-subtle bg-bg-input p-2 font-mono text-[11px] space-y-1">
+          <div className="flex-1 overflow-auto rounded-xl border border-border-subtle gs-code-surface p-2.5 font-mono text-[11px] space-y-1">
             {logEntries.length === 0 ? (
-              <div className="py-6 text-center text-text-muted font-sans text-xs">
-                No log entries captured yet.
+              <div className="flex h-full flex-col items-center justify-center gap-2 py-6 text-center text-text-muted font-sans text-xs">
+                <Terminal className="h-4 w-4 opacity-60" />
+                <span>{t('drawer.noLogsYet')}</span>
               </div>
             ) : (
               logEntries.map((entry, idx) => (
-                <div key={idx} className="flex items-start gap-2 leading-relaxed">
-                  <span className="text-text-muted shrink-0">
+                <div
+                  key={idx}
+                  className="flex items-start gap-2.5 rounded px-1.5 py-0.5 hover:bg-bg-hover/60 leading-relaxed"
+                >
+                  <span className="text-text-subtle shrink-0 tabular-nums">
                     {entry.timestamp.slice(11, 19)}
                   </span>
                   <span
                     className={
                       entry.level === 'ERROR'
-                        ? 'text-status-err font-semibold shrink-0'
+                        ? 'text-status-err font-semibold shrink-0 w-11'
                         : entry.level === 'WARN'
-                          ? 'text-status-warn font-semibold shrink-0'
-                          : 'text-status-info shrink-0'
+                          ? 'text-status-warn font-semibold shrink-0 w-11'
+                          : 'text-status-info font-medium shrink-0 w-11'
                     }
                   >
                     {entry.level}
@@ -311,26 +349,35 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
         </TabsContent>
 
         {/* Style Conversion Report Tab (B5 / UIX-14) */}
-        <TabsContent value="report" className="flex-1 overflow-auto p-2.5">
+        <TabsContent value="report" className="flex-1 overflow-auto p-3">
           {!conversionReport ? (
-            <div className="flex h-full items-center justify-center text-xs text-text-muted">
-              {t('drawer.noConversionReport')}
+            <div className="flex h-full flex-col items-center justify-center gap-2.5 text-center px-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-bg-surface text-text-muted">
+                <FileWarning className="h-4 w-4" />
+              </div>
+              <span className="text-xs text-text-muted">{t('drawer.noConversionReport')}</span>
             </div>
           ) : (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs">
+            <div className="space-y-2.5">
+              <div
+                className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+                  conversionReport.lossy
+                    ? 'border-status-warn/45 bg-status-warn-soft'
+                    : 'border-status-ok/35 bg-status-ok-soft'
+                }`}
+              >
                 <Badge variant="secondary">{conversionReport.source_format}</Badge>
-                <span>→</span>
+                <span className="text-text-muted">→</span>
                 <Badge variant="default">{conversionReport.target_format}</Badge>
-                <Badge variant={conversionReport.lossy ? 'warning' : 'success'}>
+                <Badge variant={conversionReport.lossy ? 'warning' : 'success'} dot>
                   {conversionReport.lossy ? 'Lossy Conversion' : 'Exact'}
                 </Badge>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {conversionReport.issues.map((issue, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start gap-2 rounded border border-border-subtle bg-bg-surface p-2 text-xs"
+                    className="flex items-start gap-2.5 rounded-xl border border-border-subtle bg-bg-surface p-2.5 text-xs shadow-xs"
                   >
                     <Badge
                       variant={
@@ -347,9 +394,9 @@ export function BottomDrawer({ conversionReport }: BottomDrawerProps) {
                       <div className="font-mono text-[11px] font-semibold text-text-primary">
                         {issue.element}
                       </div>
-                      <div className="text-text-secondary">{issue.message}</div>
+                      <div className="text-text-secondary mt-0.5">{issue.message}</div>
                       {issue.suggestion && (
-                        <div className="text-[11px] text-text-muted mt-0.5">{issue.suggestion}</div>
+                        <div className="text-[11px] text-text-muted mt-1">{issue.suggestion}</div>
                       )}
                     </div>
                   </div>

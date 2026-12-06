@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 export type ThemeMode = 'dark' | 'light';
+export type ThemePreference = ThemeMode | 'system';
 export type LocaleCode = 'zh-CN' | 'en-US';
 export type InspectorTab = 'layer' | 'style' | 'code' | 'acl';
 export type BottomDrawerTab = 'attributes' | 'waterfall' | 'logs' | 'report';
@@ -32,6 +33,7 @@ export interface MapViewportStatus {
 
 interface WorkbenchState {
   theme: ThemeMode;
+  themePreference: ThemePreference;
   locale: LocaleCode;
 
   /** Layout panel sizes and visibility */
@@ -58,6 +60,7 @@ interface WorkbenchState {
   syncModalOpen: boolean;
 
   setTheme: (theme: ThemeMode) => void;
+  setThemePreference: (preference: ThemePreference) => void;
   toggleTheme: () => void;
   setLocale: (locale: LocaleCode) => void;
   setSidebarOpen: (open: boolean) => void;
@@ -82,10 +85,21 @@ interface WorkbenchState {
 const THEME_KEY = 'geoserver_rs.theme';
 const LOCALE_KEY = 'geoserver_rs.locale';
 
-function readInitialTheme(): ThemeMode {
+function getSystemTheme(): ThemeMode {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return 'dark';
+}
+
+export function resolveThemePreference(preference: ThemePreference): ThemeMode {
+  return preference === 'system' ? getSystemTheme() : preference;
+}
+
+function readInitialThemePreference(): ThemePreference {
   try {
     const saved = window.localStorage.getItem(THEME_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
   } catch {
     // ignore
   }
@@ -106,15 +120,18 @@ function readInitialLocale(): LocaleCode {
 export function applyThemeToDocument(theme: ThemeMode): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  if (theme === 'dark') {
-    root.classList.add('dark');
-  } else {
-    root.classList.remove('dark');
-  }
+  const isDark = theme === 'dark';
+  root.classList.toggle('dark', isDark);
+  root.dataset.theme = isDark ? 'dark' : 'light';
+  root.style.colorScheme = isDark ? 'dark' : 'light';
 }
 
+const initialThemePreference = readInitialThemePreference();
+const initialTheme = resolveThemePreference(initialThemePreference);
+
 export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
-  theme: readInitialTheme(),
+  theme: initialTheme,
+  themePreference: initialThemePreference,
   locale: readInitialLocale(),
 
   sidebarOpen: true,
@@ -150,11 +167,22 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
     } catch {
       // ignore
     }
-    set({ theme });
+    set({ theme, themePreference: theme });
+  },
+
+  setThemePreference: (themePreference) => {
+    const resolvedTheme = resolveThemePreference(themePreference);
+    applyThemeToDocument(resolvedTheme);
+    try {
+      window.localStorage.setItem(THEME_KEY, themePreference);
+    } catch {
+      // ignore
+    }
+    set({ themePreference, theme: resolvedTheme });
   },
 
   toggleTheme: () => {
-    const next = get().theme === 'dark' ? 'light' : 'dark';
+    const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark';
     get().setTheme(next);
   },
 
@@ -202,3 +230,19 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   setRemoteModalOpen: (remoteModalOpen) => set({ remoteModalOpen }),
   setSyncModalOpen: (syncModalOpen) => set({ syncModalOpen }),
 }));
+
+// Keep resolved theme synced automatically when preference is 'system'
+if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const handleSystemColorSchemeChange = (event: MediaQueryListEvent) => {
+    const state = useWorkbenchStore.getState();
+    if (state.themePreference !== 'system') return;
+    const nextTheme: ThemeMode = event.matches ? 'dark' : 'light';
+    applyThemeToDocument(nextTheme);
+    useWorkbenchStore.setState({ theme: nextTheme });
+  };
+
+  if (typeof mediaQuery.addEventListener === 'function') {
+    mediaQuery.addEventListener('change', handleSystemColorSchemeChange);
+  }
+}

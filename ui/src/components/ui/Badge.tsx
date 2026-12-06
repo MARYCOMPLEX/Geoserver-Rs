@@ -8,6 +8,7 @@ export type BadgeVariant =
   | 'warning'
   | 'destructive'
   | 'info'
+  | 'sync'
   | 'outline';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -16,12 +17,13 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantClasses: Record<BadgeVariant, string> = {
-  default: 'bg-accent-soft text-accent border-accent/30',
+  default: 'bg-accent-soft text-accent border-accent/35',
   secondary: 'bg-bg-hover text-text-secondary border-border-default',
-  success: 'bg-status-ok/15 text-status-ok border-status-ok/30',
-  warning: 'bg-status-warn/15 text-status-warn border-status-warn/30',
-  destructive: 'bg-status-err/15 text-status-err border-status-err/30',
-  info: 'bg-status-info/15 text-status-info border-status-info/30',
+  success: 'bg-status-ok-soft text-status-ok border-status-ok/35',
+  warning: 'bg-status-warn-soft text-status-warn border-status-warn/35',
+  destructive: 'bg-status-err-soft text-status-err border-status-err/35',
+  info: 'bg-status-info-soft text-status-info border-status-info/35',
+  sync: 'bg-status-sync-soft text-status-sync border-status-sync/35',
   outline: 'bg-transparent text-text-secondary border-border-default',
 };
 
@@ -32,6 +34,7 @@ const dotClasses: Record<BadgeVariant, string> = {
   warning: 'bg-status-warn',
   destructive: 'bg-status-err',
   info: 'bg-status-info',
+  sync: 'bg-status-sync',
   outline: 'bg-text-muted',
 };
 
@@ -39,7 +42,7 @@ export function Badge({ className, variant = 'secondary', dot, children, ...prop
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] font-medium leading-tight border select-none whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium leading-tight border select-none whitespace-nowrap transition-colors',
         variantClasses[variant],
         className,
       )}

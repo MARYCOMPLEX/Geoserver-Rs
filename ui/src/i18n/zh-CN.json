@@ -12,7 +12,11 @@
     "localEngine": "本地引擎",
     "remoteServer": "远程服务器",
     "safeMode": "安全模式",
-    "offlineReady": "离线就绪"
+    "offlineReady": "离线就绪",
+    "offlineZeroCdn": "离线就绪 · 0 CDN",
+    "sidecarRunning": "Sidecar 本地引擎运行中",
+    "sidecarSafeMode": "Sidecar 安全模式",
+    "webMode": "Web 控制台模式"
   },
   "connection": {
     "connected": "已连接",
@@ -66,7 +70,12 @@
     "toggleDrawer": "切换底部诊断台",
     "reloadCatalog": "重载目录",
     "signIn": "登录",
-    "signOut": "退出登录"
+    "signOut": "退出登录",
+    "versionSubtitle": "Studio 2.0",
+    "searchPlaceholder": "搜索图层、样式、缓存、命令...",
+    "activeBadge": "当前",
+    "roleLabel": "角色",
+    "authMethodLabel": "认证方式"
   },
   "sidebar": {
     "catalogTitle": "空间资源目录",
@@ -93,7 +102,14 @@
     "noSelection": "在左侧目录树中选择工作区、数据源、图层或样式以检视详细属性。",
     "copyServiceUrls": "一键复制服务 URL",
     "copied": "已复制到剪贴板",
-    "authoritativePreviewNote": "提示：MapLibre 矢量画布为近似预览，出图效果以服务端渲染（WMS）为准。"
+    "authoritativePreviewNote": "提示：MapLibre 矢量画布为近似预览，出图效果以服务端渲染（WMS）为准。",
+    "aclDefaultNote": "行级 CQL2 过滤、列白名单与多边形空间围栏将统一作用于 WMS、WFS、WCS、WMTS、MVT 与 OGC API。",
+    "entityKind": "对象类型",
+    "entityName": "标识名称",
+    "entityWorkspace": "所属工作区",
+    "quickActions": "快捷操作",
+    "openInMap": "地图预览",
+    "openEditor": "打开详情"
   },
   "drawer": {
     "attributes": "属性表 (CQL2)",
@@ -105,7 +121,10 @@
     "clearLogs": "清空",
     "noWaterfallEvents": "等待实时 OGC / API 请求流入...",
     "noAttributeLayer": "请选择一个矢量图层以浏览虚拟滚动属性表",
-    "noConversionReport": "执行 SLD ↔ MapLibre Style 转换后将在此展示逐条有损差异报告"
+    "noConversionReport": "执行 SLD ↔ MapLibre Style 转换后将在此展示逐条有损差异报告",
+    "noLogsYet": "尚未捕获引擎日志条目",
+    "diagnosticsLabel": "诊断台",
+    "featureCount": "条要素"
   },
   "remoteModal": {
     "title": "连接远程 GeoServer-RS 服务器",
@@ -127,7 +146,14 @@
     "secretPlaceholder": "输入 Token 或 API Key",
     "saveAndConnect": "保存并切换连接",
     "deleteProfile": "删除配置",
-    "savedProfiles": "已保存的远程实例"
+    "savedProfiles": "已保存的远程实例",
+    "keyringBadge": "OS Keyring 加密保护",
+    "sessionMemoryBadge": "会话内存隔离",
+    "keyringDescDesktop": "访问令牌将通过操作系统原生钥匙串（Keychain / Credential Manager / Secret Service）加密存储，绝不写入明文配置。",
+    "keyringDescBrowser": "Web 控制台模式下，访问令牌仅驻留于当前标签页会话内存，关闭即清除，绝不写入 URL 或磁盘。",
+    "switchAction": "切换连接",
+    "activeInstance": "当前实例",
+    "addNewProfile": "新增远程实例配置"
   },
   "login": {
     "title": "登录 GeoServer-RS 控制台",
@@ -136,7 +162,50 @@
     "password": "密码",
     "totp": "双因素验证码（如已启用）",
     "submit": "登录",
-    "desktopNotice": "桌面本地引擎通过 Tauri IPC 自动注入随机会话令牌，无需手动输入口令。"
+    "desktopNotice": "桌面本地引擎通过 Tauri IPC 自动注入随机会话令牌，无需手动输入口令。",
+    "zeroTrustTitle": "零硬编码默认密码承诺",
+    "zeroTrustDesc": "GeoServer-RS 绝不内置 admin/geoserver 等固定口令。首次启动时自动生成高熵随机管理员密码并仅打印于本地控制台，所有管理端请求强制零信任鉴权。",
+    "targetServer": "目标服务器",
+    "rememberKeyring": "记住会话凭据至 OS Keyring（操作系统加密钥匙串）",
+    "rememberSession": "仅保留当前浏览器会话内存（关闭标签页即清除）",
+    "totpOptional": "可选",
+    "backToWorkbench": "返回工作台",
+    "airGappedNote": "100% 离线内网就绪 · 零外部认证依赖"
+  },
+  "theme": {
+    "dark": "暗色",
+    "light": "亮色",
+    "switchToDark": "切换至暗色主题",
+    "switchToLight": "切换至亮色主题"
+  },
+  "navGroups": {
+    "studio": "工作台",
+    "catalog": "空间目录",
+    "operations": "运维与同步",
+    "admin": "安全与治理"
+  },
+  "safeMode": {
+    "bannerTitle": "子进程崩溃熔断保护 · Safe Mode 已激活",
+    "bannerDesc": "本地引擎在短时间内连续异常退出，已自动切换为只读安全模式以隔离故障；Studio UI 保持 100% 可用，您仍可检视日志或执行配置快照回滚。",
+    "uiAvailableBadge": "UI 100% 可用",
+    "restartAction": "安全模式重启引擎",
+    "restarting": "正在重启...",
+    "rollbackAction": "跳转到快照回滚",
+    "viewLogsAction": "查看观测日志"
+  },
+  "commandPalette": {
+    "placeholder": "输入命令或快速跳转到图层、样式、切片缓存、同步发布...",
+    "empty": "未找到匹配的命令或页面",
+    "catAll": "全部",
+    "catLayers": "图层",
+    "catStyles": "样式",
+    "catCache": "缓存",
+    "catSync": "同步",
+    "catNav": "导航",
+    "catAction": "快捷操作",
+    "hintNavigate": "上下选择",
+    "hintRun": "回车执行",
+    "hintClose": "关闭"
   },
   "common": {
     "save": "保存",

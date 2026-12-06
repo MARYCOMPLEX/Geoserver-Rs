@@ -85,7 +85,7 @@ export function DataTable<TData>({
         onDoubleClick={() => onRowDoubleClick?.(row.original, index)}
         style={virtualized ? { height: rowHeight } : undefined}
         className={cn(
-          'border-b border-border-subtle/70 transition-colors',
+          'border-b border-border-subtle/70 last:border-b-0 transition-colors',
           onRowClick && 'cursor-pointer',
           isSelected ? 'bg-accent-soft text-text-primary' : 'hover:bg-bg-hover/70',
         )}
@@ -94,8 +94,9 @@ export function DataTable<TData>({
           <td
             key={cell.id}
             className={cn(
-              'truncate max-w-[320px] text-text-secondary tabular-nums',
-              compact ? 'px-2.5 py-1 text-xs' : 'px-3 py-2 text-[13px]',
+              'truncate max-w-[320px] tabular-nums',
+              isSelected ? 'text-text-primary font-medium' : 'text-text-secondary',
+              compact ? 'px-3 py-1.5 text-xs' : 'px-3.5 py-2.5 text-[13px]',
             )}
           >
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -110,12 +111,12 @@ export function DataTable<TData>({
       ref={scrollRef}
       style={{ maxHeight }}
       className={cn(
-        'relative w-full overflow-auto rounded-md border border-border-subtle bg-bg-surface',
+        'relative w-full overflow-auto rounded-xl border border-border-subtle bg-bg-surface shadow-xs',
         className,
       )}
     >
       <table className="w-full border-collapse text-left">
-        <thead className="sticky top-0 z-10 bg-bg-panel border-b border-border-default">
+        <thead className="sticky top-0 z-10 bg-bg-panel/90 backdrop-blur-sm border-b border-border-default">
           {table.getHeaderGroups().map((headerGroup) => (
             <tr key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
@@ -127,8 +128,8 @@ export function DataTable<TData>({
                     style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
                     onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
                     className={cn(
-                      'select-none whitespace-nowrap font-semibold text-text-muted uppercase tracking-wider',
-                      compact ? 'px-2.5 py-1.5 text-[11px]' : 'px-3 py-2 text-xs',
+                      'select-none whitespace-nowrap text-[11px] font-semibold text-text-muted uppercase tracking-wider transition-colors',
+                      compact ? 'px-3 py-2' : 'px-3.5 py-2.5',
                       canSort && 'cursor-pointer hover:text-text-primary',
                     )}
                   >

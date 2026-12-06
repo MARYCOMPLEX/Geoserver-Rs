@@ -111,7 +111,7 @@ export function JsonSchemaForm({
       return (
         <div
           key={key}
-          className="rounded-md border border-border-subtle bg-bg-panel/40 px-3 py-2.5"
+          className="rounded-xl border border-border-subtle bg-bg-panel/60 px-3.5 py-3 transition-colors hover:border-border-default"
         >
           <Switch
             checked={Boolean(fieldValue)}
@@ -120,7 +120,7 @@ export function JsonSchemaForm({
             description={prop.description}
             onCheckedChange={(checked) => setField(key, checked)}
           />
-          {fieldError && <p className="mt-1 text-[11px] text-status-err">{fieldError}</p>}
+          {fieldError && <p className="mt-1.5 text-[11px] font-medium text-status-err">{fieldError}</p>}
         </div>
       );
     }
@@ -140,10 +140,14 @@ export function JsonSchemaForm({
       return (
         <fieldset
           key={key}
-          className="rounded-md border border-border-subtle bg-bg-panel/30 p-3 space-y-3"
+          className="rounded-xl border border-border-subtle bg-bg-panel/45 p-4 space-y-3.5 shadow-2xs"
         >
-          <legend className="px-1.5 text-xs font-semibold text-text-primary">{label}</legend>
-          {prop.description && <p className="text-[11px] text-text-muted -mt-1">{prop.description}</p>}
+          <legend className="px-2 text-xs font-semibold tracking-tight text-text-primary">
+            {label}
+          </legend>
+          {prop.description && (
+            <p className="text-[11px] text-text-muted leading-relaxed -mt-1">{prop.description}</p>
+          )}
           <JsonSchemaForm
             schema={nestedSchema}
             value={nestedValue}
@@ -158,12 +162,14 @@ export function JsonSchemaForm({
       const arr = Array.isArray(fieldValue) ? (fieldValue as string[]) : [];
       return (
         <div key={key} className="space-y-1.5">
-          <label className="block text-xs font-medium text-text-secondary">
+          <label className="block text-xs font-medium text-text-primary">
             {label}
             {isRequired && <span className="text-status-err ml-0.5">*</span>}
           </label>
-          {prop.description && <p className="text-[11px] text-text-muted">{prop.description}</p>}
-          <div className="space-y-1.5">
+          {prop.description && (
+            <p className="text-[11px] text-text-muted leading-relaxed">{prop.description}</p>
+          )}
+          <div className="space-y-2 rounded-xl border border-border-subtle bg-bg-panel/40 p-2.5">
             {arr.map((item, idx) => (
               <div key={idx} className="flex items-center gap-1.5">
                 <Input
@@ -181,8 +187,9 @@ export function JsonSchemaForm({
                   disabled={isDisabled}
                   onClick={() => setField(key, arr.filter((_, i) => i !== idx))}
                   aria-label="Remove item"
+                  className="text-text-muted hover:text-status-err hover:bg-status-err-soft shrink-0"
                 >
-                  <Trash2 className="h-3.5 w-3.5 text-text-muted" />
+                  <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
             ))}
@@ -196,15 +203,15 @@ export function JsonSchemaForm({
               Add item
             </Button>
           </div>
-          {fieldError && <p className="text-[11px] text-status-err">{fieldError}</p>}
+          {fieldError && <p className="text-[11px] font-medium text-status-err">{fieldError}</p>}
         </div>
       );
     }
 
     if (prop.enum && prop.enum.length > 0) {
       return (
-        <div key={key} className="space-y-1">
-          <label className="block text-xs font-medium text-text-secondary">
+        <div key={key} className="space-y-1.5">
+          <label className="block text-xs font-medium text-text-primary">
             {label}
             {isRequired && <span className="text-status-err ml-0.5">*</span>}
           </label>
@@ -220,16 +227,18 @@ export function JsonSchemaForm({
               setField(key, prop.type === 'number' || prop.type === 'integer' ? Number(v) : v)
             }
           />
-          {prop.description && <p className="text-[11px] text-text-muted">{prop.description}</p>}
-          {fieldError && <p className="text-[11px] text-status-err">{fieldError}</p>}
+          {prop.description && (
+            <p className="text-[11px] text-text-muted leading-relaxed">{prop.description}</p>
+          )}
+          {fieldError && <p className="text-[11px] font-medium text-status-err">{fieldError}</p>}
         </div>
       );
     }
 
     if (prop.type === 'number' || prop.type === 'integer') {
       return (
-        <div key={key} className="space-y-1">
-          <label className="block text-xs font-medium text-text-secondary">
+        <div key={key} className="space-y-1.5">
+          <label className="block text-xs font-medium text-text-primary">
             {label}
             {isRequired && <span className="text-status-err ml-0.5">*</span>}
           </label>
@@ -241,14 +250,17 @@ export function JsonSchemaForm({
             placeholder={prop.placeholder}
             disabled={isDisabled}
             error={Boolean(fieldError)}
+            className="tabular-nums"
             value={fieldValue === undefined || fieldValue === null ? '' : String(fieldValue)}
             onChange={(e) => {
               const raw = e.target.value;
               setField(key, raw === '' ? undefined : Number(raw));
             }}
           />
-          {prop.description && <p className="text-[11px] text-text-muted">{prop.description}</p>}
-          {fieldError && <p className="text-[11px] text-status-err">{fieldError}</p>}
+          {prop.description && (
+            <p className="text-[11px] text-text-muted leading-relaxed">{prop.description}</p>
+          )}
+          {fieldError && <p className="text-[11px] font-medium text-status-err">{fieldError}</p>}
         </div>
       );
     }
@@ -259,8 +271,8 @@ export function JsonSchemaForm({
     const revealed = Boolean(revealedSecrets[key]);
 
     return (
-      <div key={key} className="space-y-1">
-        <label className="block text-xs font-medium text-text-secondary">
+      <div key={key} className="space-y-1.5">
+        <label className="block text-xs font-medium text-text-primary">
           {label}
           {isRequired && <span className="text-status-err ml-0.5">*</span>}
         </label>
@@ -290,7 +302,7 @@ export function JsonSchemaForm({
                     onClick={() =>
                       setRevealedSecrets((prev) => ({ ...prev, [key]: !prev[key] }))
                     }
-                    className="text-text-muted hover:text-text-primary cursor-pointer"
+                    className="text-text-muted hover:text-text-primary hover:bg-bg-hover p-1 rounded-md transition-colors cursor-pointer"
                   >
                     {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                   </button>
@@ -319,14 +331,16 @@ export function JsonSchemaForm({
             )}
           </div>
         )}
-        {prop.description && <p className="text-[11px] text-text-muted">{prop.description}</p>}
-        {fieldError && <p className="text-[11px] text-status-err">{fieldError}</p>}
+        {prop.description && (
+          <p className="text-[11px] text-text-muted leading-relaxed">{prop.description}</p>
+        )}
+        {fieldError && <p className="text-[11px] font-medium text-status-err">{fieldError}</p>}
       </div>
     );
   };
 
   return (
-    <div className={cn('space-y-3', className)}>
+    <div className={cn('space-y-3.5', className)}>
       {Object.entries(schema.properties).map(([key, prop]) => renderField(key, prop))}
     </div>
   );

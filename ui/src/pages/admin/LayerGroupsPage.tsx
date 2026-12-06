@@ -1,14 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowUp,
   Calculator,
+  ExternalLink,
+  Eye,
+  Folder,
+  Globe,
   GripVertical,
   Layers,
+  Map as MapIcon,
+  Palette,
   Plus,
+  RefreshCw,
   Save,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import {
@@ -16,6 +25,7 @@ import {
   queryKeys,
   type BoundingBox,
   type CreateLayerGroupRequest,
+  type Layer,
   type LayerGroup,
   type LayerGroupItem,
   type LayerGroupMode,
@@ -36,6 +46,7 @@ import {
   Switch,
   Textarea,
   cn,
+  type BadgeVariant,
 } from '@/components/ui';
 import {
   AdminPageHeader,
@@ -45,13 +56,59 @@ import {
   StatusPill,
 } from './shared';
 
-const GROUP_MODES: Array<{ value: LayerGroupMode; label: string; desc: string }> = [
-  { value: 'SINGLE', label: 'SINGLE', desc: 'Single opaque layer entry; member layers hidden inside tree.' },
-  { value: 'OPAQUE', label: 'OPAQUE', desc: 'Renders as single layer and hides member layers from root capabilities.' },
-  { value: 'NAMED', label: 'NAMED', desc: 'Named group; both the group and individual member layers are queryable.' },
-  { value: 'CONTAINER', label: 'CONTAINER', desc: 'Structural folder in WMS GetCapabilities (not directly renderable).' },
-  { value: 'EO', label: 'EO (Earth Observation)', desc: 'Earth Observation tree pairing a root coverage with auxiliary bands/masks.' },
+interface GroupModeMeta {
+  value: LayerGroupMode;
+  label: string;
+  zhLabel: string;
+  variant: BadgeVariant;
+  desc: string;
+}
+
+const GROUP_MODES: GroupModeMeta[] = [
+  {
+    value: 'SINGLE',
+    label: 'SINGLE',
+    zhLabel: '单一合成',
+    variant: 'default',
+    desc: '对外作为单一复合图层暴露，在能力文档树中折叠隐藏成员图层。',
+  },
+  {
+    value: 'OPAQUE',
+    label: 'OPAQUE',
+    zhLabel: '不透明封装',
+    variant: 'warning',
+    desc: '作为单一图层渲染，并从根 WMS GetCapabilities 中彻底隐藏成员图层。',
+  },
+  {
+    value: 'NAMED',
+    label: 'NAMED',
+    zhLabel: '命名透明组',
+    variant: 'info',
+    desc: '命名图层组；图层组本身与每一个内部成员图层均可独立渲染和查询。',
+  },
+  {
+    value: 'CONTAINER',
+    label: 'CONTAINER',
+    zhLabel: '目录容器',
+    variant: 'secondary',
+    desc: '仅作 WMS GetCapabilities 逻辑目录树分组（不可直接作为单层 GetMap 渲染）。',
+  },
+  {
+    value: 'EO',
+    label: 'EO',
+    zhLabel: '对地观测',
+    variant: 'sync',
+    desc: 'Earth Observation 对地观测图层树，绑定主影像覆盖层与波段/掩膜辅助子层。',
+  },
 ];
+
+const MODE_META_MAP: Record<LayerGroupMode, GroupModeMeta> = {
+  SINGLE: GROUP_MODES[0]!,
+  OPAQUE: GROUP_MODES[1]!,
+  NAMED: GROUP_MODES[2]!,
+  CONTAINER: GROUP_MODES[3]!,
+  EO: GROUP_MODES[4]!,
+};
 
 interface GroupDraft {
   id?: string;
@@ -91,16 +148,72 @@ function groupToDraft(g: LayerGroup): GroupDraft {
   };
 }
 
+function getLayerGeometryPill(layer?: Layer): { label: string; variant: BadgeVariant } {
+  if (!layer) {
+    return { label: 'LAYER', variant: 'outline' };
+  }
+  if (layer.kind === 'RASTER') {
+    return { label: '栅格 RASTER', variant: 'warning' };
+  }
+  if (layer.kind === 'TILE') {
+    return { label: '瓦片 TILE', variant: 'sync' };
+  }
+  const geom = (layer.resource?.schema?.geometry_type ?? '').toLowerCase();
+  if (geom.includes('polygon')) {
+    return { label: '多边形 POLYGON', variant: 'default' };
+  }
+  if (geom.includes('line')) {
+    return { label: '线要素 LINE', variant: 'info' };
+  }
+  if (geom.includes('point')) {
+    return { label: '点要素 POINT', variant: 'info' };
+  }
+  return { label: '矢量 VECTOR', variant: 'default' };
+}
+
+function formatStackOrderLabel(idx: number, total: number): string {
+  const num = String(idx + 1).padStart(2, '0');
+  if (total <= 1) return `${num} · 底层`;
+  if (idx === 0) return `${num} · 底层`;
+  if (idx === total - 1) return `${num} · 顶层`;
+  return `${num} · 第${idx + 1}层`;
+}
+
+function formatCoord(n: number): string {
+  if (!Number.isFinite(n)) return '—';
+  return Math.abs(n) >= 1000 ? n.toFixed(1) : n.toFixed(4);
+}
+
+function isValidBbox(bb?: BoundingBox | null): bb is BoundingBox {
+  if (!bb) return false;
+  return (
+    Number.isFinite(bb.min_x) &&
+    Number.isFinite(bb.min_y) &&
+    Number.isFinite(bb.max_x) &&
+    Number.isFinite(bb.max_y) &&
+    bb.max_x > bb.min_x &&
+    bb.max_y > bb.min_y
+  );
+}
+
 export function LayerGroupsPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
+  const selectedEntity = useWorkbenchStore((s) => s.selectedEntity);
   const setSelectedEntity = useWorkbenchStore((s) => s.setSelectedEntity);
 
   const [search, setSearch] = useState('');
+  const [modeFilter, setModeFilter] = useState<'ALL' | LayerGroupMode>('ALL');
   const [draft, setDraft] = useState<GroupDraft | null>(null);
   const [addKind, setAddKind] = useState<'LAYER' | 'GROUP'>('LAYER');
   const [addTargetId, setAddTargetId] = useState<string>('');
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [previewSource, setPreviewSource] = useState<'draft' | 'published'>('draft');
+  const [previewNonce, setPreviewNonce] = useState(0);
+  const [previewImgState, setPreviewImgState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const autoSelectedRef = useRef(false);
 
   const groupsQuery = useQuery({
     queryKey: queryKeys.layerGroups(activeInstanceId, { page_size: 500 }),
@@ -129,9 +242,27 @@ export function LayerGroupsPage() {
 
   const layerById = useMemo(() => new Map(layers.map((l) => [l.id, l])), [layers]);
   const groupById = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
+  const styleById = useMemo(() => new Map(styles.map((s) => [s.id, s])), [styles]);
+  const workspaceById = useMemo(() => new Map(workspaces.map((w) => [w.id, w])), [workspaces]);
+
+  // Select first group or workbench-selected group once on initial data load
+  useEffect(() => {
+    if (autoSelectedRef.current || draft || groups.length === 0) return;
+    const matched =
+      selectedEntity?.kind === 'layerGroup'
+        ? groups.find((g) => g.id === selectedEntity.id)
+        : undefined;
+    const initial = matched ?? groups[0];
+    if (initial) {
+      autoSelectedRef.current = true;
+      setDraft(groupToDraft(initial));
+    }
+  }, [draft, groups, selectedEntity]);
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ['instance', activeInstanceId, 'layer-groups'] });
+    void queryClient.invalidateQueries({
+      queryKey: ['instance', activeInstanceId, 'layer-groups'],
+    });
     void queryClient.invalidateQueries({ queryKey: queryKeys.systemStatus(activeInstanceId) });
   };
 
@@ -159,7 +290,7 @@ export function LayerGroupsPage() {
       return apiClient.layerGroups.create(payload);
     },
     onSuccess: (saved) => {
-      toast.success('Layer group saved', saved.name);
+      toast.success('图层组已保存', saved.name);
       invalidate();
       setDraft(groupToDraft(saved));
     },
@@ -168,7 +299,7 @@ export function LayerGroupsPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiClient.layerGroups.delete(id),
     onSuccess: () => {
-      toast.success('Layer group deleted');
+      toast.success('图层组已删除');
       invalidate();
       setDraft(null);
     },
@@ -176,16 +307,21 @@ export function LayerGroupsPage() {
 
   const filteredGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return groups;
-    return groups.filter(
-      (g) =>
+    return groups.filter((g) => {
+      if (modeFilter !== 'ALL' && g.mode !== modeFilter) return false;
+      if (!q) return true;
+      return (
         g.name.toLowerCase().includes(q) ||
         (g.title ?? '').toLowerCase().includes(q) ||
-        g.mode.toLowerCase().includes(q),
-    );
-  }, [groups, search]);
+        g.mode.toLowerCase().includes(q) ||
+        (g.workspace_name ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [groups, search, modeFilter]);
 
   const handleCreateNew = () => {
+    autoSelectedRef.current = true;
+    setPreviewSource('draft');
     setDraft({
       workspace_id: '__global__',
       name: '',
@@ -202,7 +338,7 @@ export function LayerGroupsPage() {
   const handleAddItem = () => {
     if (!draft || !addTargetId) return;
     if (addKind === 'GROUP' && draft.id && addTargetId === draft.id) {
-      toast.error('Cyclic nesting prevented', 'A layer group cannot contain itself.');
+      toast.error('禁止循环嵌套', '图层组不能将自身作为子成员嵌套。');
       return;
     }
     const targetName =
@@ -246,7 +382,7 @@ export function LayerGroupsPage() {
       }
     }
     if (bboxes.length === 0) {
-      toast.warning('No member bounds available', 'Ensure member layers have computed bounding boxes first.');
+      toast.warning('暂无可用成员边界', '请先确保成员图层已计算空间边界范围。');
       return;
     }
     const union: BoundingBox = {
@@ -257,26 +393,142 @@ export function LayerGroupsPage() {
       crs: bboxes[0]?.crs ?? 'EPSG:4326',
     };
     setDraft({ ...draft, bounds: union });
-    toast.success('Bounding box computed', `Union of ${bboxes.length} member extent(s)`);
+    toast.success('已自动计算联合边界范围', `合并了 ${bboxes.length} 个成员的空间范围`);
   };
 
+  const activeWorkspaceName = useMemo(() => {
+    if (!draft || draft.workspace_id === '__global__') return undefined;
+    return workspaceById.get(draft.workspace_id)?.name;
+  }, [draft, workspaceById]);
+
+  const memberBoundsReadyCount = useMemo(() => {
+    if (!draft) return 0;
+    let count = 0;
+    for (const item of draft.items) {
+      if (item.target_kind === 'LAYER') {
+        const ly = layerById.get(item.target_id);
+        if (isValidBbox(ly?.latlon_bbox ?? ly?.native_bbox)) count += 1;
+      } else {
+        const grp = groupById.get(item.target_id);
+        if (isValidBbox(grp?.bounds)) count += 1;
+      }
+    }
+    return count;
+  }, [draft, layerById, groupById]);
+
+  // Build real-time WMS composite preview parameters & URL
+  const compositePreview = useMemo(() => {
+    if (!draft) return null;
+    const bb = isValidBbox(draft.bounds) ? draft.bounds : DEFAULT_BBOX;
+    const crs = draft.bounds.crs?.trim() || 'EPSG:4326';
+    const bboxStr = `${bb.min_x},${bb.min_y},${bb.max_x},${bb.max_y}`;
+
+    const usePublished =
+      previewSource === 'published' &&
+      Boolean(draft.id && draft.name.trim()) &&
+      draft.mode !== 'CONTAINER';
+
+    if (usePublished) {
+      const qualifiedGroup = activeWorkspaceName
+        ? `${activeWorkspaceName}:${draft.name.trim()}`
+        : draft.name.trim();
+      const base = apiClient.ogc.wmsGetMapUrl({
+        layers: qualifiedGroup,
+        styles: '',
+        bbox: bboxStr,
+        width: 560,
+        height: 420,
+        crs,
+        format: 'image/png',
+        transparent: true,
+        version: '1.1.1',
+        workspace: activeWorkspaceName,
+      });
+      return {
+        layersParam: qualifiedGroup,
+        stylesParam: '',
+        crs,
+        bboxStr,
+        url: previewNonce > 0 ? `${base}&_r=${previewNonce}` : base,
+        modeLabel: '已发布组端点',
+      };
+    }
+
+    const layerTokens: string[] = [];
+    const styleTokens: string[] = [];
+    for (const item of draft.items) {
+      const layerName =
+        item.target_kind === 'LAYER'
+          ? layerById.get(item.target_id)?.qualified_name ?? item.target_name ?? item.target_id
+          : groupById.get(item.target_id)?.name ?? item.target_name ?? item.target_id;
+      const overrideStyleName = item.override_style_id
+        ? styleById.get(item.override_style_id)?.name ?? item.override_style_name ?? ''
+        : '';
+      layerTokens.push(layerName);
+      styleTokens.push(overrideStyleName);
+    }
+
+    if (layerTokens.length === 0) {
+      return {
+        layersParam: '',
+        stylesParam: '',
+        crs,
+        bboxStr,
+        url: '',
+        modeLabel: '草稿实时合成',
+      };
+    }
+
+    const layersParam = layerTokens.join(',');
+    const stylesParam = styleTokens.join(',');
+    const base = apiClient.ogc.wmsGetMapUrl({
+      layers: layersParam,
+      styles: stylesParam,
+      bbox: bboxStr,
+      width: 560,
+      height: 420,
+      crs,
+      format: 'image/png',
+      transparent: true,
+      version: '1.1.1',
+      workspace: activeWorkspaceName,
+    });
+    return {
+      layersParam,
+      stylesParam,
+      crs,
+      bboxStr,
+      url: previewNonce > 0 ? `${base}&_r=${previewNonce}` : base,
+      modeLabel: '草稿实时合成',
+    };
+  }, [draft, previewSource, previewNonce, activeWorkspaceName, layerById, groupById, styleById]);
+
+  useEffect(() => {
+    if (compositePreview?.url) {
+      setPreviewImgState('loading');
+    }
+  }, [compositePreview?.url]);
+
+  const activeModeMeta = draft ? MODE_META_MAP[draft.mode] : null;
+  const groupWmsBaseUrl = apiClient.ogc.wmsBaseUrl(activeWorkspaceName);
+
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="Layer Groups"
-        subtitle="Compose ordered multi-layer maps across SINGLE, OPAQUE, NAMED, CONTAINER, and EO modes with per-item style overrides."
+        title="图层组可视化编排器"
+        subtitle="通过 3 栏工作台编排 SINGLE / OPAQUE / NAMED / CONTAINER / EO 合成模式，拖拽调整叠放顺序、覆盖样式并实时预览合成效果。"
         icon={<Layers className="h-4 w-4" />}
-        badge={<Badge variant="secondary">{groups.length} groups</Badge>}
+        badge={<Badge variant="secondary" className="tabular-nums">{groups.length} 个图层组</Badge>}
         actions={
           <>
-            <RefreshButton loading={groupsQuery.isFetching} onClick={invalidate} />
+            <RefreshButton loading={groupsQuery.isFetching} onClick={invalidate} label="刷新" />
             <Button
               size="sm"
               variant="primary"
               leftIcon={<Plus className="h-3.5 w-3.5" />}
               onClick={handleCreateNew}
             >
-              New Layer Group
+              新建图层组
             </Button>
           </>
         }
@@ -285,35 +537,72 @@ export function LayerGroupsPage() {
       <div className="flex-1 overflow-hidden">
         <SplitPane
           direction="horizontal"
-          defaultSize={300}
-          minSize={220}
-          maxSize={460}
+          defaultSize={252}
+          minSize={216}
+          maxSize={380}
           first={
-            <div className="flex h-full flex-col border-r border-border-subtle bg-bg-panel/40">
-              <div className="p-2.5 border-b border-border-subtle">
+            /* COLUMN 1: Left Layer Groups List */
+            <div className="flex h-full flex-col border-r border-border-subtle bg-bg-panel/60">
+              <div className="p-3 space-y-2.5 border-b border-border-subtle bg-bg-surface/60">
                 <Input
                   inputSize="sm"
                   leftIcon={<Search className="h-3.5 w-3.5" />}
-                  placeholder="Filter layer groups..."
+                  placeholder="搜索图层组名称、模式..."
                   value={search}
                   clearable
                   onClear={() => setSearch('')}
                   onChange={(e) => setSearch(e.target.value)}
                 />
+                <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setModeFilter('ALL')}
+                    className={cn(
+                      'rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer',
+                      modeFilter === 'ALL'
+                        ? 'border-accent bg-accent-soft text-accent'
+                        : 'border-border-subtle bg-bg-surface text-text-muted hover:text-text-primary',
+                    )}
+                  >
+                    全部 ({groups.length})
+                  </button>
+                  {GROUP_MODES.map((m) => (
+                    <button
+                      key={m.value}
+                      type="button"
+                      onClick={() => setModeFilter(m.value)}
+                      className={cn(
+                        'rounded-full border px-2 py-0.5 text-[10px] font-mono font-medium transition-colors cursor-pointer',
+                        modeFilter === m.value
+                          ? 'border-accent bg-accent-soft text-accent'
+                          : 'border-border-subtle bg-bg-surface text-text-muted hover:text-text-primary',
+                      )}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex-1 overflow-auto p-1.5 space-y-1">
+
+              <div className="flex-1 overflow-auto p-2 space-y-1.5">
                 {filteredGroups.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-text-muted">
-                    No layer groups configured.
+                  <div className="flex flex-col items-center justify-center gap-2 p-8 text-center">
+                    <Layers className="h-6 w-6 text-text-subtle" />
+                    <div className="text-xs text-text-muted">暂无匹配的图层组</div>
+                    <Button size="xs" variant="outline" onClick={handleCreateNew}>
+                      立即新建
+                    </Button>
                   </div>
                 ) : (
                   filteredGroups.map((g) => {
                     const active = draft?.id === g.id;
+                    const modeMeta = MODE_META_MAP[g.mode];
                     return (
                       <button
                         key={g.id}
                         type="button"
                         onClick={() => {
+                          autoSelectedRef.current = true;
                           setDraft(groupToDraft(g));
                           setSelectedEntity({
                             kind: 'layerGroup',
@@ -324,23 +613,48 @@ export function LayerGroupsPage() {
                           });
                         }}
                         className={cn(
-                          'w-full rounded-md border px-2.5 py-2 text-left transition-colors cursor-pointer',
+                          'w-full rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
                           active
-                            ? 'border-accent bg-accent-soft/50'
-                            : 'border-transparent hover:bg-bg-hover',
+                            ? 'border-accent/60 bg-accent-soft/60 shadow-xs'
+                            : 'border-transparent bg-bg-surface/40 hover:bg-bg-hover/80 hover:border-border-subtle',
                         )}
                       >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-semibold text-text-primary truncate">
-                            {g.name}
-                          </span>
-                          <Badge variant="outline" className="text-[9px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              title={g.enabled ? '已启用' : '已停用'}
+                              className={cn(
+                                'h-2 w-2 rounded-full shrink-0',
+                                g.enabled
+                                  ? 'bg-status-ok ring-2 ring-status-ok-soft'
+                                  : 'bg-text-subtle/70',
+                              )}
+                            />
+                            <span
+                              className={cn(
+                                'text-xs font-semibold truncate',
+                                active ? 'text-accent' : 'text-text-primary',
+                              )}
+                            >
+                              {g.name}
+                            </span>
+                          </div>
+                          <Badge
+                            variant={modeMeta.variant}
+                            className="font-mono text-[9px] px-1.5 py-0 shrink-0"
+                          >
                             {g.mode}
                           </Badge>
                         </div>
-                        <div className="mt-1 flex items-center justify-between text-[11px] text-text-muted">
-                          <span>{g.workspace_name ?? 'Global'}</span>
-                          <span>{g.items.length} item(s)</span>
+
+                        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-text-muted">
+                          <span className="truncate flex items-center gap-1">
+                            <Folder className="h-3 w-3 text-text-subtle shrink-0" />
+                            {g.workspace_name ?? '全局作用域'}
+                          </span>
+                          <Badge variant="secondary" className="text-[10px] py-0 tabular-nums shrink-0">
+                            {g.items.length} 图层
+                          </Badge>
                         </div>
                       </button>
                     );
@@ -351,25 +665,44 @@ export function LayerGroupsPage() {
           }
           second={
             draft ? (
-              <div className="flex h-full flex-col overflow-hidden">
-                <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-4 py-2.5">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-semibold text-text-primary truncate">
-                      {draft.id ? `Edit Group: ${draft.name}` : 'New Layer Group'}
+              <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
+                {/* Editor Top Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-5 py-2.5">
+                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                    <span className="text-sm font-semibold text-text-primary truncate">
+                      {draft.id ? draft.name : '新建图层组'}
                     </span>
-                    <StatusPill enabled={draft.enabled} />
+                    {activeModeMeta && (
+                      <Badge variant={activeModeMeta.variant} className="font-mono">
+                        {activeModeMeta.label} · {activeModeMeta.zhLabel}
+                      </Badge>
+                    )}
+                    <StatusPill
+                      enabled={draft.enabled}
+                      trueLabel="已启用"
+                      falseLabel="已停用"
+                    />
                     {draft.name && (
-                      <CopyInlineButton
-                        value={apiClient.ogc.wmsBaseUrl(
-                          draft.workspace_id === '__global__'
-                            ? undefined
-                            : workspaces.find((w) => w.id === draft.workspace_id)?.name,
-                        )}
-                        label="WMS URL"
-                      />
+                      <CopyInlineButton value={groupWmsBaseUrl} label="复制 WMS URL" />
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {draft.id && draft.name && draft.mode !== 'CONTAINER' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        leftIcon={<MapIcon className="h-3.5 w-3.5" />}
+                        onClick={() => {
+                          const target = activeWorkspaceName
+                            ? `${activeWorkspaceName}:${draft.name}`
+                            : draft.name;
+                          navigate(`/map?layer=${encodeURIComponent(target)}`);
+                        }}
+                      >
+                        全屏地图预览
+                      </Button>
+                    )}
                     {draft.id && (
                       <Button
                         size="sm"
@@ -378,7 +711,7 @@ export function LayerGroupsPage() {
                         leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                         onClick={() => draft.id && deleteMutation.mutate(draft.id)}
                       >
-                        Delete
+                        删除
                       </Button>
                     )}
                     <Button
@@ -389,312 +722,778 @@ export function LayerGroupsPage() {
                       leftIcon={<Save className="h-3.5 w-3.5" />}
                       onClick={() => saveMutation.mutate(draft)}
                     >
-                      Save Layer Group
+                      保存图层组
                     </Button>
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-auto p-4 space-y-4">
-                  {/* Metadata & Mode */}
-                  <Card>
-                    <CardHeader className="py-2.5">
-                      <CardTitle className="text-xs">General & Composition Mode</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div>
-                          <FieldLabel required>Group Name</FieldLabel>
-                          <Input
-                            value={draft.name}
-                            placeholder="e.g. basemap_composite"
-                            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                          />
-                        </div>
-                        <div>
-                          <FieldLabel>Workspace Scope</FieldLabel>
-                          <Select
-                            value={draft.workspace_id}
-                            onValueChange={(v) => setDraft({ ...draft, workspace_id: v })}
-                            options={[
-                              { value: '__global__', label: 'Global (all workspaces)' },
-                              ...workspaces.map((w) => ({ value: w.id, label: w.name })),
-                            ]}
-                          />
-                        </div>
-                        <div>
-                          <FieldLabel>Title</FieldLabel>
-                          <Input
-                            value={draft.title}
-                            placeholder="Human-readable capabilities title"
-                            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                          />
-                        </div>
-                      </div>
+                {/* Inner Split: Column 2 (Center Orchestrator) + Column 3 (Right Live Composite Preview) */}
+                <div className="flex-1 overflow-hidden">
+                  <SplitPane
+                    direction="horizontal"
+                    primary="second"
+                    defaultSize={312}
+                    minSize={248}
+                    maxSize={520}
+                    first={
+                      /* COLUMN 2: Center Mode Capsules + Draggable Stack Cards + Union BBox + Metadata */
+                      <div className="h-full overflow-auto p-4 space-y-4">
+                        {/* 1. Mode Switcher Capsule Group (5 Modes) */}
+                        <Card>
+                          <CardHeader className="py-2.5">
+                            <CardTitle className="flex items-center gap-1.5 text-xs">
+                              <Sparkles className="h-3.5 w-3.5 text-accent" />
+                              图层组合成模式 (5 Modes)
+                            </CardTitle>
+                            {activeModeMeta && (
+                              <Badge variant={activeModeMeta.variant} className="font-mono">
+                                {activeModeMeta.label}
+                              </Badge>
+                            )}
+                          </CardHeader>
+                          <CardContent className="space-y-3">
+                            <div className="flex flex-wrap gap-1.5 rounded-xl border border-border-subtle bg-bg-panel/70 p-1.5">
+                              {GROUP_MODES.map((m) => {
+                                const isActive = draft.mode === m.value;
+                                return (
+                                  <button
+                                    key={m.value}
+                                    type="button"
+                                    onClick={() => setDraft({ ...draft, mode: m.value })}
+                                    className={cn(
+                                      'flex-1 min-w-[100px] rounded-lg border px-3 py-2 text-left transition-all cursor-pointer',
+                                      isActive
+                                        ? 'border-accent bg-bg-surface shadow-xs ring-1 ring-accent/30'
+                                        : 'border-transparent bg-transparent hover:bg-bg-hover/70',
+                                    )}
+                                  >
+                                    <div className="flex items-center justify-between gap-1">
+                                      <span
+                                        className={cn(
+                                          'font-mono text-xs font-semibold',
+                                          isActive ? 'text-accent' : 'text-text-primary',
+                                        )}
+                                      >
+                                        {m.label}
+                                      </span>
+                                      {isActive && (
+                                        <span className="h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
+                                      )}
+                                    </div>
+                                    <div className="mt-0.5 text-[10px] text-text-muted truncate">
+                                      {m.zhLabel}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
 
-                      <div>
-                        <FieldLabel>Abstract</FieldLabel>
-                        <Textarea
-                          value={draft.abstract_text}
-                          onChange={(e) => setDraft({ ...draft, abstract_text: e.target.value })}
-                          placeholder="Description exposed in WMS GetCapabilities..."
-                        />
-                      </div>
+                            {activeModeMeta && (
+                              <div className="rounded-lg border border-border-subtle bg-bg-panel/40 px-3 py-2 text-[11px] text-text-secondary">
+                                <span className="font-mono font-semibold text-accent mr-1.5">
+                                  {activeModeMeta.label}:
+                                </span>
+                                {activeModeMeta.desc}
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
 
-                      <div>
-                        <FieldLabel>Group Mode (5 Modes)</FieldLabel>
-                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-                          {GROUP_MODES.map((m) => (
-                            <button
-                              key={m.value}
-                              type="button"
-                              onClick={() => setDraft({ ...draft, mode: m.value })}
-                              className={cn(
-                                'rounded-md border p-2 text-left transition-colors cursor-pointer',
-                                draft.mode === m.value
-                                  ? 'border-accent bg-accent-soft/50'
-                                  : 'border-border-subtle bg-bg-panel/40 hover:bg-bg-hover',
-                              )}
-                            >
-                              <div className="text-xs font-semibold text-text-primary">{m.label}</div>
-                              <div className="mt-0.5 text-[10px] text-text-muted leading-snug">{m.desc}</div>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        <Switch
-                          checked={draft.enabled}
-                          onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
-                          label="Enabled"
-                          description="Allow rendering and querying this layer group."
-                        />
-                        <Switch
-                          checked={draft.advertised}
-                          onCheckedChange={(v) => setDraft({ ...draft, advertised: v })}
-                          label="Advertised"
-                          description="List in WMS/WMTS GetCapabilities."
-                        />
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Ordered Member Layers & Nested Groups (Drag + Up/Down + Style Override) */}
-                  <Card>
-                    <CardHeader className="py-2.5">
-                      <CardTitle className="text-xs">
-                        Drawing Order (Bottom → Top) & Style Overrides
-                      </CardTitle>
-                      <Badge variant="secondary">{draft.items.length} item(s)</Badge>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="flex flex-wrap items-end gap-2">
-                        <div className="w-32">
-                          <FieldLabel>Add Kind</FieldLabel>
-                          <Select
-                            size="sm"
-                            value={addKind}
-                            onValueChange={(v) => {
-                              setAddKind(v as 'LAYER' | 'GROUP');
-                              setAddTargetId('');
-                            }}
-                            options={[
-                              { value: 'LAYER', label: 'Layer' },
-                              { value: 'GROUP', label: 'Nested Group' },
-                            ]}
-                          />
-                        </div>
-                        <div className="flex-1 min-w-[200px]">
-                          <FieldLabel>Target {addKind === 'LAYER' ? 'Layer' : 'Layer Group'}</FieldLabel>
-                          <Select
-                            size="sm"
-                            value={addTargetId}
-                            onValueChange={setAddTargetId}
-                            placeholder={`Select ${addKind === 'LAYER' ? 'layer' : 'group'}...`}
-                            options={
-                              addKind === 'LAYER'
-                                ? layers.map((l) => ({
-                                    value: l.id,
-                                    label: l.qualified_name,
-                                    description: `${l.kind} · ${l.declared_srs}`,
-                                  }))
-                                : groups
-                                    .filter((g) => g.id !== draft.id)
-                                    .map((g) => ({
-                                      value: g.id,
-                                      label: g.name,
-                                      description: `${g.mode} · ${g.items.length} items`,
-                                    }))
-                            }
-                          />
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          disabled={!addTargetId}
-                          leftIcon={<Plus className="h-3.5 w-3.5" />}
-                          onClick={handleAddItem}
-                        >
-                          Append Item
-                        </Button>
-                      </div>
-
-                      <div className="rounded-md border border-border-subtle divide-y divide-border-subtle bg-bg-panel/40">
-                        {draft.items.length === 0 ? (
-                          <div className="p-6 text-center text-xs text-text-muted">
-                            Add layers or nested groups above. Drag rows by the handle to change drawing order.
-                          </div>
-                        ) : (
-                          draft.items.map((item, idx) => {
-                            const displayName =
-                              item.target_name ??
-                              (item.target_kind === 'LAYER'
-                                ? layerById.get(item.target_id)?.qualified_name
-                                : groupById.get(item.target_id)?.name) ??
-                              item.target_id;
-                            return (
-                              <div
-                                key={`${item.target_kind}:${item.target_id}:${idx}`}
-                                draggable
-                                onDragStart={() => setDragIndex(idx)}
-                                onDragOver={(e) => e.preventDefault()}
-                                onDrop={() => {
-                                  if (dragIndex !== null) reorderItems(dragIndex, idx);
-                                  setDragIndex(null);
-                                }}
-                                className={cn(
-                                  'flex flex-wrap items-center gap-2 px-2.5 py-2 text-xs',
-                                  dragIndex === idx && 'opacity-50 bg-accent-soft',
-                                )}
+                        {/* 2. Draggable Stack Order Cards (Bottom -> Top) & Style Overrides */}
+                        <Card>
+                          <CardHeader className="py-2.5">
+                            <div className="flex items-center gap-2">
+                              <Layers className="h-3.5 w-3.5 text-accent" />
+                              <CardTitle className="text-xs">
+                                拖拽叠放顺序编排（01 底层 → 顶层）与样式覆盖
+                              </CardTitle>
+                            </div>
+                            <Badge variant="secondary" className="tabular-nums">
+                              {draft.items.length} 项成员
+                            </Badge>
+                          </CardHeader>
+                          <CardContent className="space-y-3.5">
+                            {/* Append Member Toolbar */}
+                            <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 p-3">
+                              <div className="w-32">
+                                <FieldLabel>成员类型</FieldLabel>
+                                <Select
+                                  size="sm"
+                                  value={addKind}
+                                  onValueChange={(v) => {
+                                    setAddKind(v as 'LAYER' | 'GROUP');
+                                    setAddTargetId('');
+                                  }}
+                                  options={[
+                                    { value: 'LAYER', label: '图层 Layer' },
+                                    { value: 'GROUP', label: '嵌套组 Group' },
+                                  ]}
+                                />
+                              </div>
+                              <div className="flex-1 min-w-[200px]">
+                                <FieldLabel>
+                                  选择目标{addKind === 'LAYER' ? '图层' : '嵌套图层组'}
+                                </FieldLabel>
+                                <Select
+                                  size="sm"
+                                  value={addTargetId}
+                                  onValueChange={setAddTargetId}
+                                  placeholder={`请选择要追加的${addKind === 'LAYER' ? '图层' : '图层组'}...`}
+                                  options={
+                                    addKind === 'LAYER'
+                                      ? layers.map((l) => ({
+                                          value: l.id,
+                                          label: l.qualified_name,
+                                          description: `${l.kind} · ${l.declared_srs}`,
+                                        }))
+                                      : groups
+                                          .filter((g) => g.id !== draft.id)
+                                          .map((g) => ({
+                                            value: g.id,
+                                            label: g.name,
+                                            description: `${g.mode} · ${g.items.length} 图层`,
+                                          }))
+                                  }
+                                />
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={!addTargetId}
+                                leftIcon={<Plus className="h-3.5 w-3.5" />}
+                                onClick={handleAddItem}
                               >
-                                <GripVertical className="h-4 w-4 text-text-muted cursor-grab shrink-0" />
-                                <span className="font-mono text-[11px] text-text-muted w-5">
-                                  #{idx + 1}
-                                </span>
-                                <Badge variant={item.target_kind === 'LAYER' ? 'default' : 'info'}>
-                                  {item.target_kind}
-                                </Badge>
-                                <span className="font-mono font-medium text-text-primary flex-1 min-w-[140px] truncate">
-                                  {displayName}
-                                </span>
-                                <div className="w-44">
-                                  <Select
-                                    size="sm"
-                                    value={item.override_style_id ?? '__default__'}
-                                    onValueChange={(v) => {
-                                      const next = [...draft.items];
-                                      next[idx] = {
-                                        ...item,
-                                        override_style_id: v === '__default__' ? undefined : v,
-                                      };
-                                      setDraft({ ...draft, items: next });
-                                    }}
-                                    options={[
-                                      { value: '__default__', label: 'Default Layer Style' },
-                                      ...styles.map((s) => ({ value: s.id, label: s.name })),
-                                    ]}
-                                  />
+                                追加至叠放栈
+                              </Button>
+                            </div>
+
+                            {/* Draggable Cards */}
+                            <div className="space-y-2">
+                              {draft.items.length === 0 ? (
+                                <div className="rounded-xl border border-dashed border-border-default bg-bg-panel/40 p-8 text-center space-y-1.5">
+                                  <Layers className="h-6 w-6 text-text-subtle mx-auto" />
+                                  <div className="text-xs font-medium text-text-primary">
+                                    叠放栈暂无成员图层
+                                  </div>
+                                  <p className="text-[11px] text-text-muted">
+                                    从上方添加矢量/栅格图层或嵌套图层组，拖动卡片手柄即可实时调整上下覆盖顺序。
+                                  </p>
                                 </div>
-                                <div className="flex items-center gap-0.5">
-                                  <Button
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    disabled={idx === 0}
-                                    onClick={() => reorderItems(idx, idx - 1)}
-                                    title="Move up"
-                                  >
-                                    <ArrowUp className="h-3 w-3" />
-                                  </Button>
-                                  <Button
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    disabled={idx === draft.items.length - 1}
-                                    onClick={() => reorderItems(idx, idx + 1)}
-                                    title="Move down"
-                                  >
-                                    <ArrowDown className="h-3 w-3" />
-                                  </Button>
-                                  <Button
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    className="text-status-err"
-                                    onClick={() =>
+                              ) : (
+                                draft.items.map((item, idx) => {
+                                  const targetLayer =
+                                    item.target_kind === 'LAYER'
+                                      ? layerById.get(item.target_id)
+                                      : undefined;
+                                  const targetGroup =
+                                    item.target_kind === 'GROUP'
+                                      ? groupById.get(item.target_id)
+                                      : undefined;
+                                  const displayName =
+                                    item.target_name ??
+                                    targetLayer?.qualified_name ??
+                                    targetGroup?.name ??
+                                    item.target_id;
+                                  const geomPill =
+                                    item.target_kind === 'LAYER'
+                                      ? getLayerGeometryPill(targetLayer)
+                                      : {
+                                          label: `嵌套组 ${targetGroup?.mode ?? 'GROUP'}`,
+                                          variant: 'sync' as BadgeVariant,
+                                        };
+                                  const overrideStyleName = item.override_style_id
+                                    ? styleById.get(item.override_style_id)?.name ??
+                                      item.override_style_name ??
+                                      item.override_style_id
+                                    : null;
+                                  const isDragging = dragIndex === idx;
+                                  const isDragOver = dragOverIndex === idx && dragIndex !== idx;
+
+                                  return (
+                                    <div
+                                      key={`${item.target_kind}:${item.target_id}:${idx}`}
+                                      draggable
+                                      onDragStart={() => setDragIndex(idx)}
+                                      onDragOver={(e) => {
+                                        e.preventDefault();
+                                        if (dragOverIndex !== idx) setDragOverIndex(idx);
+                                      }}
+                                      onDragLeave={() => {
+                                        if (dragOverIndex === idx) setDragOverIndex(null);
+                                      }}
+                                      onDrop={() => {
+                                        if (dragIndex !== null) reorderItems(dragIndex, idx);
+                                        setDragIndex(null);
+                                        setDragOverIndex(null);
+                                      }}
+                                      onDragEnd={() => {
+                                        setDragIndex(null);
+                                        setDragOverIndex(null);
+                                      }}
+                                      className={cn(
+                                        'group rounded-xl border bg-bg-surface px-3 py-2.5 transition-all',
+                                        isDragging
+                                          ? 'opacity-50 border-accent bg-accent-soft/40'
+                                          : isDragOver
+                                            ? 'border-accent ring-2 ring-accent/25 bg-accent-soft/30'
+                                            : 'border-border-subtle hover:border-border-default hover:bg-bg-hover/40',
+                                      )}
+                                    >
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <GripVertical className="h-4 w-4 text-text-muted cursor-grab active:cursor-grabbing shrink-0" />
+
+                                        {/* Order Index Pill: 01 · 底层 */}
+                                        <Badge
+                                          variant={
+                                            idx === 0
+                                              ? 'default'
+                                              : idx === draft.items.length - 1
+                                                ? 'info'
+                                                : 'secondary'
+                                          }
+                                          className="font-mono text-[10px] shrink-0 tabular-nums"
+                                        >
+                                          {formatStackOrderLabel(idx, draft.items.length)}
+                                        </Badge>
+
+                                        {/* Layer/Group Name */}
+                                        <div className="min-w-[140px] flex-1">
+                                          <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="font-mono text-xs font-semibold text-text-primary truncate">
+                                              {displayName}
+                                            </span>
+                                            {/* Geometry / Raster / Nested Group Pill */}
+                                            <Badge
+                                              variant={geomPill.variant}
+                                              className="text-[10px] py-0"
+                                            >
+                                              {geomPill.label}
+                                            </Badge>
+                                            {targetLayer?.declared_srs && (
+                                              <span className="font-mono text-[10px] text-text-subtle">
+                                                {targetLayer.declared_srs}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                                            <Palette className="h-3 w-3 text-text-subtle shrink-0" />
+                                            {overrideStyleName ? (
+                                              <Badge
+                                                variant="default"
+                                                className="text-[10px] py-0 font-mono"
+                                              >
+                                                覆盖样式: {overrideStyleName}
+                                              </Badge>
+                                            ) : (
+                                              <Badge
+                                                variant="outline"
+                                                className="text-[10px] py-0 text-text-muted"
+                                              >
+                                                默认样式
+                                                {targetLayer?.default_style_name
+                                                  ? ` (${targetLayer.default_style_name})`
+                                                  : ''}
+                                              </Badge>
+                                            )}
+                                          </div>
+                                        </div>
+
+                                        {/* Style Override Selector */}
+                                        <div className="w-44 shrink-0">
+                                          <Select
+                                            size="sm"
+                                            value={item.override_style_id ?? '__default__'}
+                                            onValueChange={(v) => {
+                                              const next = [...draft.items];
+                                              next[idx] = {
+                                                ...item,
+                                                override_style_id:
+                                                  v === '__default__' ? undefined : v,
+                                              };
+                                              setDraft({ ...draft, items: next });
+                                            }}
+                                            options={[
+                                              { value: '__default__', label: '使用默认样式' },
+                                              ...styles.map((s) => ({
+                                                value: s.id,
+                                                label: s.name,
+                                                description: s.source_format,
+                                              })),
+                                            ]}
+                                          />
+                                        </div>
+
+                                        {/* Up / Down / Remove */}
+                                        <div className="flex items-center gap-0.5 shrink-0">
+                                          <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            disabled={idx === 0}
+                                            onClick={() => reorderItems(idx, idx - 1)}
+                                            title="下移至更底层"
+                                          >
+                                            <ArrowUp className="h-3.5 w-3.5" />
+                                          </Button>
+                                          <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            disabled={idx === draft.items.length - 1}
+                                            onClick={() => reorderItems(idx, idx + 1)}
+                                            title="上移至更顶层"
+                                          >
+                                            <ArrowDown className="h-3.5 w-3.5" />
+                                          </Button>
+                                          <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            className="text-status-err"
+                                            onClick={() =>
+                                              setDraft({
+                                                ...draft,
+                                                items: draft.items
+                                                  .filter((_, i) => i !== idx)
+                                                  .map((it, i) => ({ ...it, sort_order: i })),
+                                              })
+                                            }
+                                            title="从叠放栈移除"
+                                          >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        {/* 3. Union Bounding Box Auto-Compute Strip */}
+                        <Card>
+                          <CardHeader className="py-2.5">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Globe className="h-3.5 w-3.5 text-accent" />
+                              <CardTitle className="text-xs">
+                                联合边界范围自动计算条 (Union BBox)
+                              </CardTitle>
+                              <Badge variant="outline" className="text-[10px] tabular-nums">
+                                有效成员范围 {memberBoundsReadyCount}/{draft.items.length}
+                              </Badge>
+                            </div>
+                            <Button
+                              size="xs"
+                              variant="primary"
+                              leftIcon={<Calculator className="h-3 w-3" />}
+                              onClick={computeUnionBounds}
+                            >
+                              自动计算联合范围
+                            </Button>
+                          </CardHeader>
+                          <CardContent className="space-y-3">
+                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                              <div>
+                                <FieldLabel>CRS</FieldLabel>
+                                <Input
+                                  inputSize="sm"
+                                  className="font-mono"
+                                  value={draft.bounds.crs ?? 'EPSG:4326'}
+                                  onChange={(e) =>
+                                    setDraft({
+                                      ...draft,
+                                      bounds: { ...draft.bounds, crs: e.target.value },
+                                    })
+                                  }
+                                />
+                              </div>
+                              {(['min_x', 'min_y', 'max_x', 'max_y'] as const).map((field) => (
+                                <div key={field}>
+                                  <FieldLabel>{field.toUpperCase()}</FieldLabel>
+                                  <Input
+                                    inputSize="sm"
+                                    type="number"
+                                    step="any"
+                                    className="font-mono tabular-nums"
+                                    value={draft.bounds[field]}
+                                    onChange={(e) =>
                                       setDraft({
                                         ...draft,
-                                        items: draft.items
-                                          .filter((_, i) => i !== idx)
-                                          .map((it, i) => ({ ...it, sort_order: i })),
+                                        bounds: {
+                                          ...draft.bounds,
+                                          [field]: Number(e.target.value),
+                                        },
                                       })
                                     }
-                                    title="Remove"
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </Button>
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        {/* 4. General Metadata & Publishing Switches */}
+                        <Card>
+                          <CardHeader className="py-2.5">
+                            <CardTitle className="text-xs">基础信息与能力宣告</CardTitle>
+                          </CardHeader>
+                          <CardContent className="space-y-3.5">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                              <div>
+                                <FieldLabel required>图层组名称 (Group Name)</FieldLabel>
+                                <Input
+                                  className="font-mono"
+                                  value={draft.name}
+                                  placeholder="例如：basemap_composite"
+                                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                                />
+                              </div>
+                              <div>
+                                <FieldLabel>工作区作用域</FieldLabel>
+                                <Select
+                                  value={draft.workspace_id}
+                                  onValueChange={(v) => setDraft({ ...draft, workspace_id: v })}
+                                  options={[
+                                    { value: '__global__', label: '全局（跨工作区可见）' },
+                                    ...workspaces.map((w) => ({ value: w.id, label: w.name })),
+                                  ]}
+                                />
+                              </div>
+                              <div>
+                                <FieldLabel>Capabilities 标题</FieldLabel>
+                                <Input
+                                  value={draft.title}
+                                  placeholder="人类可读的图层组展示标题"
+                                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <FieldLabel>图层组摘要 (Abstract)</FieldLabel>
+                              <Textarea
+                                value={draft.abstract_text}
+                                onChange={(e) =>
+                                  setDraft({ ...draft, abstract_text: e.target.value })
+                                }
+                                placeholder="发布至 WMS / WMTS GetCapabilities 的组描述信息..."
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <div className="rounded-lg border border-border-subtle bg-bg-panel/50 p-3">
+                                <Switch
+                                  checked={draft.enabled}
+                                  onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
+                                  label="启用图层组 (Enabled)"
+                                  description="允许通过 WMS / WMTS 请求渲染和查询此图层组。"
+                                />
+                              </div>
+                              <div className="rounded-lg border border-border-subtle bg-bg-panel/50 p-3">
+                                <Switch
+                                  checked={draft.advertised}
+                                  onCheckedChange={(v) => setDraft({ ...draft, advertised: v })}
+                                  label="公开宣告 (Advertised)"
+                                  description="在 WMS / WMTS GetCapabilities 清单中暴露此图层组。"
+                                />
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    }
+                    second={
+                      /* COLUMN 3: Right Live Composite Preview (.gs-map-backdrop) */
+                      <div className="flex h-full flex-col overflow-auto border-l border-border-subtle bg-bg-panel/60 p-4 space-y-4">
+                        <Card className="overflow-hidden">
+                          <CardHeader className="py-2.5 flex-wrap gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Eye className="h-3.5 w-3.5 text-accent shrink-0" />
+                              <CardTitle className="text-xs truncate">实时合成预览</CardTitle>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0 ml-auto">
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                title="重新请求 WMS 合成渲染"
+                                onClick={() => setPreviewNonce((n) => n + 1)}
+                              >
+                                <RefreshCw
+                                  className={cn(
+                                    'h-3.5 w-3.5',
+                                    previewImgState === 'loading' &&
+                                      Boolean(compositePreview?.url) &&
+                                      'animate-spin',
+                                  )}
+                                />
+                              </Button>
+                              {draft.id && draft.name && draft.mode !== 'CONTAINER' && (
+                                <Button
+                                  size="icon-sm"
+                                  variant="ghost"
+                                  title="在全屏地图工作台中打开"
+                                  onClick={() => {
+                                    const target = activeWorkspaceName
+                                      ? `${activeWorkspaceName}:${draft.name}`
+                                      : draft.name;
+                                    navigate(`/map?layer=${encodeURIComponent(target)}`);
+                                  }}
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          </CardHeader>
+
+                          <CardContent className="p-3 space-y-3">
+                            {/* Preview Source Mode Toggle */}
+                            <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewSource('draft')}
+                                className={cn(
+                                  'flex-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer',
+                                  previewSource === 'draft'
+                                    ? 'bg-bg-surface text-text-primary shadow-xs'
+                                    : 'text-text-muted hover:text-text-primary',
+                                )}
+                              >
+                                草稿实时合成
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!draft.id || draft.mode === 'CONTAINER'}
+                                onClick={() => setPreviewSource('published')}
+                                className={cn(
+                                  'flex-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
+                                  previewSource === 'published'
+                                    ? 'bg-bg-surface text-text-primary shadow-xs'
+                                    : 'text-text-muted hover:text-text-primary',
+                                )}
+                              >
+                                已发布组端点
+                              </button>
+                            </div>
+
+                            {draft.mode === 'CONTAINER' && (
+                              <div className="rounded-lg border border-status-warn/35 bg-status-warn-soft px-2.5 py-1.5 text-[11px] text-status-warn">
+                                CONTAINER 模式仅作目录分组，已自动使用成员图层列表进行草稿合成预览。
+                              </div>
+                            )}
+
+                            {/* Live Composite Map Viewport (.gs-map-backdrop) */}
+                            <div className="gs-map-backdrop relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-border-subtle flex items-center justify-center">
+                              {!compositePreview?.url ? (
+                                <div className="flex flex-col items-center justify-center gap-2 p-5 text-center">
+                                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-default bg-bg-elevated/90 text-text-muted">
+                                    <Layers className="h-4 w-4" />
+                                  </div>
+                                  <div className="text-xs font-medium text-text-primary">
+                                    等待添加成员图层
+                                  </div>
+                                  <p className="text-[11px] text-text-muted max-w-[220px]">
+                                    在中栏追加图层后，此处将按叠放顺序实时调用服务端 WMS 渲染合成结果。
+                                  </p>
+                                </div>
+                              ) : (
+                                <>
+                                  {previewImgState !== 'error' && (
+                                    <img
+                                      src={compositePreview.url}
+                                      alt={`Composite preview for ${draft.name || 'layer group'}`}
+                                      onLoad={() => setPreviewImgState('loaded')}
+                                      onError={() => setPreviewImgState('error')}
+                                      className={cn(
+                                        'h-full w-full object-contain transition-opacity duration-200',
+                                        previewImgState === 'loaded'
+                                          ? 'opacity-100'
+                                          : 'opacity-0',
+                                      )}
+                                    />
+                                  )}
+
+                                  {previewImgState === 'loading' && (
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-text-muted">
+                                      <RefreshCw className="h-4 w-4 animate-spin text-accent" />
+                                      <span className="text-[11px]">
+                                        正在合成 {draft.items.length} 层 WMS 图像...
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {previewImgState === 'error' && (
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
+                                      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-default bg-bg-elevated/90 text-text-muted">
+                                        <MapIcon className="h-4 w-4" />
+                                      </div>
+                                      <div className="text-xs font-medium text-text-primary">
+                                        暂未返回合成渲染图像
+                                      </div>
+                                      <p className="text-[11px] text-text-muted max-w-[230px]">
+                                        可先点击「自动计算联合范围」校准 BBox，或检查成员图层状态后重试。
+                                      </p>
+                                      <Button
+                                        size="xs"
+                                        variant="secondary"
+                                        leftIcon={<RefreshCw className="h-3 w-3" />}
+                                        onClick={() => setPreviewNonce((n) => n + 1)}
+                                      >
+                                        重试合成
+                                      </Button>
+                                    </div>
+                                  )}
+                                </>
+                              )}
+
+                              {/* Top Glass HUD Pill */}
+                              <div className="gs-glass-hud pointer-events-none absolute top-2 left-2 max-w-[calc(100%-1rem)] flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px]">
+                                <span
+                                  className={cn(
+                                    'h-1.5 w-1.5 rounded-full shrink-0',
+                                    !compositePreview?.url
+                                      ? 'bg-text-subtle'
+                                      : previewImgState === 'loaded'
+                                        ? 'bg-status-ok'
+                                        : previewImgState === 'error'
+                                          ? 'bg-status-warn'
+                                          : 'bg-accent animate-pulse',
+                                  )}
+                                />
+                                <span className="font-mono font-semibold text-text-primary">
+                                  {draft.mode}
+                                </span>
+                                <span className="text-text-subtle">·</span>
+                                <span className="text-text-secondary tabular-nums">
+                                  {draft.items.length} 层合成
+                                </span>
+                              </div>
+
+                              {/* Bottom Glass HUD Coordinates */}
+                              <div className="gs-glass-hud pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-[10px]">
+                                <span className="font-mono text-accent shrink-0">
+                                  {draft.bounds.crs ?? 'EPSG:4326'}
+                                </span>
+                                <span className="font-mono tabular-nums text-text-secondary truncate">
+                                  [{formatCoord(draft.bounds.min_x)},{' '}
+                                  {formatCoord(draft.bounds.min_y)},{' '}
+                                  {formatCoord(draft.bounds.max_x)},{' '}
+                                  {formatCoord(draft.bounds.max_y)}]
+                                </span>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        {/* Visual Top-to-Bottom Stack Inspector */}
+                        <Card>
+                          <CardHeader className="py-2.5">
+                            <CardTitle className="text-xs">渲染叠放视图（顶层 → 底层）</CardTitle>
+                            <Badge variant="outline" className="text-[10px]">
+                              实时同步
+                            </Badge>
+                          </CardHeader>
+                          <CardContent className="p-3 space-y-1.5">
+                            {draft.items.length === 0 ? (
+                              <div className="text-[11px] text-text-muted text-center py-3">
+                                暂无叠加层
+                              </div>
+                            ) : (
+                              [...draft.items]
+                                .map((item, origIdx) => ({ item, origIdx }))
+                                .reverse()
+                                .map(({ item, origIdx }) => {
+                                  const ly =
+                                    item.target_kind === 'LAYER'
+                                      ? layerById.get(item.target_id)
+                                      : undefined;
+                                  const grp =
+                                    item.target_kind === 'GROUP'
+                                      ? groupById.get(item.target_id)
+                                      : undefined;
+                                  const label =
+                                    item.target_name ??
+                                    ly?.qualified_name ??
+                                    grp?.name ??
+                                    item.target_id;
+                                  const styleName = item.override_style_id
+                                    ? styleById.get(item.override_style_id)?.name
+                                    : undefined;
+                                  return (
+                                    <div
+                                      key={`stack-vis-${origIdx}-${item.target_id}`}
+                                      className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-surface/80 px-2.5 py-1.5 text-[11px]"
+                                    >
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <span className="font-mono text-[10px] font-semibold text-accent tabular-nums shrink-0">
+                                          {String(origIdx + 1).padStart(2, '0')}
+                                        </span>
+                                        <span className="font-mono text-text-primary truncate">
+                                          {label}
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] text-text-muted shrink-0 truncate max-w-[96px]">
+                                        {styleName ? `样式:${styleName}` : '默认'}
+                                      </span>
+                                    </div>
+                                  );
+                                })
+                            )}
+                          </CardContent>
+                        </Card>
+
+                        {/* Composite WMS Query Inspector */}
+                        <Card>
+                          <CardHeader className="py-2.5">
+                            <CardTitle className="text-xs">合成请求参数 (WMS GetMap)</CardTitle>
+                          </CardHeader>
+                          <CardContent className="p-3 space-y-2 text-[11px]">
+                            <div className="gs-code-surface flex items-center gap-2 rounded-lg border border-border-subtle px-2.5 py-1.5">
+                              <span className="font-mono text-[10px] text-accent shrink-0">
+                                WMS
+                              </span>
+                              <code className="font-mono text-text-secondary truncate flex-1">
+                                {groupWmsBaseUrl}
+                              </code>
+                              <CopyInlineButton value={groupWmsBaseUrl} size="icon-sm" />
+                            </div>
+                            {compositePreview?.layersParam && (
+                              <div className="gs-code-surface rounded-lg border border-border-subtle p-2.5 space-y-1 font-mono text-[10px]">
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="text-text-muted shrink-0">LAYERS=</span>
+                                  <span className="text-text-primary break-all flex-1">
+                                    {compositePreview.layersParam}
+                                  </span>
+                                </div>
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="text-text-muted shrink-0">STYLES=</span>
+                                  <span className="text-text-secondary break-all flex-1">
+                                    {compositePreview.stylesParam || '(default)'}
+                                  </span>
                                 </div>
                               </div>
-                            );
-                          })
-                        )}
+                            )}
+                          </CardContent>
+                        </Card>
                       </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Bounding Box */}
-                  <Card>
-                    <CardHeader className="py-2.5">
-                      <CardTitle className="text-xs">Group Bounding Box</CardTitle>
-                      <Button
-                        size="xs"
-                        variant="secondary"
-                        leftIcon={<Calculator className="h-3 w-3" />}
-                        onClick={computeUnionBounds}
-                      >
-                        Compute From Members
-                      </Button>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
-                      <div>
-                        <FieldLabel>CRS</FieldLabel>
-                        <Input
-                          inputSize="sm"
-                          className="font-mono"
-                          value={draft.bounds.crs ?? 'EPSG:4326'}
-                          onChange={(e) =>
-                            setDraft({ ...draft, bounds: { ...draft.bounds, crs: e.target.value } })
-                          }
-                        />
-                      </div>
-                      {(['min_x', 'min_y', 'max_x', 'max_y'] as const).map((field) => (
-                        <div key={field}>
-                          <FieldLabel>{field.toUpperCase()}</FieldLabel>
-                          <Input
-                            inputSize="sm"
-                            type="number"
-                            step="any"
-                            className="font-mono tabular-nums"
-                            value={draft.bounds[field]}
-                            onChange={(e) =>
-                              setDraft({
-                                ...draft,
-                                bounds: { ...draft.bounds, [field]: Number(e.target.value) },
-                              })
-                            }
-                          />
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
+                    }
+                  />
                 </div>
               </div>
             ) : (
-              <div className="flex h-full flex-col items-center justify-center p-6 text-center gap-2">
-                <Layers className="h-8 w-8 text-text-muted/60" />
-                <div className="text-xs font-semibold text-text-primary">Select or Create a Layer Group</div>
+              <div className="flex h-full flex-col items-center justify-center p-8 text-center gap-3 bg-bg-canvas">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-border-subtle bg-bg-surface text-text-muted shadow-xs">
+                  <Layers className="h-6 w-6" />
+                </div>
+                <div className="text-sm font-semibold text-text-primary">选择或新建图层组</div>
                 <p className="max-w-md text-xs text-text-muted">
-                  Combine multiple vector, raster, or nested groups into unified WMS/WMTS endpoints with custom drawing order and style overrides.
+                  将多个矢量、栅格图层或嵌套图层组编排为统一 WMS / WMTS 复合服务，支持拖拽层序、逐层样式覆盖与实时合成预览。
                 </p>
-                <Button size="sm" variant="primary" onClick={handleCreateNew}>
-                  Create Layer Group
+                <Button
+                  size="sm"
+                  variant="primary"
+                  leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  onClick={handleCreateNew}
+                >
+                  新建图层组
                 </Button>
               </div>
             )

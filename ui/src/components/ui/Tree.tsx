@@ -108,11 +108,11 @@ export function Tree<TMeta = unknown>({
             }}
             style={{ paddingLeft: `${depth * 14 + 6}px` }}
             className={cn(
-              'group flex items-center gap-1.5 pr-2 py-1 rounded text-xs transition-colors select-none',
+              'group flex items-center gap-1.5 pr-2 py-1.5 rounded-lg border text-xs transition-colors select-none',
               node.disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer',
               isSelected
-                ? 'bg-accent-soft text-text-primary font-medium'
-                : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+                ? 'bg-accent-soft text-accent border-accent/30 font-medium'
+                : 'border-transparent text-text-secondary hover:bg-bg-hover hover:text-text-primary',
             )}
           >
             <button
@@ -123,7 +123,10 @@ export function Tree<TMeta = unknown>({
                 if (expandable) toggle(node);
               }}
               className={cn(
-                'flex h-4 w-4 shrink-0 items-center justify-center rounded text-text-muted hover:text-text-primary',
+                'flex h-4 w-4 shrink-0 items-center justify-center rounded-md transition-colors',
+                isSelected
+                  ? 'text-accent/80 hover:text-accent hover:bg-accent/15'
+                  : 'text-text-muted hover:text-text-primary hover:bg-bg-active/60',
                 !expandable && 'invisible pointer-events-none',
               )}
             >
@@ -138,7 +141,10 @@ export function Tree<TMeta = unknown>({
 
             {node.icon && <span className="shrink-0 flex items-center">{node.icon}</span>}
 
-            <span className="truncate flex-1" title={node.label}>
+            <span
+              className="truncate flex-1"
+              title={node.sublabel ? `${node.label} — ${node.sublabel}` : node.label}
+            >
               {node.label}
             </span>
 

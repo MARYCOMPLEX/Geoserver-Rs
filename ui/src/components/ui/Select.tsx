@@ -42,46 +42,52 @@ export function Select({
       <SelectPrimitive.Trigger
         aria-label={ariaLabel}
         className={cn(
-          'inline-flex w-full items-center justify-between gap-2 rounded-md border border-border-default',
-          'bg-bg-input text-text-primary transition-colors cursor-pointer',
-          'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/50',
+          'group inline-flex w-full min-w-0 items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-lg border border-border-default',
+          '[&>span]:truncate [&>span]:min-w-0 [&>span]:text-left',
+          'bg-bg-input text-text-primary shadow-2xs transition-all cursor-pointer hover:border-border-strong/80',
+          'focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20',
+          'data-[state=open]:border-accent data-[state=open]:ring-2 data-[state=open]:ring-accent/20',
           'disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-text-muted',
-          size === 'sm' ? 'h-7 px-2 text-xs' : 'h-8 px-2.5 text-[13px]',
+          size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-[13px]',
           className,
         )}
       >
         <SelectPrimitive.Value placeholder={placeholder} />
         <SelectPrimitive.Icon asChild>
-          <ChevronDown className="h-3.5 w-3.5 text-text-muted shrink-0" />
+          <ChevronDown className="h-3.5 w-3.5 text-text-muted shrink-0 transition-transform duration-150 group-data-[state=open]:rotate-180" />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
         <SelectPrimitive.Content
           position="popper"
-          sideOffset={4}
+          sideOffset={6}
           className={cn(
-            'z-50 max-h-64 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md',
-            'border border-border-default bg-bg-elevated text-text-primary shadow-lg',
+            'z-50 max-h-64 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl',
+            'border border-border-default bg-bg-elevated/95 backdrop-blur-md text-text-primary shadow-xl',
           )}
         >
-          <SelectPrimitive.Viewport className="p-1">
+          <SelectPrimitive.Viewport className="p-1.5">
             {options.map((opt) => (
               <SelectPrimitive.Item
                 key={opt.value}
                 value={opt.value}
                 disabled={opt.disabled}
                 className={cn(
-                  'relative flex w-full cursor-pointer select-none items-center rounded px-2 py-1.5 pr-7 text-[13px] outline-none',
-                  'focus:bg-bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
+                  'relative flex w-full cursor-pointer select-none items-center rounded-lg px-2.5 py-1.5 pr-8 text-[13px] outline-none transition-colors',
+                  'text-text-secondary focus:bg-bg-hover focus:text-text-primary',
+                  'data-[state=checked]:bg-accent-soft/60 data-[state=checked]:text-accent data-[state=checked]:font-medium',
+                  'data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
                 )}
               >
                 <div className="min-w-0">
                   <SelectPrimitive.ItemText>{opt.label}</SelectPrimitive.ItemText>
                   {opt.description && (
-                    <div className="text-[11px] text-text-muted truncate">{opt.description}</div>
+                    <div className="text-[11px] text-text-muted font-normal truncate">
+                      {opt.description}
+                    </div>
                   )}
                 </div>
-                <SelectPrimitive.ItemIndicator className="absolute right-2 flex items-center text-accent">
+                <SelectPrimitive.ItemIndicator className="absolute right-2.5 flex items-center text-accent">
                   <Check className="h-3.5 w-3.5" />
                 </SelectPrimitive.ItemIndicator>
               </SelectPrimitive.Item>

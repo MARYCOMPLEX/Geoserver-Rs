@@ -5,20 +5,32 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   Columns3,
   Copy,
+  Crosshair,
   Eraser,
+  Eye,
+  EyeOff,
+  FileCode2,
   Filter,
   FlaskConical,
   GripVertical,
   MapPin,
+  Move,
   Pentagon,
   Play,
   Plus,
   Save,
+  Scissors,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   Undo2,
+  Upload,
+  X,
 } from 'lucide-react';
 import {
   apiClient,
@@ -37,16 +49,20 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Input,
   Select,
   SplitPane,
   Switch,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   Textarea,
   cn,
+  type BadgeVariant,
 } from '@/components/ui';
 import { MonacoCodeEditor } from '@/components/editor';
 import { MapLibreCanvas, createOfflineBaseStyle } from '@/components/map';
@@ -68,10 +84,11 @@ const FENCE_FILL_LAYER_ID = 'gs-acl-fence-fill';
 const FENCE_LINE_LAYER_ID = 'gs-acl-fence-line';
 const FENCE_VERTEX_SOURCE_ID = 'gs-acl-fence-vertices-source';
 const FENCE_VERTEX_LAYER_ID = 'gs-acl-fence-vertices';
+const FENCE_VERTEX_ACTIVE_LAYER_ID = 'gs-acl-fence-vertices-active';
 
 const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
   {
-    label: 'Beijing Metro',
+    label: '北京都市圈',
     ring: [
       [115.7, 39.5],
       [117.1, 39.5],
@@ -80,7 +97,7 @@ const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
     ],
   },
   {
-    label: 'Yangtze Delta',
+    label: '长三角区域',
     ring: [
       [118.4, 29.8],
       [122.2, 29.8],
@@ -89,7 +106,7 @@ const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
     ],
   },
   {
-    label: 'Pearl River Delta',
+    label: '珠三角区域',
     ring: [
       [112.5, 21.8],
       [115.0, 21.8],
@@ -98,7 +115,7 @@ const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
     ],
   },
   {
-    label: 'China Extent',
+    label: '全国范围',
     ring: [
       [73.5, 18.0],
       [135.1, 18.0],
@@ -108,14 +125,29 @@ const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
   },
 ];
 
-const CQL2_SNIPPETS = [
-  "classification = 'PUBLIC'",
-  "region_code IN ('BJ', 'SH', 'GD')",
-  'population >= 100000 AND status IS NOT NULL',
-  "T_AFTER(updated_at, TIMESTAMP('2025-01-01T00:00:00Z'))",
+const CQL2_SNIPPETS: Array<{ label: string; expr: string }> = [
+  { label: '公开密级', expr: "classification = 'PUBLIC'" },
+  { label: '限定行政区', expr: "region_code IN ('BJ', 'SH', 'GD')" },
+  { label: '人口与状态', expr: 'population >= 100000 AND status IS NOT NULL' },
+  { label: '时间窗口', expr: "T_AFTER(updated_at, TIMESTAMP('2025-01-01T00:00:00Z'))" },
+];
+
+const COMMON_SCHEMA_TEMPLATE = [
+  'id',
+  'geom',
+  'name',
+  'region_code',
+  'classification',
+  'status',
+  'owner_phone',
+  'internal_notes',
 ];
 
 type RuleDraft = Omit<AclRule, 'id'> & { id?: string };
+type FenceToolMode = 'pan' | 'draw' | 'edit';
+type SpatialFenceMode = 'CLIP' | 'INTERSECT';
+type ColumnFilterMode = 'whitelist' | 'blacklist';
+type CqlEditorTab = 'read' | 'write';
 
 function createBlankRule(nextPriority: number): RuleDraft {
   return {
@@ -139,8 +171,39 @@ function createBlankRule(nextPriority: number): RuleDraft {
   };
 }
 
-function accessBadgeVariant(mode: AclAccessMode) {
-  return mode === 'ALLOW' ? 'success' : mode === 'DENY' ? 'destructive' : 'warning';
+function accessBadgeVariant(mode: AclAccessMode): BadgeVariant {
+  if (mode === 'ALLOW') return 'success';
+  if (mode === 'DENY') return 'destructive';
+  return 'warning';
+}
+
+function catalogModeBadgeVariant(mode: CatalogMode): BadgeVariant {
+  if (mode === 'HIDE') return 'sync';
+  if (mode === 'MIXED') return 'warning';
+  return 'info';
+}
+
+function formatRuleRank(index: number): string {
+  return `#${String(index + 1).padStart(2, '0')}`;
+}
+
+function getFenceMapPalette(theme: 'dark' | 'light') {
+  if (theme === 'dark') {
+    return {
+      fill: '#38BDF8',
+      line: '#38BDF8',
+      vertex: '#38BDF8',
+      vertexSelected: '#FBBF24',
+      vertexStroke: '#080C12',
+    };
+  }
+  return {
+    fill: '#0284C7',
+    line: '#0284C7',
+    vertex: '#0284C7',
+    vertexSelected: '#D97706',
+    vertexStroke: '#FFFFFF',
+  };
 }
 
 export function AclStudioPage() {
@@ -148,21 +211,41 @@ export function AclStudioPage() {
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
   const theme = useWorkbenchStore((s) => s.theme);
 
-  const [rightTab, setRightTab] = useState('matchers');
+  // Rule chain & editing state
   const [draft, setDraft] = useState<RuleDraft | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
-  const [customAttrInput, setCustomAttrInput] = useState('');
+  const [ruleModeFilter, setRuleModeFilter] = useState<'ALL' | AclAccessMode>('ALL');
+  const [matchersExpanded, setMatchersExpanded] = useState(false);
 
-  // Interactive Polygon Fence Drawer state
-  const [drawingMode, setDrawingMode] = useState(false);
+  // CQL2 & Attribute column visibility state
+  const [cqlTab, setCqlTab] = useState<CqlEditorTab>('read');
+  const [columnFilterMode, setColumnFilterMode] = useState<ColumnFilterMode>('whitelist');
+  const [customAttrInput, setCustomAttrInput] = useState('');
+  const [customTrackedColumns, setCustomTrackedColumns] = useState<string[]>([]);
+
+  // Interactive MapLibre Polygon Fence Drawer state
+  const [fenceTool, setFenceTool] = useState<FenceToolMode>('pan');
+  const [spatialMode, setSpatialMode] = useState<SpatialFenceMode>('CLIP');
   const [fenceVertices, setFenceVertices] = useState<LngLatCoord[]>([]);
+  const [selectedVertexIdx, setSelectedVertexIdx] = useState<number | null>(null);
+  const [fenceDialogOpen, setFenceDialogOpen] = useState(false);
   const [fenceFormatTab, setFenceFormatTab] = useState<'wkt' | 'geojson'>('wkt');
+  const [fenceWktDraft, setFenceWktDraft] = useState('');
   const [fenceGeoJsonDraft, setFenceGeoJsonDraft] = useState('');
+
   const fenceMapRef = useRef<MapLibreMap | null>(null);
-  const drawingModeRef = useRef(drawingMode);
-  drawingModeRef.current = drawingMode;
-  const fenceVerticesRef = useRef(fenceVertices);
+  const testerSectionRef = useRef<HTMLDivElement | null>(null);
+  const fenceToolRef = useRef<FenceToolMode>(fenceTool);
+  fenceToolRef.current = fenceTool;
+  const fenceVerticesRef = useRef<LngLatCoord[]>(fenceVertices);
   fenceVerticesRef.current = fenceVertices;
+  const selectedVertexIdxRef = useRef<number | null>(selectedVertexIdx);
+  selectedVertexIdxRef.current = selectedVertexIdx;
+  const draggingVertexIdxRef = useRef<number | null>(null);
+  const themeRef = useRef<'dark' | 'light'>(theme);
+  themeRef.current = theme;
+  const spatialModeRef = useRef<SpatialFenceMode>(spatialMode);
+  spatialModeRef.current = spatialMode;
 
   // Live ACL Rule Tester state
   const [testUser, setTestUser] = useState('field_analyst');
@@ -173,6 +256,7 @@ export function AclStudioPage() {
   const [testWs, setTestWs] = useState('');
   const [testLayer, setTestLayer] = useState('');
   const [testResult, setTestResult] = useState<AclTestResult | null>(null);
+  const [testLatencyMs, setTestLatencyMs] = useState<number | null>(null);
 
   const rulesQuery = useQuery({
     queryKey: queryKeys.aclRules(activeInstanceId),
@@ -206,13 +290,18 @@ export function AclStudioPage() {
   const workspaces = workspacesQuery.data?.items ?? [];
   const layers = layersQuery.data?.items ?? [];
 
-  // Select first rule initially when loaded
-  useEffect(() => {
-    if (!draft && sortedRules[0]) {
-      selectRule(sortedRules[0]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortedRules.length]);
+  const visibleRules = useMemo(() => {
+    if (ruleModeFilter === 'ALL') return sortedRules;
+    return sortedRules.filter((r) => r.access_mode === ruleModeFilter);
+  }, [sortedRules, ruleModeFilter]);
+
+  const activeRuleIndex = useMemo(() => {
+    if (!draft?.id) return -1;
+    return sortedRules.findIndex((r) => r.id === draft.id);
+  }, [draft?.id, sortedRules]);
+
+  const activeCatalogMode: CatalogMode =
+    draft?.catalog_mode ?? sortedRules[0]?.catalog_mode ?? 'HIDE';
 
   // Lookup schema fields for the layer matched by the current rule
   const matchedLayerObj = useMemo(() => {
@@ -244,118 +333,226 @@ export function AclStudioPage() {
     [matchedLayerDetailQuery.data, matchedLayerObj],
   );
 
-  const selectRule = (rule: AclRule) => {
+  // Combined unique columns visible in the clickable visibility capsule grid
+  const allKnownColumns = useMemo(() => {
+    const ordered: string[] = [];
+    const seen = new Set<string>();
+    const append = (items: string[] | null | undefined) => {
+      if (!items) return;
+      for (const col of items) {
+        if (col && !seen.has(col)) {
+          seen.add(col);
+          ordered.push(col);
+        }
+      }
+    };
+    append(discoveredFields);
+    append(draft?.allowed_attributes);
+    append(customTrackedColumns);
+    return ordered;
+  }, [discoveredFields, draft?.allowed_attributes, customTrackedColumns]);
+
+  // Lookup schema fields for tested layer in ACL Rule Tester
+  const testedLayerObj = useMemo(() => {
+    const target = testLayer.trim();
+    if (!target) return null;
+    return (
+      layers.find(
+        (l) =>
+          l.name === target ||
+          l.qualified_name === target ||
+          (testWs.trim() && l.workspace_name === testWs.trim() && l.name === target),
+      ) ?? null
+    );
+  }, [testLayer, testWs, layers]);
+
+  const testedLayerFields = useMemo(
+    () => testedLayerObj?.resource?.schema?.fields.map((f) => f.name) ?? [],
+    [testedLayerObj],
+  );
+
+  const selectRule = useCallback((rule: AclRule) => {
     setDraft({
       ...rule,
       allowed_attributes: rule.allowed_attributes ? [...rule.allowed_attributes] : null,
     });
     const parsedRing = rule.allowed_area_wkt ? parsePolygonWktToRing(rule.allowed_area_wkt) ?? [] : [];
     setFenceVertices(parsedRing);
+    setFenceWktDraft(rule.allowed_area_wkt ?? '');
     setFenceGeoJsonDraft(parsedRing.length >= 3 ? ringToPolygonGeoJson(parsedRing) : '');
-    setDrawingMode(false);
-  };
+    setFenceTool('pan');
+    setSelectedVertexIdx(null);
+  }, []);
+
+  // Select first rule initially when loaded
+  useEffect(() => {
+    const firstRule = sortedRules[0];
+    if (!draft && firstRule) {
+      selectRule(firstRule);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sortedRules.length]);
 
   const syncVerticesToDraft = useCallback((nextVertices: LngLatCoord[]) => {
     setFenceVertices(nextVertices);
     const wkt = nextVertices.length >= 3 ? ringToPolygonWkt(nextVertices) : null;
     const geojson = nextVertices.length >= 3 ? ringToPolygonGeoJson(nextVertices) : '';
+    setFenceWktDraft(wkt ?? '');
     setFenceGeoJsonDraft(geojson);
     setDraft((prev) => (prev ? { ...prev, allowed_area_wkt: wkt } : prev));
   }, []);
 
-  // Push GeoJSON fence data into MapLibre layers whenever vertices or map change
-  const syncMapOverlay = useCallback((map: MapLibreMap | null, vertices: LngLatCoord[]) => {
-    if (!map || !map.isStyleLoaded()) return;
+  // Push GeoJSON fence data & theme-adaptive styles into MapLibre layers
+  const syncMapOverlay = useCallback(
+    (
+      map: MapLibreMap | null,
+      vertices: LngLatCoord[],
+      activeTheme: 'dark' | 'light',
+      activeSpatialMode: SpatialFenceMode,
+      activeVertexIdx: number | null,
+    ) => {
+      if (!map || !map.isStyleLoaded()) return;
 
-    const polyFeatures =
-      vertices.length >= 3
-        ? [
-            {
-              type: 'Feature' as const,
-              properties: {},
-              geometry: {
-                type: 'Polygon' as const,
-                coordinates: [[...vertices, vertices[0]!]],
-              },
-            },
-          ]
-        : vertices.length === 2
+      const palette = getFenceMapPalette(activeTheme);
+      const firstVertex = vertices[0];
+      const polyFeatures =
+        vertices.length >= 3 && firstVertex
           ? [
               {
                 type: 'Feature' as const,
                 properties: {},
                 geometry: {
-                  type: 'LineString' as const,
-                  coordinates: vertices,
+                  type: 'Polygon' as const,
+                  coordinates: [[...vertices, firstVertex]],
                 },
               },
             ]
-          : [];
+          : vertices.length === 2
+            ? [
+                {
+                  type: 'Feature' as const,
+                  properties: {},
+                  geometry: {
+                    type: 'LineString' as const,
+                    coordinates: vertices,
+                  },
+                },
+              ]
+            : [];
 
-    const polyCollection = {
-      type: 'FeatureCollection' as const,
-      features: polyFeatures,
-    };
+      const polyCollection = {
+        type: 'FeatureCollection' as const,
+        features: polyFeatures,
+      };
 
-    const vertexCollection = {
-      type: 'FeatureCollection' as const,
-      features: vertices.map((coord, idx) => ({
-        type: 'Feature' as const,
-        properties: { index: idx + 1 },
-        geometry: {
-          type: 'Point' as const,
-          coordinates: coord,
-        },
-      })),
-    };
+      const vertexCollection = {
+        type: 'FeatureCollection' as const,
+        features: vertices.map((coord, idx) => ({
+          type: 'Feature' as const,
+          properties: {
+            vertexIdx: idx,
+            label: idx + 1,
+            selected: idx === activeVertexIdx ? 1 : 0,
+          },
+          geometry: {
+            type: 'Point' as const,
+            coordinates: coord,
+          },
+        })),
+      };
 
-    const existingPoly = map.getSource(FENCE_SOURCE_ID) as GeoJSONSource | undefined;
-    if (existingPoly) {
-      existingPoly.setData(polyCollection);
-    } else {
-      map.addSource(FENCE_SOURCE_ID, { type: 'geojson', data: polyCollection });
-      map.addLayer({
-        id: FENCE_FILL_LAYER_ID,
-        type: 'fill',
-        source: FENCE_SOURCE_ID,
-        paint: {
-          'fill-color': '#38bdf8',
-          'fill-opacity': 0.24,
-        },
-      });
-      map.addLayer({
-        id: FENCE_LINE_LAYER_ID,
-        type: 'line',
-        source: FENCE_SOURCE_ID,
-        paint: {
-          'line-color': '#38bdf8',
-          'line-width': 2.5,
-        },
-      });
-    }
+      const fillOpacity = activeSpatialMode === 'CLIP' ? 0.24 : 0.14;
+      const lineDash: number[] | undefined = activeSpatialMode === 'INTERSECT' ? [4, 2] : undefined;
 
-    const existingVerts = map.getSource(FENCE_VERTEX_SOURCE_ID) as GeoJSONSource | undefined;
-    if (existingVerts) {
-      existingVerts.setData(vertexCollection);
-    } else {
-      map.addSource(FENCE_VERTEX_SOURCE_ID, { type: 'geojson', data: vertexCollection });
-      map.addLayer({
-        id: FENCE_VERTEX_LAYER_ID,
-        type: 'circle',
-        source: FENCE_VERTEX_SOURCE_ID,
-        paint: {
-          'circle-radius': 5,
-          'circle-color': '#f59e0b',
-          'circle-stroke-color': '#0d1117',
-          'circle-stroke-width': 1.5,
-        },
-      });
-    }
-  }, []);
+      const existingPoly = map.getSource(FENCE_SOURCE_ID) as GeoJSONSource | undefined;
+      if (existingPoly) {
+        existingPoly.setData(polyCollection);
+        if (map.getLayer(FENCE_FILL_LAYER_ID)) {
+          map.setPaintProperty(FENCE_FILL_LAYER_ID, 'fill-color', palette.fill);
+          map.setPaintProperty(FENCE_FILL_LAYER_ID, 'fill-opacity', fillOpacity);
+        }
+        if (map.getLayer(FENCE_LINE_LAYER_ID)) {
+          map.setPaintProperty(FENCE_LINE_LAYER_ID, 'line-color', palette.line);
+          map.setPaintProperty(FENCE_LINE_LAYER_ID, 'line-dasharray', lineDash);
+        }
+      } else {
+        map.addSource(FENCE_SOURCE_ID, { type: 'geojson', data: polyCollection });
+        map.addLayer({
+          id: FENCE_FILL_LAYER_ID,
+          type: 'fill',
+          source: FENCE_SOURCE_ID,
+          paint: {
+            'fill-color': palette.fill,
+            'fill-opacity': fillOpacity,
+          },
+        });
+        map.addLayer({
+          id: FENCE_LINE_LAYER_ID,
+          type: 'line',
+          source: FENCE_SOURCE_ID,
+          paint: {
+            'line-color': palette.line,
+            'line-width': 2.5,
+            ...(lineDash ? { 'line-dasharray': lineDash } : {}),
+          },
+        });
+      }
+
+      const existingVerts = map.getSource(FENCE_VERTEX_SOURCE_ID) as GeoJSONSource | undefined;
+      if (existingVerts) {
+        existingVerts.setData(vertexCollection);
+        if (map.getLayer(FENCE_VERTEX_LAYER_ID)) {
+          map.setPaintProperty(FENCE_VERTEX_LAYER_ID, 'circle-color', palette.vertex);
+          map.setPaintProperty(FENCE_VERTEX_LAYER_ID, 'circle-stroke-color', palette.vertexStroke);
+        }
+        if (map.getLayer(FENCE_VERTEX_ACTIVE_LAYER_ID)) {
+          map.setPaintProperty(FENCE_VERTEX_ACTIVE_LAYER_ID, 'circle-color', palette.vertexSelected);
+          map.setPaintProperty(
+            FENCE_VERTEX_ACTIVE_LAYER_ID,
+            'circle-stroke-color',
+            palette.vertexStroke,
+          );
+        }
+      } else {
+        map.addSource(FENCE_VERTEX_SOURCE_ID, { type: 'geojson', data: vertexCollection });
+        map.addLayer({
+          id: FENCE_VERTEX_LAYER_ID,
+          type: 'circle',
+          source: FENCE_VERTEX_SOURCE_ID,
+          paint: {
+            'circle-radius': 5.5,
+            'circle-color': palette.vertex,
+            'circle-stroke-color': palette.vertexStroke,
+            'circle-stroke-width': 2,
+          },
+        });
+        map.addLayer({
+          id: FENCE_VERTEX_ACTIVE_LAYER_ID,
+          type: 'circle',
+          source: FENCE_VERTEX_SOURCE_ID,
+          filter: ['==', ['get', 'selected'], 1],
+          paint: {
+            'circle-radius': 7.5,
+            'circle-color': palette.vertexSelected,
+            'circle-stroke-color': palette.vertexStroke,
+            'circle-stroke-width': 2.5,
+          },
+        });
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
-    syncMapOverlay(fenceMapRef.current, fenceVertices);
-  }, [fenceVertices, syncMapOverlay]);
+    syncMapOverlay(fenceMapRef.current, fenceVertices, theme, spatialMode, selectedVertexIdx);
+  }, [fenceVertices, theme, spatialMode, selectedVertexIdx, syncMapOverlay]);
+
+  useEffect(() => {
+    const map = fenceMapRef.current;
+    if (!map) return;
+    map.getCanvas().style.cursor =
+      fenceTool === 'draw' ? 'crosshair' : fenceTool === 'edit' ? 'pointer' : '';
+  }, [fenceTool]);
 
   const offlineMapStyle = useMemo(() => {
     const style = createOfflineBaseStyle(theme, {
@@ -384,7 +581,7 @@ export function AclStudioPage() {
       return apiClient.security.createAclRule(body);
     },
     onSuccess: (saved) => {
-      toast.success('ACL rule saved', `Priority #${saved.priority} (${saved.access_mode})`);
+      toast.success('空间权限规则已保存', `优先级 P${saved.priority} (${saved.access_mode})`);
       invalidateRules();
       selectRule(saved);
     },
@@ -393,23 +590,26 @@ export function AclStudioPage() {
   const deleteRuleMutation = useMutation({
     mutationFn: (id: string) => apiClient.security.deleteAclRule(id),
     onSuccess: () => {
-      toast.success('ACL rule deleted');
+      toast.success('空间权限规则已删除');
       invalidateRules();
       setDraft(null);
+      setFenceVertices([]);
+      setSelectedVertexIdx(null);
     },
   });
 
   const reorderMutation = useMutation({
     mutationFn: (orderedIds: string[]) => apiClient.security.reorderAclRules(orderedIds),
     onSuccess: () => {
-      toast.success('ACL rule priority order updated');
+      toast.success('规则优先级顺序已更新');
       invalidateRules();
     },
   });
 
   const testAclMutation = useMutation({
-    mutationFn: () =>
-      apiClient.security.testAcl({
+    mutationFn: async () => {
+      const started = performance.now();
+      const res = await apiClient.security.testAcl({
         username: testUser.trim() || undefined,
         roles: testRoles
           .split(',')
@@ -420,8 +620,14 @@ export function AclStudioPage() {
         operation: testOp.trim() || '*',
         workspace: testWs.trim() || undefined,
         layer: testLayer.trim() || undefined,
-      }),
-    onSuccess: (res) => setTestResult(res),
+      });
+      const elapsedMs = Math.max(0.1, Number((performance.now() - started).toFixed(1)));
+      return { res, elapsedMs };
+    },
+    onSuccess: ({ res, elapsedMs }) => {
+      setTestResult(res);
+      setTestLatencyMs(elapsedMs);
+    },
   });
 
   const handleReorder = (fromIdx: number, toIdx: number) => {
@@ -433,7 +639,7 @@ export function AclStudioPage() {
     reorderMutation.mutate(next.map((r) => r.id));
   };
 
-  const fitMapToVertices = (vertices: LngLatCoord[]) => {
+  const fitMapToVertices = useCallback((vertices: LngLatCoord[]) => {
     const map = fenceMapRef.current;
     if (!map || vertices.length === 0) return;
     const xs = vertices.map((v) => v[0]);
@@ -443,43 +649,251 @@ export function AclStudioPage() {
         [Math.min(...xs), Math.min(...ys)],
         [Math.max(...xs), Math.max(...ys)],
       ],
-      { padding: 48, maxZoom: 12, duration: 350 },
+      { padding: 54, maxZoom: 12, duration: 350 },
     );
-  };
+  }, []);
 
   const handleCreateRule = () => {
     const nextPriority =
       sortedRules.length > 0 ? Math.max(...sortedRules.map((r) => r.priority)) + 10 : 10;
     setDraft(createBlankRule(nextPriority));
     setFenceVertices([]);
+    setFenceWktDraft('');
     setFenceGeoJsonDraft('');
-    setRightTab('matchers');
+    setFenceTool('pan');
+    setSelectedVertexIdx(null);
+    setMatchersExpanded(true);
   };
 
-  const toggleAllowedAttribute = (attr: string) => {
+  const handleSyncTesterFromDraft = () => {
     if (!draft) return;
-    const cur = draft.allowed_attributes ?? [];
-    const next = cur.includes(attr) ? cur.filter((a) => a !== attr) : [...cur, attr];
-    setDraft({ ...draft, allowed_attributes: next.length > 0 ? next : null });
+    if (draft.user_match) setTestUser(draft.user_match);
+    if (draft.role_match) setTestRoles(draft.role_match);
+    if (draft.service_match) setTestService(draft.service_match);
+    if (draft.operation_match) setTestOp(draft.operation_match);
+    setTestWs(draft.workspace_match ?? '');
+    setTestLayer(draft.layer_match ?? '');
+    toast.success('已同步当前规则参数至判定模拟器');
   };
+
+  const isColumnAllowed = (col: string): boolean => {
+    if (!draft || draft.allowed_attributes === null || draft.allowed_attributes === undefined) {
+      return true;
+    }
+    return draft.allowed_attributes.includes(col);
+  };
+
+  const handleToggleColumn = (col: string) => {
+    if (!draft) return;
+    const currentAllowed = draft.allowed_attributes;
+    if (currentAllowed === null || currentAllowed === undefined) {
+      // Currently all allowed -> clicking a column blocks/masks it by keeping all other known columns
+      const remaining = allKnownColumns.filter((c) => c !== col);
+      if (remaining.length === 0) {
+        toast.info('至少需要保留一个可见列或添加其他属性列以区分白名单');
+        return;
+      }
+      setDraft({ ...draft, allowed_attributes: remaining });
+      return;
+    }
+
+    if (currentAllowed.includes(col)) {
+      const next = currentAllowed.filter((c) => c !== col);
+      setDraft({ ...draft, allowed_attributes: next.length > 0 ? next : null });
+    } else {
+      const next = [...currentAllowed, col];
+      // If every known column is now allowed in blacklist mode, normalize to null (all allowed)
+      if (
+        columnFilterMode === 'blacklist' &&
+        allKnownColumns.length > 0 &&
+        allKnownColumns.every((c) => next.includes(c))
+      ) {
+        setDraft({ ...draft, allowed_attributes: null });
+      } else {
+        setDraft({ ...draft, allowed_attributes: next });
+      }
+    }
+  };
+
+  const handleAddCustomColumn = () => {
+    const col = customAttrInput.trim();
+    if (!col || !draft) return;
+
+    setCustomTrackedColumns((prev) => (prev.includes(col) ? prev : [...prev, col]));
+
+    if (columnFilterMode === 'whitelist') {
+      const cur = draft.allowed_attributes ?? [];
+      if (!cur.includes(col)) {
+        setDraft({ ...draft, allowed_attributes: [...cur, col] });
+      }
+    } else {
+      // Blacklist / masking mode: exclude this column from allowed_attributes
+      const basePool =
+        draft.allowed_attributes ??
+        allKnownColumns.filter((c) => c !== col);
+      const nextAllowed = basePool.filter((c) => c !== col);
+      if (nextAllowed.length > 0) {
+        setDraft({ ...draft, allowed_attributes: nextAllowed });
+      } else {
+        // Seed safe baseline geometry/id column if user masked the first custom field directly
+        const fallbackSafe = ['id', 'geom'].filter((c) => c !== col);
+        setCustomTrackedColumns((prev) => {
+          const merged = [...prev];
+          for (const item of [...fallbackSafe, col]) {
+            if (!merged.includes(item)) merged.push(item);
+          }
+          return merged;
+        });
+        setDraft({ ...draft, allowed_attributes: fallbackSafe });
+      }
+    }
+    setCustomAttrInput('');
+  };
+
+  const handleOpenFenceImport = () => {
+    setFenceWktDraft(draft?.allowed_area_wkt ?? '');
+    setFenceGeoJsonDraft(
+      fenceVertices.length >= 3 ? ringToPolygonGeoJson(fenceVertices) : fenceGeoJsonDraft,
+    );
+    setFenceDialogOpen(true);
+  };
+
+  const handleApplyFenceText = () => {
+    if (fenceFormatTab === 'wkt') {
+      const parsed = parsePolygonWktToRing(fenceWktDraft);
+      if (!parsed) {
+        toast.error('WKT 格式无效', '请使用 POLYGON ((x1 y1, x2 y2, x3 y3, x1 y1)) 格式');
+        return;
+      }
+      syncVerticesToDraft(parsed);
+      setSelectedVertexIdx(null);
+      if (parsed.length >= 3) fitMapToVertices(parsed);
+      setFenceDialogOpen(false);
+      toast.success('已将 WKT 空间围栏渲染至地图', `共 ${parsed.length} 个顶点`);
+    } else {
+      const parsed = parsePolygonGeoJsonToRing(fenceGeoJsonDraft);
+      if (!parsed) {
+        toast.error('GeoJSON 格式无效', '请提供 Polygon 或包含 Polygon 几何的 Feature');
+        return;
+      }
+      syncVerticesToDraft(parsed);
+      setSelectedVertexIdx(null);
+      if (parsed.length >= 3) fitMapToVertices(parsed);
+      setFenceDialogOpen(false);
+      toast.success('GeoJSON 围栏已双向同步至 WKT 与地图', `共 ${parsed.length} 个顶点`);
+    }
+  };
+
+  const handleDeleteSelectedVertex = () => {
+    if (selectedVertexIdx === null) return;
+    const next = fenceVertices.filter((_, idx) => idx !== selectedVertexIdx);
+    syncVerticesToDraft(next);
+    setSelectedVertexIdx(null);
+  };
+
+  const activeAdvancedMatcherCount = useMemo(() => {
+    if (!draft) return 0;
+    let count = 0;
+    if (draft.user_match) count += 1;
+    if (draft.ip_cidr) count += 1;
+    if (draft.service_match) count += 1;
+    if (draft.operation_match) count += 1;
+    if (draft.workspace_match) count += 1;
+    if (draft.description) count += 1;
+    return count;
+  }, [draft]);
+
+  const allowedColCount = useMemo(() => {
+    if (!draft) return 0;
+    if (!draft.allowed_attributes) return allKnownColumns.length;
+    return allKnownColumns.filter((c) => draft.allowed_attributes?.includes(c)).length;
+  }, [draft, allKnownColumns]);
+
+  const blockedColCount = Math.max(0, allKnownColumns.length - allowedColCount);
+
+  const selectedVertex =
+    selectedVertexIdx !== null ? fenceVertices[selectedVertexIdx] : undefined;
+
+  const matchedTestRuleIdx = useMemo(() => {
+    if (!testResult?.matched_rule_id) return -1;
+    return sortedRules.findIndex((r) => r.id === testResult.matched_rule_id);
+  }, [testResult?.matched_rule_id, sortedRules]);
+
+  const matchedTestRule =
+    matchedTestRuleIdx >= 0 ? sortedRules[matchedTestRuleIdx] : undefined;
+
+  const testResultToneClass = useMemo(() => {
+    if (!testResult) return '';
+    if (testResult.decision === 'ALLOW') {
+      return 'bg-status-ok-soft border-status-ok/40';
+    }
+    if (testResult.decision === 'DENY') {
+      return 'bg-status-err-soft border-status-err/40';
+    }
+    return 'bg-status-warn-soft border-status-warn/40';
+  }, [testResult]);
+
+  const testFeatureFilterSummary = useMemo(() => {
+    if (!testResult) return '—';
+    if (testResult.decision === 'DENY') return '0 要素（请求被拒绝）';
+    const hasCql = Boolean(testResult.effective_cql2_filter);
+    const hasArea = Boolean(testResult.effective_area_wkt);
+    if (hasCql && hasArea) return `CQL2 行过滤 + ${spatialMode} 空间围栏生效`;
+    if (hasCql) return 'CQL2 行级过滤已注入';
+    if (hasArea) return `${spatialMode} 空间围栏裁剪生效`;
+    return '全量要素放行（无裁切）';
+  }, [testResult, spatialMode]);
+
+  const testColumnMaskSummary = useMemo(() => {
+    if (!testResult) return '—';
+    if (testResult.decision === 'DENY') return '全部属性列屏蔽';
+    const attrs = testResult.effective_attributes;
+    if (!attrs || attrs.length === 0) return '全部属性列可见（0 列屏蔽）';
+    if (testedLayerFields.length > 0) {
+      const masked = Math.max(0, testedLayerFields.length - attrs.length);
+      return `放行 ${attrs.length} 列 · 屏蔽 ${masked} 列`;
+    }
+    return `仅放行 ${attrs.length} 列（其余列已屏蔽）`;
+  }, [testResult, testedLayerFields]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
+      {/* TOP HEADER (Figma Screen 11) */}
       <AdminPageHeader
-        title="Spatial ACL Studio (GeoFence-Grade)"
-        subtitle="Priority-ordered access control with CQL2 row filters, attribute whitelists, interactive MapLibre polygon fences, and live decision simulation."
+        title="GeoFence 空间围栏与行列级权限台"
+        subtitle="优先级规则链 · MapLibre 空间围栏裁剪 · CQL2 行级过滤 · 属性列脱敏与实时权限判定模拟"
         icon={<ShieldCheck className="h-4 w-4" />}
-        badge={<Badge variant="secondary">{sortedRules.length} rules</Badge>}
+        badge={
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Badge variant="secondary" className="font-mono tabular-nums">
+              {sortedRules.length} 条规则
+            </Badge>
+            <Badge
+              variant={catalogModeBadgeVariant(activeCatalogMode)}
+              dot
+              className="font-mono"
+              title="Catalog Visibility Mode (HIDE / MIXED / CHALLENGE)"
+            >
+              目录模式: {activeCatalogMode}
+            </Badge>
+          </div>
+        }
         actions={
           <>
-            <RefreshButton loading={rulesQuery.isFetching} onClick={invalidateRules} />
+            <RefreshButton
+              loading={rulesQuery.isFetching}
+              onClick={invalidateRules}
+              label="刷新"
+            />
             <Button
               size="sm"
               variant="outline"
               leftIcon={<FlaskConical className="h-3.5 w-3.5" />}
-              onClick={() => setRightTab('tester')}
+              onClick={() =>
+                testerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+              }
             >
-              Rule Tester
+              权限判定模拟器
             </Button>
             <Button
               size="sm"
@@ -487,73 +901,166 @@ export function AclStudioPage() {
               leftIcon={<Plus className="h-3.5 w-3.5" />}
               onClick={handleCreateRule}
             >
-              New ACL Rule
+              新建空间权限规则
             </Button>
           </>
         }
       />
 
-      <div className="flex-1 overflow-hidden">
+      {/* MAIN 3-ZONE WORKBENCH */}
+      <div className="flex-1 min-h-0 overflow-hidden">
         <SplitPane
           direction="horizontal"
-          defaultSize={380}
-          minSize={280}
-          maxSize={560}
+          defaultSize={308}
+          minSize={260}
+          maxSize={460}
           first={
-            <div className="flex h-full flex-col border-r border-border-subtle bg-bg-panel/40">
-              <div className="flex items-center justify-between border-b border-border-subtle px-3 py-2 text-[11px] text-text-muted">
-                <span>First-match priority order (drag or use arrows)</span>
-                <Badge variant="outline">Top = Highest</Badge>
+            /* ZONE 1: LEFT PRIORITY RULE CHAIN */
+            <aside className="flex h-full flex-col border-r border-border-subtle bg-bg-panel">
+              <div className="shrink-0 border-b border-border-subtle px-3 py-2.5 space-y-2 bg-bg-surface/60">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-text-primary">优先级规则链</div>
+                    <div className="text-[11px] text-text-muted truncate">
+                      自顶向下首次命中 · 支持拖拽或箭头调整顺序
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="font-mono text-[10px] shrink-0">
+                    TOP = #01
+                  </Badge>
+                </div>
+
+                {/* Quick Access-Mode Filter Pills */}
+                <div className="flex items-center gap-1">
+                  {(['ALL', 'ALLOW', 'LIMIT', 'DENY'] as const).map((mode) => {
+                    const active = ruleModeFilter === mode;
+                    const count =
+                      mode === 'ALL'
+                        ? sortedRules.length
+                        : sortedRules.filter((r) => r.access_mode === mode).length;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setRuleModeFilter(mode)}
+                        className={cn(
+                          'flex-1 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors cursor-pointer tabular-nums',
+                          active
+                            ? 'bg-accent-soft text-accent border border-accent/40'
+                            : 'bg-bg-surface text-text-muted border border-border-subtle hover:bg-bg-hover hover:text-text-primary',
+                        )}
+                      >
+                        {mode === 'ALL' ? '全部' : mode} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="flex-1 overflow-auto p-2 space-y-1.5">
-                {sortedRules.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-text-muted">
-                    No ACL rules defined yet. Create a rule to control access, row filtering, or spatial clipping.
+              <div className="flex-1 overflow-auto p-2.5 space-y-2">
+                {/* Unsaved Draft Indicator Card */}
+                {draft && !draft.id && (
+                  <div className="rounded-xl border border-dashed border-accent bg-accent-soft p-2.5 text-xs space-y-1.5 shadow-xs">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="default" className="font-mono tabular-nums">
+                          NEW
+                        </Badge>
+                        <Badge variant={accessBadgeVariant(draft.access_mode)}>
+                          {draft.access_mode}
+                        </Badge>
+                        <Badge
+                          variant={catalogModeBadgeVariant(draft.catalog_mode)}
+                          className="font-mono text-[10px]"
+                        >
+                          {draft.catalog_mode}
+                        </Badge>
+                      </div>
+                      <span className="font-mono text-[10px] text-accent">未保存草稿</span>
+                    </div>
+                    <div className="font-mono text-[11px] text-text-primary truncate">
+                      {draft.role_match || draft.user_match || '*'} →{' '}
+                      {draft.service_match || '*'}:{draft.operation_match || '*'} @{' '}
+                      {draft.workspace_match || '*'}:{draft.layer_match || '*'}
+                    </div>
+                  </div>
+                )}
+
+                {visibleRules.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-border-default bg-bg-surface/60 p-6 text-center space-y-2">
+                    <ShieldCheck className="h-6 w-6 mx-auto text-text-muted" />
+                    <div className="text-xs font-medium text-text-primary">
+                      {sortedRules.length === 0 ? '尚未配置空间权限规则' : '当前筛选下无匹配规则'}
+                    </div>
+                    <p className="text-[11px] text-text-muted">
+                      新建规则以启用空间围栏裁剪、CQL2 行级过滤或属性列脱敏控制。
+                    </p>
                   </div>
                 ) : (
-                  sortedRules.map((rule, idx) => {
+                  visibleRules.map((rule) => {
+                    const realIdx = sortedRules.findIndex((r) => r.id === rule.id);
                     const selected = draft?.id === rule.id;
                     const matchedByTest = testResult?.matched_rule_id === rule.id;
+                    const canReorder = ruleModeFilter === 'ALL';
+
                     return (
                       <div
                         key={rule.id}
-                        draggable
-                        onDragStart={() => setDragIdx(idx)}
-                        onDragOver={(e) => e.preventDefault()}
+                        draggable={canReorder}
+                        onDragStart={() => canReorder && setDragIdx(realIdx)}
+                        onDragOver={(e) => {
+                          if (canReorder) e.preventDefault();
+                        }}
                         onDrop={() => {
-                          if (dragIdx !== null) handleReorder(dragIdx, idx);
+                          if (canReorder && dragIdx !== null) handleReorder(dragIdx, realIdx);
                           setDragIdx(null);
                         }}
                         onClick={() => selectRule(rule)}
                         className={cn(
-                          'rounded-md border p-2.5 text-xs transition-colors cursor-pointer space-y-1.5',
+                          'group rounded-xl border p-2.5 text-xs transition-all cursor-pointer space-y-2',
                           selected
-                            ? 'border-accent bg-accent-soft/45'
+                            ? 'bg-accent-soft border-accent shadow-xs'
                             : matchedByTest
-                              ? 'border-status-ok bg-status-ok/10'
-                              : 'border-border-subtle bg-bg-surface hover:bg-bg-hover/60',
+                              ? 'bg-status-ok-soft border-status-ok/60'
+                              : 'border-border-subtle bg-bg-surface hover:bg-bg-hover/70 hover:border-border-default',
                           !rule.enabled && 'opacity-60',
                         )}
                       >
                         <div className="flex items-center justify-between gap-1.5">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <GripVertical className="h-3.5 w-3.5 text-text-muted cursor-grab shrink-0" />
-                            <Badge variant="outline" className="font-mono text-[10px]">
-                              #{rule.priority}
-                            </Badge>
+                          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                            <GripVertical
+                              className={cn(
+                                'h-3.5 w-3.5 text-text-muted shrink-0',
+                                canReorder ? 'cursor-grab' : 'opacity-30',
+                              )}
+                            />
+                            <span
+                              className={cn(
+                                'inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
+                                selected
+                                  ? 'border-accent/40 bg-bg-surface/80 text-accent'
+                                  : 'border-border-default bg-bg-panel text-text-primary',
+                              )}
+                              title={`Rule Priority P${rule.priority}`}
+                            >
+                              {formatRuleRank(realIdx)}
+                            </span>
                             <Badge variant={accessBadgeVariant(rule.access_mode)}>
                               {rule.access_mode}
                             </Badge>
-                            <Badge variant="secondary" className="text-[10px]">
+                            <Badge
+                              variant={catalogModeBadgeVariant(rule.catalog_mode)}
+                              className="font-mono text-[10px]"
+                            >
                               {rule.catalog_mode}
                             </Badge>
                             {matchedByTest && (
                               <Badge variant="success" dot className="text-[10px]">
-                                MATCHED
+                                命中
                               </Badge>
                             )}
                           </div>
+
                           <div
                             className="flex items-center gap-0.5 shrink-0"
                             onClick={(e) => e.stopPropagation()}
@@ -561,81 +1068,155 @@ export function AclStudioPage() {
                             <Button
                               size="icon-sm"
                               variant="ghost"
-                              disabled={idx === 0 || reorderMutation.isPending}
-                              onClick={() => handleReorder(idx, idx - 1)}
-                              title="Move higher priority"
+                              disabled={!canReorder || realIdx <= 0 || reorderMutation.isPending}
+                              onClick={() => handleReorder(realIdx, realIdx - 1)}
+                              title="上移（提高优先级）"
                             >
                               <ArrowUp className="h-3 w-3" />
                             </Button>
                             <Button
                               size="icon-sm"
                               variant="ghost"
-                              disabled={idx === sortedRules.length - 1 || reorderMutation.isPending}
-                              onClick={() => handleReorder(idx, idx + 1)}
-                              title="Move lower priority"
+                              disabled={
+                                !canReorder ||
+                                realIdx >= sortedRules.length - 1 ||
+                                reorderMutation.isPending
+                              }
+                              onClick={() => handleReorder(realIdx, realIdx + 1)}
+                              title="下移（降低优先级）"
                             >
                               <ArrowDown className="h-3 w-3" />
                             </Button>
                           </div>
                         </div>
 
-                        <div className="font-mono text-[11px] text-text-primary truncate">
-                          {rule.role_match || rule.user_match || '*'} →{' '}
-                          {rule.service_match || '*'}:{rule.operation_match || '*'} on{' '}
-                          {rule.workspace_match || '*'}:{rule.layer_match || '*'}
+                        {/* Principal -> Service:Op @ Workspace:Layer */}
+                        <div className="rounded-md bg-bg-panel/80 border border-border-subtle/80 px-2 py-1 font-mono text-[11px] text-text-primary truncate">
+                          <span className="text-accent font-medium">
+                            {rule.role_match || rule.user_match || '*'}
+                          </span>
+                          <span className="text-text-muted mx-1">→</span>
+                          <span>
+                            {rule.service_match || '*'}:{rule.operation_match || '*'}
+                          </span>
+                          <span className="text-text-muted mx-1">@</span>
+                          <span className="text-text-secondary">
+                            {rule.workspace_match || '*'}:{rule.layer_match || '*'}
+                          </span>
                         </div>
 
                         {rule.description && (
-                          <div className="text-[11px] text-text-muted truncate">{rule.description}</div>
+                          <div className="text-[11px] text-text-muted truncate">
+                            {rule.description}
+                          </div>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-1">
-                          {rule.ip_cidr && (
-                            <Badge variant="outline" className="font-mono text-[9px] py-0">
-                              IP {rule.ip_cidr}
-                            </Badge>
-                          )}
-                          {rule.cql2_filter && (
-                            <Badge variant="info" className="text-[9px] py-0">
-                              CQL2
-                            </Badge>
-                          )}
-                          {rule.allowed_attributes && rule.allowed_attributes.length > 0 && (
-                            <Badge variant="info" className="text-[9px] py-0">
-                              {rule.allowed_attributes.length} cols
-                            </Badge>
-                          )}
-                          {rule.allowed_area_wkt && (
-                            <Badge variant="default" className="text-[9px] py-0">
-                              Polygon Fence
-                            </Badge>
-                          )}
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <div className="flex flex-wrap items-center gap-1">
+                            {!rule.enabled && (
+                              <Badge variant="secondary" className="text-[10px]">
+                                已停用
+                              </Badge>
+                            )}
+                            {rule.allowed_area_wkt && (
+                              <Badge variant="default" className="text-[10px]">
+                                <Pentagon className="h-2.5 w-2.5" />
+                                空间围栏
+                              </Badge>
+                            )}
+                            {rule.cql2_filter && (
+                              <Badge variant="info" className="text-[10px]">
+                                CQL2 行过滤
+                              </Badge>
+                            )}
+                            {rule.write_cql2_filter && (
+                              <Badge variant="warning" className="text-[10px]">
+                                WFS-T 写保护
+                              </Badge>
+                            )}
+                            {rule.allowed_attributes && rule.allowed_attributes.length > 0 && (
+                              <Badge variant="success" className="text-[10px] tabular-nums">
+                                {rule.allowed_attributes.length} 列白名单
+                              </Badge>
+                            )}
+                            {rule.ip_cidr && (
+                              <Badge variant="outline" className="font-mono text-[10px]">
+                                {rule.ip_cidr}
+                              </Badge>
+                            )}
+                          </div>
+                          <span className="font-mono text-[10px] text-text-subtle tabular-nums">
+                            P{rule.priority}
+                          </span>
                         </div>
                       </div>
                     );
                   })
                 )}
               </div>
-            </div>
+            </aside>
           }
           second={
-            <div className="flex h-full flex-col overflow-hidden">
-              {/* Editor Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-4 py-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-text-primary">
-                    {draft
-                      ? draft.id
-                        ? `Editing Rule #${draft.priority}`
-                        : `New Rule (Priority #${draft.priority})`
-                      : 'ACL Rule Tester'}
-                  </span>
-                  {draft && (
-                    <Badge variant={accessBadgeVariant(draft.access_mode)}>{draft.access_mode}</Badge>
+            /* RIGHT WORKSPACE: RULE BAR + TOP 2-COLUMN (FENCE / CQL2+COLUMNS) + BOTTOM RULE TESTER */
+            <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
+              {/* Sticky Rule Command Bar */}
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-4 py-2.5">
+                <div className="flex items-center gap-2 flex-wrap min-w-0">
+                  {draft ? (
+                    <>
+                      <span className="inline-flex items-center rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+                        {draft.id && activeRuleIndex >= 0
+                          ? formatRuleRank(activeRuleIndex)
+                          : 'NEW'}
+                      </span>
+                      <span className="text-xs font-semibold text-text-primary truncate">
+                        {draft.id
+                          ? `规则编辑 (Priority P${draft.priority})`
+                          : `新建空间权限规则 (Priority P${draft.priority})`}
+                      </span>
+                      <Badge variant={accessBadgeVariant(draft.access_mode)}>
+                        {draft.access_mode}
+                      </Badge>
+                      <Badge
+                        variant={catalogModeBadgeVariant(draft.catalog_mode)}
+                        className="font-mono"
+                      >
+                        {draft.catalog_mode}
+                      </Badge>
+                      <div className="pl-1 border-l border-border-subtle flex items-center">
+                        <Switch
+                          checked={draft.enabled}
+                          onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
+                          label={draft.enabled ? '已启用' : '已停用'}
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <span className="text-xs font-medium text-text-muted">
+                      请从左侧选择一条空间权限规则，或点击「新建空间权限规则」开始配置
+                    </span>
                   )}
                 </div>
+
                 {draft && (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <Button
+                      size="xs"
+                      variant={matchersExpanded ? 'subtle' : 'outline'}
+                      leftIcon={<SlidersHorizontal className="h-3 w-3" />}
+                      rightIcon={
+                        matchersExpanded ? (
+                          <ChevronUp className="h-3 w-3" />
+                        ) : (
+                          <ChevronDown className="h-3 w-3" />
+                        )
+                      }
+                      onClick={() => setMatchersExpanded((v) => !v)}
+                    >
+                      匹配条件
+                      {activeAdvancedMatcherCount > 0 ? ` (${activeAdvancedMatcherCount})` : ''}
+                    </Button>
+
                     {draft.id && (
                       <>
                         <Button
@@ -651,7 +1232,7 @@ export function AclStudioPage() {
                             })
                           }
                         >
-                          Duplicate
+                          复制
                         </Button>
                         <Button
                           size="xs"
@@ -660,10 +1241,11 @@ export function AclStudioPage() {
                           leftIcon={<Trash2 className="h-3 w-3" />}
                           onClick={() => draft.id && deleteRuleMutation.mutate(draft.id)}
                         >
-                          Delete
+                          删除
                         </Button>
                       </>
                     )}
+
                     <Button
                       size="sm"
                       variant="primary"
@@ -671,111 +1253,68 @@ export function AclStudioPage() {
                       leftIcon={<Save className="h-3.5 w-3.5" />}
                       onClick={() => saveRuleMutation.mutate(draft)}
                     >
-                      Save Rule
+                      保存规则
                     </Button>
                   </div>
                 )}
               </div>
 
-              <Tabs
-                value={rightTab}
-                onValueChange={setRightTab}
-                className="flex flex-1 flex-col overflow-hidden"
-              >
-                <TabsList className="shrink-0">
-                  <TabsTrigger value="matchers" disabled={!draft}>
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Matchers &amp; Access
-                  </TabsTrigger>
-                  <TabsTrigger value="filters" disabled={!draft}>
-                    <Filter className="h-3.5 w-3.5" />
-                    CQL2 &amp; Columns
-                  </TabsTrigger>
-                  <TabsTrigger value="fence" disabled={!draft}>
-                    <Pentagon className="h-3.5 w-3.5" />
-                    Spatial Fence (AllowedArea)
-                    {draft?.allowed_area_wkt && <Badge variant="default" className="text-[9px] py-0">ON</Badge>}
-                  </TabsTrigger>
-                  <TabsTrigger value="tester">
-                    <FlaskConical className="h-3.5 w-3.5" />
-                    Live ACL Tester
-                  </TabsTrigger>
-                </TabsList>
-
-                {/* TAB 1: Matchers & Access */}
+              {/* Scrollable Main 3-Zone Studio Body */}
+              <div className="@container flex-1 min-h-0 overflow-auto p-4 space-y-4">
+                {/* Compact Rule Target & Matcher Configuration Strip */}
                 {draft && (
-                  <TabsContent value="matchers" className="flex-1 overflow-auto p-4 space-y-4">
-                    <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="text-xs">Decision &amp; Priority</CardTitle>
-                        <Switch
-                          checked={draft.enabled}
-                          onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
-                          label="Rule Enabled"
-                        />
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          <div>
-                            <FieldLabel>Priority (lower = evaluated first)</FieldLabel>
-                            <Input
-                              type="number"
-                              value={draft.priority}
-                              onChange={(e) => setDraft({ ...draft, priority: Number(e.target.value) })}
-                            />
-                          </div>
-                          <div>
-                            <FieldLabel>Access Mode</FieldLabel>
-                            <Select
-                              value={draft.access_mode}
-                              onValueChange={(v) =>
-                                setDraft({ ...draft, access_mode: v as AclAccessMode })
-                              }
-                              options={[
-                                { value: 'ALLOW', label: 'ALLOW (Full Access)' },
-                                { value: 'LIMIT', label: 'LIMIT (Row / Column / Spatial Clip)' },
-                                { value: 'DENY', label: 'DENY (Reject Access)' },
-                              ]}
-                            />
-                          </div>
-                          <div>
-                            <FieldLabel>Catalog Visibility Mode</FieldLabel>
-                            <Select
-                              value={draft.catalog_mode}
-                              onValueChange={(v) =>
-                                setDraft({ ...draft, catalog_mode: v as CatalogMode })
-                              }
-                              options={[
-                                { value: 'HIDE', label: 'HIDE (Omit from Capabilities)' },
-                                { value: 'MIXED', label: 'MIXED (Hide in Caps, Challenge Direct)' },
-                                { value: 'CHALLENGE', label: 'CHALLENGE (Advertise, Prompt Auth)' },
-                              ]}
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <FieldLabel>Description</FieldLabel>
+                  <Card className="overflow-hidden">
+                    <CardContent className="p-3 space-y-3">
+                      <div className="grid grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-6 gap-2.5 items-end">
+                        <div className="min-w-0">
+                          <FieldLabel>优先级 Priority</FieldLabel>
                           <Input
-                            placeholder="Explain business purpose of this ACL rule..."
-                            value={draft.description ?? ''}
-                            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                            inputSize="sm"
+                            type="number"
+                            className="font-mono tabular-nums"
+                            value={draft.priority}
+                            onChange={(e) =>
+                              setDraft({ ...draft, priority: Number(e.target.value) })
+                            }
                           />
                         </div>
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="text-xs">Principal, Network &amp; Target Matchers</CardTitle>
-                        <span className="text-[11px] text-text-muted">Leave blank to match any (*)</span>
-                      </CardHeader>
-                      <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div>
-                          <FieldLabel>Role Matcher</FieldLabel>
+                        <div className="min-w-0">
+                          <FieldLabel>访问策略</FieldLabel>
+                          <Select
+                            size="sm"
+                            value={draft.access_mode}
+                            onValueChange={(v) =>
+                              setDraft({ ...draft, access_mode: v as AclAccessMode })
+                            }
+                            options={[
+                              { value: 'ALLOW', label: 'ALLOW · 完全放行' },
+                              { value: 'LIMIT', label: 'LIMIT · 受限裁剪' },
+                              { value: 'DENY', label: 'DENY · 拒绝访问' },
+                            ]}
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <FieldLabel>目录可见模式</FieldLabel>
+                          <Select
+                            size="sm"
+                            value={draft.catalog_mode}
+                            onValueChange={(v) =>
+                              setDraft({ ...draft, catalog_mode: v as CatalogMode })
+                            }
+                            options={[
+                              { value: 'HIDE', label: 'HIDE · 隐身隐藏' },
+                              { value: 'MIXED', label: 'MIXED · 混合质询' },
+                              { value: 'CHALLENGE', label: 'CHALLENGE · 提示认证' },
+                            ]}
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <FieldLabel>角色匹配 Role</FieldLabel>
                           <Input
+                            inputSize="sm"
                             className="font-mono"
                             list="acl-role-suggestions"
-                            placeholder="* (or ROLE_USER)"
+                            placeholder="* (任意角色)"
                             value={draft.role_match ?? ''}
                             onChange={(e) =>
                               setDraft({ ...draft, role_match: e.target.value || null })
@@ -789,75 +1328,30 @@ export function AclStudioPage() {
                             <option value="ROLE_AUTHENTICATED" />
                           </datalist>
                         </div>
-                        <div>
-                          <FieldLabel>User Matcher</FieldLabel>
-                          <Input
-                            className="font-mono"
-                            placeholder="* (or exact username)"
-                            value={draft.user_match ?? ''}
-                            onChange={(e) =>
-                              setDraft({ ...draft, user_match: e.target.value || null })
-                            }
-                          />
-                        </div>
-                        <div>
-                          <FieldLabel>Client IP / CIDR</FieldLabel>
-                          <Input
-                            className="font-mono"
-                            placeholder="e.g. 10.0.0.0/8 or 192.168.1.0/24"
-                            value={draft.ip_cidr ?? ''}
-                            onChange={(e) =>
-                              setDraft({ ...draft, ip_cidr: e.target.value || null })
-                            }
-                          />
-                        </div>
-                        <div>
-                          <FieldLabel>OGC Service</FieldLabel>
+                        <div className="min-w-0">
+                          <FieldLabel>工作区 Workspace</FieldLabel>
                           <Select
-                            value={draft.service_match ?? '__any__'}
-                            onValueChange={(v) =>
-                              setDraft({ ...draft, service_match: v === '__any__' ? null : v })
-                            }
-                            options={[
-                              { value: '__any__', label: '* (All Services)' },
-                              { value: 'WMS', label: 'WMS' },
-                              { value: 'WFS', label: 'WFS' },
-                              { value: 'WCS', label: 'WCS' },
-                              { value: 'WMTS', label: 'WMTS' },
-                              { value: 'OGCAPI', label: 'OGCAPI' },
-                            ]}
-                          />
-                        </div>
-                        <div>
-                          <FieldLabel>Operation</FieldLabel>
-                          <Input
-                            className="font-mono"
-                            placeholder="e.g. GetMap, GetFeature, Transaction"
-                            value={draft.operation_match ?? ''}
-                            onChange={(e) =>
-                              setDraft({ ...draft, operation_match: e.target.value || null })
-                            }
-                          />
-                        </div>
-                        <div>
-                          <FieldLabel>Workspace</FieldLabel>
-                          <Select
+                            size="sm"
                             value={draft.workspace_match ?? '__any__'}
                             onValueChange={(v) =>
-                              setDraft({ ...draft, workspace_match: v === '__any__' ? null : v })
+                              setDraft({
+                                ...draft,
+                                workspace_match: v === '__any__' ? null : v,
+                              })
                             }
                             options={[
-                              { value: '__any__', label: '* (All Workspaces)' },
+                              { value: '__any__', label: '* (全部工作区)' },
                               ...workspaces.map((w) => ({ value: w.name, label: w.name })),
                             ]}
                           />
                         </div>
-                        <div className="md:col-span-3">
-                          <FieldLabel>Layer Matcher</FieldLabel>
+                        <div className="min-w-0">
+                          <FieldLabel>目标图层 Layer</FieldLabel>
                           <Input
+                            inputSize="sm"
                             className="font-mono"
                             list="acl-layer-suggestions"
-                            placeholder="* (or layer name / ws:layer)"
+                            placeholder="* (layer / ws:layer)"
                             value={draft.layer_match ?? ''}
                             onChange={(e) =>
                               setDraft({ ...draft, layer_match: e.target.value || null })
@@ -869,388 +1363,825 @@ export function AclStudioPage() {
                             ))}
                           </datalist>
                         </div>
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
+                      </div>
+
+                      {matchersExpanded && (
+                        <div className="pt-2.5 border-t border-border-subtle grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-6 gap-2.5 items-end">
+                          <div className="min-w-0">
+                            <FieldLabel>用户匹配 User</FieldLabel>
+                            <Input
+                              inputSize="sm"
+                              className="font-mono"
+                              placeholder="* (精确用户名)"
+                              value={draft.user_match ?? ''}
+                              onChange={(e) =>
+                                setDraft({ ...draft, user_match: e.target.value || null })
+                              }
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <FieldLabel>客户端 IP / CIDR</FieldLabel>
+                            <Input
+                              inputSize="sm"
+                              className="font-mono"
+                              placeholder="10.0.0.0/8"
+                              value={draft.ip_cidr ?? ''}
+                              onChange={(e) =>
+                                setDraft({ ...draft, ip_cidr: e.target.value || null })
+                              }
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <FieldLabel>OGC 服务协议</FieldLabel>
+                            <Select
+                              size="sm"
+                              value={draft.service_match ?? '__any__'}
+                              onValueChange={(v) =>
+                                setDraft({
+                                  ...draft,
+                                  service_match: v === '__any__' ? null : v,
+                                })
+                              }
+                              options={[
+                                { value: '__any__', label: '* (全部协议)' },
+                                { value: 'WMS', label: 'WMS' },
+                                { value: 'WFS', label: 'WFS' },
+                                { value: 'WCS', label: 'WCS' },
+                                { value: 'WMTS', label: 'WMTS' },
+                                { value: 'OGCAPI', label: 'OGCAPI' },
+                              ]}
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <FieldLabel>操作 Operation</FieldLabel>
+                            <Input
+                              inputSize="sm"
+                              className="font-mono"
+                              placeholder="GetMap / GetFeature"
+                              value={draft.operation_match ?? ''}
+                              onChange={(e) =>
+                                setDraft({ ...draft, operation_match: e.target.value || null })
+                              }
+                            />
+                          </div>
+                          <div className="min-w-0 @md:col-span-2">
+                            <FieldLabel>规则说明 Description</FieldLabel>
+                            <Input
+                              inputSize="sm"
+                              placeholder="说明该空间权限规则的业务用途..."
+                              value={draft.description ?? ''}
+                              onChange={(e) =>
+                                setDraft({ ...draft, description: e.target.value })
+                              }
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
                 )}
 
-                {/* TAB 2: CQL2 Row Filters (Monaco) & Allowed Attributes Chips */}
-                {draft && (
-                  <TabsContent value="filters" className="flex-1 overflow-auto p-4 space-y-4">
-                    <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="text-xs">Row-Level CQL2 Read Filter (ACL-07)</CardTitle>
-                        <div className="flex flex-wrap items-center gap-1">
-                          {CQL2_SNIPPETS.map((sn, i) => (
-                            <Button
-                              key={i}
-                              size="xs"
-                              variant="ghost"
-                              onClick={() => setDraft({ ...draft, cql2_filter: sn })}
-                            >
-                              Snippet {i + 1}
-                            </Button>
-                          ))}
-                        </div>
-                      </CardHeader>
-                      <CardContent className="space-y-2">
-                        <MonacoCodeEditor
-                          language="cql2"
-                          height={130}
-                          value={draft.cql2_filter ?? ''}
-                          onChange={(val) => setDraft({ ...draft, cql2_filter: val || null })}
-                        />
-                        <p className="text-[11px] text-text-muted">
-                          Automatically injected across WMS, WFS, WCS, WMTS, MVT, GetFeatureInfo, and OGC API queries.
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="text-xs">Row-Level CQL2 Write Filter (WFS-T Guard)</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <MonacoCodeEditor
-                          language="cql2"
-                          height={100}
-                          value={draft.write_cql2_filter ?? ''}
-                          onChange={(val) =>
-                            setDraft({ ...draft, write_cql2_filter: val || null })
-                          }
-                        />
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="flex items-center gap-1.5 text-xs">
-                          <Columns3 className="h-3.5 w-3.5 text-accent" />
-                          Allowed Attributes Whitelist (ACL-08)
-                        </CardTitle>
-                        <Badge variant="outline">
-                          {draft.allowed_attributes && draft.allowed_attributes.length > 0
-                            ? `${draft.allowed_attributes.length} restricted column(s)`
-                            : 'All columns allowed'}
-                        </Badge>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div className="flex items-center gap-2">
-                          <Input
-                            inputSize="sm"
-                            className="font-mono"
-                            placeholder="Add attribute column name (e.g. geom, name, status)..."
-                            value={customAttrInput}
-                            onChange={(e) => setCustomAttrInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && customAttrInput.trim()) {
-                                e.preventDefault();
-                                toggleAllowedAttribute(customAttrInput.trim());
-                                setCustomAttrInput('');
-                              }
-                            }}
-                          />
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => {
-                              if (customAttrInput.trim()) {
-                                toggleAllowedAttribute(customAttrInput.trim());
-                                setCustomAttrInput('');
-                              }
-                            }}
-                          >
-                            Add Column
-                          </Button>
-                          {draft.allowed_attributes && draft.allowed_attributes.length > 0 && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setDraft({ ...draft, allowed_attributes: null })}
-                            >
-                              Allow All
-                            </Button>
+                {/* ZONE 2: TOP DUAL-COLUMN (LEFT: SPATIAL FENCE DRAWER | RIGHT: CQL2 + COLUMNS) */}
+                {draft ? (
+                  <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-4 items-stretch">
+                    {/* TOP-LEFT CARD: Interactive MapLibre Spatial Fence Card */}
+                    <Card className="@3xl:col-span-7 flex flex-col overflow-hidden gs-card-elevated">
+                      <CardHeader className="py-2.5 px-3.5 flex-wrap gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+                            <Pentagon className="h-3.5 w-3.5" />
+                          </div>
+                          <CardTitle className="text-xs truncate">
+                            空间围栏绘制 (AllowedArea)
+                          </CardTitle>
+                          {draft.allowed_area_wkt ? (
+                            <Badge variant="default" dot className="font-mono text-[10px]">
+                              已启用 · {fenceVertices.length} 顶点
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" className="text-[10px]">
+                              不限空间范围
+                            </Badge>
                           )}
                         </div>
 
-                        {discoveredFields.length > 0 && (
-                          <div className="space-y-1.5">
-                            <div className="text-[11px] text-text-muted">
-                              Detected columns from matched layer{' '}
-                              <code className="font-mono text-text-secondary">
-                                {matchedLayerObj?.qualified_name}
-                              </code>
-                              :
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {/* CLIP / INTERSECT Segmented Toggle */}
+                          <div
+                            className="inline-flex items-center rounded-lg border border-border-subtle bg-bg-panel p-0.5"
+                            role="group"
+                            aria-label="空间围栏裁剪模式"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setSpatialMode('CLIP')}
+                              className={cn(
+                                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                spatialMode === 'CLIP'
+                                  ? 'bg-accent-soft text-accent border border-accent/30 shadow-xs'
+                                  : 'text-text-muted hover:text-text-primary border border-transparent',
+                              )}
+                            >
+                              <Scissors className="h-3 w-3" />
+                              CLIP
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSpatialMode('INTERSECT')}
+                              className={cn(
+                                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                spatialMode === 'INTERSECT'
+                                  ? 'bg-accent-soft text-accent border border-accent/30 shadow-xs'
+                                  : 'text-text-muted hover:text-text-primary border border-transparent',
+                              )}
+                            >
+                              <Crosshair className="h-3 w-3" />
+                              INTERSECT
+                            </button>
+                          </div>
+
+                          {/* CRS Selector */}
+                          <div className="w-28">
+                            <Select
+                              size="sm"
+                              aria-label="空间围栏坐标系"
+                              value={draft.allowed_area_crs ?? 'EPSG:4326'}
+                              onValueChange={(v) => setDraft({ ...draft, allowed_area_crs: v })}
+                              options={[
+                                { value: 'EPSG:4326', label: 'EPSG:4326' },
+                                { value: 'EPSG:4490', label: 'EPSG:4490' },
+                                { value: 'EPSG:3857', label: 'EPSG:3857' },
+                              ]}
+                            />
+                          </div>
+                        </div>
+                      </CardHeader>
+
+                      {/* MapLibre Interactive Canvas with Floating Glass HUDs */}
+                      <div className="relative flex-1 min-h-[410px] gs-map-backdrop overflow-hidden">
+                        <MapLibreCanvas
+                          styleSpec={offlineMapStyle}
+                          initialCenter={[116.4, 39.9]}
+                          initialZoom={4}
+                          onMapReady={(map) => {
+                            fenceMapRef.current = map;
+                            syncMapOverlay(
+                              map,
+                              fenceVerticesRef.current,
+                              themeRef.current,
+                              spatialModeRef.current,
+                              selectedVertexIdxRef.current,
+                            );
+
+                            map.on('style.load', () => {
+                              syncMapOverlay(
+                                map,
+                                fenceVerticesRef.current,
+                                themeRef.current,
+                                spatialModeRef.current,
+                                selectedVertexIdxRef.current,
+                              );
+                            });
+
+                            // Vertex dragging in Edit Vertices mode
+                            map.on('mousedown', (e) => {
+                              if (
+                                fenceToolRef.current !== 'edit' ||
+                                !map.getLayer(FENCE_VERTEX_LAYER_ID)
+                              ) {
+                                return;
+                              }
+                              const hits = map.queryRenderedFeatures(e.point, {
+                                layers: [FENCE_VERTEX_LAYER_ID],
+                              });
+                              const hit = hits[0];
+                              const rawIdx = hit?.properties?.vertexIdx;
+                              const vIdx = typeof rawIdx === 'number' ? rawIdx : Number(rawIdx);
+                              if (hit && Number.isInteger(vIdx) && vIdx >= 0) {
+                                e.preventDefault();
+                                draggingVertexIdxRef.current = vIdx;
+                                setSelectedVertexIdx(vIdx);
+                                map.dragPan.disable();
+                                map.getCanvas().style.cursor = 'grabbing';
+                              }
+                            });
+
+                            map.on('mousemove', (e) => {
+                              const dragV = draggingVertexIdxRef.current;
+                              if (dragV !== null) {
+                                const pt: LngLatCoord = [
+                                  Number(e.lngLat.lng.toFixed(6)),
+                                  Number(e.lngLat.lat.toFixed(6)),
+                                ];
+                                const next = fenceVerticesRef.current.map((coord, idx) =>
+                                  idx === dragV ? pt : coord,
+                                );
+                                syncVerticesToDraft(next);
+                                return;
+                              }
+                              if (
+                                fenceToolRef.current === 'edit' &&
+                                map.getLayer(FENCE_VERTEX_LAYER_ID)
+                              ) {
+                                const hits = map.queryRenderedFeatures(e.point, {
+                                  layers: [FENCE_VERTEX_LAYER_ID],
+                                });
+                                map.getCanvas().style.cursor =
+                                  hits.length > 0 ? 'grab' : 'pointer';
+                              }
+                            });
+
+                            map.on('mouseup', () => {
+                              if (draggingVertexIdxRef.current !== null) {
+                                draggingVertexIdxRef.current = null;
+                                map.dragPan.enable();
+                                map.getCanvas().style.cursor =
+                                  fenceToolRef.current === 'edit' ? 'grab' : '';
+                              }
+                            });
+
+                            if (fenceVerticesRef.current.length >= 3) {
+                              fitMapToVertices(fenceVerticesRef.current);
+                            }
+                          }}
+                          onMapClick={({ lngLat, point }) => {
+                            const pt: LngLatCoord = [
+                              Number(lngLat.lng.toFixed(6)),
+                              Number(lngLat.lat.toFixed(6)),
+                            ];
+                            if (fenceToolRef.current === 'draw') {
+                              syncVerticesToDraft([...fenceVerticesRef.current, pt]);
+                              return;
+                            }
+                            if (fenceToolRef.current === 'edit') {
+                              const map = fenceMapRef.current;
+                              if (map && map.getLayer(FENCE_VERTEX_LAYER_ID)) {
+                                const queryPt: [number, number] = [point.x, point.y];
+                                const hits = map.queryRenderedFeatures(queryPt, {
+                                  layers: [FENCE_VERTEX_LAYER_ID],
+                                });
+                                const hit = hits[0];
+                                const rawIdx = hit?.properties?.vertexIdx;
+                                const vIdx = typeof rawIdx === 'number' ? rawIdx : Number(rawIdx);
+                                if (hit && Number.isInteger(vIdx) && vIdx >= 0) {
+                                  setSelectedVertexIdx(vIdx);
+                                  return;
+                                }
+                              }
+                              const activeIdx = selectedVertexIdxRef.current;
+                              if (activeIdx !== null) {
+                                const next = fenceVerticesRef.current.map((coord, idx) =>
+                                  idx === activeIdx ? pt : coord,
+                                );
+                                syncVerticesToDraft(next);
+                              }
+                            }
+                          }}
+                          overlayControls={
+                            /* Floating Top .gs-glass-hud Drawing Tool Capsule Bar + Contextual Mode Pill */
+                            <div className="flex flex-wrap items-center gap-1.5 max-w-[calc(100%-2.75rem)]">
+                              <div className="gs-glass-hud flex flex-wrap items-center gap-1 rounded-2xl px-1.5 py-1 shadow-md">
+                                <Button
+                                  size="xs"
+                                  variant={fenceTool === 'draw' ? 'primary' : 'ghost'}
+                                  className="rounded-full"
+                                  leftIcon={<Pentagon className="h-3 w-3" />}
+                                  onClick={() => {
+                                    setSelectedVertexIdx(null);
+                                    setFenceTool((prev) => (prev === 'draw' ? 'pan' : 'draw'));
+                                  }}
+                                >
+                                  {fenceTool === 'draw' ? '绘制中 · 点击落点' : '绘制多边形'}
+                                </Button>
+
+                                <Button
+                                  size="xs"
+                                  variant={fenceTool === 'edit' ? 'primary' : 'ghost'}
+                                  className="rounded-full"
+                                  disabled={fenceVertices.length === 0}
+                                  leftIcon={<Move className="h-3 w-3" />}
+                                  onClick={() =>
+                                    setFenceTool((prev) => (prev === 'edit' ? 'pan' : 'edit'))
+                                  }
+                                >
+                                  编辑顶点
+                                </Button>
+
+                                <Button
+                                  size="xs"
+                                  variant="ghost"
+                                  className="rounded-full"
+                                  disabled={fenceVertices.length === 0}
+                                  leftIcon={<Undo2 className="h-3 w-3" />}
+                                  onClick={() => {
+                                    setSelectedVertexIdx(null);
+                                    syncVerticesToDraft(fenceVertices.slice(0, -1));
+                                  }}
+                                  title="撤销上一个顶点"
+                                >
+                                  撤销
+                                </Button>
+
+                                <Button
+                                  size="xs"
+                                  variant="ghost"
+                                  className="rounded-full"
+                                  disabled={fenceVertices.length < 3}
+                                  leftIcon={<MapPin className="h-3 w-3" />}
+                                  onClick={() => {
+                                    setFenceTool('pan');
+                                    fitMapToVertices(fenceVertices);
+                                  }}
+                                  title="缩放至围栏范围"
+                                >
+                                  居中
+                                </Button>
+
+                                <div className="h-3.5 w-px bg-border-default mx-0.5" />
+
+                                <Button
+                                  size="xs"
+                                  variant="ghost"
+                                  className="rounded-full text-status-err hover:text-status-err"
+                                  disabled={fenceVertices.length === 0 && !draft.allowed_area_wkt}
+                                  leftIcon={<Eraser className="h-3 w-3" />}
+                                  onClick={() => {
+                                    setFenceTool('pan');
+                                    setSelectedVertexIdx(null);
+                                    syncVerticesToDraft([]);
+                                  }}
+                                >
+                                  清空
+                                </Button>
+
+                                <Button
+                                  size="xs"
+                                  variant="subtle"
+                                  className="rounded-full"
+                                  leftIcon={<Upload className="h-3 w-3" />}
+                                  onClick={handleOpenFenceImport}
+                                >
+                                  导入 WKT/GeoJSON
+                                </Button>
+                              </div>
+
+                              {(fenceTool === 'draw' || (fenceTool === 'edit' && selectedVertex)) && (
+                                <div className="gs-glass-hud flex items-center gap-2 rounded-full px-3 py-1 text-[11px] shadow-md">
+                                  {fenceTool === 'draw' ? (
+                                    <>
+                                      <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
+                                      <span className="font-medium text-text-primary">
+                                        点击地图放置第 #{fenceVertices.length + 1} 个顶点
+                                      </span>
+                                    </>
+                                  ) : (
+                                    selectedVertex &&
+                                    selectedVertexIdx !== null && (
+                                      <>
+                                        <span className="h-2 w-2 rounded-full bg-status-warn" />
+                                        <span className="font-mono text-text-primary tabular-nums">
+                                          顶点 #{selectedVertexIdx + 1} ({selectedVertex[0]},{' '}
+                                          {selectedVertex[1]})
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={handleDeleteSelectedVertex}
+                                          className="ml-1 inline-flex items-center gap-0.5 rounded-full bg-status-err-soft px-1.5 py-0.5 text-[10px] font-medium text-status-err hover:opacity-85 cursor-pointer"
+                                        >
+                                          <X className="h-2.5 w-2.5" />
+                                          删除顶点
+                                        </button>
+                                      </>
+                                    )
+                                  )}
+                                </div>
+                              )}
                             </div>
-                            <div className="flex flex-wrap gap-1.5">
-                              {discoveredFields.map((col) => {
-                                const selected = (draft.allowed_attributes ?? []).includes(col);
+                          }
+                        />
+
+                        {/* Floating Bottom Monospace WKT Preview Capsule */}
+                        <div className="pointer-events-auto absolute bottom-3 right-3 left-3 sm:left-[136px] z-20 flex justify-end">
+                          <div className="gs-glass-hud flex w-full max-w-full items-center gap-2 rounded-full px-3 py-1.5 shadow-md">
+                            <Badge variant="default" className="font-mono text-[10px] shrink-0">
+                              {spatialMode}
+                            </Badge>
+                            <span className="font-mono text-[10px] text-text-muted shrink-0">
+                              {draft.allowed_area_crs ?? 'EPSG:4326'}
+                            </span>
+                            <code
+                              className="flex-1 min-w-0 truncate font-mono text-[11px] text-text-primary"
+                              title={draft.allowed_area_wkt ?? '未定义空间围栏 WKT'}
+                            >
+                              {draft.allowed_area_wkt ??
+                                '未设置空间围栏 — 点击「绘制多边形」或在下方选择快捷预设'}
+                            </code>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {draft.allowed_area_wkt && (
+                                <CopyInlineButton
+                                  value={draft.allowed_area_wkt}
+                                  size="icon-sm"
+                                  label="WKT"
+                                />
+                              )}
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                className="rounded-full"
+                                leftIcon={<FileCode2 className="h-3 w-3" />}
+                                onClick={handleOpenFenceImport}
+                              >
+                                WKT / GeoJSON
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Quick Region Presets Footer Strip */}
+                      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-bg-panel/80 px-3.5 py-2">
+                        <span className="text-[11px] text-text-muted">快捷示范围栏：</span>
+                        <div className="flex flex-wrap items-center gap-1">
+                          {PRESET_FENCES.map((preset) => (
+                            <Button
+                              key={preset.label}
+                              size="xs"
+                              variant="outline"
+                              className="rounded-full"
+                              onClick={() => {
+                                setFenceTool('pan');
+                                setSelectedVertexIdx(null);
+                                syncVerticesToDraft(preset.ring);
+                                fitMapToVertices(preset.ring);
+                              }}
+                            >
+                              {preset.label}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    </Card>
+
+                    {/* TOP-RIGHT STACK: CQL2 Row Filter Card + Attribute Columns Visibility Grid */}
+                    <div className="@3xl:col-span-5 flex flex-col gap-4 min-w-0">
+                      {/* CQL2 Row-Level Filter Card */}
+                      <Card className="flex flex-col gs-card-elevated">
+                        <CardHeader className="py-2.5 px-3.5 flex-wrap gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-status-info-soft text-status-info">
+                              <Filter className="h-3.5 w-3.5" />
+                            </div>
+                            <CardTitle className="text-xs">CQL2 行级过滤表达式</CardTitle>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="inline-flex items-center rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                              <button
+                                type="button"
+                                onClick={() => setCqlTab('read')}
+                                className={cn(
+                                  'whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                  cqlTab === 'read'
+                                    ? 'bg-bg-surface text-text-primary shadow-xs'
+                                    : 'text-text-muted hover:text-text-primary',
+                                )}
+                              >
+                                读过滤
+                                {draft.cql2_filter ? ' •' : ''}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setCqlTab('write')}
+                                className={cn(
+                                  'whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                  cqlTab === 'write'
+                                    ? 'bg-bg-surface text-text-primary shadow-xs'
+                                    : 'text-text-muted hover:text-text-primary',
+                                )}
+                              >
+                                WFS-T 写护栏
+                                {draft.write_cql2_filter ? ' •' : ''}
+                              </button>
+                            </div>
+                          </div>
+                        </CardHeader>
+
+                        <CardContent className="p-3.5 space-y-2.5">
+                          <div className="gs-code-surface rounded-lg overflow-hidden border border-border-subtle">
+                            {cqlTab === 'read' ? (
+                              <MonacoCodeEditor
+                                language="cql2"
+                                height={124}
+                                value={draft.cql2_filter ?? ''}
+                                onChange={(val) =>
+                                  setDraft({ ...draft, cql2_filter: val || null })
+                                }
+                                className="border-0 rounded-none"
+                              />
+                            ) : (
+                              <MonacoCodeEditor
+                                language="cql2"
+                                height={124}
+                                value={draft.write_cql2_filter ?? ''}
+                                onChange={(val) =>
+                                  setDraft({ ...draft, write_cql2_filter: val || null })
+                                }
+                                className="border-0 rounded-none"
+                              />
+                            )}
+                          </div>
+
+                          {/* Quick CQL2 Snippet Chips */}
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1">
+                              {CQL2_SNIPPETS.map((snippet) => (
+                                <button
+                                  key={snippet.label}
+                                  type="button"
+                                  onClick={() =>
+                                    cqlTab === 'read'
+                                      ? setDraft({ ...draft, cql2_filter: snippet.expr })
+                                      : setDraft({ ...draft, write_cql2_filter: snippet.expr })
+                                  }
+                                  className="rounded-full border border-border-subtle bg-bg-panel px-2 py-0.5 text-[10px] font-medium text-text-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent transition-colors cursor-pointer"
+                                  title={snippet.expr}
+                                >
+                                  + {snippet.label}
+                                </button>
+                              ))}
+                            </div>
+                            {(cqlTab === 'read' ? draft.cql2_filter : draft.write_cql2_filter) && (
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                className="text-text-muted"
+                                onClick={() =>
+                                  cqlTab === 'read'
+                                    ? setDraft({ ...draft, cql2_filter: null })
+                                    : setDraft({ ...draft, write_cql2_filter: null })
+                                }
+                              >
+                                清空
+                              </Button>
+                            )}
+                          </div>
+
+                          <p className="text-[11px] text-text-muted leading-relaxed">
+                            {cqlTab === 'read'
+                              ? '自动下推至 WMS、WFS、WCS、WMTS、MVT、GetFeatureInfo 与 OGC API 查询管线。'
+                              : '仅允许满足该 CQL2 条件的要素执行 WFS-T Insert / Update / Delete 写入操作。'}
+                          </p>
+                        </CardContent>
+                      </Card>
+
+                      {/* Attribute Columns Visibility & Masking Capsule Grid Card */}
+                      <Card className="flex-1 flex flex-col gs-card-elevated">
+                        <CardHeader className="py-2.5 px-3.5 flex-wrap gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-status-ok-soft text-status-ok">
+                              <Columns3 className="h-3.5 w-3.5" />
+                            </div>
+                            <CardTitle className="text-xs">属性列可见性与脱敏控制</CardTitle>
+                          </div>
+
+                          {/* Whitelist vs Blacklist/Masking Mode Toggle */}
+                          <div className="inline-flex shrink-0 items-center rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                            <button
+                              type="button"
+                              onClick={() => setColumnFilterMode('whitelist')}
+                              className={cn(
+                                'whitespace-nowrap inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                columnFilterMode === 'whitelist'
+                                  ? 'bg-status-ok-soft text-status-ok border border-status-ok/30'
+                                  : 'text-text-muted hover:text-text-primary border border-transparent',
+                              )}
+                            >
+                              <Eye className="h-3 w-3 shrink-0" />
+                              白名单
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setColumnFilterMode('blacklist')}
+                              className={cn(
+                                'whitespace-nowrap inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                columnFilterMode === 'blacklist'
+                                  ? 'bg-status-err-soft text-status-err border border-status-err/30'
+                                  : 'text-text-muted hover:text-text-primary border border-transparent',
+                              )}
+                            >
+                              <EyeOff className="h-3 w-3 shrink-0" />
+                              脱敏黑名单
+                            </button>
+                          </div>
+                        </CardHeader>
+
+                        <CardContent className="p-3.5 flex-1 flex flex-col gap-3">
+                          {/* Column Status Summary & Reset */}
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {draft.allowed_attributes && draft.allowed_attributes.length > 0 ? (
+                                <>
+                                  <Badge variant="success" className="tabular-nums">
+                                    <Check className="h-3 w-3" />
+                                    允许 {allowedColCount} 列
+                                  </Badge>
+                                  <Badge variant="destructive" className="tabular-nums">
+                                    <X className="h-3 w-3" />
+                                    屏蔽 {blockedColCount} 列
+                                  </Badge>
+                                </>
+                              ) : (
+                                <Badge variant="success" dot>
+                                  全部属性列可见（无脱敏屏蔽）
+                                </Badge>
+                              )}
+                            </div>
+
+                            {draft.allowed_attributes && draft.allowed_attributes.length > 0 && (
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                onClick={() => setDraft({ ...draft, allowed_attributes: null })}
+                              >
+                                恢复全列可见
+                              </Button>
+                            )}
+                          </div>
+
+                          {/* Add Custom Column Input */}
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              inputSize="sm"
+                              className="font-mono"
+                              placeholder={
+                                columnFilterMode === 'whitelist'
+                                  ? '输入允许返回的属性列名 (如 geom, name)...'
+                                  : '输入需脱敏屏蔽的属性列名 (如 owner_phone)...'
+                              }
+                              value={customAttrInput}
+                              onChange={(e) => setCustomAttrInput(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && customAttrInput.trim()) {
+                                  e.preventDefault();
+                                  handleAddCustomColumn();
+                                }
+                              }}
+                            />
+                            <Button
+                              size="sm"
+                              variant={columnFilterMode === 'whitelist' ? 'secondary' : 'outline'}
+                              onClick={handleAddCustomColumn}
+                              disabled={!customAttrInput.trim()}
+                            >
+                              {columnFilterMode === 'whitelist' ? '添加允许列' : '屏蔽该列'}
+                            </Button>
+                          </div>
+
+                          {/* Schema Source Indicator */}
+                          {matchedLayerObj && discoveredFields.length > 0 && (
+                            <div className="text-[11px] text-text-muted">
+                              已从图层{' '}
+                              <code className="font-mono text-text-primary">
+                                {matchedLayerObj.qualified_name}
+                              </code>{' '}
+                              自动探测 {discoveredFields.length} 个字段（点击胶囊切换可见/屏蔽）：
+                            </div>
+                          )}
+
+                          {/* Clickable Column Visibility Capsule Grid */}
+                          {allKnownColumns.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5 rounded-lg border border-border-subtle bg-bg-panel/70 p-2.5">
+                              {allKnownColumns.map((col) => {
+                                const allowed = isColumnAllowed(col);
                                 return (
                                   <button
                                     key={col}
                                     type="button"
-                                    onClick={() => toggleAllowedAttribute(col)}
-                                    className={cn(
-                                      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] cursor-pointer transition-colors',
-                                      selected
-                                        ? 'border-accent bg-accent-soft text-accent font-semibold'
-                                        : 'border-border-default bg-bg-surface text-text-secondary hover:bg-bg-hover',
-                                    )}
+                                    onClick={() => handleToggleColumn(col)}
+                                    title={
+                                      allowed
+                                        ? `当前允许返回 ${col}，点击切换为屏蔽/脱敏`
+                                        : `当前屏蔽脱敏 ${col}，点击恢复允许`
+                                    }
+                                    className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 transition-transform active:scale-[0.97]"
                                   >
-                                    {selected && <Check className="h-2.5 w-2.5" />}
-                                    {col}
+                                    <Badge
+                                      variant={allowed ? 'success' : 'destructive'}
+                                      className="font-mono px-2.5 py-0.5 text-[11px]"
+                                    >
+                                      {allowed ? (
+                                        <Check className="h-3 w-3 shrink-0" />
+                                      ) : (
+                                        <X className="h-3 w-3 shrink-0" />
+                                      )}
+                                      <span>{col}</span>
+                                    </Badge>
                                   </button>
                                 );
                               })}
                             </div>
-                          </div>
-                        )}
-
-                        {draft.allowed_attributes && draft.allowed_attributes.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 rounded border border-border-subtle bg-bg-panel/40 p-2.5">
-                            {draft.allowed_attributes.map((attr) => (
-                              <Badge key={attr} variant="default" className="font-mono gap-1">
-                                {attr}
-                                <button
-                                  type="button"
-                                  onClick={() => toggleAllowedAttribute(attr)}
-                                  className="hover:text-status-err cursor-pointer"
-                                >
-                                  ×
-                                </button>
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
+                          ) : (
+                            <div className="flex-1 flex flex-col items-center justify-center rounded-lg border border-dashed border-border-default bg-bg-panel/40 p-4 text-center gap-2">
+                              <div className="text-[11px] text-text-muted">
+                                指定目标图层后将自动加载属性字段，也可手动添加或载入常用字段模板进行列级管控。
+                              </div>
+                              <Button
+                                size="xs"
+                                variant="outline"
+                                onClick={() => setCustomTrackedColumns(COMMON_SCHEMA_TEMPLATE)}
+                              >
+                                载入常用空间字段模板
+                              </Button>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    </div>
+                  </div>
+                ) : (
+                  <Card className="p-8 text-center space-y-2 gs-card-elevated">
+                    <ShieldCheck className="h-8 w-8 mx-auto text-accent" />
+                    <div className="text-sm font-semibold text-text-primary">
+                      选择或创建空间权限规则
+                    </div>
+                    <p className="text-xs text-text-muted max-w-md mx-auto">
+                      在左侧规则链中点击任意规则即可编辑其空间围栏、CQL2 行级过滤与属性列脱敏白名单，或直接新建一条权限规则。
+                    </p>
+                    <div className="pt-1">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        leftIcon={<Plus className="h-3.5 w-3.5" />}
+                        onClick={handleCreateRule}
+                      >
+                        新建空间权限规则
+                      </Button>
+                    </div>
+                  </Card>
                 )}
 
-                {/* TAB 3: Interactive MapLibre Polygon Fence Drawer (AllowedArea WKT/GeoJSON) */}
-                {draft && (
-                  <TabsContent value="fence" className="flex-1 flex flex-col overflow-hidden p-3 gap-3">
-                    {/* Fence Toolbar */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-subtle bg-bg-surface px-3 py-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Button
-                          size="xs"
-                          variant={drawingMode ? 'primary' : 'secondary'}
-                          leftIcon={<Pentagon className="h-3.5 w-3.5" />}
-                          onClick={() => setDrawingMode((v) => !v)}
-                        >
-                          {drawingMode ? 'Drawing Active (Click Map)' : 'Draw Polygon Fence'}
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          disabled={fenceVertices.length === 0}
-                          leftIcon={<Undo2 className="h-3 w-3" />}
-                          onClick={() => syncVerticesToDraft(fenceVertices.slice(0, -1))}
-                        >
-                          Undo Vertex
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          disabled={fenceVertices.length < 3}
-                          leftIcon={<MapPin className="h-3 w-3" />}
-                          onClick={() => {
-                            setDrawingMode(false);
-                            fitMapToVertices(fenceVertices);
-                          }}
-                        >
-                          Fit Fence ({fenceVertices.length} pts)
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          className="text-status-err"
-                          disabled={fenceVertices.length === 0 && !draft.allowed_area_wkt}
-                          leftIcon={<Eraser className="h-3 w-3" />}
-                          onClick={() => {
-                            setDrawingMode(false);
-                            syncVerticesToDraft([]);
-                          }}
-                        >
-                          Clear
-                        </Button>
+                {/* ZONE 3: BOTTOM FULL-WIDTH LIVE ACL RULE TESTER */}
+                <div ref={testerSectionRef}>
+                  <Card className="gs-card-elevated border-border-default overflow-hidden">
+                    <CardHeader className="py-2.5 px-4 flex-wrap gap-2 bg-bg-panel/50">
+                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+                          <FlaskConical className="h-3.5 w-3.5" />
+                        </div>
+                        <CardTitle className="text-xs">
+                          实时权限判定模拟器 (ACL Rule Tester)
+                        </CardTitle>
+                        <Badge variant="outline" className="font-mono text-[10px]">
+                          POST /api/v1/security/acl/test
+                        </Badge>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <div className="w-32">
-                          <Select
-                            size="sm"
-                            value={draft.allowed_area_crs ?? 'EPSG:4326'}
-                            onValueChange={(v) => setDraft({ ...draft, allowed_area_crs: v })}
-                            options={[
-                              { value: 'EPSG:4326', label: 'EPSG:4326' },
-                              { value: 'EPSG:4490', label: 'EPSG:4490' },
-                              { value: 'EPSG:3857', label: 'EPSG:3857' },
-                            ]}
-                          />
-                        </div>
-                        <div className="hidden xl:flex items-center gap-1">
-                          {PRESET_FENCES.map((p) => (
-                            <Button
-                              key={p.label}
-                              size="xs"
-                              variant="ghost"
-                              onClick={() => {
-                                syncVerticesToDraft(p.ring);
-                                fitMapToVertices(p.ring);
-                              }}
-                            >
-                              {p.label}
-                            </Button>
-                          ))}
-                        </div>
+                        {draft && (
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={handleSyncTesterFromDraft}
+                          >
+                            同步当前规则参数
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          loading={testAclMutation.isPending}
+                          leftIcon={<Play className="h-3.5 w-3.5" />}
+                          onClick={() => testAclMutation.mutate()}
+                        >
+                          执行权限判定
+                        </Button>
                       </div>
-                    </div>
-
-                    {/* Interactive Offline MapLibre Polygon Canvas */}
-                    <div className="relative flex-1 min-h-[240px] rounded-md border border-border-default overflow-hidden">
-                      <MapLibreCanvas
-                        styleSpec={offlineMapStyle}
-                        initialCenter={[116.4, 39.9]}
-                        initialZoom={4}
-                        onMapReady={(map) => {
-                          fenceMapRef.current = map;
-                          syncMapOverlay(map, fenceVerticesRef.current);
-                          map.on('style.load', () => {
-                            syncMapOverlay(map, fenceVerticesRef.current);
-                          });
-                          if (fenceVerticesRef.current.length >= 3) {
-                            fitMapToVertices(fenceVerticesRef.current);
-                          }
-                        }}
-                        onMapClick={({ lngLat }) => {
-                          if (!drawingModeRef.current) return;
-                          const pt: LngLatCoord = [
-                            Number(lngLat.lng.toFixed(6)),
-                            Number(lngLat.lat.toFixed(6)),
-                          ];
-                          syncVerticesToDraft([...fenceVerticesRef.current, pt]);
-                        }}
-                        overlayControls={
-                          drawingMode ? (
-                            <Badge variant="default" dot>
-                              Click canvas to place vertex #{fenceVertices.length + 1}
-                            </Badge>
-                          ) : undefined
-                        }
-                      />
-                    </div>
-
-                    {/* Bi-directional WKT / GeoJSON Panel */}
-                    <div className="shrink-0 rounded-md border border-border-subtle bg-bg-surface p-3 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1">
-                          <Button
-                            size="xs"
-                            variant={fenceFormatTab === 'wkt' ? 'primary' : 'ghost'}
-                            onClick={() => setFenceFormatTab('wkt')}
-                          >
-                            AllowedArea WKT
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant={fenceFormatTab === 'geojson' ? 'primary' : 'ghost'}
-                            onClick={() => {
-                              setFenceFormatTab('geojson');
-                              if (!fenceGeoJsonDraft && fenceVertices.length >= 3) {
-                                setFenceGeoJsonDraft(ringToPolygonGeoJson(fenceVertices));
-                              }
-                            }}
-                          >
-                            GeoJSON Polygon
-                          </Button>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Button
-                            size="xs"
-                            variant="secondary"
-                            onClick={() => {
-                              if (fenceFormatTab === 'wkt') {
-                                const parsed = parsePolygonWktToRing(draft.allowed_area_wkt ?? '');
-                                if (!parsed) {
-                                  toast.error('Invalid WKT', 'Expected POLYGON ((x1 y1, x2 y2, x3 y3, x1 y1))');
-                                  return;
-                                }
-                                syncVerticesToDraft(parsed);
-                                fitMapToVertices(parsed);
-                                toast.success('WKT fence rendered on map', `${parsed.length} vertices`);
-                              } else {
-                                const parsed = parsePolygonGeoJsonToRing(fenceGeoJsonDraft);
-                                if (!parsed) {
-                                  toast.error('Invalid GeoJSON', 'Expected Polygon or Feature with Polygon geometry');
-                                  return;
-                                }
-                                syncVerticesToDraft(parsed);
-                                fitMapToVertices(parsed);
-                                toast.success('GeoJSON fence synced to WKT & map', `${parsed.length} vertices`);
-                              }
-                            }}
-                          >
-                            Apply to Map
-                          </Button>
-                          {draft.allowed_area_wkt && (
-                            <CopyInlineButton value={draft.allowed_area_wkt} label="Copy WKT" />
-                          )}
-                        </div>
-                      </div>
-
-                      {fenceFormatTab === 'wkt' ? (
-                        <Textarea
-                          className="font-mono text-[11px] min-h-[68px]"
-                          placeholder="POLYGON ((115.7 39.5, 117.1 39.5, 117.1 40.6, 115.7 40.6, 115.7 39.5))"
-                          value={draft.allowed_area_wkt ?? ''}
-                          onChange={(e) =>
-                            setDraft({ ...draft, allowed_area_wkt: e.target.value || null })
-                          }
-                        />
-                      ) : (
-                        <Textarea
-                          className="font-mono text-[11px] min-h-[68px]"
-                          placeholder='{"type":"Polygon","coordinates":[[[115.7,39.5],[117.1,39.5],[117.1,40.6],[115.7,40.6],[115.7,39.5]]]}'
-                          value={fenceGeoJsonDraft}
-                          onChange={(e) => setFenceGeoJsonDraft(e.target.value)}
-                        />
-                      )}
-                    </div>
-                  </TabsContent>
-                )}
-
-                {/* TAB 4: Live ACL Rule Tester */}
-                <TabsContent value="tester" className="flex-1 overflow-auto p-4 space-y-4">
-                  <Card>
-                    <CardHeader className="py-2.5">
-                      <CardTitle className="flex items-center gap-1.5 text-xs">
-                        <FlaskConical className="h-3.5 w-3.5 text-accent" />
-                        Live Spatial ACL Decision Simulator (/api/v1/security/acl/test)
-                      </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div>
-                          <FieldLabel>Username</FieldLabel>
+
+                    <CardContent className="p-4 space-y-3.5">
+                      {/* Compact Single-Row Aligned Input Parameters */}
+                      <div className="grid grid-cols-2 @xl:grid-cols-4 @4xl:grid-cols-7 gap-2.5 items-end">
+                        <div className="min-w-0">
+                          <FieldLabel>用户 Username</FieldLabel>
                           <Input
                             inputSize="sm"
+                            className="font-mono"
                             value={testUser}
                             onChange={(e) => setTestUser(e.target.value)}
                           />
                         </div>
-                        <div>
-                          <FieldLabel>Roles (comma-separated)</FieldLabel>
+                        <div className="min-w-0">
+                          <FieldLabel>角色 Roles</FieldLabel>
                           <Input
                             inputSize="sm"
                             className="font-mono"
+                            placeholder="ROLE_USER,..."
                             value={testRoles}
                             onChange={(e) => setTestRoles(e.target.value)}
                           />
                         </div>
-                        <div>
-                          <FieldLabel>Client IP</FieldLabel>
+                        <div className="min-w-0">
+                          <FieldLabel>客户端 IP</FieldLabel>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -1258,8 +2189,8 @@ export function AclStudioPage() {
                             onChange={(e) => setTestIp(e.target.value)}
                           />
                         </div>
-                        <div>
-                          <FieldLabel>Service</FieldLabel>
+                        <div className="min-w-0">
+                          <FieldLabel>协议 Service</FieldLabel>
                           <Select
                             size="sm"
                             value={testService}
@@ -1273,8 +2204,8 @@ export function AclStudioPage() {
                             ]}
                           />
                         </div>
-                        <div>
-                          <FieldLabel>Operation</FieldLabel>
+                        <div className="min-w-0">
+                          <FieldLabel>操作 Operation</FieldLabel>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -1282,21 +2213,22 @@ export function AclStudioPage() {
                             onChange={(e) => setTestOp(e.target.value)}
                           />
                         </div>
-                        <div>
-                          <FieldLabel>Workspace</FieldLabel>
+                        <div className="min-w-0">
+                          <FieldLabel>工作区 Workspace</FieldLabel>
                           <Input
                             inputSize="sm"
                             className="font-mono"
-                            placeholder="(optional)"
+                            placeholder="(可选)"
                             value={testWs}
                             onChange={(e) => setTestWs(e.target.value)}
                           />
                         </div>
-                        <div className="md:col-span-3">
-                          <FieldLabel>Target Layer</FieldLabel>
+                        <div className="min-w-0">
+                          <FieldLabel>目标图层 Layer</FieldLabel>
                           <Input
                             inputSize="sm"
                             className="font-mono"
+                            list="acl-layer-suggestions"
                             placeholder="e.g. cities"
                             value={testLayer}
                             onChange={(e) => setTestLayer(e.target.value)}
@@ -1304,104 +2236,286 @@ export function AclStudioPage() {
                         </div>
                       </div>
 
-                      <Button
-                        variant="primary"
-                        loading={testAclMutation.isPending}
-                        leftIcon={<Play className="h-3.5 w-3.5" />}
-                        onClick={() => testAclMutation.mutate()}
-                      >
-                        Run ACL Evaluation
-                      </Button>
+                      {/* Semantic Highlight Result Strip */}
+                      {testResult ? (
+                        <div
+                          className={cn(
+                            'rounded-xl border p-3.5 space-y-3 transition-colors',
+                            testResultToneClass,
+                          )}
+                        >
+                          {/* Top Summary Highlight Bar */}
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge
+                                variant={accessBadgeVariant(testResult.decision)}
+                                dot
+                                className="font-mono text-xs px-2.5 py-0.5"
+                              >
+                                DECISION: {testResult.decision}
+                              </Badge>
+                              <Badge
+                                variant={catalogModeBadgeVariant(testResult.catalog_mode)}
+                                className="font-mono"
+                              >
+                                Catalog: {testResult.catalog_mode}
+                              </Badge>
+                              <span className="text-xs font-medium text-text-primary">
+                                {testResult.reason}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              {testLatencyMs !== null && (
+                                <Badge
+                                  variant="outline"
+                                  className="font-mono tabular-nums bg-bg-surface/80"
+                                >
+                                  <Clock className="h-3 w-3 text-accent" />
+                                  {testLatencyMs} ms
+                                </Badge>
+                              )}
+                              {testResult.matched_rule_id && matchedTestRule && (
+                                <Button
+                                  size="xs"
+                                  variant="secondary"
+                                  onClick={() => selectRule(matchedTestRule)}
+                                >
+                                  定位命中规则 ({formatRuleRank(matchedTestRuleIdx)})
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Structured 4-Column Decision Breakdown */}
+                          <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-2.5 text-xs">
+                            <div className="rounded-lg border border-border-subtle bg-bg-surface/85 px-3 py-2">
+                              <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                命中规则
+                              </div>
+                              <div className="mt-1 font-mono font-semibold text-text-primary truncate">
+                                {matchedTestRule
+                                  ? `${formatRuleRank(matchedTestRuleIdx)} · P${matchedTestRule.priority} (${matchedTestRule.id.slice(0, 8)}…)`
+                                  : testResult.matched_rule_id
+                                    ? `${testResult.matched_rule_id.slice(0, 12)}…`
+                                    : '默认兜底策略'}
+                              </div>
+                            </div>
+
+                            <div className="rounded-lg border border-border-subtle bg-bg-surface/85 px-3 py-2">
+                              <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                要素与空间过滤
+                              </div>
+                              <div className="mt-1 font-medium text-text-primary truncate">
+                                {testFeatureFilterSummary}
+                              </div>
+                            </div>
+
+                            <div className="rounded-lg border border-border-subtle bg-bg-surface/85 px-3 py-2">
+                              <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                列屏蔽情况
+                              </div>
+                              <div className="mt-1 font-medium text-text-primary truncate">
+                                {testColumnMaskSummary}
+                              </div>
+                            </div>
+
+                            <div className="rounded-lg border border-border-subtle bg-bg-surface/85 px-3 py-2">
+                              <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                判定耗时
+                              </div>
+                              <div className="mt-1 font-mono font-semibold text-text-primary tabular-nums">
+                                {testLatencyMs !== null ? `${testLatencyMs} ms` : '—'}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Detailed Injected Artifacts (CQL2 / Attributes / Spatial WKT) */}
+                          {(testResult.effective_cql2_filter ||
+                            (testResult.effective_attributes &&
+                              testResult.effective_attributes.length > 0) ||
+                            testResult.effective_area_wkt) && (
+                            <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-2.5 text-xs">
+                              {testResult.effective_cql2_filter && (
+                                <div className="rounded-lg border border-border-subtle bg-bg-surface/90 p-2.5 space-y-1">
+                                  <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                    注入的 CQL2 过滤条件
+                                  </div>
+                                  <pre className="gs-code-surface rounded p-2 font-mono text-[11px] text-accent whitespace-pre-wrap break-all">
+                                    {testResult.effective_cql2_filter}
+                                  </pre>
+                                </div>
+                              )}
+
+                              {testResult.effective_attributes &&
+                                testResult.effective_attributes.length > 0 && (
+                                  <div className="rounded-lg border border-border-subtle bg-bg-surface/90 p-2.5 space-y-1.5">
+                                    <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                      生效列可见性（✓ 放行 / ✕ 屏蔽）
+                                    </div>
+                                    <div className="flex flex-wrap gap-1">
+                                      {testResult.effective_attributes.map((attr) => (
+                                        <Badge
+                                          key={attr}
+                                          variant="success"
+                                          className="font-mono text-[10px]"
+                                        >
+                                          <Check className="h-2.5 w-2.5" />
+                                          {attr}
+                                        </Badge>
+                                      ))}
+                                      {testedLayerFields
+                                        .filter(
+                                          (f) =>
+                                            !testResult.effective_attributes?.includes(f),
+                                        )
+                                        .map((blocked) => (
+                                          <Badge
+                                            key={blocked}
+                                            variant="destructive"
+                                            className="font-mono text-[10px]"
+                                          >
+                                            <X className="h-2.5 w-2.5" />
+                                            {blocked}
+                                          </Badge>
+                                        ))}
+                                    </div>
+                                  </div>
+                                )}
+
+                              {testResult.effective_area_wkt && (
+                                <div className="rounded-lg border border-border-subtle bg-bg-surface/90 p-2.5 space-y-1">
+                                  <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                    生效空间围栏几何 (WKT)
+                                  </div>
+                                  <pre className="gs-code-surface rounded p-2 font-mono text-[11px] text-text-primary whitespace-pre-wrap break-all max-h-24 overflow-auto">
+                                    {testResult.effective_area_wkt}
+                                  </pre>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border-default bg-bg-panel/60 px-4 py-3 text-xs text-text-muted">
+                          <span>
+                            填写上方模拟请求上下文，点击「执行权限判定」即可实时演练命中规则、行级/空间过滤注入、属性列屏蔽与评估耗时。
+                          </span>
+                          <Badge variant="outline" className="font-mono text-[10px]">
+                            待执行
+                          </Badge>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
-
-                  {testResult && (
-                    <Card
-                      className={cn(
-                        'border-2',
-                        testResult.decision === 'ALLOW'
-                          ? 'border-status-ok/50'
-                          : testResult.decision === 'DENY'
-                            ? 'border-status-err/50'
-                            : 'border-status-warn/50',
-                      )}
-                    >
-                      <CardHeader className="py-2.5">
-                        <div className="flex items-center gap-2">
-                          <Badge variant={accessBadgeVariant(testResult.decision)} className="text-xs px-2">
-                            DECISION: {testResult.decision}
-                          </Badge>
-                          <Badge variant="outline">Catalog Mode: {testResult.catalog_mode}</Badge>
-                        </div>
-                        {testResult.matched_rule_id && (
-                          <Button
-                            size="xs"
-                            variant="subtle"
-                            onClick={() => {
-                              const hit = sortedRules.find((r) => r.id === testResult.matched_rule_id);
-                              if (hit) {
-                                selectRule(hit);
-                                setRightTab('matchers');
-                              }
-                            }}
-                          >
-                            Jump to Matched Rule ({testResult.matched_rule_id.slice(0, 8)}…)
-                          </Button>
-                        )}
-                      </CardHeader>
-                      <CardContent className="space-y-3 text-xs">
-                        <div>
-                          <div className="text-[11px] font-medium uppercase text-text-muted">
-                            Matched Rule Explanation
-                          </div>
-                          <div className="mt-1 text-text-primary">{testResult.reason}</div>
-                        </div>
-
-                        {testResult.effective_cql2_filter && (
-                          <div>
-                            <div className="text-[11px] font-medium uppercase text-text-muted">
-                              Injected CQL2 Filter
-                            </div>
-                            <pre className="mt-1 rounded bg-bg-input p-2 font-mono text-[11px] text-accent">
-                              {testResult.effective_cql2_filter}
-                            </pre>
-                          </div>
-                        )}
-
-                        {testResult.effective_attributes && testResult.effective_attributes.length > 0 && (
-                          <div>
-                            <div className="text-[11px] font-medium uppercase text-text-muted mb-1">
-                              Visible Columns Whitelist
-                            </div>
-                            <div className="flex flex-wrap gap-1">
-                              {testResult.effective_attributes.map((a) => (
-                                <Badge key={a} variant="secondary" className="font-mono">
-                                  {a}
-                                </Badge>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {testResult.effective_area_wkt && (
-                          <div>
-                            <div className="text-[11px] font-medium uppercase text-text-muted">
-                              Spatial Clip / Mask Geometry (WKT)
-                            </div>
-                            <pre className="mt-1 rounded bg-bg-input p-2 font-mono text-[11px] break-all whitespace-pre-wrap">
-                              {testResult.effective_area_wkt}
-                            </pre>
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                  )}
-                </TabsContent>
-              </Tabs>
+                </div>
+              </div>
             </div>
           }
         />
       </div>
+
+      {/* Bidirectional WKT <-> GeoJSON Fence Import & Editor Dialog */}
+      <Dialog open={fenceDialogOpen} onOpenChange={setFenceDialogOpen}>
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileCode2 className="h-4 w-4 text-accent" />
+              导入 / 编辑空间围栏几何 (WKT ↔ GeoJSON 双向同步)
+            </DialogTitle>
+            <DialogDescription>
+              粘贴标准 WKT Polygon 或 GeoJSON Polygon/Feature，确认后将同步更新地图多边形顶点与规则 AllowedArea。
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogBody className="space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="inline-flex items-center rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setFenceFormatTab('wkt')}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                    fenceFormatTab === 'wkt'
+                      ? 'bg-bg-surface text-text-primary shadow-xs'
+                      : 'text-text-muted hover:text-text-primary',
+                  )}
+                >
+                  AllowedArea WKT
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFenceFormatTab('geojson');
+                    if (!fenceGeoJsonDraft && fenceVertices.length >= 3) {
+                      setFenceGeoJsonDraft(ringToPolygonGeoJson(fenceVertices));
+                    }
+                  }}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                    fenceFormatTab === 'geojson'
+                      ? 'bg-bg-surface text-text-primary shadow-xs'
+                      : 'text-text-muted hover:text-text-primary',
+                  )}
+                >
+                  GeoJSON Polygon
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {fenceWktDraft && <CopyInlineButton value={fenceWktDraft} label="复制 WKT" />}
+                {fenceGeoJsonDraft && (
+                  <CopyInlineButton value={fenceGeoJsonDraft} label="复制 GeoJSON" />
+                )}
+              </div>
+            </div>
+
+            {fenceFormatTab === 'wkt' ? (
+              <Textarea
+                className="font-mono text-xs min-h-[140px] gs-code-surface"
+                placeholder="POLYGON ((115.7 39.5, 117.1 39.5, 117.1 40.6, 115.7 40.6, 115.7 39.5))"
+                value={fenceWktDraft}
+                onChange={(e) => setFenceWktDraft(e.target.value)}
+              />
+            ) : (
+              <Textarea
+                className="font-mono text-xs min-h-[140px] gs-code-surface"
+                placeholder='{"type":"Polygon","coordinates":[[[115.7,39.5],[117.1,39.5],[117.1,40.6],[115.7,40.6],[115.7,39.5]]]}'
+                value={fenceGeoJsonDraft}
+                onChange={(e) => setFenceGeoJsonDraft(e.target.value)}
+              />
+            )}
+
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-[11px] text-text-muted">快速填充预设：</span>
+              {PRESET_FENCES.map((preset) => (
+                <Button
+                  key={preset.label}
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    const wkt = ringToPolygonWkt(preset.ring);
+                    const gj = ringToPolygonGeoJson(preset.ring);
+                    setFenceWktDraft(wkt);
+                    setFenceGeoJsonDraft(gj);
+                  }}
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
+          </DialogBody>
+
+          <DialogFooter>
+            <Button variant="ghost" size="sm" onClick={() => setFenceDialogOpen(false)}>
+              取消
+            </Button>
+            <Button variant="primary" size="sm" onClick={handleApplyFenceText}>
+              应用到地图并同步
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

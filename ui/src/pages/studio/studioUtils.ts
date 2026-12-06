@@ -8,15 +8,19 @@
 
 import { useCallback } from 'react';
 import { apiClient } from '@/api/client';
-import type { BoundingBox, FeatureCollectionResponse } from '@/api/types';
+import type { BoundingBox, FeatureCollectionResponse, ServiceType } from '@/api/types';
 import { useWorkbenchStore } from '@/store/workbenchStore';
 
 /* -------------------------------------------------------------------------- */
 /* Bilingual Studio Text Helper (reacts live to TopBar zh-CN / en-US toggle)  */
 /* -------------------------------------------------------------------------- */
 
+export function useStudioLocale(): 'zh-CN' | 'en-US' {
+  return useWorkbenchStore((s) => s.locale);
+}
+
 export function useStudioTr(): (en: string, zh: string) => string {
-  const locale = useWorkbenchStore((s) => s.locale);
+  const locale = useStudioLocale();
   return useCallback((en: string, zh: string) => (locale === 'zh-CN' ? zh : en), [locale]);
 }
 
@@ -50,17 +54,19 @@ export function formatUptime(secs: number): string {
   return `${rem}s`;
 }
 
-export function formatRelativeTime(iso: string): string {
+export function formatRelativeTime(iso: string, locale?: 'zh-CN' | 'en-US'): string {
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return iso;
   const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
-  if (diffSec < 5) return 'just now';
-  if (diffSec < 60) return `${diffSec}s ago`;
+  const isZh = locale === 'zh-CN';
+  if (diffSec < 5) return isZh ? '刚刚' : 'just now';
+  if (diffSec < 60) return isZh ? `${diffSec} 秒前` : `${diffSec}s ago`;
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffMin < 60) return isZh ? `${diffMin} 分钟前` : `${diffMin}m ago`;
   const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  return `${Math.floor(diffHr / 24)}d ago`;
+  if (diffHr < 24) return isZh ? `${diffHr} 小时前` : `${diffHr}h ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  return isZh ? `${diffDays} 天前` : `${diffDays}d ago`;
 }
 
 export function formatPct(ratio: number): string {
@@ -418,4 +424,98 @@ export function buildLayerServiceEndpoints(qualifiedLayer: string, workspace?: s
     ogcApiTiles,
     qgisSnippet,
   };
+}
+
+export interface GlobalOgcEndpointDescriptor {
+  serviceType: ServiceType;
+  code: string;
+  label: string;
+  version: string;
+  pathLabel: string;
+  baseUrl: string;
+  capabilitiesUrl: string;
+  demoRoute: string;
+}
+
+export function buildGlobalOgcEndpoints(workspace?: string): GlobalOgcEndpointDescriptor[] {
+  const wsPrefix = workspace ? `/geoserver/${encodeURIComponent(workspace)}` : '/geoserver';
+  const wms = toAbsoluteUrl(apiClient.ogc.wmsBaseUrl(workspace));
+  const wfs = toAbsoluteUrl(apiClient.ogc.wfsBaseUrl(workspace));
+  const wcs = toAbsoluteUrl(apiClient.ogc.wcsBaseUrl(workspace));
+  const wmts = toAbsoluteUrl(apiClient.ogc.wmtsBaseUrl(workspace));
+  const ogcApi = toAbsoluteUrl(apiClient.ogc.ogcApiFeaturesUrl(workspace));
+
+  return [
+    {
+      serviceType: 'WMS',
+      code: 'WMS',
+      label: 'Web Map Service',
+      version: '1.3.0 / 1.1.1',
+      pathLabel: `${wsPrefix}/wms`,
+      baseUrl: wms,
+      capabilitiesUrl: `${wms}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities`,
+      demoRoute: '/demo?service=WMS',
+    },
+    {
+      serviceType: 'WFS',
+      code: 'WFS',
+      label: 'Web Feature Service',
+      version: '2.0.0 / 1.1.0',
+      pathLabel: `${wsPrefix}/wfs`,
+      baseUrl: wfs,
+      capabilitiesUrl: `${wfs}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities`,
+      demoRoute: '/demo?service=WFS',
+    },
+    {
+      serviceType: 'WCS',
+      code: 'WCS',
+      label: 'Web Coverage Service',
+      version: '2.0.1',
+      pathLabel: `${wsPrefix}/wcs`,
+      baseUrl: wcs,
+      capabilitiesUrl: `${wcs}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities`,
+      demoRoute: '/demo?service=WCS',
+    },
+    {
+      serviceType: 'WMTS',
+      code: 'WMTS',
+      label: 'Web Map Tile Service',
+      version: '1.0.0 / XYZ',
+      pathLabel: `${wsPrefix}/gwc/service/wmts`,
+      baseUrl: wmts,
+      capabilitiesUrl: `${wmts}?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities`,
+      demoRoute: '/demo?service=WMTS',
+    },
+    {
+      serviceType: 'OGCAPI',
+      code: 'OGC API',
+      label: 'OGC API Features & Tiles',
+      version: 'v1 JSON / MVT',
+      pathLabel: `${wsPrefix}/ogc/features/v1`,
+      baseUrl: ogcApi,
+      capabilitiesUrl: ogcApi,
+      demoRoute: '/demo?service=OGCAPI',
+    },
+  ];
+}
+
+export function getProtocolQps(
+  protocolQps: Record<string, number> | undefined,
+  serviceType: ServiceType,
+): number | null {
+  if (!protocolQps) return null;
+  const target = serviceType.toLowerCase();
+  let sum = 0;
+  let matched = false;
+  for (const [key, val] of Object.entries(protocolQps)) {
+    const norm = key.toLowerCase().replace(/[\s_-]+/g, '');
+    if (
+      norm === target ||
+      (target === 'ogcapi' && (norm === 'ogcapi' || norm === 'ogcapifeatures' || norm === 'ogcapitiles'))
+    ) {
+      sum += val;
+      matched = true;
+    }
+  }
+  return matched ? sum : null;
 }

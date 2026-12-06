@@ -5,11 +5,16 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Crosshair,
   Download,
   FileCode2,
   History,
+  Layers,
   Play,
+  RotateCcw,
+  Sparkles,
   Terminal,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import { apiClient, queryKeys } from '@/api';
@@ -19,6 +24,7 @@ import { toast } from '@/store/toastStore';
 import {
   Badge,
   Button,
+  Card,
   Input,
   Select,
   SplitPane,
@@ -26,12 +32,14 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  cn,
   formatBytes,
   formatDurationMs,
 } from '@/components/ui';
 import {
   buildLayerServiceEndpoints,
   buildWfsTransactionInsertXml,
+  formatRelativeTime,
   toAbsoluteUrl,
   useStudioTr,
 } from './studioUtils';
@@ -41,6 +49,7 @@ const LazyMonacoCodeEditor = React.lazy(() =>
 );
 
 type ProtocolTab = 'WMS' | 'WFS' | 'WCS' | 'WMTS' | 'OGCAPI';
+type ImageBackdropMode = 'map' | 'checker' | 'surface';
 
 interface ResponseSnapshot {
   status: number;
@@ -72,6 +81,14 @@ interface HistoryEntry {
   timestamp: string;
 }
 
+interface PresetTemplate {
+  id: string;
+  labelEn: string;
+  labelZh: string;
+  method: 'GET' | 'POST';
+  apply: () => void;
+}
+
 const DEFAULT_PROCESS_BODY = JSON.stringify(
   {
     inputs: {
@@ -85,6 +102,22 @@ const DEFAULT_PROCESS_BODY = JSON.stringify(
   null,
   2,
 );
+
+const ADAPTIVE_CHECKERBOARD_STYLE: React.CSSProperties = {
+  backgroundColor: 'var(--gs-bg-panel)',
+  backgroundImage:
+    'linear-gradient(45deg, var(--gs-bg-active) 25%, transparent 25%), linear-gradient(-45deg, var(--gs-bg-active) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--gs-bg-active) 75%), linear-gradient(-45deg, transparent 75%, var(--gs-bg-active) 75%)',
+  backgroundSize: '16px 16px',
+  backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
+};
+
+const PROTOCOL_ITEMS: Array<{ value: ProtocolTab; label: string; shortDesc: string }> = [
+  { value: 'WMS', label: 'WMS', shortDesc: '1.3.0 / 1.1.1' },
+  { value: 'WFS', label: 'WFS', shortDesc: '2.0.0 / WFS-T' },
+  { value: 'WCS', label: 'WCS', shortDesc: '2.0.1' },
+  { value: 'WMTS', label: 'WMTS / Tiles', shortDesc: 'XYZ / MVT' },
+  { value: 'OGCAPI', label: 'OGC API', shortDesc: 'Features / Processes' },
+];
 
 export function OgcDemoBuilderPage() {
   const tr = useStudioTr();
@@ -116,6 +149,7 @@ export function OgcDemoBuilderPage() {
   const [workspaceScope, setWorkspaceScope] = useState('__global__');
   const [selectedLayer, setSelectedLayer] = useState('');
   const [selectedStyle, setSelectedStyle] = useState('');
+  const [activePresetId, setActivePresetId] = useState<string | null>('wms-getmap');
 
   // WMS params
   const [wmsOp, setWmsOp] = useState<'GetCapabilities' | 'GetMap' | 'GetFeatureInfo' | 'GetLegendGraphic'>('GetMap');
@@ -181,12 +215,14 @@ export function OgcDemoBuilderPage() {
   const [response, setResponse] = useState<ResponseSnapshot | null>(null);
   const [responseTab, setResponseTab] = useState<'body' | 'headers' | 'qgis' | 'history'>('body');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [imageBackdropMode, setImageBackdropMode] = useState<ImageBackdropMode>('map');
 
   useEffect(() => {
-    if (!selectedLayer && layers[0]) {
-      setSelectedLayer(layers[0].qualified_name || layers[0].name);
-      if (layers[0].latlon_bbox) {
-        const b = layers[0].latlon_bbox;
+    const firstLayer = layers[0];
+    if (!selectedLayer && firstLayer) {
+      setSelectedLayer(firstLayer.qualified_name || firstLayer.name);
+      if (firstLayer.latlon_bbox) {
+        const b = firstLayer.latlon_bbox;
         setWmsBbox(`${b.min_x.toFixed(4)},${b.min_y.toFixed(4)},${b.max_x.toFixed(4)},${b.max_y.toFixed(4)}`);
       }
     }
@@ -202,6 +238,287 @@ export function OgcDemoBuilderPage() {
 
   const wsParam = workspaceScope === '__global__' ? undefined : workspaceScope;
   const effectiveLayer = selectedLayer || 'demo:cities';
+
+  const matchedLayer = useMemo(
+    () => layers.find((l) => (l.qualified_name || l.name) === selectedLayer),
+    [layers, selectedLayer],
+  );
+
+  const fitSelectedLayerBbox = (target: 'wms' | 'ogc') => {
+    const b = matchedLayer?.latlon_bbox;
+    if (!b) {
+      toast.info(
+        tr('No layer BBOX metadata', '当前图层无经纬度范围元数据'),
+        tr('Enter minx,miny,maxx,maxy manually.', '请手动输入 minx,miny,maxx,maxy。'),
+      );
+      return;
+    }
+    const formatted = `${b.min_x.toFixed(4)},${b.min_y.toFixed(4)},${b.max_x.toFixed(4)},${b.max_y.toFixed(4)}`;
+    if (target === 'wms') {
+      setWmsBbox(formatted);
+    } else {
+      setOgcBbox(formatted);
+    }
+    toast.success(tr('Fitted to layer BBOX', '已自动填充图层范围'), formatted);
+  };
+
+  // Protocol-aware quick preset templates
+  const presets = useMemo<PresetTemplate[]>(() => {
+    const layerBboxStr = matchedLayer?.latlon_bbox
+      ? `${matchedLayer.latlon_bbox.min_x.toFixed(4)},${matchedLayer.latlon_bbox.min_y.toFixed(4)},${matchedLayer.latlon_bbox.max_x.toFixed(4)},${matchedLayer.latlon_bbox.max_y.toFixed(4)}`
+      : null;
+
+    if (protocol === 'WMS') {
+      return [
+        {
+          id: 'wms-getmap',
+          labelEn: 'GetMap PNG',
+          labelZh: 'GetMap 渲染图',
+          method: 'GET',
+          apply: () => {
+            setWmsOp('GetMap');
+            setWmsVersion('1.3.0');
+            setWmsFormat('image/png');
+            if (layerBboxStr) setWmsBbox(layerBboxStr);
+            setActivePresetId('wms-getmap');
+          },
+        },
+        {
+          id: 'wms-caps',
+          labelEn: 'GetCapabilities',
+          labelZh: '能力文档 XML',
+          method: 'GET',
+          apply: () => {
+            setWmsOp('GetCapabilities');
+            setWmsVersion('1.3.0');
+            setActivePresetId('wms-caps');
+          },
+        },
+        {
+          id: 'wms-info',
+          labelEn: 'GetFeatureInfo',
+          labelZh: '要素识别 JSON',
+          method: 'GET',
+          apply: () => {
+            setWmsOp('GetFeatureInfo');
+            setWmsVersion('1.3.0');
+            if (layerBboxStr) setWmsBbox(layerBboxStr);
+            setActivePresetId('wms-info');
+          },
+        },
+        {
+          id: 'wms-legend',
+          labelEn: 'GetLegendGraphic',
+          labelZh: '图例 PNG',
+          method: 'GET',
+          apply: () => {
+            setWmsOp('GetLegendGraphic');
+            setWmsVersion('1.3.0');
+            setActivePresetId('wms-legend');
+          },
+        },
+      ];
+    }
+
+    if (protocol === 'WFS') {
+      return [
+        {
+          id: 'wfs-geojson',
+          labelEn: 'GetFeature GeoJSON',
+          labelZh: '要素 GeoJSON',
+          method: 'GET',
+          apply: () => {
+            setWfsOp('GetFeature');
+            setWfsVersion('2.0.0');
+            setWfsFormat('application/json');
+            setWfsCount('25');
+            setActivePresetId('wfs-geojson');
+          },
+        },
+        {
+          id: 'wfs-csv',
+          labelEn: 'Export CSV',
+          labelZh: '导出 CSV',
+          method: 'GET',
+          apply: () => {
+            setWfsOp('GetFeature');
+            setWfsVersion('2.0.0');
+            setWfsFormat('text/csv');
+            setWfsCount('50');
+            setActivePresetId('wfs-csv');
+          },
+        },
+        {
+          id: 'wfs-describe',
+          labelEn: 'DescribeFeatureType',
+          labelZh: '表结构 XSD',
+          method: 'GET',
+          apply: () => {
+            setWfsOp('DescribeFeatureType');
+            setWfsVersion('2.0.0');
+            setActivePresetId('wfs-describe');
+          },
+        },
+        {
+          id: 'wfs-tx',
+          labelEn: 'WFS-T Insert',
+          labelZh: 'WFS-T 事务写入',
+          method: 'POST',
+          apply: () => {
+            setWfsOp('Transaction');
+            setWfsVersion('2.0.0');
+            setWfsTxBody(
+              buildWfsTransactionInsertXml({
+                typeName: effectiveLayer,
+                properties: { name: 'New Station', population: 120000 },
+                geometry: { type: 'Point', coordinates: [116.4, 39.9] },
+              }),
+            );
+            setActivePresetId('wfs-tx');
+          },
+        },
+      ];
+    }
+
+    if (protocol === 'WCS') {
+      return [
+        {
+          id: 'wcs-caps',
+          labelEn: 'GetCapabilities',
+          labelZh: 'WCS 能力文档',
+          method: 'GET',
+          apply: () => {
+            setWcsOp('GetCapabilities');
+            setActivePresetId('wcs-caps');
+          },
+        },
+        {
+          id: 'wcs-describe',
+          labelEn: 'DescribeCoverage',
+          labelZh: '覆盖元数据',
+          method: 'GET',
+          apply: () => {
+            setWcsOp('DescribeCoverage');
+            setActivePresetId('wcs-describe');
+          },
+        },
+        {
+          id: 'wcs-geotiff',
+          labelEn: 'GetCoverage GeoTIFF',
+          labelZh: '提取 GeoTIFF',
+          method: 'GET',
+          apply: () => {
+            setWcsOp('GetCoverage');
+            setWcsFormat('image/tiff');
+            setActivePresetId('wcs-geotiff');
+          },
+        },
+      ];
+    }
+
+    if (protocol === 'WMTS') {
+      return [
+        {
+          id: 'wmts-caps',
+          labelEn: 'WMTS Capabilities',
+          labelZh: 'WMTS 能力文档',
+          method: 'GET',
+          apply: () => {
+            setWmtsOp('GetCapabilities');
+            setActivePresetId('wmts-caps');
+          },
+        },
+        {
+          id: 'wmts-tile',
+          labelEn: 'GetTile PNG',
+          labelZh: '标准栅格瓦片',
+          method: 'GET',
+          apply: () => {
+            setWmtsOp('GetTile');
+            setWmtsMatrixSet('EPSG:3857');
+            setWmtsFormat('image/png');
+            setActivePresetId('wmts-tile');
+          },
+        },
+        {
+          id: 'wmts-xyz',
+          labelEn: 'XYZ Tile',
+          labelZh: 'XYZ 瓦片',
+          method: 'GET',
+          apply: () => {
+            setWmtsOp('XYZ');
+            setActivePresetId('wmts-xyz');
+          },
+        },
+        {
+          id: 'wmts-mvt',
+          labelEn: 'MVT Vector (.pbf)',
+          labelZh: 'MVT 矢量瓦片',
+          method: 'GET',
+          apply: () => {
+            setWmtsOp('MVT');
+            setActivePresetId('wmts-mvt');
+          },
+        },
+      ];
+    }
+
+    return [
+      {
+        id: 'ogc-items',
+        labelEn: 'Features Items',
+        labelZh: '要素集 Items',
+        method: 'GET',
+        apply: () => {
+          setOgcApiEndpoint('features-items');
+          setOgcLimit('20');
+          setActivePresetId('ogc-items');
+        },
+      },
+      {
+        id: 'ogc-collections',
+        labelEn: 'Collections',
+        labelZh: '数据集列表',
+        method: 'GET',
+        apply: () => {
+          setOgcApiEndpoint('features-collections');
+          setActivePresetId('ogc-collections');
+        },
+      },
+      {
+        id: 'ogc-tiles',
+        labelEn: 'Tiles v1',
+        labelZh: 'Tiles v1 入口',
+        method: 'GET',
+        apply: () => {
+          setOgcApiEndpoint('tiles-landing');
+          setActivePresetId('ogc-tiles');
+        },
+      },
+      {
+        id: 'ogc-styles',
+        labelEn: 'Styles v1',
+        labelZh: '样式列表',
+        method: 'GET',
+        apply: () => {
+          setOgcApiEndpoint('styles-list');
+          setActivePresetId('ogc-styles');
+        },
+      },
+      {
+        id: 'ogc-process',
+        labelEn: 'Execute Buffer',
+        labelZh: '缓冲区分析 POST',
+        method: 'POST',
+        apply: () => {
+          setOgcApiEndpoint('processes-execute');
+          setOgcProcessId('buffer');
+          setOgcProcessBody(DEFAULT_PROCESS_BODY);
+          setActivePresetId('ogc-process');
+        },
+      },
+    ];
+  }, [protocol, effectiveLayer, matchedLayer]);
 
   // Compute live request method, relative path, and full display URL
   const builtRequest = useMemo<{
@@ -557,86 +874,130 @@ export function OgcDemoBuilderPage() {
     });
   };
 
+  const responseLineCount = useMemo(
+    () => (response?.textBody ? response.textBody.split('\n').length : 0),
+    [response?.textBody],
+  );
+
+  const postBodyBytes = useMemo(
+    () => (builtRequest.body ? new Blob([builtRequest.body]).size : 0),
+    [builtRequest.body],
+  );
+
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-bg-canvas">
-      {/* Header & Protocol Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-4 py-2 shrink-0">
-        <div className="flex items-center gap-2">
-          <FileCode2 className="h-4 w-4 text-accent" />
-          <h1 className="text-sm font-semibold text-text-primary">
-            {tr('OGC Demo & Request Builder', 'OGC 协议演示与请求构建器')}
-          </h1>
+      {/* Studio 2.0 Unified Page Header + Protocol Segmented Capsule */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-5 py-3.5 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
+            <FileCode2 className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base font-semibold tracking-tight text-text-primary truncate">
+                {tr('OGC Protocol Debugger & Builder', 'OGC 协议调试器与请求构建器')}
+              </h1>
+              <Badge variant="info" dot>
+                OWS · OGC API
+              </Badge>
+            </div>
+            <p className="text-xs text-text-muted truncate mt-0.5">
+              {tr(
+                'Construct, execute, and inspect live WMS, WFS/WFS-T, WCS, WMTS, and OGC API requests with zero external tools.',
+                '交互构建、实时调试并重放 WMS / WFS / WFS-T / WCS / WMTS 与 OGC API 全协议请求与响应。',
+              )}
+            </p>
+          </div>
         </div>
 
-        <Tabs value={protocol} onValueChange={(v) => setProtocol(v as ProtocolTab)}>
-          <TabsList variant="segmented">
-            <TabsTrigger variant="segmented" value="WMS">WMS</TabsTrigger>
-            <TabsTrigger variant="segmented" value="WFS">WFS</TabsTrigger>
-            <TabsTrigger variant="segmented" value="WCS">WCS</TabsTrigger>
-            <TabsTrigger variant="segmented" value="WMTS">WMTS / Tiles</TabsTrigger>
-            <TabsTrigger variant="segmented" value="OGCAPI">OGC API</TabsTrigger>
+        {/* Modern Protocol Segmented Capsule */}
+        <Tabs
+          value={protocol}
+          onValueChange={(v) => {
+            setProtocol(v as ProtocolTab);
+            setActivePresetId(null);
+          }}
+        >
+          <TabsList
+            variant="segmented"
+            className="rounded-full bg-bg-panel p-1 border border-border-default/80 gap-0.5"
+          >
+            {PROTOCOL_ITEMS.map((item) => (
+              <TabsTrigger
+                key={item.value}
+                variant="segmented"
+                value={item.value}
+                title={item.shortDesc}
+                className="rounded-full px-3.5 py-1.5 text-xs font-medium data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent data-[state=active]:shadow-xs"
+              >
+                {item.label}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
-      </div>
+      </header>
 
-      {/* Live Request URL Bar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-bg-panel px-4 py-2 shrink-0">
-        <Badge
-          variant={builtRequest.method === 'POST' ? 'warning' : 'success'}
-          className="font-mono shrink-0"
-        >
-          {builtRequest.method}
-        </Badge>
-        <code className="flex-1 min-w-[200px] truncate rounded border border-border-default bg-bg-input px-2.5 py-1.5 font-mono text-xs text-text-primary select-all">
-          {builtRequest.absoluteUrl}
-        </code>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Button
-            size="sm"
-            variant="primary"
-            loading={sending}
-            leftIcon={<Play className="h-3.5 w-3.5" />}
-            onClick={() => void executeRequest()}
-          >
-            {tr('Send', '发送请求')}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            leftIcon={<Copy className="h-3.5 w-3.5" />}
-            onClick={() => void copyText('OGC URL', builtRequest.absoluteUrl)}
-          >
-            {tr('Copy URL', '复制 URL')}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            leftIcon={<Terminal className="h-3.5 w-3.5" />}
-            onClick={() => void copyText('cURL command', buildCurlSnippet())}
-          >
-            cURL
-          </Button>
-        </div>
-      </div>
-
-      {/* SplitPane: Left Parameters Builder | Right Live Response & QGIS Guide */}
+      {/* Main Split Workspace: Left Parameter Builder Cards | Right Live Request & Response Preview */}
       <div className="flex-1 overflow-hidden">
         <SplitPane
           direction="horizontal"
           primary="first"
-          defaultSize={420}
-          minSize={300}
+          defaultSize={436}
+          minSize={320}
           maxSize={640}
           first={
-            <div className="flex h-full flex-col overflow-auto bg-bg-panel p-3.5 space-y-3.5">
-              {/* Shared Virtual Service & Catalog Pickers */}
-              <div className="rounded-md border border-border-subtle bg-bg-surface p-3 space-y-2.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                  {tr('Target Scope & Catalog Context', '服务作用域与目标图层')}
+            <div className="flex h-full flex-col overflow-auto bg-bg-panel/65 p-4 space-y-3.5">
+              {/* Quick Preset Templates Card */}
+              <Card elevated className="p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                    <Sparkles className="h-3.5 w-3.5 text-accent" />
+                    <span>{tr('Quick Presets', '预设模板')}</span>
+                  </div>
+                  <Badge variant="outline" className="font-mono text-[10px]">
+                    {protocol}
+                  </Badge>
                 </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {presets.map((preset) => {
+                    const isActive = activePresetId === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={preset.apply}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer select-none',
+                          isActive
+                            ? 'border-accent/50 bg-accent-soft text-accent shadow-xs'
+                            : 'border-border-subtle bg-bg-panel text-text-secondary hover:border-border-default hover:bg-bg-hover hover:text-text-primary',
+                        )}
+                      >
+                        <span>{tr(preset.labelEn, preset.labelZh)}</span>
+                        {preset.method === 'POST' && (
+                          <span className="font-mono text-[9px] uppercase text-status-warn">POST</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Card>
+
+              {/* Target Scope & Catalog Context Card */}
+              <Card elevated className="p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                    <Layers className="h-3.5 w-3.5 text-accent" />
+                    <span>{tr('Target Scope & Catalog Context', '服务作用域与目标图层')}</span>
+                  </div>
+                  <Badge variant="secondary" className="tabular-nums text-[10px]">
+                    {layers.length} {tr('layers', '图层')}
+                  </Badge>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <label className="text-[11px] text-text-muted">
+                    <label className="text-[11px] font-medium text-text-secondary">
                       {tr('Virtual Workspace', '工作区虚拟服务')}
                     </label>
                     <Select
@@ -650,7 +1011,7 @@ export function OgcDemoBuilderPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] text-text-muted">
+                    <label className="text-[11px] font-medium text-text-secondary">
                       {tr('Layer / Collection', '图层 / 集合名')}
                     </label>
                     <Input
@@ -668,19 +1029,46 @@ export function OgcDemoBuilderPage() {
                     </datalist>
                   </div>
                 </div>
-              </div>
 
-              {/* Protocol-Specific Parameter Forms */}
-              <div className="rounded-md border border-border-subtle bg-bg-surface p-3 space-y-3">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                  {protocol} {tr('Request Parameters', '请求参数')}
+                {matchedLayer && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-panel/80 px-2.5 py-1.5 text-[11px]">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Badge variant="default" className="text-[10px] py-0">
+                        {matchedLayer.kind}
+                      </Badge>
+                      <span className="font-mono text-text-muted truncate">
+                        {matchedLayer.declared_srs || 'EPSG:4326'}
+                      </span>
+                    </div>
+                    {matchedLayer.latlon_bbox && (
+                      <span className="font-mono text-[10px] text-text-subtle tabular-nums">
+                        [{matchedLayer.latlon_bbox.min_x.toFixed(2)}, {matchedLayer.latlon_bbox.min_y.toFixed(2)},{' '}
+                        {matchedLayer.latlon_bbox.max_x.toFixed(2)}, {matchedLayer.latlon_bbox.max_y.toFixed(2)}]
+                      </span>
+                    )}
+                  </div>
+                )}
+              </Card>
+
+              {/* Protocol-Specific Request Parameter Card */}
+              <Card elevated className="p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                    {protocol} {tr('Request Parameters', '请求参数')}
+                  </div>
+                  <Badge
+                    variant={builtRequest.method === 'POST' ? 'warning' : 'success'}
+                    className="font-mono text-[10px]"
+                  >
+                    {builtRequest.method}
+                  </Badge>
                 </div>
 
                 {protocol === 'WMS' && (
                   <div className="space-y-2.5">
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <label className="text-[11px] text-text-muted">REQUEST</label>
+                        <label className="text-[11px] font-medium text-text-secondary">REQUEST</label>
                         <Select
                           size="sm"
                           value={wmsOp}
@@ -694,7 +1082,7 @@ export function OgcDemoBuilderPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] text-text-muted">VERSION</label>
+                        <label className="text-[11px] font-medium text-text-secondary">VERSION</label>
                         <Select
                           size="sm"
                           value={wmsVersion}
@@ -709,7 +1097,7 @@ export function OgcDemoBuilderPage() {
 
                     {(wmsOp === 'GetMap' || wmsOp === 'GetFeatureInfo' || wmsOp === 'GetLegendGraphic') && (
                       <div className="space-y-1">
-                        <label className="text-[11px] text-text-muted">STYLES</label>
+                        <label className="text-[11px] font-medium text-text-secondary">STYLES</label>
                         <Select
                           size="sm"
                           value={selectedStyle || '__default__'}
@@ -726,7 +1114,7 @@ export function OgcDemoBuilderPage() {
                       <>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">CRS / SRS</label>
+                            <label className="text-[11px] font-medium text-text-secondary">CRS / SRS</label>
                             <Input
                               inputSize="sm"
                               className="font-mono"
@@ -735,7 +1123,7 @@ export function OgcDemoBuilderPage() {
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">FORMAT</label>
+                            <label className="text-[11px] font-medium text-text-secondary">FORMAT</label>
                             <Select
                               size="sm"
                               value={wmsFormat}
@@ -750,7 +1138,17 @@ export function OgcDemoBuilderPage() {
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[11px] text-text-muted">BBOX</label>
+                          <div className="flex items-center justify-between">
+                            <label className="text-[11px] font-medium text-text-secondary">BBOX</label>
+                            <button
+                              type="button"
+                              onClick={() => fitSelectedLayerBbox('wms')}
+                              className="inline-flex items-center gap-1 text-[10px] font-medium text-accent hover:text-accent-hover cursor-pointer"
+                            >
+                              <Crosshair className="h-3 w-3" />
+                              <span>{tr('Fit layer', '匹配图层范围')}</span>
+                            </button>
+                          </div>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -761,19 +1159,21 @@ export function OgcDemoBuilderPage() {
 
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">WIDTH</label>
+                            <label className="text-[11px] font-medium text-text-secondary">WIDTH</label>
                             <Input
                               inputSize="sm"
                               type="number"
+                              className="font-mono tabular-nums"
                               value={wmsWidth}
                               onChange={(e) => setWmsWidth(e.target.value)}
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">HEIGHT</label>
+                            <label className="text-[11px] font-medium text-text-secondary">HEIGHT</label>
                             <Input
                               inputSize="sm"
                               type="number"
+                              className="font-mono tabular-nums"
                               value={wmsHeight}
                               onChange={(e) => setWmsHeight(e.target.value)}
                             />
@@ -783,19 +1183,21 @@ export function OgcDemoBuilderPage() {
                         {wmsOp === 'GetFeatureInfo' && (
                           <div className="grid grid-cols-2 gap-2">
                             <div className="space-y-1">
-                              <label className="text-[11px] text-text-muted">I / X (px)</label>
+                              <label className="text-[11px] font-medium text-text-secondary">I / X (px)</label>
                               <Input
                                 inputSize="sm"
                                 type="number"
+                                className="font-mono tabular-nums"
                                 value={wmsInfoX}
                                 onChange={(e) => setWmsInfoX(e.target.value)}
                               />
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[11px] text-text-muted">J / Y (px)</label>
+                              <label className="text-[11px] font-medium text-text-secondary">J / Y (px)</label>
                               <Input
                                 inputSize="sm"
                                 type="number"
+                                className="font-mono tabular-nums"
                                 value={wmsInfoY}
                                 onChange={(e) => setWmsInfoY(e.target.value)}
                               />
@@ -804,11 +1206,11 @@ export function OgcDemoBuilderPage() {
                         )}
 
                         <div className="space-y-1">
-                          <label className="text-[11px] text-text-muted">CQL_FILTER</label>
+                          <label className="text-[11px] font-medium text-text-secondary">CQL_FILTER</label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
-                            placeholder="Optional CQL2 filter"
+                            placeholder={tr('Optional CQL2 filter', '可选 CQL2 过滤表达式')}
                             value={wmsCql}
                             onChange={(e) => setWmsCql(e.target.value)}
                           />
@@ -822,7 +1224,7 @@ export function OgcDemoBuilderPage() {
                   <div className="space-y-2.5">
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <label className="text-[11px] text-text-muted">REQUEST</label>
+                        <label className="text-[11px] font-medium text-text-secondary">REQUEST</label>
                         <Select
                           size="sm"
                           value={wfsOp}
@@ -836,7 +1238,7 @@ export function OgcDemoBuilderPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] text-text-muted">VERSION</label>
+                        <label className="text-[11px] font-medium text-text-secondary">VERSION</label>
                         <Select
                           size="sm"
                           value={wfsVersion}
@@ -853,16 +1255,17 @@ export function OgcDemoBuilderPage() {
                       <>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">count / maxFeatures</label>
+                            <label className="text-[11px] font-medium text-text-secondary">count / maxFeatures</label>
                             <Input
                               inputSize="sm"
                               type="number"
+                              className="font-mono tabular-nums"
                               value={wfsCount}
                               onChange={(e) => setWfsCount(e.target.value)}
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">srsName</label>
+                            <label className="text-[11px] font-medium text-text-secondary">srsName</label>
                             <Input
                               inputSize="sm"
                               className="font-mono"
@@ -872,7 +1275,7 @@ export function OgcDemoBuilderPage() {
                           </div>
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[11px] text-text-muted">outputFormat</label>
+                          <label className="text-[11px] font-medium text-text-secondary">outputFormat</label>
                           <Select
                             size="sm"
                             value={wfsFormat}
@@ -885,7 +1288,7 @@ export function OgcDemoBuilderPage() {
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[11px] text-text-muted">CQL_FILTER</label>
+                          <label className="text-[11px] font-medium text-text-secondary">CQL_FILTER</label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -899,13 +1302,34 @@ export function OgcDemoBuilderPage() {
 
                     {wfsOp === 'Transaction' && (
                       <div className="space-y-1.5">
-                        <label className="text-[11px] text-text-muted">WFS-T XML Payload</label>
-                        <div className="h-52">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-medium text-text-secondary">
+                            {tr('WFS-T XML Payload', 'WFS-T XML 事务报文')}
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setWfsTxBody(
+                                buildWfsTransactionInsertXml({
+                                  typeName: effectiveLayer,
+                                  properties: { name: 'New Station', population: 120000 },
+                                  geometry: { type: 'Point', coordinates: [116.4, 39.9] },
+                                }),
+                              )
+                            }
+                            className="inline-flex items-center gap-1 text-[10px] font-medium text-accent hover:text-accent-hover cursor-pointer"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            <span>{tr('Sync Layer XML', '同步图层模板')}</span>
+                          </button>
+                        </div>
+                        <div className="h-52 rounded-lg overflow-hidden gs-code-surface">
                           <Suspense fallback={null}>
                             <LazyMonacoCodeEditor
                               value={wfsTxBody}
                               language="xml"
                               height="100%"
+                              className="border-0 rounded-none"
                               onChange={setWfsTxBody}
                             />
                           </Suspense>
@@ -918,7 +1342,7 @@ export function OgcDemoBuilderPage() {
                 {protocol === 'WCS' && (
                   <div className="space-y-2.5">
                     <div className="space-y-1">
-                      <label className="text-[11px] text-text-muted">REQUEST (WCS 2.0.1)</label>
+                      <label className="text-[11px] font-medium text-text-secondary">REQUEST (WCS 2.0.1)</label>
                       <Select
                         size="sm"
                         value={wcsOp}
@@ -933,7 +1357,7 @@ export function OgcDemoBuilderPage() {
                     {wcsOp === 'GetCoverage' && (
                       <>
                         <div className="space-y-1">
-                          <label className="text-[11px] text-text-muted">format</label>
+                          <label className="text-[11px] font-medium text-text-secondary">format</label>
                           <Select
                             size="sm"
                             value={wcsFormat}
@@ -945,7 +1369,9 @@ export function OgcDemoBuilderPage() {
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[11px] text-text-muted">subset (Longitude / X)</label>
+                          <label className="text-[11px] font-medium text-text-secondary">
+                            subset (Longitude / X)
+                          </label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -954,7 +1380,9 @@ export function OgcDemoBuilderPage() {
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[11px] text-text-muted">subset (Latitude / Y)</label>
+                          <label className="text-[11px] font-medium text-text-secondary">
+                            subset (Latitude / Y)
+                          </label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -970,7 +1398,9 @@ export function OgcDemoBuilderPage() {
                 {protocol === 'WMTS' && (
                   <div className="space-y-2.5">
                     <div className="space-y-1">
-                      <label className="text-[11px] text-text-muted">Tile Operation</label>
+                      <label className="text-[11px] font-medium text-text-secondary">
+                        {tr('Tile Operation', '瓦片协议操作')}
+                      </label>
                       <Select
                         size="sm"
                         value={wmtsOp}
@@ -988,7 +1418,7 @@ export function OgcDemoBuilderPage() {
                         {wmtsOp === 'GetTile' && (
                           <div className="grid grid-cols-2 gap-2">
                             <div className="space-y-1">
-                              <label className="text-[11px] text-text-muted">TileMatrixSet</label>
+                              <label className="text-[11px] font-medium text-text-secondary">TileMatrixSet</label>
                               <Select
                                 size="sm"
                                 value={wmtsMatrixSet}
@@ -1001,7 +1431,7 @@ export function OgcDemoBuilderPage() {
                               />
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[11px] text-text-muted">Format</label>
+                              <label className="text-[11px] font-medium text-text-secondary">Format</label>
                               <Select
                                 size="sm"
                                 value={wmtsFormat}
@@ -1017,16 +1447,34 @@ export function OgcDemoBuilderPage() {
                         )}
                         <div className="grid grid-cols-3 gap-2">
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">Z (Zoom)</label>
-                            <Input inputSize="sm" type="number" value={wmtsZ} onChange={(e) => setWmtsZ(e.target.value)} />
+                            <label className="text-[11px] font-medium text-text-secondary">Z (Zoom)</label>
+                            <Input
+                              inputSize="sm"
+                              type="number"
+                              className="font-mono tabular-nums"
+                              value={wmtsZ}
+                              onChange={(e) => setWmtsZ(e.target.value)}
+                            />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">X (Col)</label>
-                            <Input inputSize="sm" type="number" value={wmtsX} onChange={(e) => setWmtsX(e.target.value)} />
+                            <label className="text-[11px] font-medium text-text-secondary">X (Col)</label>
+                            <Input
+                              inputSize="sm"
+                              type="number"
+                              className="font-mono tabular-nums"
+                              value={wmtsX}
+                              onChange={(e) => setWmtsX(e.target.value)}
+                            />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">Y (Row)</label>
-                            <Input inputSize="sm" type="number" value={wmtsY} onChange={(e) => setWmtsY(e.target.value)} />
+                            <label className="text-[11px] font-medium text-text-secondary">Y (Row)</label>
+                            <Input
+                              inputSize="sm"
+                              type="number"
+                              className="font-mono tabular-nums"
+                              value={wmtsY}
+                              onChange={(e) => setWmtsY(e.target.value)}
+                            />
                           </div>
                         </div>
                       </>
@@ -1037,7 +1485,7 @@ export function OgcDemoBuilderPage() {
                 {protocol === 'OGCAPI' && (
                   <div className="space-y-2.5">
                     <div className="space-y-1">
-                      <label className="text-[11px] text-text-muted">OGC API Endpoint</label>
+                      <label className="text-[11px] font-medium text-text-secondary">OGC API Endpoint</label>
                       <Select
                         size="sm"
                         value={ogcApiEndpoint}
@@ -1060,11 +1508,27 @@ export function OgcDemoBuilderPage() {
                       <>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">limit</label>
-                            <Input inputSize="sm" type="number" value={ogcLimit} onChange={(e) => setOgcLimit(e.target.value)} />
+                            <label className="text-[11px] font-medium text-text-secondary">limit</label>
+                            <Input
+                              inputSize="sm"
+                              type="number"
+                              className="font-mono tabular-nums"
+                              value={ogcLimit}
+                              onChange={(e) => setOgcLimit(e.target.value)}
+                            />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[11px] text-text-muted">bbox</label>
+                            <div className="flex items-center justify-between">
+                              <label className="text-[11px] font-medium text-text-secondary">bbox</label>
+                              <button
+                                type="button"
+                                onClick={() => fitSelectedLayerBbox('ogc')}
+                                className="inline-flex items-center gap-0.5 text-[10px] font-medium text-accent hover:text-accent-hover cursor-pointer"
+                              >
+                                <Crosshair className="h-2.5 w-2.5" />
+                                <span>{tr('Fit', '匹配')}</span>
+                              </button>
+                            </div>
                             <Input
                               inputSize="sm"
                               className="font-mono"
@@ -1075,7 +1539,7 @@ export function OgcDemoBuilderPage() {
                           </div>
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[11px] text-text-muted">filter (CQL2-Text)</label>
+                          <label className="text-[11px] font-medium text-text-secondary">filter (CQL2-Text)</label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -1090,7 +1554,7 @@ export function OgcDemoBuilderPage() {
                     {ogcApiEndpoint === 'processes-execute' && (
                       <>
                         <div className="space-y-1">
-                          <label className="text-[11px] text-text-muted">Process ID</label>
+                          <label className="text-[11px] font-medium text-text-secondary">Process ID</label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -1098,52 +1562,96 @@ export function OgcDemoBuilderPage() {
                             onChange={(e) => setOgcProcessId(e.target.value)}
                           />
                         </div>
-                        <div className="h-44">
-                          <Suspense fallback={null}>
-                            <LazyMonacoCodeEditor
-                              value={ogcProcessBody}
-                              language="json"
-                              height="100%"
-                              onChange={setOgcProcessBody}
-                            />
-                          </Suspense>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-medium text-text-secondary">
+                            {tr('JSON Execution Inputs', 'JSON 执行请求体')}
+                          </label>
+                          <div className="h-44 rounded-lg overflow-hidden gs-code-surface">
+                            <Suspense fallback={null}>
+                              <LazyMonacoCodeEditor
+                                value={ogcProcessBody}
+                                language="json"
+                                height="100%"
+                                className="border-0 rounded-none"
+                                onChange={setOgcProcessBody}
+                              />
+                            </Suspense>
+                          </div>
                         </div>
                       </>
                     )}
                   </div>
                 )}
-              </div>
+              </Card>
             </div>
           }
           second={
-            /* Right Pane: Live Response Viewer + Headers + QGIS Connection Guide + History */
+            /* Right Pane: Live Request URL Bar + HTTP Status/Latency Badges + Response Viewer */
             <div className="flex h-full flex-col bg-bg-canvas overflow-hidden">
-              <Tabs
-                value={responseTab}
-                onValueChange={(v) => setResponseTab(v as typeof responseTab)}
-                className="flex h-full flex-col overflow-hidden"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-3">
-                  <TabsList className="border-b-0 bg-transparent px-0">
-                    <TabsTrigger value="body">
-                      {tr('Response Body', '实时响应内容')}
-                    </TabsTrigger>
-                    <TabsTrigger value="headers">
-                      {tr('Headers', '响应头')}
-                      {response && <Badge variant="secondary">{response.headers.length}</Badge>}
-                    </TabsTrigger>
-                    <TabsTrigger value="qgis">
-                      <BookOpen className="h-3.5 w-3.5" />
-                      <span>{tr('QGIS Connection Guide', 'QGIS 连接指南')}</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="history">
-                      <History className="h-3.5 w-3.5" />
-                      <span>{tr('History', '历史记录')} ({history.length})</span>
-                    </TabsTrigger>
-                  </TabsList>
+              {/* Live Request Preview Bar */}
+              <div className="border-b border-border-subtle bg-bg-surface px-4 py-3 space-y-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    variant={builtRequest.method === 'POST' ? 'warning' : 'success'}
+                    className="font-mono font-semibold px-2.5 py-1 shrink-0"
+                  >
+                    {builtRequest.method}
+                  </Badge>
+                  <div className="gs-code-surface flex-1 min-w-[200px] rounded-lg px-3 py-1.5 overflow-hidden">
+                    <code className="block truncate font-mono text-xs text-text-primary select-all">
+                      {builtRequest.absoluteUrl}
+                    </code>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      loading={sending}
+                      leftIcon={<Play className="h-3.5 w-3.5" />}
+                      onClick={() => void executeRequest()}
+                    >
+                      {tr('Send', '发送请求')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      leftIcon={<Copy className="h-3.5 w-3.5" />}
+                      onClick={() => void copyText('OGC URL', builtRequest.absoluteUrl)}
+                    >
+                      {tr('Copy URL', '复制 URL')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      leftIcon={<Terminal className="h-3.5 w-3.5" />}
+                      onClick={() => void copyText('cURL command', buildCurlSnippet())}
+                    >
+                      cURL
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Live Request Summary & HTTP Status / Latency Telemetry Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-text-muted font-mono min-w-0">
+                    <Badge variant="default" className="text-[10px]">
+                      {protocol}
+                    </Badge>
+                    <span className="truncate">
+                      {wsParam ? `/geoserver/${wsParam}` : '/geoserver (global)'}
+                    </span>
+                    {builtRequest.contentType && (
+                      <>
+                        <span className="text-text-subtle">·</span>
+                        <span>{builtRequest.contentType}</span>
+                        <span className="text-text-subtle">·</span>
+                        <span className="tabular-nums">{formatBytes(postBodyBytes)}</span>
+                      </>
+                    )}
+                  </div>
 
                   {response && (
-                    <div className="flex items-center gap-2 py-1 text-[11px] font-mono tabular-nums">
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums shrink-0">
                       <Badge variant={response.ok ? 'success' : 'destructive'}>
                         {response.ok ? (
                           <CheckCircle2 className="h-3 w-3" />
@@ -1154,116 +1662,241 @@ export function OgcDemoBuilderPage() {
                           {response.status} {response.statusText}
                         </span>
                       </Badge>
-                      <span className="inline-flex items-center gap-1 text-text-muted">
+                      <Badge variant="info">
                         <Clock className="h-3 w-3" />
-                        {formatDurationMs(response.durationMs)}
+                        <span>{formatDurationMs(response.durationMs)}</span>
+                      </Badge>
+                      <Badge variant="secondary">{formatBytes(response.sizeBytes)}</Badge>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Response Tabs + Content */}
+              <Tabs
+                value={responseTab}
+                onValueChange={(v) => setResponseTab(v as typeof responseTab)}
+                className="flex flex-1 flex-col overflow-hidden"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-panel/75 px-4 shrink-0">
+                  <TabsList variant="underline" className="w-auto border-b-0 bg-transparent px-0">
+                    <TabsTrigger variant="underline" value="body">
+                      {tr('Response Body', '实时响应内容')}
+                    </TabsTrigger>
+                    <TabsTrigger variant="underline" value="headers">
+                      {tr('Headers', '响应头')}
+                      {response && (
+                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                          {response.headers.length}
+                        </Badge>
+                      )}
+                    </TabsTrigger>
+                    <TabsTrigger variant="underline" value="qgis">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      <span>{tr('QGIS Connection Guide', 'QGIS 连接指南')}</span>
+                    </TabsTrigger>
+                    <TabsTrigger variant="underline" value="history">
+                      <History className="h-3.5 w-3.5" />
+                      <span>
+                        {tr('History', '历史记录')} ({history.length})
                       </span>
-                      <span className="text-text-muted">{formatBytes(response.sizeBytes)}</span>
+                    </TabsTrigger>
+                  </TabsList>
+
+                  {response && (
+                    <div className="flex items-center gap-1.5 py-1.5">
+                      {response.textBody !== undefined && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          leftIcon={<Copy className="h-3 w-3" />}
+                          onClick={() => void copyText('Response Body', response.textBody ?? '')}
+                        >
+                          {tr('Copy Body', '复制响应')}
+                        </Button>
+                      )}
                       <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        title={tr('Download response', '下载响应文件')}
+                        size="xs"
+                        variant="outline"
+                        leftIcon={<Download className="h-3 w-3" />}
                         onClick={() => void handleSaveResponse()}
                       >
-                        <Download className="h-3.5 w-3.5" />
+                        {tr('Save', '保存')}
                       </Button>
                     </div>
                   )}
                 </div>
 
                 {/* Response Body Tab */}
-                <TabsContent value="body" className="flex-1 overflow-hidden p-3 flex flex-col">
+                <TabsContent value="body" className="flex-1 overflow-hidden p-4 flex flex-col">
                   {!response ? (
-                    <div className="flex flex-1 flex-col items-center justify-center text-center text-xs text-text-muted gap-2">
-                      <Play className="h-7 w-7 opacity-40" />
-                      <p>
-                        {tr(
-                          'Configure parameters on the left and click Send to inspect live OGC XML, GeoJSON, PNG, GeoTIFF, or MVT responses.',
-                          '在左侧选择协议与参数后点击「发送请求」，即可实时查看 XML、GeoJSON、WMS 渲染图像、GeoTIFF 或 MVT 响应。',
-                        )}
-                      </p>
+                    <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-border-subtle gs-map-backdrop p-6">
+                      <div className="gs-glass-hud max-w-md rounded-2xl p-6 text-center space-y-3">
+                        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-accent/30 bg-accent-soft text-accent">
+                          <Play className="h-5 w-5" />
+                        </div>
+                        <div className="space-y-1">
+                          <h2 className="text-sm font-semibold text-text-primary">
+                            {tr('Ready to Execute OGC Request', '准备就绪，随时发起协议调试')}
+                          </h2>
+                          <p className="text-xs text-text-muted leading-relaxed">
+                            {tr(
+                              'Select a preset or customize parameters on the left, then click Send to inspect live WMS PNG renders, GeoJSON, GML/XML capabilities, GeoTIFF, or MVT payloads.',
+                              '在左侧选择预设模板或调整协议参数，点击「发送请求」即可实时预览 WMS 地图图像、GeoJSON、XML 能力文档、GeoTIFF 或 MVT 响应。',
+                            )}
+                          </p>
+                        </div>
+                        <div className="pt-1">
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            loading={sending}
+                            leftIcon={<Play className="h-3.5 w-3.5" />}
+                            onClick={() => void executeRequest()}
+                          >
+                            {tr('Execute Current Request', '立即发送当前请求')}
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   ) : response.kind === 'image' && response.imageUrl ? (
-                    <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-border-subtle bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:14px_14px] p-4 overflow-auto">
+                    <div
+                      className={cn(
+                        'relative flex flex-1 flex-col items-center justify-center rounded-xl border border-border-subtle p-6 overflow-auto',
+                        imageBackdropMode === 'map' && 'gs-map-backdrop',
+                        imageBackdropMode === 'surface' && 'bg-bg-surface',
+                      )}
+                      style={imageBackdropMode === 'checker' ? ADAPTIVE_CHECKERBOARD_STYLE : undefined}
+                    >
+                      {/* Floating Glass HUD Controls */}
+                      <div className="gs-glass-hud absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px]">
+                        <span className="font-mono text-text-muted px-1">{response.contentType}</span>
+                        <div className="h-3.5 w-px bg-border-default" />
+                        {(['map', 'checker', 'surface'] as const).map((mode) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => setImageBackdropMode(mode)}
+                            className={cn(
+                              'rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer',
+                              imageBackdropMode === mode
+                                ? 'bg-accent text-text-inverse'
+                                : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+                            )}
+                          >
+                            {mode === 'map'
+                              ? tr('Map Grid', '经纬底图')
+                              : mode === 'checker'
+                                ? tr('Checker', '棋盘格')
+                                : tr('Surface', '纯色面')}
+                          </button>
+                        ))}
+                      </div>
+
                       <img
                         src={response.imageUrl}
                         alt="OGC Image Response"
-                        className="max-h-full max-w-full rounded border border-border-default shadow-lg"
+                        className="max-h-full max-w-full rounded-lg border border-border-default shadow-md"
                       />
                     </div>
                   ) : response.kind === 'binary' ? (
-                    <div className="rounded-lg border border-border-subtle bg-bg-surface p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="text-xs font-semibold text-text-primary">
+                    <Card elevated className="p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-0.5">
+                          <div className="text-sm font-semibold text-text-primary">
                             {tr('Binary Geospatial Payload', '二进制空间数据响应')}
                           </div>
-                          <div className="text-[11px] font-mono text-text-muted">
+                          <div className="text-xs font-mono text-text-muted">
                             {response.contentType} · {formatBytes(response.sizeBytes)}
                           </div>
                         </div>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="primary"
-                          leftIcon={<Download className="h-3 w-3" />}
+                          leftIcon={<Download className="h-3.5 w-3.5" />}
                           onClick={() => void handleSaveResponse()}
                         >
                           {tr('Save Binary File', '保存二进制文件')}
                         </Button>
                       </div>
-                      <div className="rounded border border-border-subtle bg-bg-input p-3 font-mono text-[11px] text-text-secondary break-all">
-                        <div className="text-[10px] text-text-muted uppercase mb-1">
-                          First 64 Bytes (Hex Header)
+                      <div className="gs-code-surface rounded-lg p-3.5 text-xs text-text-secondary break-all leading-relaxed">
+                        <div className="text-[10px] font-sans font-semibold text-text-muted uppercase tracking-wider mb-1.5">
+                          {tr('First 64 Bytes (Hex Header)', '前 64 字节十六进制文件头')}
                         </div>
                         {response.hexPreview || '—'}
                       </div>
-                    </div>
+                    </Card>
                   ) : (
-                    <div className="flex-1 min-h-0">
-                      <Suspense fallback={null}>
-                        <LazyMonacoCodeEditor
-                          value={response.textBody ?? ''}
-                          language={
-                            response.kind === 'json'
-                              ? 'json'
-                              : response.kind === 'xml'
-                                ? 'xml'
-                                : 'plaintext'
-                          }
-                          readOnly
-                          height="100%"
-                        />
-                      </Suspense>
+                    <div className="gs-code-surface flex flex-1 min-h-0 flex-col rounded-xl overflow-hidden">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface/90 px-3.5 py-2 font-sans text-[11px]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Badge variant="info" className="uppercase font-mono text-[10px]">
+                            {response.kind}
+                          </Badge>
+                          <span className="font-mono text-text-muted truncate">{response.contentType}</span>
+                        </div>
+                        <span className="font-mono text-text-subtle tabular-nums">
+                          {responseLineCount} {tr('lines', '行')} · {formatBytes(response.sizeBytes)}
+                        </span>
+                      </div>
+                      <div className="flex-1 min-h-0">
+                        <Suspense fallback={null}>
+                          <LazyMonacoCodeEditor
+                            value={response.textBody ?? ''}
+                            language={
+                              response.kind === 'json'
+                                ? 'json'
+                                : response.kind === 'xml'
+                                  ? 'xml'
+                                  : 'plaintext'
+                            }
+                            readOnly
+                            height="100%"
+                            className="border-0 rounded-none bg-transparent"
+                          />
+                        </Suspense>
+                      </div>
                     </div>
                   )}
                 </TabsContent>
 
                 {/* Response Headers Tab */}
-                <TabsContent value="headers" className="flex-1 overflow-auto p-3">
+                <TabsContent value="headers" className="flex-1 overflow-auto p-4">
                   {!response ? (
-                    <div className="py-10 text-center text-xs text-text-muted">
+                    <div className="py-12 text-center text-xs text-text-muted">
                       {tr('No response headers yet.', '暂无响应头信息。')}
                     </div>
                   ) : (
-                    <div className="rounded-lg border border-border-subtle bg-bg-surface divide-y divide-border-subtle/70 font-mono text-xs">
-                      {response.headers.map(([k, v]) => (
-                        <div key={k} className="flex items-start gap-3 px-3 py-2">
-                          <span className="w-48 shrink-0 font-semibold text-accent">{k}</span>
-                          <span className="text-text-secondary break-all">{v}</span>
-                        </div>
-                      ))}
-                    </div>
+                    <Card elevated className="overflow-hidden">
+                      <div className="grid grid-cols-[200px_1fr] border-b border-border-subtle bg-bg-panel/80 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                        <span>{tr('Header Name', '响应头字段')}</span>
+                        <span>{tr('Value', '值')}</span>
+                      </div>
+                      <div className="divide-y divide-border-subtle/70 font-mono text-xs">
+                        {response.headers.map(([k, v]) => (
+                          <div
+                            key={k}
+                            className="grid grid-cols-1 sm:grid-cols-[200px_1fr] items-start gap-2 px-4 py-2.5 transition-colors hover:bg-bg-hover/60"
+                          >
+                            <span className="font-semibold text-accent break-all">{k}</span>
+                            <span className="text-text-secondary break-all select-all">{v}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
                   )}
                 </TabsContent>
 
                 {/* QGIS Connection Instructions Tab */}
                 <TabsContent value="qgis" className="flex-1 overflow-auto p-4 space-y-4">
-                  <div className="rounded-lg border border-border-subtle bg-bg-surface p-3.5 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
+                  <Card elevated className="p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-semibold text-text-primary">
                         {tr('QGIS 3.x Quick Connection Instructions', 'QGIS 3.x 桌面客户端接入指南')}
                       </div>
-                      <Badge variant="outline">Zero-Token URL Safe</Badge>
+                      <Badge variant="success" dot>
+                        Zero-Token URL Safe
+                      </Badge>
                     </div>
                     <ol className="list-decimal list-inside space-y-1.5 text-xs text-text-secondary leading-relaxed">
                       <li>
@@ -1285,7 +1918,7 @@ export function OgcDemoBuilderPage() {
                         )}
                       </li>
                     </ol>
-                  </div>
+                  </Card>
 
                   <div className="space-y-2">
                     {[
@@ -1296,14 +1929,14 @@ export function OgcDemoBuilderPage() {
                       { label: 'XYZ Raster Tile URL', url: qgisBundle.xyz },
                       { label: 'MVT Vector Tile URL', url: qgisBundle.mvt },
                     ].map((row) => (
-                      <div
+                      <Card
                         key={row.label}
-                        className="flex items-center gap-2 rounded border border-border-subtle bg-bg-surface px-3 py-2"
+                        className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 px-3.5 py-2.5"
                       >
-                        <span className="w-36 shrink-0 text-xs font-medium text-text-secondary">
+                        <span className="w-40 shrink-0 text-xs font-medium text-text-secondary">
                           {row.label}
                         </span>
-                        <code className="flex-1 truncate font-mono text-[11px] text-text-primary">
+                        <code className="gs-code-surface flex-1 min-w-0 truncate rounded-md px-2.5 py-1 font-mono text-[11px] text-text-primary select-all">
                           {row.url}
                         </code>
                         <Button
@@ -1314,12 +1947,12 @@ export function OgcDemoBuilderPage() {
                         >
                           {tr('Copy', '复制')}
                         </Button>
-                      </div>
+                      </Card>
                     ))}
                   </div>
 
-                  <div className="rounded-lg border border-border-subtle bg-bg-surface p-3 space-y-2">
-                    <div className="flex items-center justify-between">
+                  <Card elevated className="p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-text-primary">
                         {tr('PyQGIS Console Snippet', 'PyQGIS 控制台一键加载脚本')}
                       </span>
@@ -1332,54 +1965,77 @@ export function OgcDemoBuilderPage() {
                         {tr('Copy Python', '复制脚本')}
                       </Button>
                     </div>
-                    <pre className="overflow-auto rounded border border-border-subtle bg-bg-input p-2.5 font-mono text-[11px] text-text-secondary leading-relaxed">
+                    <pre className="gs-code-surface overflow-auto rounded-lg p-3 font-mono text-[11px] text-text-secondary leading-relaxed select-all">
                       {qgisBundle.qgisSnippet}
                     </pre>
-                  </div>
+                  </Card>
                 </TabsContent>
 
                 {/* Request History Tab */}
-                <TabsContent value="history" className="flex-1 overflow-auto p-3 space-y-1.5">
+                <TabsContent value="history" className="flex-1 overflow-auto p-4 space-y-2.5">
                   {history.length === 0 ? (
-                    <div className="py-10 text-center text-xs text-text-muted">
+                    <div className="py-12 text-center text-xs text-text-muted">
                       {tr('No requests executed in this session yet.', '当前会话尚未执行任何测试请求。')}
                     </div>
                   ) : (
-                    history.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between gap-2 rounded border border-border-subtle bg-bg-surface px-3 py-2 text-xs font-mono"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Badge variant={item.status < 400 ? 'success' : 'destructive'}>
-                            {item.status}
-                          </Badge>
-                          <Badge variant="outline">{item.protocol}</Badge>
-                          <span className="text-text-secondary shrink-0">{item.method}</span>
-                          <span className="truncate text-text-primary">{item.url}</span>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                          <span className="text-[11px] text-text-muted">
-                            {formatDurationMs(item.durationMs)}
-                          </span>
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            onClick={() =>
-                              void executeRequest({
-                                protocol: item.protocol,
-                                method: item.method,
-                                relativeUrl: item.url,
-                                contentType: item.contentType,
-                                body: item.body,
-                              })
-                            }
-                          >
-                            {tr('Replay', '重放')}
-                          </Button>
-                        </div>
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-medium text-text-muted">
+                          {tr('Recent requests (up to 15)', '最近执行的请求（保留 15 条）')}
+                        </span>
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          leftIcon={<Trash2 className="h-3 w-3" />}
+                          onClick={() => setHistory([])}
+                        >
+                          {tr('Clear History', '清空记录')}
+                        </Button>
                       </div>
-                    ))
+                      <div className="space-y-2">
+                        {history.map((item) => (
+                          <Card
+                            key={item.id}
+                            className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 px-3.5 py-2.5 text-xs font-mono hover:border-border-default transition-colors"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Badge variant={item.status < 400 ? 'success' : 'destructive'}>
+                                {item.status}
+                              </Badge>
+                              <Badge variant="outline">{item.protocol}</Badge>
+                              <Badge variant={item.method === 'POST' ? 'warning' : 'secondary'}>
+                                {item.method}
+                              </Badge>
+                              <span className="truncate text-text-primary">{item.url}</span>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                              <span className="text-[11px] text-text-subtle">
+                                {formatRelativeTime(item.timestamp)}
+                              </span>
+                              <Badge variant="info" className="text-[10px]">
+                                {formatDurationMs(item.durationMs)}
+                              </Badge>
+                              <Button
+                                size="xs"
+                                variant="subtle"
+                                leftIcon={<Play className="h-3 w-3" />}
+                                onClick={() =>
+                                  void executeRequest({
+                                    protocol: item.protocol,
+                                    method: item.method,
+                                    relativeUrl: item.url,
+                                    contentType: item.contentType,
+                                    body: item.body,
+                                  })
+                                }
+                              >
+                                {tr('Replay', '重放')}
+                              </Button>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </TabsContent>
               </Tabs>

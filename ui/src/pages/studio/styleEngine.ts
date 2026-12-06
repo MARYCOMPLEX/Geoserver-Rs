@@ -15,6 +15,7 @@ import type { ConversionIssue, StyleConversionReport, StyleFormat } from '@/api/
 export type SymbolizerKind = 'polygon' | 'line' | 'point' | 'raster';
 export type MarkShape = 'circle' | 'square' | 'triangle' | 'star' | 'cross';
 export type DashPreset = 'solid' | 'dashed' | 'dotted' | 'dashdot';
+export type FillPatternPreset = 'none' | 'hatch-45' | 'crosshatch' | 'dots' | 'grid';
 export type RasterColorMapType = 'ramp' | 'intervals' | 'values';
 
 export interface RasterColorStop {
@@ -28,10 +29,13 @@ export interface RasterColorStop {
 export interface VisualStyleConfig {
   symbolizerKind: SymbolizerKind;
 
-  // Fill
+  // Fill & Texture Pattern
   fillEnabled: boolean;
   fillColor: string;
   fillOpacity: number;
+  fillPattern?: FillPatternPreset;
+  fillPatternColor?: string;
+  fillPatternSize?: number;
 
   // Stroke
   strokeEnabled: boolean;
@@ -76,6 +80,9 @@ export const DEFAULT_VISUAL_STYLE: VisualStyleConfig = {
   fillEnabled: true,
   fillColor: '#38bdf8',
   fillOpacity: 0.45,
+  fillPattern: 'none',
+  fillPatternColor: '#0284c7',
+  fillPatternSize: 8,
   strokeEnabled: true,
   strokeColor: '#0284c7',
   strokeWidth: 1.5,
@@ -92,11 +99,11 @@ export const DEFAULT_VISUAL_STYLE: VisualStyleConfig = {
   labelEnabled: false,
   labelField: 'name',
   labelFontSize: 12,
-  labelColor: '#e6edf3',
+  labelColor: '#f8fafc',
   labelFontFamily: 'Noto Sans CJK SC',
   labelOffsetY: 12,
   haloEnabled: true,
-  haloColor: '#0d1117',
+  haloColor: '#0f172a',
   haloRadius: 1.5,
   rasterType: 'ramp',
   rasterOpacity: 1,
@@ -436,9 +443,45 @@ export function buildThematicClasses(opts: {
   return rules;
 }
 
+export function formatThematicRuleExpression(
+  field: string,
+  rule: ThematicClassRule,
+  isLast: boolean,
+): string {
+  const col = field.trim() || 'value';
+  if (rule.exactValue !== undefined) {
+    return `${col} = '${rule.exactValue}'`;
+  }
+  const minStr = rule.min !== undefined ? String(rule.min) : '0';
+  const maxStr = rule.max !== undefined ? String(rule.max) : '0';
+  const op = isLast ? '<=' : '<';
+  return `${col} >= ${minStr} AND ${col} ${op} ${maxStr}`;
+}
+
+export function formatScaleDenominator(scale: number): string {
+  if (!Number.isFinite(scale) || scale <= 0) return '0 (Unbounded)';
+  if (scale >= 100_000_000) return '∞';
+  return `1:${Math.round(scale).toLocaleString()}`;
+}
+
 /* -------------------------------------------------------------------------- */
 /* SLD 1.0 / SLD 1.1 & MapLibre Style JSON Generators                         */
 /* -------------------------------------------------------------------------- */
+
+function fillPatternWellKnownName(pattern?: FillPatternPreset): string | null {
+  switch (pattern) {
+    case 'hatch-45':
+      return 'shape://slash';
+    case 'crosshatch':
+      return 'shape://times';
+    case 'dots':
+      return 'shape://dot';
+    case 'grid':
+      return 'shape://plus';
+    default:
+      return null;
+  }
+}
 
 function dashArrayString(preset: DashPreset): string | null {
   switch (preset) {
@@ -507,6 +550,7 @@ export function generateSldXml(
     const dash = dashArrayString(config.strokeDash);
 
     if (config.symbolizerKind === 'polygon') {
+      const patternWkn = fillPatternWellKnownName(config.fillPattern);
       out.push(`          <${se}PolygonSymbolizer>`);
       if (config.fillEnabled) {
         out.push(`            <${se}Fill>`);
@@ -525,6 +569,26 @@ export function generateSldXml(
         out.push(`            </${se}Stroke>`);
       }
       out.push(`          </${se}PolygonSymbolizer>`);
+      if (config.fillEnabled && patternWkn) {
+        const patColor = config.fillPatternColor || strokeHex;
+        const patSize = Math.max(4, Math.round(config.fillPatternSize ?? 8));
+        out.push(`          <${se}PolygonSymbolizer>`);
+        out.push(`            <${se}Fill>`);
+        out.push(`              <${se}GraphicFill>`);
+        out.push(`                <${se}Graphic>`);
+        out.push(`                  <${se}Mark>`);
+        out.push(`                    <${se}WellKnownName>${patternWkn}</${se}WellKnownName>`);
+        out.push(`                    <${se}Stroke>`);
+        out.push(`                      <${paramTag} name="stroke">${patColor}</${paramTag}>`);
+        out.push(`                      <${paramTag} name="stroke-width">1</${paramTag}>`);
+        out.push(`                    </${se}Stroke>`);
+        out.push(`                  </${se}Mark>`);
+        out.push(`                  <${se}Size>${patSize}</${se}Size>`);
+        out.push(`                </${se}Graphic>`);
+        out.push(`              </${se}GraphicFill>`);
+        out.push(`            </${se}Fill>`);
+        out.push(`          </${se}PolygonSymbolizer>`);
+      }
     } else if (config.symbolizerKind === 'line') {
       out.push(`          <${se}LineSymbolizer>`);
       out.push(`            <${se}Stroke>`);
@@ -897,12 +961,48 @@ export function parseVisualHintsFromContent(
   const fillMatch = rawContent.match(/name="fill"[^>]*>\s*(#[0-9a-fA-F]{3,8})\s*</);
   if (fillMatch?.[1]) hints.fillColor = fillMatch[1];
   const fillOpMatch = rawContent.match(/name="fill-opacity"[^>]*>\s*([0-9.]+)\s*</);
-  if (fillOpMatch?.[1]) hints.fillOpacity = Number(fillOpMatch[1]);
+  if (fillOpMatch?.[1] && Number.isFinite(Number(fillOpMatch[1]))) {
+    hints.fillOpacity = Number(fillOpMatch[1]);
+  }
   const strokeMatch = rawContent.match(/name="stroke"[^>]*>\s*(#[0-9a-fA-F]{3,8})\s*</);
   if (strokeMatch?.[1]) hints.strokeColor = strokeMatch[1];
   const strokeWMatch = rawContent.match(/name="stroke-width"[^>]*>\s*([0-9.]+)\s*</);
-  if (strokeWMatch?.[1]) hints.strokeWidth = Number(strokeWMatch[1]);
-  if (rawContent.includes('TextSymbolizer')) hints.labelEnabled = true;
+  if (strokeWMatch?.[1] && Number.isFinite(Number(strokeWMatch[1]))) {
+    hints.strokeWidth = Number(strokeWMatch[1]);
+  }
+
+  if (rawContent.includes('GraphicFill')) {
+    if (rawContent.includes('shape://times')) hints.fillPattern = 'crosshatch';
+    else if (rawContent.includes('shape://dot')) hints.fillPattern = 'dots';
+    else if (rawContent.includes('shape://plus')) hints.fillPattern = 'grid';
+    else if (rawContent.includes('shape://slash')) hints.fillPattern = 'hatch-45';
+  } else {
+    hints.fillPattern = 'none';
+  }
+
+  const dashMatch = rawContent.match(/name="stroke-dasharray"[^>]*>\s*([0-9.\s]+)\s*</);
+  if (dashMatch?.[1]) {
+    const trimmed = dashMatch[1].trim();
+    if (trimmed.startsWith('2 ')) hints.strokeDash = 'dotted';
+    else if (trimmed.split(/\s+/).length >= 4) hints.strokeDash = 'dashdot';
+    else hints.strokeDash = 'dashed';
+  }
+
+  const minScaleMatch = rawContent.match(/MinScaleDenominator>\s*([0-9.]+)\s*</);
+  if (minScaleMatch?.[1] && Number.isFinite(Number(minScaleMatch[1]))) {
+    hints.minScaleDenominator = Number(minScaleMatch[1]);
+  }
+  const maxScaleMatch = rawContent.match(/MaxScaleDenominator>\s*([0-9.]+)\s*</);
+  if (maxScaleMatch?.[1] && Number.isFinite(Number(maxScaleMatch[1]))) {
+    hints.maxScaleDenominator = Number(maxScaleMatch[1]);
+  }
+
+  if (rawContent.includes('TextSymbolizer')) {
+    hints.labelEnabled = true;
+    const labelPropMatch = rawContent.match(/Label>\s*<[^>]*PropertyName>\s*([^<]+?)\s*</);
+    if (labelPropMatch?.[1]) hints.labelField = labelPropMatch[1];
+    if (rawContent.includes('Halo')) hints.haloEnabled = true;
+  }
 
   return hints;
 }

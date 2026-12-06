@@ -12,7 +12,11 @@
     "localEngine": "Local Engine",
     "remoteServer": "Remote Server",
     "safeMode": "Safe Mode",
-    "offlineReady": "Offline Ready"
+    "offlineReady": "Offline Ready",
+    "offlineZeroCdn": "Offline Ready · 0 CDN",
+    "sidecarRunning": "Local Sidecar Running",
+    "sidecarSafeMode": "Sidecar Safe Mode",
+    "webMode": "Web Console Mode"
   },
   "connection": {
     "connected": "Connected",
@@ -66,7 +70,12 @@
     "toggleDrawer": "Toggle Bottom Diagnostics Drawer",
     "reloadCatalog": "Reload Catalog",
     "signIn": "Sign In",
-    "signOut": "Sign Out"
+    "signOut": "Sign Out",
+    "versionSubtitle": "Studio 2.0",
+    "searchPlaceholder": "Search layers, styles, cache, commands...",
+    "activeBadge": "Active",
+    "roleLabel": "Roles",
+    "authMethodLabel": "Auth"
   },
   "sidebar": {
     "catalogTitle": "Spatial Catalog",
@@ -93,7 +102,14 @@
     "noSelection": "Select a workspace, store, layer, or style in the catalog tree to inspect and edit its configuration.",
     "copyServiceUrls": "Copy Service URLs",
     "copied": "Copied to clipboard",
-    "authoritativePreviewNote": "Note: MapLibre vector rendering is an approximate preview; server-side WMS rendering is authoritative."
+    "authoritativePreviewNote": "Note: MapLibre vector rendering is an approximate preview; server-side WMS rendering is authoritative.",
+    "aclDefaultNote": "Row-level CQL2 filters, column allowlists, and polygon spatial fences apply uniformly across WMS, WFS, WCS, WMTS, MVT, and OGC APIs.",
+    "entityKind": "Entity",
+    "entityName": "Name",
+    "entityWorkspace": "Workspace",
+    "quickActions": "Quick Actions",
+    "openInMap": "Map Preview",
+    "openEditor": "Open Detail"
   },
   "drawer": {
     "attributes": "Attributes (CQL2)",
@@ -105,7 +121,10 @@
     "clearLogs": "Clear",
     "noWaterfallEvents": "Waiting for live OGC / API requests...",
     "noAttributeLayer": "Select a vector layer to inspect its virtualized attribute table",
-    "noConversionReport": "Run an SLD ↔ MapLibre Style conversion to inspect lossy/approximated element diagnostics"
+    "noConversionReport": "Run an SLD ↔ MapLibre Style conversion to inspect lossy/approximated element diagnostics",
+    "noLogsYet": "No engine log entries captured yet",
+    "diagnosticsLabel": "Diagnostics",
+    "featureCount": "features"
   },
   "remoteModal": {
     "title": "Connect Remote GeoServer-RS Server",
@@ -127,7 +146,14 @@
     "secretPlaceholder": "Enter Bearer token or API Key",
     "saveAndConnect": "Save & Connect",
     "deleteProfile": "Delete Profile",
-    "savedProfiles": "Saved Remote Profiles"
+    "savedProfiles": "Saved Remote Profiles",
+    "keyringBadge": "OS Keyring Encrypted",
+    "sessionMemoryBadge": "Session Memory Only",
+    "keyringDescDesktop": "Secrets are encrypted inside your OS native keyring (Keychain / Credential Manager / Secret Service) and never written in plaintext.",
+    "keyringDescBrowser": "In web console mode, secrets stay in current tab session memory only and are never written to URLs or localStorage.",
+    "switchAction": "Switch",
+    "activeInstance": "Active",
+    "addNewProfile": "Add Remote Instance Profile"
   },
   "login": {
     "title": "Sign In to GeoServer-RS Console",
@@ -136,7 +162,50 @@
     "password": "Password",
     "totp": "2FA Code (if enabled)",
     "submit": "Sign In",
-    "desktopNotice": "Desktop local engine injects an ephemeral session token via Tauri IPC automatically."
+    "desktopNotice": "Desktop local engine injects an ephemeral session token via Tauri IPC automatically.",
+    "zeroTrustTitle": "Zero Hardcoded Default Password Guarantee",
+    "zeroTrustDesc": "GeoServer-RS never ships with fixed credentials like admin/geoserver. First boot generates a high-entropy random admin password printed only to the local console, enforcing zero-trust auth.",
+    "targetServer": "Target Server",
+    "rememberKeyring": "Remember session credentials in OS Keyring (encrypted native store)",
+    "rememberSession": "Keep only in current browser session memory (cleared on tab close)",
+    "totpOptional": "Optional",
+    "backToWorkbench": "Back to Studio",
+    "airGappedNote": "100% Air-Gapped Ready · Zero External Auth Dependencies"
+  },
+  "theme": {
+    "dark": "Dark",
+    "light": "Light",
+    "switchToDark": "Switch to Dark Theme",
+    "switchToLight": "Switch to Light Theme"
+  },
+  "navGroups": {
+    "studio": "Studio",
+    "catalog": "Catalog",
+    "operations": "Ops & Sync",
+    "admin": "Governance"
+  },
+  "safeMode": {
+    "bannerTitle": "Sidecar Crash Circuit Breaker · Safe Mode Active",
+    "bannerDesc": "Repeated engine failures tripped the circuit breaker into read-only Safe Mode to isolate faults. Studio UI remains 100% available for log inspection and snapshot rollback.",
+    "uiAvailableBadge": "UI 100% Available",
+    "restartAction": "Restart Engine",
+    "restarting": "Restarting...",
+    "rollbackAction": "Snapshot Rollback",
+    "viewLogsAction": "Inspect Logs"
+  },
+  "commandPalette": {
+    "placeholder": "Type a command or jump to layers, styles, tile cache, sync...",
+    "empty": "No matching commands or pages",
+    "catAll": "All",
+    "catLayers": "Layers",
+    "catStyles": "Styles",
+    "catCache": "Cache",
+    "catSync": "Sync",
+    "catNav": "Navigation",
+    "catAction": "Actions",
+    "hintNavigate": "Navigate",
+    "hintRun": "Run",
+    "hintClose": "Close"
   },
   "common": {
     "save": "Save",

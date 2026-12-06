@@ -76,7 +76,7 @@ export function createOfflineBaseStyle(
       id: 'gs-background',
       type: 'background',
       paint: {
-        'background-color': theme === 'dark' ? '#0b1220' : '#e8eff7',
+        'background-color': theme === 'dark' ? '#0A101A' : '#E6EEF6',
       },
     },
   ];
@@ -279,15 +279,19 @@ export function MapLibreCanvas({
       })
     : null;
 
+  const isVectorActive = mapPreviewMode === 'vector' && !usePlainServerRaster;
+  const isWmsActive = mapPreviewMode === 'wms' || usePlainServerRaster;
+
   return (
-    <div className={cn('relative h-full w-full overflow-hidden bg-bg-canvas', className)}>
-      {/* Top-left preview mode & diagnostics toolbar */}
-      <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center gap-1.5">
-        <div className="flex items-center rounded-md border border-border-default bg-bg-elevated/95 p-0.5 shadow-md backdrop-blur-xs">
+    <div className={cn('relative h-full w-full overflow-hidden gs-map-backdrop', className)}>
+      {/* Top-left Studio 2.0 floating glass HUD capsule toolbar */}
+      <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center gap-2">
+        <div className="gs-glass-hud flex items-center gap-0.5 rounded-full p-1">
           <Button
             size="xs"
-            variant={mapPreviewMode === 'vector' && !usePlainServerRaster ? 'primary' : 'ghost'}
+            variant={isVectorActive ? 'primary' : 'ghost'}
             disabled={!gpuInfo.supported}
+            className={cn('rounded-full px-2.5', isVectorActive && 'gs-glow-accent')}
             onClick={() => {
               setServerRasterFallback(false);
               setMapPreviewMode('vector');
@@ -298,16 +302,19 @@ export function MapLibreCanvas({
           </Button>
           <Button
             size="xs"
-            variant={mapPreviewMode === 'wms' || usePlainServerRaster ? 'primary' : 'ghost'}
+            variant={isWmsActive ? 'primary' : 'ghost'}
+            className={cn('rounded-full px-2.5', isWmsActive && 'gs-glow-accent')}
             onClick={() => setMapPreviewMode('wms')}
           >
             <Server className="h-3 w-3" />
             <span>WMS (Authoritative)</span>
           </Button>
+          <span className="mx-0.5 h-3.5 w-px bg-border-default/80" aria-hidden="true" />
           <Button
             size="xs"
             variant={tileDebug ? 'subtle' : 'ghost'}
             disabled={usePlainServerRaster}
+            className="rounded-full px-1.5"
             onClick={() => setTileDebug((v) => !v)}
             title="Toggle Tile Grid Boundaries"
           >
@@ -317,6 +324,7 @@ export function MapLibreCanvas({
             size="xs"
             variant="ghost"
             disabled={usePlainServerRaster}
+            className="rounded-full px-1.5"
             onClick={() => mapRef.current?.easeTo({ pitch: 0, bearing: 0, duration: 300 })}
             title="Reset North / Pitch"
           >
@@ -326,6 +334,7 @@ export function MapLibreCanvas({
             size="xs"
             variant="ghost"
             disabled={usePlainServerRaster}
+            className="rounded-full px-1.5"
             onClick={() => mapRef.current?.fitBounds([[-180, -70], [180, 75]], { padding: 24 })}
             title="Zoom to World"
           >
@@ -334,8 +343,11 @@ export function MapLibreCanvas({
         </div>
 
         {gpuInfo.isSoftware && (
-          <Badge variant="warning" className="shadow-sm">
-            <AlertTriangle className="h-3 w-3" />
+          <Badge
+            variant="warning"
+            className="gs-glass-hud rounded-full border-status-warn/40 bg-status-warn-soft px-2.5 py-1 text-status-warn"
+          >
+            <AlertTriangle className="h-3 w-3 shrink-0" />
             <span>Software GPU ({gpuInfo.renderer}) · Server WMS Fallback</span>
           </Badge>
         )}
@@ -344,31 +356,44 @@ export function MapLibreCanvas({
       </div>
 
       {usePlainServerRaster ? (
-        <div className="flex h-full w-full flex-col items-center justify-center bg-bg-panel p-6 text-center">
+        <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
           {fallbackWmsUrl ? (
-            <img
-              src={fallbackWmsUrl}
-              alt={activeLayerName ?? 'WMS Server Preview'}
-              className="max-h-full max-w-full rounded border border-border-default bg-bg-surface object-contain shadow-md"
-            />
+            <div className="gs-card-elevated flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-2xl border border-border-default bg-bg-surface p-2">
+              <img
+                src={fallbackWmsUrl}
+                alt={activeLayerName ?? 'WMS Server Preview'}
+                className="max-h-full max-w-full rounded-xl bg-bg-panel object-contain"
+              />
+            </div>
           ) : (
-            <div className="max-w-md space-y-2 rounded-lg border border-border-subtle bg-bg-surface p-5 shadow-xs">
-              <div className="text-xs font-semibold text-text-primary">
-                Server-Side Authoritative Raster Preview Mode
+            <div className="gs-card-elevated max-w-md space-y-3 rounded-2xl border border-border-default bg-bg-surface/95 p-6 backdrop-blur-sm">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
+                <Server className="h-5 w-5" />
               </div>
-              <p className="text-xs text-text-muted">
-                WebGL hardware acceleration is unavailable or raster fallback is enabled. Select a
-                layer from the catalog tree to render an authoritative server-side WMS GetMap
-                preview.
-              </p>
+              <div className="space-y-1.5">
+                <div className="text-sm font-semibold tracking-tight text-text-primary">
+                  Server-Side Authoritative Raster Preview Mode
+                </div>
+                <p className="text-xs leading-relaxed text-text-secondary">
+                  WebGL hardware acceleration is unavailable or raster fallback is enabled. Select a
+                  layer from the catalog tree to render an authoritative server-side WMS GetMap
+                  preview.
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-panel px-2.5 py-0.5 font-mono text-[11px] text-text-muted">
+                <span>GPU: {gpuInfo.renderer}</span>
+              </div>
               {gpuInfo.supported && (
-                <Button
-                  size="xs"
-                  variant="outline"
-                  onClick={() => setServerRasterFallback(false)}
-                >
-                  Force Enable MapLibre WebGL
-                </Button>
+                <div className="pt-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full px-3.5"
+                    onClick={() => setServerRasterFallback(false)}
+                  >
+                    Force Enable MapLibre WebGL
+                  </Button>
+                </div>
               )}
             </div>
           )}

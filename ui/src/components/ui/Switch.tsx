@@ -20,17 +20,20 @@ export const Switch = React.forwardRef<
       ref={ref}
       id={controlId}
       className={cn(
-        'peer inline-flex h-4.5 w-8 shrink-0 cursor-pointer items-center rounded-full border border-border-default',
-        'bg-bg-input transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60',
-        'disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-accent data-[state=checked]:border-accent',
+        'peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-border-default p-0.5',
+        'bg-bg-active/90 transition-all duration-150 hover:border-border-strong',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
+        'disabled:cursor-not-allowed disabled:opacity-50',
+        'data-[state=checked]:bg-accent data-[state=checked]:border-accent',
         className,
       )}
       {...props}
     >
       <SwitchPrimitive.Thumb
         className={cn(
-          'pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform',
-          'translate-x-0.5 data-[state=checked]:translate-x-3.5',
+          'pointer-events-none block h-3.5 w-3.5 rounded-full shadow-sm transition-transform duration-150',
+          'bg-text-muted data-[state=checked]:bg-text-inverse',
+          'translate-x-0 data-[state=checked]:translate-x-4',
         )}
       />
     </SwitchPrimitive.Root>

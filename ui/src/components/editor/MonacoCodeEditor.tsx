@@ -135,21 +135,48 @@ function ensureMonacoEnvironment(): void {
     },
   });
 
-  // Register custom dark/light studio themes synced with GeoServer-RS design tokens
+  // Register custom Studio 2.0 dark/light themes synced with GeoServer-RS design tokens
   monaco.editor.defineTheme('geoserver-dark', {
     base: 'vs-dark',
     inherit: true,
     rules: [
       { token: 'keyword', foreground: '38BDF8', fontStyle: 'bold' },
+      { token: 'tag', foreground: '38BDF8' },
+      { token: 'attribute.name', foreground: '60A5FA' },
       { token: 'type.identifier', foreground: 'A78BFA' },
-      { token: 'string', foreground: '4ADE80' },
+      { token: 'entity.name.function', foreground: 'A78BFA' },
+      { token: 'predefined', foreground: 'A78BFA' },
+      { token: 'string', foreground: '34D399' },
+      { token: 'string.value.json', foreground: '34D399' },
+      { token: 'string.key.json', foreground: '38BDF8' },
+      { token: 'attribute.value', foreground: '34D399' },
       { token: 'number', foreground: 'FBBF24' },
+      { token: 'comment', foreground: '64748B', fontStyle: 'italic' },
+      { token: 'delimiter', foreground: '8B9BB2' },
     ],
     colors: {
-      'editor.background': '#0d1117',
-      'editor.lineHighlightBackground': '#161f2c',
-      'editorLineNumber.foreground': '#64748b',
-      'editorGutter.background': '#0d1117',
+      'editor.background': '#080C12',
+      'editor.foreground': '#F1F5F9',
+      'editor.lineHighlightBackground': '#0E141F',
+      'editor.lineHighlightBorder': '#1B2537',
+      'editor.selectionBackground': '#38BDF833',
+      'editor.inactiveSelectionBackground': '#38BDF81C',
+      'editorCursor.foreground': '#38BDF8',
+      'editorLineNumber.foreground': '#64748B',
+      'editorLineNumber.activeForeground': '#CBD5E1',
+      'editorGutter.background': '#080C12',
+      'editorIndentGuide.background1': '#1B2537',
+      'editorIndentGuide.activeBackground1': '#26344B',
+      'editorWidget.background': '#151E2E',
+      'editorWidget.border': '#26344B',
+      'editorSuggestWidget.background': '#151E2E',
+      'editorSuggestWidget.border': '#26344B',
+      'editorSuggestWidget.selectedBackground': '#223049',
+      'editorHoverWidget.background': '#151E2E',
+      'editorHoverWidget.border': '#26344B',
+      'scrollbarSlider.background': '#3B4F6E66',
+      'scrollbarSlider.hoverBackground': '#3B4F6E99',
+      'scrollbarSlider.activeBackground': '#3B4F6ECC',
     },
   });
 
@@ -158,14 +185,42 @@ function ensureMonacoEnvironment(): void {
     inherit: true,
     rules: [
       { token: 'keyword', foreground: '0284C7', fontStyle: 'bold' },
+      { token: 'tag', foreground: '0284C7' },
+      { token: 'attribute.name', foreground: '2563EB' },
       { token: 'type.identifier', foreground: '7C3AED' },
-      { token: 'string', foreground: '15803D' },
-      { token: 'number', foreground: 'B45309' },
+      { token: 'entity.name.function', foreground: '7C3AED' },
+      { token: 'predefined', foreground: '7C3AED' },
+      { token: 'string', foreground: '059669' },
+      { token: 'string.value.json', foreground: '059669' },
+      { token: 'string.key.json', foreground: '0284C7' },
+      { token: 'attribute.value', foreground: '059669' },
+      { token: 'number', foreground: 'D97706' },
+      { token: 'comment', foreground: '94A3B8', fontStyle: 'italic' },
+      { token: 'delimiter', foreground: '64748B' },
     ],
     colors: {
-      'editor.background': '#ffffff',
-      'editor.lineHighlightBackground': '#f1f5f9',
-      'editorLineNumber.foreground': '#94a3b8',
+      'editor.background': '#FFFFFF',
+      'editor.foreground': '#0F172A',
+      'editor.lineHighlightBackground': '#F1F5F9',
+      'editor.lineHighlightBorder': '#E2E8F0',
+      'editor.selectionBackground': '#0284C729',
+      'editor.inactiveSelectionBackground': '#0284C717',
+      'editorCursor.foreground': '#0284C7',
+      'editorLineNumber.foreground': '#94A3B8',
+      'editorLineNumber.activeForeground': '#334155',
+      'editorGutter.background': '#FFFFFF',
+      'editorIndentGuide.background1': '#E2E8F0',
+      'editorIndentGuide.activeBackground1': '#CBD5E1',
+      'editorWidget.background': '#FFFFFF',
+      'editorWidget.border': '#CBD5E1',
+      'editorSuggestWidget.background': '#FFFFFF',
+      'editorSuggestWidget.border': '#CBD5E1',
+      'editorSuggestWidget.selectedBackground': '#EEF2F7',
+      'editorHoverWidget.background': '#FFFFFF',
+      'editorHoverWidget.border': '#CBD5E1',
+      'scrollbarSlider.background': '#94A3B866',
+      'scrollbarSlider.hoverBackground': '#64748B88',
+      'scrollbarSlider.activeBackground': '#64748BBB',
     },
   });
 }
@@ -219,10 +274,10 @@ export function MonacoCodeEditor({
       wordWrap,
       fontSize: 12,
       lineHeight: 19,
-      fontFamily: '"Cascadia Code", "JetBrains Mono", Consolas, monospace',
+      fontFamily: '"JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace',
       tabSize: 2,
       scrollBeyondLastLine: false,
-      renderLineHighlight: 'gutter',
+      renderLineHighlight: 'all',
       smoothScrolling: true,
       padding: { top: 8, bottom: 8 },
     });
@@ -264,8 +319,9 @@ export function MonacoCodeEditor({
     }
   }, [language]);
 
-  // Sync theme
+  // Sync theme seamlessly across editor surface & syntax tokens
   useEffect(() => {
+    ensureMonacoEnvironment();
     monaco.editor.setTheme(theme === 'dark' ? 'geoserver-dark' : 'geoserver-light');
   }, [theme]);
 
@@ -302,9 +358,10 @@ export function MonacoCodeEditor({
   return (
     <div
       ref={containerRef}
+      data-theme={theme}
       style={{ height }}
       className={cn(
-        'w-full overflow-hidden rounded-md border border-border-subtle bg-bg-input',
+        'w-full overflow-hidden rounded-lg border border-border-default bg-bg-surface dark:bg-bg-canvas transition-colors',
         className,
       )}
     />

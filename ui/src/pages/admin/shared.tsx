@@ -28,25 +28,25 @@ export function AdminPageHeader({
   return (
     <header
       className={cn(
-        'flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-4 py-3',
+        'flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-5 py-3.5 transition-colors',
         className,
       )}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-3 min-w-0">
         {icon && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent/20 shadow-xs">
             {icon}
           </div>
         )}
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-sm font-semibold tracking-tight text-text-primary truncate">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-base font-semibold tracking-tight text-text-primary truncate">
               {title}
             </h1>
             {badge}
           </div>
           {subtitle && (
-            <p className="text-xs text-text-muted truncate mt-0.5">{subtitle}</p>
+            <p className="text-xs text-text-muted truncate mt-0.5 leading-relaxed">{subtitle}</p>
           )}
         </div>
       </div>
@@ -67,7 +67,7 @@ export function FieldLabel({
   hint?: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-2 mb-1">
+    <div className="flex items-baseline justify-between gap-2 mb-1.5">
       <label htmlFor={htmlFor} className="text-xs font-medium text-text-secondary">
         {children}
         {required && <span className="text-status-err ml-0.5">*</span>}

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Database,
   Folder,
+  FolderTree,
   Layers,
   Map as MapIcon,
   Palette,
@@ -76,6 +77,11 @@ export function CatalogSidebar({ onEntitySelect }: CatalogSidebarProps) {
     void layerGroupsQuery.refetch();
     void stylesQuery.refetch();
   };
+
+  const workspaceCount = workspacesQuery.data?.items.length ?? 0;
+  const storeCount = storesQuery.data?.items.length ?? 0;
+  const layerCount = layersQuery.data?.items.length ?? 0;
+  const styleCount = stylesQuery.data?.items.length ?? 0;
 
   const treeNodes = useMemo<TreeNodeData<SelectedEntity | { route: string }>[]>(() => {
     const workspaces = workspacesQuery.data?.items ?? [];
@@ -175,7 +181,7 @@ export function CatalogSidebar({ onEntitySelect }: CatalogSidebarProps) {
       sublabel: g.mode,
       icon: <Layers className="h-3.5 w-3.5 text-accent" />,
       badge: (
-        <Badge variant="outline" className="text-[9px] py-0">
+        <Badge variant="outline" className="text-[9px] py-0 tabular-nums">
           {g.items.length}
         </Badge>
       ),
@@ -192,9 +198,12 @@ export function CatalogSidebar({ onEntitySelect }: CatalogSidebarProps) {
       id: `style:${st.id}`,
       label: st.name,
       sublabel: st.source_format,
-      icon: <Palette className="h-3.5 w-3.5 text-accent" />,
+      icon: <Palette className="h-3.5 w-3.5 text-status-sync" />,
       badge: (
-        <Badge variant="secondary" className="text-[9px] py-0">
+        <Badge
+          variant={st.source_format === 'MAPLIBRE_JSON' ? 'info' : 'secondary'}
+          className="text-[9px] py-0"
+        >
           {st.source_format === 'MAPLIBRE_JSON' ? 'JSON' : 'SLD'}
         </Badge>
       ),
@@ -212,7 +221,11 @@ export function CatalogSidebar({ onEntitySelect }: CatalogSidebarProps) {
         id: 'root:workspaces',
         label: t('sidebar.workspacesGroup'),
         icon: <Folder className="h-3.5 w-3.5 text-status-warn" />,
-        badge: <Badge variant="secondary">{workspaces.length}</Badge>,
+        badge: (
+          <Badge variant="secondary" className="tabular-nums">
+            {workspaces.length}
+          </Badge>
+        ),
         actions: (
           <button
             type="button"
@@ -230,15 +243,23 @@ export function CatalogSidebar({ onEntitySelect }: CatalogSidebarProps) {
         id: 'root:layer-groups',
         label: t('sidebar.layerGroupsGroup'),
         icon: <Layers className="h-3.5 w-3.5 text-accent" />,
-        badge: <Badge variant="secondary">{groups.length}</Badge>,
+        badge: (
+          <Badge variant="secondary" className="tabular-nums">
+            {groups.length}
+          </Badge>
+        ),
         meta: { route: '/layer-groups' },
         children: groupNodes,
       },
       {
         id: 'root:styles',
         label: t('sidebar.stylesGroup'),
-        icon: <Palette className="h-3.5 w-3.5 text-accent" />,
-        badge: <Badge variant="secondary">{styles.length}</Badge>,
+        icon: <Palette className="h-3.5 w-3.5 text-status-sync" />,
+        badge: (
+          <Badge variant="secondary" className="tabular-nums">
+            {styles.length}
+          </Badge>
+        ),
         actions: (
           <button
             type="button"
@@ -287,12 +308,15 @@ export function CatalogSidebar({ onEntitySelect }: CatalogSidebarProps) {
 
   return (
     <aside className="flex h-full w-full flex-col bg-bg-panel border-r border-border-subtle select-none">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-1 px-2.5 py-2 border-b border-border-subtle">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted truncate">
-          {t('sidebar.catalogTitle')}
-        </span>
-        <div className="flex items-center gap-0.5">
+      {/* Studio 2.0 Panel Header */}
+      <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-border-subtle bg-bg-surface/70">
+        <div className="flex items-center gap-2 min-w-0">
+          <FolderTree className="h-3.5 w-3.5 text-accent shrink-0" />
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary truncate">
+            {t('sidebar.catalogTitle')}
+          </span>
+        </div>
+        <div className="flex items-center gap-0.5 shrink-0">
           <Tooltip content={t('sidebar.newStore')}>
             <Button
               size="icon-sm"
@@ -310,14 +334,16 @@ export function CatalogSidebar({ onEntitySelect }: CatalogSidebarProps) {
               onClick={handleRefreshAll}
               aria-label={t('sidebar.refresh')}
             >
-              <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin text-accent' : ''}`} />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-accent' : ''}`}
+              />
             </Button>
           </Tooltip>
         </div>
       </div>
 
-      {/* Instant Filter */}
-      <div className="p-2 border-b border-border-subtle">
+      {/* Instant Filter + Quick Count Strip */}
+      <div className="p-2.5 space-y-2 border-b border-border-subtle bg-bg-panel">
         <Input
           inputSize="sm"
           leftIcon={<Search className="h-3.5 w-3.5" />}
@@ -327,16 +353,46 @@ export function CatalogSidebar({ onEntitySelect }: CatalogSidebarProps) {
           onClear={() => setSearchQuery('')}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
+
+        <div className="grid grid-cols-4 gap-1">
+          {[
+            { label: 'WS', count: workspaceCount, route: '/workspaces', tone: 'text-status-warn' },
+            { label: 'DS', count: storeCount, route: '/stores', tone: 'text-status-info' },
+            { label: 'LYR', count: layerCount, route: '/layers', tone: 'text-status-ok' },
+            { label: 'STY', count: styleCount, route: '/styles', tone: 'text-status-sync' },
+          ].map((stat) => (
+            <button
+              key={stat.label}
+              type="button"
+              onClick={() => navigate(stat.route)}
+              className="flex flex-col items-center justify-center rounded-lg border border-border-subtle bg-bg-surface py-1 px-1 hover:border-border-default hover:bg-bg-hover transition-colors cursor-pointer"
+            >
+              <span className={`font-mono text-[11px] font-semibold tabular-nums ${stat.tone}`}>
+                {stat.count}
+              </span>
+              <span className="text-[9px] font-mono uppercase tracking-wider text-text-muted">
+                {stat.label}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Catalog Tree */}
-      <div className="flex-1 overflow-auto p-1.5">
+      <div className="flex-1 overflow-auto p-2">
         <Tree
           nodes={treeNodes}
           selectedId={selectedTreeId}
           defaultExpandedIds={['root:workspaces', 'root:styles']}
           filterText={searchQuery}
-          emptyMessage={t('sidebar.emptyCatalog')}
+          emptyMessage={
+            <div className="flex flex-col items-center justify-center py-8 px-3 text-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-subtle bg-bg-surface text-text-muted">
+                <FolderTree className="h-4 w-4" />
+              </div>
+              <span className="text-xs text-text-muted">{t('sidebar.emptyCatalog')}</span>
+            </div>
+          }
           onSelect={(node) => {
             const meta = node.meta;
             if (!meta) return;

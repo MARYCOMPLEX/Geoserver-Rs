@@ -8,10 +8,13 @@ import {
   ArrowDown,
   ArrowUp,
   Box,
+  Check,
+  ChevronLeft,
   Columns2,
   Compass,
   Copy,
   Crosshair,
+  Edit3,
   Eye,
   EyeOff,
   Grid3x3,
@@ -66,6 +69,8 @@ maplibregl.setWorkerUrl(maplibreWorkerUrl);
 const LOCAL_CJK_IDEOGRAPH_FONT =
   "'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif";
 
+const LAYER_PALETTE = ['#38BDF8', '#34D399', '#FBBF24', '#A78BFA', '#FB7185'] as const;
+
 interface LayerStackItem {
   layerId: string;
   qualifiedName: string;
@@ -75,6 +80,7 @@ interface LayerStackItem {
   visible: boolean;
   opacity: number; // 0..1
   styleName: string;
+  color: string;
 }
 
 interface IdentifyRecord {
@@ -112,12 +118,12 @@ function buildMapStyle(opts: {
       id: 'gs-studio-bg',
       type: 'background',
       paint: {
-        'background-color': opts.theme === 'dark' ? '#0b1220' : '#eaf1f8',
+        'background-color': opts.theme === 'dark' ? '#0A101A' : '#E6EEF6',
       },
     },
   ];
 
-  // Subtle offline graticule-like canvas grid using GeoJSON (100% offline, zero CDN)
+  // Subtle offline graticule canvas grid using GeoJSON (100% offline, zero CDN)
   const graticuleFeatures: Array<{
     type: 'Feature';
     geometry: { type: 'LineString'; coordinates: number[][] };
@@ -149,7 +155,7 @@ function buildMapStyle(opts: {
     type: 'line',
     source: 'gs-offline-graticule',
     paint: {
-      'line-color': opts.theme === 'dark' ? '#1e293b' : '#cbd5e1',
+      'line-color': opts.theme === 'dark' ? '#1B2537' : '#CBD5E1',
       'line-width': 0.8,
       'line-dasharray': [2, 3],
     },
@@ -168,8 +174,7 @@ function buildMapStyle(opts: {
       const sourceLayer = item.qualifiedName.includes(':')
         ? (item.qualifiedName.split(':')[1] ?? item.qualifiedName)
         : item.qualifiedName;
-      const palette = ['#38bdf8', '#22c55e', '#f97316', '#a855f7', '#eab308'];
-      const color = palette[idx % palette.length] ?? '#38bdf8';
+      const color = item.color || (LAYER_PALETTE[idx % LAYER_PALETTE.length] ?? '#38BDF8');
 
       layers.push({
         id: `${srcId}-fill`,
@@ -205,7 +210,7 @@ function buildMapStyle(opts: {
           'circle-radius': 5,
           'circle-color': color,
           'circle-opacity': item.opacity,
-          'circle-stroke-color': opts.theme === 'dark' ? '#0d1117' : '#ffffff',
+          'circle-stroke-color': opts.theme === 'dark' ? '#080C12' : '#FFFFFF',
           'circle-stroke-width': 1.5,
         },
       });
@@ -263,13 +268,13 @@ function buildMapStyle(opts: {
         id: 'gs-highlight-fill',
         type: 'fill',
         source: 'gs-highlight-feature',
-        paint: { 'fill-color': '#f59e0b', 'fill-opacity': 0.25 },
+        paint: { 'fill-color': '#FBBF24', 'fill-opacity': 0.28 },
       },
       {
         id: 'gs-highlight-line',
         type: 'line',
         source: 'gs-highlight-feature',
-        paint: { 'line-color': '#f59e0b', 'line-width': 3 },
+        paint: { 'line-color': '#FBBF24', 'line-width': 3 },
       },
       {
         id: 'gs-highlight-point',
@@ -278,8 +283,8 @@ function buildMapStyle(opts: {
         filter: ['==', ['geometry-type'], 'Point'],
         paint: {
           'circle-radius': 7,
-          'circle-color': '#f59e0b',
-          'circle-stroke-color': '#ffffff',
+          'circle-color': '#FBBF24',
+          'circle-stroke-color': opts.theme === 'dark' ? '#080C12' : '#FFFFFF',
           'circle-stroke-width': 2,
         },
       },
@@ -332,13 +337,14 @@ export function MapStudioPage() {
   const catalogLayers = layersQuery.data?.items ?? [];
   const catalogStyles = stylesQuery.data?.items ?? [];
 
-  // Layer stack state (visibility, opacity, z-order, style override)
+  // Layer stack state (visibility, opacity, z-order, style override, palette dot)
   const [layerStack, setLayerStack] = useState<LayerStackItem[]>([]);
   const [activeLayerId, setActiveLayerId] = useState<string | null>(null);
   const [layersDrawerOpen, setLayersDrawerOpen] = useState(true);
   const [attributeOpen, setAttributeOpen] = useState(true);
-  const [attributeHeight, setAttributeHeight] = useState(250);
+  const [attributeHeight, setAttributeHeight] = useState(256);
   const [urlsDialogOpen, setUrlsDialogOpen] = useState(false);
+  const [copiedQuickKey, setCopiedQuickKey] = useState<string | null>(null);
 
   // Preview, Swipe, 2.5D Pitch, Tile Grid, CRS & Fallback BBOX
   const [gpuInfo, setGpuInfo] = useState(() => detectWebGLCapability());
@@ -355,12 +361,16 @@ export function MapStudioPage() {
   const [swipeLeftStyle, setSwipeLeftStyle] = useState('');
   const [swipeRightStyle, setSwipeRightStyle] = useState('');
 
-  // Identify & Feature Highlight / Geometry Pick state
+  // Identify, Feature Highlight, Geometry Pick & External WFS-T Edit state
   const [identifyEnabled, setIdentifyEnabled] = useState(true);
   const [identifyResult, setIdentifyResult] = useState<IdentifyResult | null>(null);
   const [highlightedFeature, setHighlightedFeature] = useState<MapFeature | null>(null);
   const [pickingGeometry, setPickingGeometry] = useState(false);
   const [pickedCoordinate, setPickedCoordinate] = useState<{ lng: number; lat: number } | null>(null);
+  const [externalEditRequest, setExternalEditRequest] = useState<{
+    feature: MapFeature;
+    nonce: number;
+  } | null>(null);
 
   const primaryMapContainerRef = useRef<HTMLDivElement>(null);
   const swipeRightMapContainerRef = useRef<HTMLDivElement>(null);
@@ -394,11 +404,10 @@ export function MapStudioPage() {
 
     setLayerStack((prev) => {
       if (prev.length > 0) {
-        // Merge any newly published layers while preserving user toggles
         const existingIds = new Set(prev.map((i) => i.layerId));
         const extras: LayerStackItem[] = catalogLayers
           .filter((l) => !existingIds.has(l.id))
-          .map((l) => ({
+          .map((l, extraIdx) => ({
             layerId: l.id,
             qualifiedName: l.qualified_name || l.name,
             title: l.title || l.name,
@@ -407,6 +416,7 @@ export function MapStudioPage() {
             visible: false,
             opacity: 1,
             styleName: l.default_style_name ?? '',
+            color: LAYER_PALETTE[(prev.length + extraIdx) % LAYER_PALETTE.length] ?? '#38BDF8',
           }));
         if (isNewRequest && requestedParam) {
           return [...prev, ...extras].map((item) =>
@@ -432,6 +442,7 @@ export function MapStudioPage() {
           visible: matchesParam,
           opacity: 1,
           styleName: l.default_style_name ?? '',
+          color: LAYER_PALETTE[idx % LAYER_PALETTE.length] ?? '#38BDF8',
         };
       });
     });
@@ -459,6 +470,11 @@ export function MapStudioPage() {
     [catalogLayers, activeLayerId, visibleLayers],
   );
 
+  const activeLayerStackItem = useMemo(
+    () => layerStack.find((l) => l.layerId === activeLayerObj?.id) ?? visibleLayers[0] ?? null,
+    [layerStack, activeLayerObj, visibleLayers],
+  );
+
   const activeStoreObj = useMemo(
     () => storesQuery.data?.items?.find((s) => s.id === activeLayerObj?.store_id) ?? null,
     [storesQuery.data, activeLayerObj],
@@ -466,6 +482,9 @@ export function MapStudioPage() {
 
   const usePlainServerRaster = !gpuInfo.supported || serverRasterFallback;
   const isSwipeMode = mapPreviewMode === 'swipe';
+  const isTileGridMode = mapPreviewMode === 'tile-grid';
+  const showTileGrid = isTileGridMode || tileGridOverlay;
+
   const effectivePrimaryMode: 'vector' | 'wms' =
     mapPreviewMode === 'vector' || (isSwipeMode && swipeComparison === 'vector-vs-wms')
       ? 'vector'
@@ -523,6 +542,7 @@ export function MapStudioPage() {
                   visible: true,
                   opacity: 1,
                   styleName: activeLayerObj.default_style_name ?? '',
+                  color: LAYER_PALETTE[0],
                 },
               ]
             : [];
@@ -698,9 +718,9 @@ export function MapStudioPage() {
       pitchWithRotate: true,
     });
 
-    map.showTileBoundaries = tileGridOverlay;
+    map.showTileBoundaries = showTileGrid;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-    map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 100, unit: 'metric' }), 'bottom-left');
 
     const syncViewport = () => {
       const c = map.getCenter();
@@ -801,7 +821,7 @@ export function MapStudioPage() {
       attributionControl: false,
     });
 
-    rightMap.showTileBoundaries = tileGridOverlay;
+    rightMap.showTileBoundaries = showTileGrid;
     rightMap.on('move', () => {
       const leftMap = primaryMapRef.current;
       if (!leftMap || syncingRef.current) return;
@@ -842,9 +862,9 @@ export function MapStudioPage() {
 
   // Live tile grid & 2.5D pitch updates
   useEffect(() => {
-    if (primaryMapRef.current) primaryMapRef.current.showTileBoundaries = tileGridOverlay;
-    if (swipeRightMapRef.current) swipeRightMapRef.current.showTileBoundaries = tileGridOverlay;
-  }, [tileGridOverlay]);
+    if (primaryMapRef.current) primaryMapRef.current.showTileBoundaries = showTileGrid;
+    if (swipeRightMapRef.current) swipeRightMapRef.current.showTileBoundaries = showTileGrid;
+  }, [showTileGrid]);
 
   useEffect(() => {
     primaryMapRef.current?.easeTo({ pitch: pitch25D ? 50 : 0, duration: 350 });
@@ -854,7 +874,7 @@ export function MapStudioPage() {
     setViewportStatus({ crs: displayCrs });
   }, [displayCrs, setViewportStatus]);
 
-  // Fit bounds helper (works in both WebGL and Server Raster Fallback!)
+  // Fit bounds helper (works in both WebGL and Server Raster Fallback)
   const fitMapToBbox = useCallback(
     (bbox: [number, number, number, number]) => {
       setLiveBbox(bbox);
@@ -896,6 +916,31 @@ export function MapStudioPage() {
       }
     },
     [fitMapToBbox, tr],
+  );
+
+  // Open WFS-T inline editor directly from floating GetFeatureInfo panel
+  const handleEditIdentifiedFeature = useCallback(
+    (rec: IdentifyRecord) => {
+      const matchedLayer = catalogLayers.find(
+        (l) =>
+          l.qualified_name === rec.layerName ||
+          l.name === rec.layerName ||
+          rec.layerName.endsWith(`:${l.name}`),
+      );
+      if (matchedLayer) {
+        setActiveLayerId(matchedLayer.id);
+      }
+      const feat: MapFeature = {
+        type: 'Feature',
+        id: rec.id,
+        geometry: rec.geometry ?? null,
+        properties: rec.properties,
+      };
+      setHighlightedFeature(feat);
+      setAttributeOpen(true);
+      setExternalEditRequest({ feature: feat, nonce: Date.now() });
+    },
+    [catalogLayers],
   );
 
   // Fallback WMS raster pan/zoom controls
@@ -963,7 +1008,7 @@ export function MapStudioPage() {
     [activeQualifiedName, activeLayerObj],
   );
 
-  // Server fallback static WMS URLs (supports single & swipe comparison!)
+  // Server fallback static WMS URLs (supports single & swipe comparison)
   const visibleLayerNamesCsv = visibleLayers.map((l) => l.qualifiedName).join(',');
   const visibleStylesCsv = visibleLayers.map((l) => l.styleName).join(',');
   const fallbackBboxStr = liveBbox.map((v) => v.toFixed(6)).join(',');
@@ -992,9 +1037,15 @@ export function MapStudioPage() {
       })}&_r=${revisionToken}`
     : null;
 
-  const copyText = async (label: string, text: string) => {
+  const copyText = async (label: string, text: string, quickKey?: string) => {
     await platform.copyToClipboard(text);
     toast.success(tr('Copied to clipboard', '已复制到剪贴板'), label);
+    if (quickKey) {
+      setCopiedQuickKey(quickKey);
+      window.setTimeout(() => {
+        setCopiedQuickKey((prev) => (prev === quickKey ? null : prev));
+      }, 1400);
+    }
   };
 
   const styleOptions = useMemo(
@@ -1005,181 +1056,338 @@ export function MapStudioPage() {
     [catalogStyles, tr],
   );
 
+  const leftSwipeLabel =
+    swipeComparison === 'vector-vs-wms'
+      ? tr('Vector (MVT)', '矢量 (MVT)')
+      : swipeLeftStyle || activeLayerStackItem?.styleName || tr('default', '默认样式');
+
+  const rightSwipeLabel =
+    swipeComparison === 'vector-vs-wms'
+      ? tr('Authoritative WMS', '权威 WMS')
+      : swipeRightStyle || activeLayerStackItem?.styleName || tr('default', '默认样式');
+
+  const quickConnectItems = useMemo(
+    () => [
+      { key: 'wms', label: 'WMS', toastLabel: 'WMS 1.3.0 URL', value: serviceBundle.wms },
+      { key: 'wfs', label: 'WFS', toastLabel: 'WFS 2.0.0 URL', value: serviceBundle.wfs },
+      { key: 'mvt', label: 'MVT', toastLabel: 'MVT Vector Tiles URL', value: serviceBundle.mvt },
+      {
+        key: 'qgis',
+        label: tr('QGIS', 'QGIS 片段'),
+        toastLabel: 'QGIS 3.x / PyQGIS Snippet',
+        value: serviceBundle.qgisSnippet,
+      },
+    ],
+    [serviceBundle, tr],
+  );
+
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-bg-canvas">
-      {/* Studio Map Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-3 py-1.5 shrink-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {/* Preview Mode Segmented Switcher */}
-          <div className="flex items-center rounded-md border border-border-default bg-bg-panel p-0.5">
-            <Button
-              size="xs"
-              variant={mapPreviewMode === 'vector' && !usePlainServerRaster ? 'primary' : 'ghost'}
-              disabled={!gpuInfo.supported}
-              onClick={() => {
-                setServerRasterFallback(false);
-                setMapPreviewMode('vector');
-              }}
-            >
-              <Layers className="h-3 w-3" />
-              <span>{tr('Vector 2D/2.5D', '矢量 2D/2.5D')}</span>
-            </Button>
-            <Button
-              size="xs"
-              variant={(mapPreviewMode === 'wms' || usePlainServerRaster) && !isSwipeMode ? 'primary' : 'ghost'}
-              onClick={() => setMapPreviewMode('wms')}
-            >
-              <Server className="h-3 w-3" />
-              <span>{tr('Server WMS', '服务端 WMS')}</span>
-            </Button>
-            <Button
-              size="xs"
-              variant={isSwipeMode ? 'primary' : 'ghost'}
-              onClick={() => setMapPreviewMode('swipe')}
-            >
-              <Columns2 className="h-3 w-3" />
-              <span>{tr('Swipe Compare', '卷帘对比')}</span>
-            </Button>
-          </div>
-
-          {/* Authoritative vs Approximate Preview Badge (Review B5) */}
-          {mapPreviewMode === 'vector' && !usePlainServerRaster && (
-            <Badge variant="warning" title={tr('MapLibre vector preview approximates server SLD styling; Server WMS is authoritative.', 'MapLibre 矢量预览为客户端近似渲染，以服务端 WMS 栅格出图为准。')}>
-              <AlertTriangle className="h-3 w-3" />
-              <span>{tr('Approximate Preview', '客户端近似预览')}</span>
-            </Badge>
-          )}
-          {(mapPreviewMode === 'wms' || usePlainServerRaster) && !isSwipeMode && (
-            <Badge variant="success">
-              <Server className="h-3 w-3" />
-              <span>{tr('Authoritative WMS', '权威服务端渲染')}</span>
-            </Badge>
-          )}
-          {gpuInfo.isSoftware && (
-            <Badge variant="warning">
-              <AlertTriangle className="h-3 w-3" />
-              <span>
-                {tr('Software WebGL Fallback', '无硬解 GPU 自动回退 WMS')} ({gpuInfo.renderer})
-              </span>
-            </Badge>
-          )}
-
-          {/* Swipe Sub-Controls */}
-          {isSwipeMode && (
-            <div className="flex flex-wrap items-center gap-1.5 pl-1 border-l border-border-subtle">
-              <Select
-                size="sm"
-                className="w-40"
-                value={swipeComparison}
-                onValueChange={(v) => setSwipeComparison(v as SwipeComparisonKind)}
-                options={[
-                  { value: 'vector-vs-wms', label: tr('Vector vs Server WMS', '矢量 vs 服务端 WMS') },
-                  { value: 'style-vs-style', label: tr('Style A vs Style B (WMS)', '样式 A vs 样式 B (WMS)') },
-                ]}
-              />
-              {swipeComparison === 'style-vs-style' && (
-                <>
-                  <Select
-                    size="sm"
-                    className="w-36"
-                    value={swipeLeftStyle || '__default__'}
-                    onValueChange={(v) => setSwipeLeftStyle(v === '__default__' ? '' : v)}
-                    options={styleOptions}
-                  />
-                  <span className="text-[11px] text-text-muted">vs</span>
-                  <Select
-                    size="sm"
-                    className="w-36"
-                    value={swipeRightStyle || '__default__'}
-                    onValueChange={(v) => setSwipeRightStyle(v === '__default__' ? '' : v)}
-                    options={styleOptions}
-                  />
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Right Map Tools */}
-        <div className="flex flex-wrap items-center gap-1">
-          <Button
-            size="xs"
-            variant={layersDrawerOpen ? 'subtle' : 'ghost'}
-            leftIcon={<Layers className="h-3 w-3" />}
-            onClick={() => setLayersDrawerOpen((v) => !v)}
-          >
-            {tr('Layers', '图层')} ({visibleLayers.length})
-          </Button>
-          <Button
-            size="xs"
-            variant={identifyEnabled ? 'subtle' : 'ghost'}
-            leftIcon={<MousePointerClick className="h-3 w-3" />}
-            onClick={() => setIdentifyEnabled((v) => !v)}
-          >
-            {tr('Identify', '点选查询')}
-          </Button>
-          <Button
-            size="xs"
-            variant={tileGridOverlay ? 'subtle' : 'ghost'}
-            leftIcon={<Grid3x3 className="h-3 w-3" />}
-            onClick={() => setTileGridOverlay((v) => !v)}
-            title={tr('Toggle Tile Grid Debug Overlay', '切换瓦片网格调试叠加层')}
-          >
-            {tr('Tile Grid', '瓦片网格')}
-          </Button>
-          <Button
-            size="xs"
-            variant={pitch25D ? 'subtle' : 'ghost'}
-            disabled={usePlainServerRaster}
-            leftIcon={<Box className="h-3 w-3" />}
-            onClick={() => setPitch25D((v) => !v)}
-            title={tr('Toggle 2.5D Tilted View', '切换 2.5D 倾斜视角')}
-          >
-            2.5D
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            leftIcon={<Link2 className="h-3 w-3" />}
-            onClick={() => setUrlsDialogOpen(true)}
-          >
-            {tr('Service URLs', '服务地址')}
-          </Button>
-          <Button
-            size="xs"
-            variant={attributeOpen ? 'subtle' : 'ghost'}
-            leftIcon={<Table2 className="h-3 w-3" />}
-            onClick={() => setAttributeOpen((v) => !v)}
-          >
-            {tr('Attributes', '属性表')}
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            onClick={() => setRevisionToken((r) => r + 1)}
-            title={tr('Force refresh WMS tiles', '强制刷新地图')}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Main SplitPane: Top Map Stage + Bottom Integrated Virtual-Scrolling Attribute Table */}
-      <div className="flex-1 overflow-hidden">
+      {/* Main Vertical SplitPane: Top Canvas-First Map Studio + Bottom CQL2 Attribute Studio */}
+      <div className="flex-1 min-h-0 overflow-hidden">
         <SplitPane
           direction="vertical"
           primary="second"
           size={attributeHeight}
-          defaultSize={250}
-          minSize={150}
+          defaultSize={256}
+          minSize={156}
           maxSize={520}
           secondCollapsed={!attributeOpen}
           onSizeChange={setAttributeHeight}
           first={
-            <div className="relative flex h-full w-full flex-col overflow-hidden">
+            <div className="flex h-full w-full overflow-hidden">
+              {/* Left Canvas Layer Control Column */}
+              {layersDrawerOpen && (
+                <aside className="flex h-full w-[276px] shrink-0 flex-col border-r border-border-subtle bg-bg-panel overflow-hidden">
+                  {/* Column Header */}
+                  <div className="flex items-center justify-between border-b border-border-subtle bg-bg-surface px-3 py-2.5 shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
+                        <Layers className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="text-xs font-semibold text-text-primary truncate">
+                        {tr('Canvas Layers', '画布图层控制')}
+                      </span>
+                      <Badge variant="secondary" className="font-mono text-[10px] py-0 tabular-nums">
+                        {visibleLayers.length}/{layerStack.length}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => setRevisionToken((r) => r + 1)}
+                        title={tr('Force refresh map tiles', '刷新画布瓦片')}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => setLayersDrawerOpen(false)}
+                        title={tr('Collapse layers panel', '收起图层栏')}
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Layer Cards List */}
+                  <div className="flex-1 overflow-auto p-2.5 space-y-2">
+                    {layerStack.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border-default bg-bg-surface/60 px-3 py-8 text-center text-xs text-text-muted">
+                        {tr(
+                          'No published layers yet. Import data or publish a store first.',
+                          '暂无已发布图层，请先导入数据或发布数据源图层。',
+                        )}
+                      </div>
+                    ) : (
+                      layerStack.map((item, idx) => {
+                        const isActive = item.layerId === activeLayerObj?.id;
+                        const opacityPct = Math.round(item.opacity * 100);
+                        return (
+                          <div
+                            key={item.layerId}
+                            onClick={() => setActiveLayerId(item.layerId)}
+                            className={cn(
+                              'rounded-xl border p-2.5 transition-all cursor-pointer space-y-2',
+                              isActive
+                                ? 'border-accent/60 bg-accent-soft/55 shadow-xs'
+                                : 'border-border-subtle bg-bg-surface hover:border-border-default hover:bg-bg-hover/50',
+                            )}
+                          >
+                            {/* Top Row: Color Dot + Visibility + Name + Quick Actions */}
+                            <div className="flex items-center justify-between gap-1.5">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span
+                                  className={cn(
+                                    'h-2.5 w-2.5 rounded-full shrink-0 transition-opacity',
+                                    !item.visible && 'bg-border-strong opacity-50',
+                                    item.visible && isActive && 'ring-2 ring-accent/30',
+                                  )}
+                                  style={item.visible ? { backgroundColor: item.color } : undefined}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLayerStack((prev) =>
+                                      prev.map((l) =>
+                                        l.layerId === item.layerId
+                                          ? { ...l, visible: !l.visible }
+                                          : l,
+                                      ),
+                                    );
+                                  }}
+                                  className="rounded p-0.5 text-text-secondary hover:text-accent transition-colors cursor-pointer shrink-0"
+                                  title={tr('Toggle visibility', '切换显隐')}
+                                >
+                                  {item.visible ? (
+                                    <Eye className="h-3.5 w-3.5 text-accent" />
+                                  ) : (
+                                    <EyeOff className="h-3.5 w-3.5 text-text-subtle" />
+                                  )}
+                                </button>
+                                <span
+                                  className={cn(
+                                    'text-xs font-medium truncate',
+                                    item.visible ? 'text-text-primary' : 'text-text-muted',
+                                  )}
+                                  title={item.qualifiedName}
+                                >
+                                  {item.qualifiedName}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-0.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleMoveLayer(idx, -1);
+                                  }}
+                                  disabled={idx === 0}
+                                  title={tr('Move up', '上移一层')}
+                                  className="rounded p-0.5 text-text-muted hover:bg-bg-active hover:text-text-primary disabled:opacity-30 cursor-pointer"
+                                >
+                                  <ArrowUp className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleMoveLayer(idx, 1);
+                                  }}
+                                  disabled={idx === layerStack.length - 1}
+                                  title={tr('Move down', '下移一层')}
+                                  className="rounded p-0.5 text-text-muted hover:bg-bg-active hover:text-text-primary disabled:opacity-30 cursor-pointer"
+                                >
+                                  <ArrowDown className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleZoomToLayer(item.layerId);
+                                  }}
+                                  title={tr('Zoom to layer extent', '缩放到图层范围')}
+                                  className="rounded p-0.5 text-text-muted hover:bg-bg-active hover:text-accent cursor-pointer"
+                                >
+                                  <Maximize2 className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate(`/styles?layer=${encodeURIComponent(item.qualifiedName)}`);
+                                  }}
+                                  title={tr('Open in Style Studio', '在样式编辑器中打开')}
+                                  className="rounded p-0.5 text-text-muted hover:bg-bg-active hover:text-accent cursor-pointer"
+                                >
+                                  <Palette className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Middle Row: Kind + Left/Right Screen Style Badges */}
+                            <div className="flex flex-wrap items-center gap-1">
+                              <Badge variant="secondary" className="text-[9px] px-1.5 py-0">
+                                {item.kind}
+                              </Badge>
+                              {isSwipeMode ? (
+                                <>
+                                  <span
+                                    className="inline-flex max-w-[104px] items-center gap-1 rounded-full border border-status-info/30 bg-status-info-soft px-1.5 py-0 font-mono text-[9px] font-medium text-status-info"
+                                    title={`${tr('Left screen', '左屏')}: ${leftSwipeLabel}`}
+                                  >
+                                    <span className="shrink-0 font-semibold">L</span>
+                                    <span className="truncate">
+                                      {swipeComparison === 'vector-vs-wms'
+                                        ? 'MVT'
+                                        : swipeLeftStyle || item.styleName || 'default'}
+                                    </span>
+                                  </span>
+                                  <span
+                                    className="inline-flex max-w-[104px] items-center gap-1 rounded-full border border-status-ok/30 bg-status-ok-soft px-1.5 py-0 font-mono text-[9px] font-medium text-status-ok"
+                                    title={`${tr('Right screen', '右屏')}: ${rightSwipeLabel}`}
+                                  >
+                                    <span className="shrink-0 font-semibold">R</span>
+                                    <span className="truncate">
+                                      {swipeComparison === 'vector-vs-wms'
+                                        ? 'WMS'
+                                        : swipeRightStyle || item.styleName || 'default'}
+                                    </span>
+                                  </span>
+                                </>
+                              ) : (
+                                <span
+                                  className="inline-flex max-w-[160px] items-center gap-1 rounded-full border border-border-subtle bg-bg-panel px-1.5 py-0 font-mono text-[9px] text-text-muted"
+                                  title={item.styleName || tr('Default Style', '默认样式')}
+                                >
+                                  <Palette className="h-2.5 w-2.5 shrink-0 text-text-subtle" />
+                                  <span className="truncate">
+                                    {item.styleName || tr('default', '默认样式')}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Bottom Row: Opacity Slider + Percentage */}
+                            <div
+                              className="flex items-center gap-2 pt-0.5"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <span className="text-[10px] text-text-muted shrink-0">
+                                {tr('Opacity', '不透明度')}
+                              </span>
+                              <div className="flex-1 min-w-0">
+                                <Slider
+                                  min={0}
+                                  max={100}
+                                  step={5}
+                                  showValue={false}
+                                  value={[opacityPct]}
+                                  onValueChange={([pct]) => {
+                                    if (pct === undefined) return;
+                                    setLayerStack((prev) =>
+                                      prev.map((l) =>
+                                        l.layerId === item.layerId
+                                          ? { ...l, opacity: pct / 100 }
+                                          : l,
+                                      ),
+                                    );
+                                  }}
+                                />
+                              </div>
+                              <span className="w-8 text-right font-mono text-[10px] font-medium text-text-secondary tabular-nums shrink-0">
+                                {opacityPct}%
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {/* Pinned Compact Quick-Copy Client Connections Card */}
+                  <div className="border-t border-border-subtle bg-bg-surface p-2.5 shrink-0 space-y-2">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Link2 className="h-3.5 w-3.5 text-accent shrink-0" />
+                        <span className="text-[11px] font-semibold text-text-primary truncate">
+                          {tr('Client Connections', '一键复制客户端连接')}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setUrlsDialogOpen(true)}
+                        className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-accent hover:bg-accent-soft transition-colors cursor-pointer"
+                      >
+                        {tr('All URLs', '全部地址')}
+                      </button>
+                    </div>
+
+                    <div
+                      className="rounded-md border border-border-subtle bg-bg-panel px-2 py-1 font-mono text-[10px] text-text-muted truncate"
+                      title={activeQualifiedName || 'workspace:layer'}
+                    >
+                      {activeQualifiedName || 'workspace:layer'}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {quickConnectItems.map((item) => {
+                        const isCopied = copiedQuickKey === item.key;
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => void copyText(item.toastLabel, item.value, item.key)}
+                            className={cn(
+                              'flex h-7 items-center justify-between gap-1 rounded-lg border px-2 text-[11px] font-medium min-w-0 transition-colors cursor-pointer',
+                              isCopied
+                                ? 'border-status-ok/40 bg-status-ok-soft text-status-ok'
+                                : 'border-border-subtle bg-bg-panel text-text-secondary hover:border-accent/40 hover:bg-bg-hover hover:text-text-primary',
+                            )}
+                            title={`${tr('Copy', '复制')} ${item.toastLabel}`}
+                          >
+                            <span className="truncate font-mono">{item.label}</span>
+                            {isCopied ? (
+                              <Check className="h-3 w-3 shrink-0 text-status-ok" />
+                            ) : (
+                              <Copy className="h-3 w-3 shrink-0 text-text-muted" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </aside>
+              )}
+
+              {/* Center Canvas-First Map Main Viewport */}
               <div
                 ref={swipeStageRef}
-                className="relative flex-1 w-full overflow-hidden bg-bg-canvas"
+                className="relative flex-1 min-w-0 h-full overflow-hidden gs-map-backdrop"
                 onPointerMove={(e) => {
                   if (swipeDragging) updateSwipeFromClientX(e.clientX);
                 }}
@@ -1188,7 +1396,7 @@ export function MapStudioPage() {
                 {/* Map Rendering Surface: WebGL MapLibre OR Pure Server WMS Fallback */}
                 {usePlainServerRaster ? (
                   <div
-                    className="relative flex h-full w-full items-center justify-center bg-bg-panel select-none"
+                    className="relative flex h-full w-full items-center justify-center select-none"
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
                       const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
@@ -1229,15 +1437,15 @@ export function MapStudioPage() {
                         )}
                       </>
                     ) : (
-                      <div className="max-w-md rounded-lg border border-border-subtle bg-bg-surface p-5 text-center space-y-2 shadow-sm">
+                      <div className="max-w-md rounded-xl gs-glass-hud p-5 text-center space-y-2">
                         <Server className="h-6 w-6 text-accent mx-auto" />
                         <div className="text-xs font-semibold text-text-primary">
                           {tr('Authoritative Server WMS Fallback Mode', '服务端权威 WMS 回退预览模式')}
                         </div>
                         <p className="text-xs text-text-muted">
                           {tr(
-                            'Toggle one or more layers in the Layers panel to fetch server-rendered WMS imagery.',
-                            '请在左侧图层面板勾选任意图层以请求服务端 WMS 出图预览。',
+                            'Toggle one or more layers in the Canvas Layers panel to fetch server-rendered WMS imagery.',
+                            '请在左侧画布图层栏勾选任意图层以请求服务端 WMS 权威出图。',
                           )}
                         </p>
                       </div>
@@ -1245,7 +1453,7 @@ export function MapStudioPage() {
 
                     {/* Fallback Pan/Zoom Controls */}
                     <div
-                      className="absolute right-3 top-3 z-20 flex flex-col gap-1 rounded-md border border-border-default bg-bg-elevated/95 p-1 shadow-md"
+                      className="absolute right-3 top-3 z-20 flex flex-col gap-1 rounded-xl gs-glass-hud p-1"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <Button size="icon-sm" variant="ghost" onClick={() => zoomFallbackBbox(0.6)} title="Zoom In">
@@ -1292,26 +1500,258 @@ export function MapStudioPage() {
                   </>
                 )}
 
-                {/* Swipe Split-Screen Divider & Side Labels */}
+                {/* Top-Left Floating Layers Reopen Capsule (when left panel is collapsed) */}
+                {!layersDrawerOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setLayersDrawerOpen(true)}
+                    className="absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-full gs-glass-hud px-3 py-1.5 text-xs font-medium text-text-primary hover:border-accent/50 transition-colors cursor-pointer"
+                    title={tr('Show Canvas Layers panel', '展开画布图层栏')}
+                  >
+                    <Layers className="h-3.5 w-3.5 text-accent" />
+                    <span>{tr('Layers', '图层')}</span>
+                    <span className="rounded-full bg-accent-soft px-1.5 py-0 font-mono text-[10px] font-semibold text-accent tabular-nums">
+                      {visibleLayers.length}
+                    </span>
+                  </button>
+                )}
+
+                {/* Top-Center Floating Glass HUD Mode Switcher Capsule Bar */}
+                <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 max-w-[calc(100%-130px)]">
+                  <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-full gs-glass-hud p-1">
+                    {/* Mode 1: MapLibre Vector */}
+                    <button
+                      type="button"
+                      disabled={!gpuInfo.supported}
+                      onClick={() => {
+                        setServerRasterFallback(false);
+                        setTileGridOverlay(false);
+                        setMapPreviewMode('vector');
+                      }}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:pointer-events-none',
+                        mapPreviewMode === 'vector' && !usePlainServerRaster
+                          ? 'bg-accent text-text-inverse shadow-xs'
+                          : 'text-text-secondary hover:bg-bg-hover/80 hover:text-text-primary',
+                      )}
+                      title={tr(
+                        'MapLibre WebGL client vector preview (approximates server SLD)',
+                        'MapLibre 矢量预览（客户端近似渲染，适合高频交互）',
+                      )}
+                    >
+                      <Layers className="h-3.5 w-3.5 shrink-0" />
+                      <span>{tr('MapLibre Vector', 'MapLibre 矢量')}</span>
+                    </button>
+
+                    {/* Mode 2: Authoritative WMS */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTileGridOverlay(false);
+                        setMapPreviewMode('wms');
+                      }}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all whitespace-nowrap cursor-pointer',
+                        (mapPreviewMode === 'wms' || usePlainServerRaster) && !isSwipeMode && !isTileGridMode
+                          ? 'bg-accent text-text-inverse shadow-xs'
+                          : 'text-text-secondary hover:bg-bg-hover/80 hover:text-text-primary',
+                      )}
+                      title={tr('Authoritative server-rendered WMS raster tiles', '服务端权威 WMS 栅格渲染')}
+                    >
+                      <Server className="h-3.5 w-3.5 shrink-0" />
+                      <span>{tr('Authoritative WMS', '权威 WMS')}</span>
+                    </button>
+
+                    {/* Mode 3: Dual-Map Swipe Compare */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTileGridOverlay(false);
+                        setMapPreviewMode('swipe');
+                      }}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all whitespace-nowrap cursor-pointer',
+                        isSwipeMode
+                          ? 'bg-accent text-text-inverse shadow-xs'
+                          : 'text-text-secondary hover:bg-bg-hover/80 hover:text-text-primary',
+                      )}
+                      title={tr('Synchronized dual-map swipe comparison', '双图卷帘分屏对比')}
+                    >
+                      <Columns2 className="h-3.5 w-3.5 shrink-0" />
+                      <span>{tr('Swipe Compare', '双图卷帘对比')}</span>
+                    </button>
+
+                    {/* Mode 4: Tile Grid */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isTileGridMode) {
+                          setTileGridOverlay(false);
+                          setMapPreviewMode('wms');
+                        } else {
+                          setTileGridOverlay(true);
+                          setMapPreviewMode('tile-grid');
+                        }
+                      }}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all whitespace-nowrap cursor-pointer',
+                        isTileGridMode || tileGridOverlay
+                          ? 'bg-accent text-text-inverse shadow-xs'
+                          : 'text-text-secondary hover:bg-bg-hover/80 hover:text-text-primary',
+                      )}
+                      title={tr('Toggle Tile Grid Z/X/Y debug overlay', '切换瓦片网格 Z/X/Y 调试叠加层')}
+                    >
+                      <Grid3x3 className="h-3.5 w-3.5 shrink-0" />
+                      <span>{tr('Tile Grid', '瓦片网格')}</span>
+                    </button>
+
+                    <span className="mx-0.5 h-4 w-px bg-border-default hidden sm:block" />
+
+                    {/* Compact Utility Controls inside Glass Capsule */}
+                    <button
+                      type="button"
+                      onClick={() => setIdentifyEnabled((v) => !v)}
+                      title={tr('Toggle Click-to-Identify (GetFeatureInfo)', '开关点选要素识别 (GetFeatureInfo)')}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-colors cursor-pointer',
+                        identifyEnabled
+                          ? 'bg-accent-soft text-accent'
+                          : 'text-text-muted hover:bg-bg-hover/80 hover:text-text-primary',
+                      )}
+                    >
+                      <MousePointerClick className="h-3.5 w-3.5" />
+                      <span className="hidden xl:inline">{tr('Identify', '识别')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={usePlainServerRaster}
+                      onClick={() => setPitch25D((v) => !v)}
+                      title={tr('Toggle 2.5D Tilted View', '切换 2.5D 倾斜视角')}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px] font-mono font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none',
+                        pitch25D
+                          ? 'bg-accent-soft text-accent'
+                          : 'text-text-muted hover:bg-bg-hover/80 hover:text-text-primary',
+                      )}
+                    >
+                      <Box className="h-3.5 w-3.5" />
+                      <span>2.5D</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setAttributeOpen((v) => !v)}
+                      title={tr('Toggle CQL2 Attribute Studio', '显示/收起底部属性台')}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px] font-medium transition-colors cursor-pointer',
+                        attributeOpen
+                          ? 'bg-accent-soft text-accent'
+                          : 'text-text-muted hover:bg-bg-hover/80 hover:text-text-primary',
+                      )}
+                    >
+                      <Table2 className="h-3.5 w-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setUrlsDialogOpen(true)}
+                      title={tr('All OGC Service Endpoints & QGIS Snippet', '查看全部 OGC 服务地址与 QGIS 片段')}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full text-text-muted hover:bg-bg-hover/80 hover:text-text-primary transition-colors cursor-pointer"
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Swipe Comparison Sub-Controls Strip */}
+                  {isSwipeMode && (
+                    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-full gs-glass-hud px-2.5 py-1">
+                      <Select
+                        size="sm"
+                        className="w-40"
+                        value={swipeComparison}
+                        onValueChange={(v) => setSwipeComparison(v as SwipeComparisonKind)}
+                        options={[
+                          { value: 'vector-vs-wms', label: tr('Vector vs Server WMS', '矢量 vs 权威 WMS') },
+                          { value: 'style-vs-style', label: tr('Style A vs Style B (WMS)', '样式 A vs 样式 B (WMS)') },
+                        ]}
+                      />
+                      {swipeComparison === 'style-vs-style' && (
+                        <>
+                          <Select
+                            size="sm"
+                            className="w-36"
+                            value={swipeLeftStyle || '__default__'}
+                            onValueChange={(v) => setSwipeLeftStyle(v === '__default__' ? '' : v)}
+                            options={styleOptions}
+                          />
+                          <span className="font-mono text-[11px] font-semibold text-text-muted">vs</span>
+                          <Select
+                            size="sm"
+                            className="w-36"
+                            value={swipeRightStyle || '__default__'}
+                            onValueChange={(v) => setSwipeRightStyle(v === '__default__' ? '' : v)}
+                            options={styleOptions}
+                          />
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Software WebGL Notice OR Geometry Picking Prompt */}
+                  {pickingGeometry ? (
+                    <div className="pointer-events-auto flex items-center gap-2 rounded-full gs-glass-hud border-accent/60 px-3.5 py-1 text-xs">
+                      <Crosshair className="h-3.5 w-3.5 text-accent animate-pulse shrink-0" />
+                      <span className="text-text-primary font-medium">
+                        {tr(
+                          'Click anywhere on the map to set feature point geometry',
+                          '点击地图任意位置以拾取要素几何坐标',
+                        )}
+                      </span>
+                      <Button size="xs" variant="ghost" onClick={() => setPickingGeometry(false)}>
+                        {tr('Cancel', '取消')}
+                      </Button>
+                    </div>
+                  ) : gpuInfo.isSoftware ? (
+                    <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full gs-glass-hud border-status-warn/40 px-3 py-0.5 text-[11px] text-status-warn">
+                      <AlertTriangle className="h-3 w-3 shrink-0" />
+                      <span>
+                        {tr('Software WebGL Fallback', '无硬解 GPU 自动回退权威 WMS')} ({gpuInfo.renderer})
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Dual-Map Swipe Split-Screen Divider (2px bg-accent + centered cyan circular handle) */}
                 {isSwipeMode && (
                   <>
-                    <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3">
-                      <Badge variant={swipeComparison === 'vector-vs-wms' ? 'warning' : 'default'}>
-                        {swipeComparison === 'vector-vs-wms'
-                          ? tr('Left: Vector (Approx)', '左侧: 矢量预览 (近似)')
-                          : `${tr('Left Style', '左侧样式')}: ${swipeLeftStyle || 'default'}`}
-                      </Badge>
-                      <Badge variant="success">
-                        {swipeComparison === 'vector-vs-wms'
-                          ? tr('Right: Server WMS (Authoritative)', '右侧: 服务端 WMS (权威)')
-                          : `${tr('Right Style', '右侧样式')}: ${swipeRightStyle || 'default'}`}
-                      </Badge>
+                    {/* Subtle Left & Right Screen Floating Pills */}
+                    <div className="pointer-events-none absolute left-3 top-16 z-20 flex items-center gap-1.5 rounded-full gs-glass-hud px-2.5 py-1 text-[11px] font-medium text-text-primary">
+                      <span
+                        className={cn(
+                          'h-2 w-2 rounded-full shrink-0',
+                          swipeComparison === 'vector-vs-wms' ? 'bg-status-warn' : 'bg-status-info',
+                        )}
+                      />
+                      <span>
+                        {tr('Left', '左屏')}: {leftSwipeLabel}
+                      </span>
                     </div>
 
+                    {!identifyResult && (
+                      <div className="pointer-events-none absolute right-14 top-16 z-20 flex items-center gap-1.5 rounded-full gs-glass-hud px-2.5 py-1 text-[11px] font-medium text-text-primary">
+                        <span className="h-2 w-2 rounded-full bg-status-ok shrink-0" />
+                        <span>
+                          {tr('Right', '右屏')}: {rightSwipeLabel}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* 2px bg-accent Vertical Line + Centered Circular Cyan Drag Handle */}
                     <div
                       role="slider"
                       tabIndex={0}
-                      aria-label={tr('Swipe comparison divider', '卷帘对比分隔条')}
+                      aria-label={tr('Swipe comparison divider', '双图卷帘对比分割线')}
                       aria-valuemin={4}
                       aria-valuemax={96}
                       aria-valuenow={Math.round(swipePercent)}
@@ -1326,18 +1766,24 @@ export function MapStudioPage() {
                         if (e.key === 'ArrowRight') setSwipePercent((p) => Math.min(96, p + 3));
                       }}
                       style={{ left: `${swipePercent}%` }}
-                      className="absolute top-0 bottom-0 z-30 w-1 -translate-x-1/2 cursor-col-resize bg-accent shadow-lg"
+                      className="group absolute top-0 bottom-0 z-30 flex w-6 -translate-x-1/2 cursor-col-resize items-center justify-center focus:outline-none"
                     >
-                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-9 w-6 items-center justify-center rounded-full border-2 border-accent bg-bg-elevated text-accent shadow-md">
-                        <Columns2 className="h-3.5 w-3.5" />
+                      <div className="h-full w-[2px] bg-accent gs-glow-accent" />
+                      <div
+                        className={cn(
+                          'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-bg-surface bg-accent text-text-inverse shadow-lg gs-glow-accent transition-transform',
+                          swipeDragging ? 'scale-110' : 'group-hover:scale-105',
+                        )}
+                      >
+                        <Columns2 className="h-4 w-4" />
                       </div>
                     </div>
                   </>
                 )}
 
                 {/* Tile Grid Debug Coordinate Overlay */}
-                {tileGridOverlay && (
-                  <div className="pointer-events-none absolute inset-0 z-10 grid grid-cols-4 grid-rows-3 border border-accent/40">
+                {showTileGrid && (
+                  <div className="pointer-events-none absolute inset-0 z-10 grid grid-cols-4 grid-rows-3 border border-accent/35">
                     {Array.from({ length: 12 }).map((_, idx) => {
                       const z = Math.max(0, Math.round(viewportStatus.zoom));
                       const col = idx % 4;
@@ -1345,247 +1791,93 @@ export function MapStudioPage() {
                       return (
                         <div
                           key={idx}
-                          className="border border-dashed border-accent/35 p-1 font-mono text-[10px] text-accent/80"
+                          className="border border-dashed border-accent/30 p-1.5"
                         >
-                          z{z}/x{col}/y{row}
+                          <span className="inline-block rounded bg-bg-surface/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent tabular-nums">
+                            z{z}/x{col}/y{row}
+                          </span>
                         </div>
                       );
                     })}
                   </div>
                 )}
 
-                {/* Picking Geometry Prompt Banner */}
-                {pickingGeometry && (
-                  <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-full border border-accent bg-bg-elevated/95 px-3.5 py-1.5 text-xs shadow-lg">
-                    <Crosshair className="h-3.5 w-3.5 text-accent animate-pulse" />
-                    <span className="text-text-primary font-medium">
-                      {tr(
-                        'Click anywhere on the map to set feature point geometry',
-                        '点击地图任意位置以拾取要素几何坐标',
-                      )}
-                    </span>
-                    <Button size="xs" variant="ghost" onClick={() => setPickingGeometry(false)}>
-                      {tr('Cancel', '取消')}
-                    </Button>
-                  </div>
-                )}
-
-                {/* Floating Layer Visibility & Opacity Switcher Panel */}
-                {layersDrawerOpen && (
-                  <div className="absolute left-3 top-3 z-20 flex max-h-[calc(100%-24px)] w-68 flex-col rounded-lg border border-border-default bg-bg-elevated/95 shadow-xl backdrop-blur-xs">
-                    <div className="flex items-center justify-between border-b border-border-subtle px-2.5 py-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
-                        <Layers className="h-3.5 w-3.5 text-accent" />
-                        <span>{tr('Map Layers', '地图图层控制')}</span>
-                      </div>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        onClick={() => setLayersDrawerOpen(false)}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-
-                    <div className="flex-1 overflow-auto p-2 space-y-1.5">
-                      {layerStack.length === 0 ? (
-                        <div className="py-6 text-center text-xs text-text-muted">
-                          {tr(
-                            'No published layers yet. Import data or publish a store first.',
-                            '暂无已发布图层，请先导入数据或发布数据源图层。',
-                          )}
-                        </div>
-                      ) : (
-                        layerStack.map((item, idx) => {
-                          const isActive = item.layerId === activeLayerObj?.id;
-                          return (
-                            <div
-                              key={item.layerId}
-                              onClick={() => setActiveLayerId(item.layerId)}
-                              className={cn(
-                                'rounded-md border p-2 transition-colors cursor-pointer space-y-1.5',
-                                isActive
-                                  ? 'border-accent/60 bg-accent-soft/50'
-                                  : 'border-border-subtle bg-bg-surface/80 hover:bg-bg-hover/70',
-                              )}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setLayerStack((prev) =>
-                                        prev.map((l) =>
-                                          l.layerId === item.layerId
-                                            ? { ...l, visible: !l.visible }
-                                            : l,
-                                        ),
-                                      );
-                                    }}
-                                    className="rounded p-0.5 text-text-secondary hover:text-accent cursor-pointer"
-                                    title={tr('Toggle visibility', '切换可见性')}
-                                  >
-                                    {item.visible ? (
-                                      <Eye className="h-3.5 w-3.5 text-accent" />
-                                    ) : (
-                                      <EyeOff className="h-3.5 w-3.5 text-text-muted" />
-                                    )}
-                                  </button>
-                                  <span className="text-xs font-medium text-text-primary truncate">
-                                    {item.qualifiedName}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-0.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleMoveLayer(idx, -1);
-                                    }}
-                                    disabled={idx === 0}
-                                    className="rounded p-0.5 text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
-                                  >
-                                    <ArrowUp className="h-3 w-3" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleMoveLayer(idx, 1);
-                                    }}
-                                    disabled={idx === layerStack.length - 1}
-                                    className="rounded p-0.5 text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
-                                  >
-                                    <ArrowDown className="h-3 w-3" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleZoomToLayer(item.layerId);
-                                    }}
-                                    title={tr('Zoom to layer extent', '缩放到图层范围')}
-                                    className="rounded p-0.5 text-text-muted hover:text-accent cursor-pointer"
-                                  >
-                                    <Maximize2 className="h-3 w-3" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      navigate(`/styles?layer=${encodeURIComponent(item.qualifiedName)}`);
-                                    }}
-                                    title={tr('Open in Style Studio', '在样式编辑器中打开')}
-                                    className="rounded p-0.5 text-text-muted hover:text-accent cursor-pointer"
-                                  >
-                                    <Palette className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              <div
-                                className="flex items-center gap-2"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <Badge variant="secondary" className="text-[9px] py-0">
-                                  {item.kind}
-                                </Badge>
-                                <div className="flex-1">
-                                  <Slider
-                                    min={0}
-                                    max={100}
-                                    step={5}
-                                    showValue={false}
-                                    value={[Math.round(item.opacity * 100)]}
-                                    onValueChange={([pct]) => {
-                                      if (pct === undefined) return;
-                                      setLayerStack((prev) =>
-                                        prev.map((l) =>
-                                          l.layerId === item.layerId
-                                            ? { ...l, opacity: pct / 100 }
-                                            : l,
-                                        ),
-                                      );
-                                    }}
-                                  />
-                                </div>
-                                <span className="font-mono text-[10px] text-text-muted w-7 text-right tabular-nums">
-                                  {Math.round(item.opacity * 100)}%
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Click-to-Identify (GetFeatureInfo) Side Popup / Inspector */}
+                {/* Floating Glass HUD GetFeatureInfo Element Inspector Panel */}
                 {identifyResult && (
-                  <div className="absolute right-3 top-14 z-20 flex max-h-[calc(100%-70px)] w-80 flex-col rounded-lg border border-border-default bg-bg-elevated/95 shadow-xl backdrop-blur-xs">
-                    <div className="flex items-center justify-between border-b border-border-subtle px-3 py-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <Info className="h-3.5 w-3.5 text-accent shrink-0" />
-                        <span className="text-xs font-semibold text-text-primary truncate">
-                          {tr('Identify (GetFeatureInfo)', '要素与像元查询')}
+                  <div className="absolute right-14 top-3 z-20 flex max-h-[calc(100%-64px)] w-[336px] flex-col rounded-xl gs-glass-hud overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-border-subtle px-3 py-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
+                          <Info className="h-3.5 w-3.5" />
                         </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-text-primary truncate">
+                            {tr('GetFeatureInfo Inspector', '要素识别 (GetFeatureInfo)')}
+                          </div>
+                        </div>
+                        {!identifyResult.loading && identifyResult.records.length > 0 && (
+                          <Badge variant="default" className="font-mono text-[10px] py-0 tabular-nums shrink-0">
+                            {identifyResult.records.length}
+                          </Badge>
+                        )}
                       </div>
                       <Button
                         size="icon-sm"
                         variant="ghost"
                         onClick={() => setIdentifyResult(null)}
+                        title={tr('Close inspector', '关闭要素识别面板')}
                       >
                         <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
 
-                    <div className="border-b border-border-subtle bg-bg-panel/70 px-3 py-1.5 font-mono text-[11px] text-text-muted flex items-center justify-between tabular-nums">
+                    <div className="flex items-center justify-between border-b border-border-subtle bg-bg-panel/60 px-3 py-1.5 font-mono text-[11px] text-text-muted tabular-nums">
                       <span>
                         {identifyResult.lng.toFixed(5)}, {identifyResult.lat.toFixed(5)}
                       </span>
-                      <Badge variant="outline" className="text-[9px] py-0">
+                      <Badge variant="outline" className="font-mono text-[9px] py-0 uppercase">
                         {identifyResult.source}
                       </Badge>
                     </div>
 
-                    <div className="flex-1 overflow-auto p-2.5 space-y-2">
+                    <div className="flex-1 overflow-auto p-2.5 space-y-2.5">
                       {identifyResult.loading ? (
-                        <div className="py-6 text-center text-xs text-text-muted">
-                          {tr('Querying WMS GetFeatureInfo...', '正在执行 GetFeatureInfo 查询...')}
+                        <div className="flex items-center justify-center gap-2 py-8 text-xs text-text-muted">
+                          <RefreshCw className="h-3.5 w-3.5 animate-spin text-accent" />
+                          <span>{tr('Querying WMS GetFeatureInfo...', '正在执行 GetFeatureInfo 查询...')}</span>
                         </div>
                       ) : identifyResult.error ? (
-                        <div className="rounded border border-status-err/40 bg-status-err/10 p-2.5 text-xs text-status-err">
+                        <div className="rounded-lg border border-status-err/35 bg-status-err-soft p-2.5 text-xs text-status-err">
                           {identifyResult.error}
                         </div>
                       ) : identifyResult.rawText ? (
-                        <pre className="whitespace-pre-wrap break-all rounded border border-border-subtle bg-bg-input p-2 font-mono text-[11px] text-text-secondary">
+                        <pre className="gs-code-surface whitespace-pre-wrap break-all rounded-lg border border-border-subtle p-2.5 font-mono text-[11px] text-text-secondary">
                           {identifyResult.rawText}
                         </pre>
                       ) : identifyResult.records.length === 0 ? (
-                        <div className="py-6 text-center text-xs text-text-muted">
+                        <div className="py-8 text-center text-xs text-text-muted">
                           {tr(
                             'No feature or raster pixel found at clicked location.',
-                            '点击位置未命中任何要素或有效像元。',
+                            '点击位置未命中任何矢量要素或有效像元。',
                           )}
                         </div>
                       ) : (
                         identifyResult.records.map((rec) => (
                           <div
                             key={rec.id}
-                            className="rounded-md border border-border-subtle bg-bg-surface p-2 space-y-1.5"
+                            className="rounded-xl border border-border-subtle bg-bg-surface/90 overflow-hidden shadow-xs"
                           >
-                            <div className="flex items-center justify-between gap-2">
+                            {/* Record Card Header */}
+                            <div className="flex items-center justify-between gap-2 border-b border-border-subtle/70 bg-bg-panel/60 px-2.5 py-2">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <Badge variant={rec.isRaster ? 'info' : 'default'} className="text-[9px] py-0">
-                                  {rec.isRaster ? 'RASTER PIXEL' : 'FEATURE'}
+                                <Badge variant={rec.isRaster ? 'info' : 'default'} className="text-[9px] py-0 shrink-0">
+                                  {rec.isRaster ? 'RASTER' : 'FEATURE'}
                                 </Badge>
                                 <span className="font-mono text-[11px] font-semibold text-text-primary truncate">
                                   {rec.id}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-1 shrink-0">
+                              <div className="flex items-center gap-0.5 shrink-0">
                                 {rec.geometry && (
                                   <button
                                     type="button"
@@ -1598,29 +1890,35 @@ export function MapStudioPage() {
                                         properties: rec.properties,
                                       })
                                     }
-                                    className="rounded p-1 text-text-muted hover:text-accent cursor-pointer"
+                                    className="rounded-md p-1 text-text-muted hover:bg-accent-soft hover:text-accent transition-colors cursor-pointer"
                                   >
-                                    <Crosshair className="h-3 w-3" />
+                                    <Crosshair className="h-3.5 w-3.5" />
                                   </button>
                                 )}
                                 <button
                                   type="button"
-                                  title={tr('Copy JSON', '复制 JSON')}
+                                  title={tr('Copy JSON', '复制属性 JSON')}
                                   onClick={() =>
                                     void copyText('Feature JSON', JSON.stringify(rec.properties, null, 2))
                                   }
-                                  className="rounded p-1 text-text-muted hover:text-accent cursor-pointer"
+                                  className="rounded-md p-1 text-text-muted hover:bg-accent-soft hover:text-accent transition-colors cursor-pointer"
                                 >
-                                  <Copy className="h-3 w-3" />
+                                  <Copy className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                             </div>
 
-                            <div className="divide-y divide-border-subtle/50 text-[11px]">
+                            {/* Aligned Monospace Key-Value Table */}
+                            <div className="divide-y divide-border-subtle/60 px-2.5 py-1">
                               {Object.entries(rec.properties).map(([k, v]) => (
-                                <div key={k} className="flex items-start justify-between gap-2 py-1">
-                                  <span className="font-mono text-text-muted shrink-0">{k}</span>
-                                  <span className="font-mono text-text-primary text-right break-all">
+                                <div
+                                  key={k}
+                                  className="grid grid-cols-[minmax(88px,40%)_1fr] items-start gap-2 py-1.5 text-[11px]"
+                                >
+                                  <span className="font-mono text-text-muted truncate" title={k}>
+                                    {k}
+                                  </span>
+                                  <span className="font-mono text-text-primary text-right tabular-nums break-all">
                                     {v === null || v === undefined
                                       ? 'null'
                                       : typeof v === 'object'
@@ -1630,62 +1928,133 @@ export function MapStudioPage() {
                                 </div>
                               ))}
                             </div>
+
+                            {/* Primary Action CTA: WFS-T Inline Edit Feature */}
+                            {!rec.isRaster && (
+                              <div className="border-t border-border-subtle/70 bg-bg-panel/40 p-2">
+                                <Button
+                                  size="xs"
+                                  variant="primary"
+                                  className="w-full"
+                                  leftIcon={<Edit3 className="h-3 w-3" />}
+                                  onClick={() => handleEditIdentifiedFeature(rec)}
+                                >
+                                  {tr('WFS-T Inline Edit Feature', 'WFS-T 行内编辑此要素')}
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         ))
                       )}
                     </div>
                   </div>
                 )}
-              </div>
 
-              {/* CRS / Scale / BBOX Live Readout Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-bg-surface px-3 py-1 text-[11px] font-mono text-text-muted shrink-0 tabular-nums">
-                <div className="flex flex-wrap items-center gap-3">
-                  <select
-                    aria-label="Map CRS"
-                    value={displayCrs}
-                    onChange={(e) =>
-                      setDisplayCrs(e.target.value as 'EPSG:3857' | 'EPSG:4326' | 'EPSG:4490')
-                    }
-                    className="rounded border border-border-default bg-bg-input px-1.5 py-0.5 text-[11px] text-text-primary"
-                  >
-                    <option value="EPSG:3857">EPSG:3857 (Web Mercator)</option>
-                    <option value="EPSG:4326">EPSG:4326 (WGS84)</option>
-                    <option value="EPSG:4490">EPSG:4490 (CGCS2000)</option>
-                  </select>
-
-                  <span>
-                    XY: {viewportStatus.lng.toFixed(5)}, {viewportStatus.lat.toFixed(5)}
-                  </span>
-                  <span>
-                    Z{viewportStatus.zoom.toFixed(2)} · 1:{viewportStatus.scaleDenominator.toLocaleString()}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="truncate max-w-[340px]" title={formattedBbox}>
-                    BBOX: {formattedBbox}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void copyText('BBOX', formattedBbox)}
-                    className="rounded p-0.5 text-text-muted hover:text-accent cursor-pointer"
-                    title={tr('Copy BBOX', '复制当前范围 BBOX')}
-                  >
-                    <Copy className="h-3 w-3" />
-                  </button>
-                  {!usePlainServerRaster && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        primaryMapRef.current?.easeTo({ pitch: 0, bearing: 0, duration: 300 })
-                      }
-                      className="rounded p-0.5 text-text-muted hover:text-accent cursor-pointer"
-                      title={tr('Reset North & Pitch', '重置指北与倾角')}
-                    >
-                      <Compass className="h-3 w-3" />
-                    </button>
+                {/* Bottom Floating Glass HUD Status Capsule Bar (CRS / Scale / Coordinates / Left-Right Styles) */}
+                <div
+                  className={cn(
+                    'pointer-events-none absolute bottom-2.5 right-3 z-20 flex justify-end',
+                    usePlainServerRaster ? 'left-3' : 'left-[124px]',
                   )}
+                >
+                  <div className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full gs-glass-hud px-3 py-1.5 font-mono text-[11px] text-text-secondary tabular-nums max-w-full">
+                    {/* CRS Selector */}
+                    <select
+                      aria-label="Map CRS"
+                      value={displayCrs}
+                      onChange={(e) =>
+                        setDisplayCrs(e.target.value as 'EPSG:3857' | 'EPSG:4326' | 'EPSG:4490')
+                      }
+                      className="rounded bg-transparent text-[11px] font-semibold text-text-primary focus:outline-none cursor-pointer"
+                    >
+                      <option className="bg-bg-elevated text-text-primary" value="EPSG:3857">
+                        EPSG:3857
+                      </option>
+                      <option className="bg-bg-elevated text-text-primary" value="EPSG:4326">
+                        EPSG:4326
+                      </option>
+                      <option className="bg-bg-elevated text-text-primary" value="EPSG:4490">
+                        EPSG:4490
+                      </option>
+                    </select>
+
+                    <span className="h-3 w-px bg-border-default" />
+
+                    {/* Zoom & Scale Denominator */}
+                    <span className="whitespace-nowrap text-text-primary">
+                      Z{viewportStatus.zoom.toFixed(2)} · 1:{viewportStatus.scaleDenominator.toLocaleString()}
+                    </span>
+
+                    <span className="h-3 w-px bg-border-default" />
+
+                    {/* Live Coordinates */}
+                    <span className="whitespace-nowrap">
+                      {viewportStatus.lng.toFixed(5)}, {viewportStatus.lat.toFixed(5)}
+                    </span>
+
+                    <span className="h-3 w-px bg-border-default hidden md:inline-block" />
+
+                    {/* Left / Right Style or Active Render Mode Status */}
+                    {isSwipeMode ? (
+                      <div className="hidden md:flex items-center gap-1.5 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-status-info">
+                          <span className="h-1.5 w-1.5 rounded-full bg-status-info" />
+                          <span>L: {leftSwipeLabel}</span>
+                        </span>
+                        <span className="text-text-subtle">/</span>
+                        <span className="inline-flex items-center gap-1 text-status-ok">
+                          <span className="h-1.5 w-1.5 rounded-full bg-status-ok" />
+                          <span>R: {rightSwipeLabel}</span>
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="hidden md:flex items-center gap-1.5 whitespace-nowrap">
+                        <span
+                          className={cn(
+                            'h-1.5 w-1.5 rounded-full shrink-0',
+                            effectivePrimaryMode === 'wms' ? 'bg-status-ok' : 'bg-status-warn',
+                          )}
+                        />
+                        <span className="text-text-primary">
+                          {effectivePrimaryMode === 'wms'
+                            ? tr('WMS Authoritative', 'WMS 权威')
+                            : tr('Vector Approx', '矢量近似')}
+                        </span>
+                        {activeLayerStackItem && (
+                          <span className="text-text-muted max-w-[120px] truncate">
+                            ({activeLayerStackItem.styleName || tr('default', '默认')})
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <span className="h-3 w-px bg-border-default" />
+
+                    {/* Copy BBOX + Reset North/Pitch */}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void copyText('BBOX', formattedBbox)}
+                        className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] text-text-muted hover:bg-bg-hover hover:text-accent transition-colors cursor-pointer"
+                        title={`BBOX: ${formattedBbox}`}
+                      >
+                        <Copy className="h-3 w-3" />
+                        <span className="hidden lg:inline">BBOX</span>
+                      </button>
+                      {!usePlainServerRaster && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            primaryMapRef.current?.easeTo({ pitch: 0, bearing: 0, duration: 300 })
+                          }
+                          className="rounded-full p-1 text-text-muted hover:bg-bg-hover hover:text-accent transition-colors cursor-pointer"
+                          title={tr('Reset North & Pitch', '重置指北与倾角')}
+                        >
+                          <Compass className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1697,6 +2066,7 @@ export function MapStudioPage() {
               selectedFeatureId={highlightedFeature?.id !== undefined ? String(highlightedFeature.id) : null}
               pickedCoordinate={pickedCoordinate}
               pickingGeometry={pickingGeometry}
+              externalEditRequest={externalEditRequest}
               onTogglePickGeometry={setPickingGeometry}
               onSelectFeature={(feat) => setHighlightedFeature(feat)}
               onZoomToFeature={handleZoomToFeature}
@@ -1736,7 +2106,7 @@ export function MapStudioPage() {
                 <span className="w-40 shrink-0 text-xs font-medium text-text-secondary">
                   {row.label}
                 </span>
-                <code className="flex-1 truncate rounded border border-border-subtle bg-bg-input px-2.5 py-1.5 font-mono text-[11px] text-text-primary">
+                <code className="gs-code-surface flex-1 truncate rounded-lg border border-border-subtle px-2.5 py-1.5 font-mono text-[11px] text-text-primary">
                   {row.url}
                 </code>
                 <Button
@@ -1750,7 +2120,7 @@ export function MapStudioPage() {
               </div>
             ))}
 
-            <div className="pt-2 border-t border-border-subtle space-y-1.5">
+            <div className="pt-2.5 border-t border-border-subtle space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-text-primary">
                   {tr('QGIS 3.x / PyQGIS Connection Snippet', 'QGIS 3.x / PyQGIS 连接说明与代码')}
@@ -1764,7 +2134,7 @@ export function MapStudioPage() {
                   {tr('Copy Snippet', '复制片段')}
                 </Button>
               </div>
-              <pre className="max-h-44 overflow-auto rounded border border-border-subtle bg-bg-input p-2.5 font-mono text-[11px] text-text-secondary leading-relaxed">
+              <pre className="gs-code-surface max-h-44 overflow-auto rounded-lg border border-border-subtle p-2.5 font-mono text-[11px] text-text-secondary leading-relaxed">
                 {serviceBundle.qgisSnippet}
               </pre>
             </div>
