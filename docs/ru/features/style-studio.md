@@ -8,11 +8,11 @@
 
 ### Скриншот в тёмной теме
 
-![Студия стилей в тёмной теме](/images/en/06-style-studio-dark.png)
+![Студия стилей в тёмной теме](/images/ru/06-style-studio-dark.webp)
 
 ### Скриншот в светлой теме
 
-![Студия стилей в светлой теме](/images/en/07-style-studio-light.png)
+![Студия стилей в светлой теме](/images/ru/07-style-studio-light.webp)
 
 ---
 

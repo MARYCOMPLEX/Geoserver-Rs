@@ -6,7 +6,7 @@ GeoServer-RS implements both classic **OGC Web Services (OWS)** and the modern R
 
 ## Interactive OGC Demo Builder (`/demo`)
 
-![OGC Demo Builder interface showing live request parameters and rendered response inspection](/images/en/18-ogc-demo.png)
+![OGC Demo Builder interface showing live request parameters and rendered response inspection](/images/en/18-ogc-demo.webp)
 
 ### Core Capabilities
 

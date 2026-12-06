@@ -8,11 +8,11 @@ GeoServer-RS Studio спроектирован так, чтобы снять в�
 
 ### Скриншот в тёмной теме
 
-![Панель управления GeoServer-RS Studio в тёмной теме](/images/en/01-dashboard-dark.png)
+![Панель управления GeoServer-RS Studio в тёмной теме](/images/ru/01-dashboard-dark.webp)
 
 ### Скриншот в светлой теме
 
-![Панель управления GeoServer-RS Studio в светлой теме](/images/en/02-dashboard-light.png)
+![Панель управления GeoServer-RS Studio в светлой теме](/images/ru/02-dashboard-light.webp)
 
 ### Структура интерфейса
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio спроектирован так, чтобы снять в�
 
 ## 2. Мастер импорта и регистрация файлов без копирования (`/import`)
 
-![Скриншот мастера импорта данных](/images/en/03-import-wizard.png)
+![Скриншот мастера импорта данных](/images/ru/03-import-wizard.webp)
 
 ### Поддерживаемые форматы данных (на чистом Rust, без GDAL)
 

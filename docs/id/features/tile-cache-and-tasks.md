@@ -6,7 +6,7 @@ GeoServer-RS dilengkapi mesin cache ubin Rust murni berkinerja tinggi **`gs-tile
 
 ## 1. Manajemen Cache Ubin (`/tile-cache`)
 
-![Tangkapan layar manajemen cache ubin](/images/en/13-tile-cache.png)
+![Tangkapan layar manajemen cache ubin](/images/id/13-tile-cache.webp)
 
 ### Fitur Utama
 
@@ -25,7 +25,7 @@ GeoServer-RS dilengkapi mesin cache ubin Rust murni berkinerja tinggi **`gs-tile
 
 ## 2. Pusat Tugas Latar Belakang (`/tasks`)
 
-![Tangkapan layar pusat tugas latar belakang](/images/en/14-tasks.png)
+![Tangkapan layar pusat tugas latar belakang](/images/id/14-tasks.webp)
 
 - **Pemantauan Tugas Asinkron Terpadu**: Memusatkan seluruh tugas pra-generasi cache (Seed), pembersihan cache (Truncate), impor data massal, migrasi versi lama, dan pemulihan cuplikan konfigurasi dalam satu tampilan.
 - **Pelacakan Progres dan Log Waktu Nyata**: Mengalirkan persentase kemajuan, jumlah ubin selesai, durasi eksekusi, serta log terstruktur secara langsung melalui SSE (*Server-Sent Events*). Tugas berdurasi panjang dapat dibatalkan secara aman dengan satu klik menggunakan pembatalan kooperatif berbasis `CancellationToken` tanpa kebocoran sumber daya sistem.

@@ -6,7 +6,7 @@ En plataformas geoespaciales gubernamentales y corporativas no basta con autoriz
 
 ## 1. Matriz de control de acceso espacial y simulador de reglas (`/acl`)
 
-![Captura real de la matriz de control de acceso espacial ACL](/images/en/19-acl-studio.png)
+![Captura real de la matriz de control de acceso espacial ACL](/images/es/19-acl-studio.webp)
 
 ### Control espacial granular en cuatro dimensiones
 
@@ -20,7 +20,7 @@ En plataformas geoespaciales gubernamentales y corporativas no basta con autoriz
 
 ## 2. Centro de seguridad: usuarios, roles, API Keys y auditoría (`/security`)
 
-![Captura real del centro de seguridad](/images/en/20-security.png)
+![Captura real del centro de seguridad](/images/es/20-security.webp)
 
 - **Gestión de usuarios y roles**: todas las contraseñas locales se almacenan mediante resúmenes **Argon2id** resistentes a ataques por fuerza bruta en GPU, con soporte para herencia de roles y asignación granular de permisos.
 - **Cadena de autenticación multiprotocolo**: admite **JWT Bearer Token**, **HTTP Basic**, **API Keys con ámbito restringido** (con caducidad configurable y revocación inmediata) e integración externa de inicio de sesión único **OIDC / OAuth2**.

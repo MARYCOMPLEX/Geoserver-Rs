@@ -8,11 +8,11 @@ O **Estúdio de Mapas (Map Studio)** é uma tela interativa unificada voltada à
 
 ### Captura no tema escuro
 
-![Estúdio de Mapas interativo no tema escuro](/images/en/04-map-studio-dark.png)
+![Estúdio de Mapas interativo no tema escuro](/images/pt/04-map-studio-dark.webp)
 
 ### Captura no tema claro
 
-![Estúdio de Mapas interativo no tema claro](/images/en/05-map-studio-light.png)
+![Estúdio de Mapas interativo no tema claro](/images/pt/05-map-studio-light.webp)
 
 ---
 

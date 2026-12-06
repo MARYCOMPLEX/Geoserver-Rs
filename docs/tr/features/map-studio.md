@@ -8,11 +8,11 @@
 
 ### Koyu Tema Ekran Görüntüsü
 
-![Etkileşimli Harita Stüdyosu koyu tema ekran görüntüsü](/images/en/04-map-studio-dark.png)
+![Etkileşimli Harita Stüdyosu koyu tema ekran görüntüsü](/images/tr/04-map-studio-dark.webp)
 
 ### Açık Tema Ekran Görüntüsü
 
-![Etkileşimli Harita Stüdyosu açık tema ekran görüntüsü](/images/en/05-map-studio-light.png)
+![Etkileşimli Harita Stüdyosu açık tema ekran görüntüsü](/images/tr/05-map-studio-light.webp)
 
 ---
 

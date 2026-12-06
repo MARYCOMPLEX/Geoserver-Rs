@@ -8,11 +8,11 @@
 
 ### ダークテーマ実機スクリーンショット
 
-![インタラクティブ・マップスタジオ ダークテーマ](/images/en/04-map-studio-dark.png)
+![インタラクティブ・マップスタジオ ダークテーマ](/images/ja/04-map-studio-dark.webp)
 
 ### ライトテーマ実機スクリーンショット
 
-![インタラクティブ・マップスタジオ ライトテーマ](/images/en/05-map-studio-light.png)
+![インタラクティブ・マップスタジオ ライトテーマ](/images/ja/05-map-studio-light.webp)
 
 ---
 

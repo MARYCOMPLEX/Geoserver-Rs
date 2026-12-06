@@ -6,7 +6,7 @@
 
 ## 1. OGC 服務全域啟停與參數設定 (`/services`)
 
-![OGC 服務組態實機截圖](/images/zh/21-services.png)
+![OGC 服務組態實機截圖](/images/zh-TW/21-services.webp)
 
 - **依協定精細治理**：支援獨立啟用或停用 **WMS / WFS / WMTS / WCS / OGC API**（停用後對應協定入口將立即回傳 `404 / ServiceDisabled`，有效縮減攻擊面）。
 - **服務層級配額與中繼資料**：可設定各協定的對外標題、摘要、單次出圖最大像素尺寸、WFS 單頁最大回傳要素上限、預設反鋸齒與快取策略，並支援依工作區覆寫組態。
@@ -15,7 +15,7 @@
 
 ## 2. 全域系統設定 (`/settings`)
 
-![全域系統設定實機截圖](/images/zh/22-settings.png)
+![全域系統設定實機截圖](/images/zh-TW/22-settings.webp)
 
 - **站台與維運組態**：集中管理服務對外代理基礎 URL（`proxy_base_url`）、字元集、數值精度、聯絡資訊與預設併發 QoS 配額。
 - **原生桌面工作站專屬能力**：於 `gs-desktop` 模式下，支援管理多套本機 `data_dir` 專案檔案、切換「關閉視窗後保持系統匣背景駐留」，以及一鍵開啟受驗證保護之**區域網路安全共享**。
@@ -24,7 +24,7 @@
 
 ## 3. 運作監控與可觀測性 (`/observability`)
 
-![運作監控與診斷台實機截圖](/images/zh/23-observability.png)
+![運作監控與診斷台實機截圖](/images/zh-TW/23-observability.webp)
 
 - **即時核心指標面板**：自動蒐集並視覺化呈現請求 QPS、P50/P95/P99 回應延遲、活躍併發數、記憶體預算水位、目錄快照修訂版號 (`rev`) 與資料庫連線池健康狀態。
 - **內建 Prometheus 端點**：`/metrics` 原生暴露標準 Prometheus 文字指標，可直接接入 Grafana 監控儀表板；`/healthz` 與 `/readyz` 原生相容 Kubernetes 探針。
@@ -34,7 +34,7 @@
 
 ## 4. 關於與模組清單 (`/about`)
 
-![關於 GeoServer-RS 實機截圖](/images/zh/24-about.png)
+![關於 GeoServer-RS 實機截圖](/images/zh-TW/24-about.webp)
 
 - 清楚呈現目前引擎版本號、編譯功能旗標、已載入之純 Rust 核心模組註冊表狀態（健康／降級／停用）、開源雙重授權聲明（`Apache-2.0 OR MIT`）與無塵室獨立實作說明。
 
@@ -42,6 +42,6 @@
 
 ## 5. 雙模式身分驗證登入 (`/login`)
 
-![登入驗證頁實機截圖](/images/zh/25-login.png)
+![登入驗證頁實機截圖](/images/zh-TW/25-login.webp)
 
 - 面向無頭伺服器與遠端叢集存取場景，支援 **帳號密碼（Argon2id + JWT）** 與 **API Key** 驗證登入；於原生桌面工作站存取本機內建引擎時，則由 Tauri 外殼透過 `stdin` 安全工作階段權杖自動免密完成交握。

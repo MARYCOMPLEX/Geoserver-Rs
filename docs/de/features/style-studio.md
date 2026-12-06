@@ -8,11 +8,11 @@ Das **Stil-Studio (Style Studio)** löst das fehleranfällige manuelle Editieren
 
 ### Live-Screenshot im Dunkelmodus
 
-![Stil-Studio im Dunkelmodus](/images/en/06-style-studio-dark.png)
+![Stil-Studio im Dunkelmodus](/images/de/06-style-studio-dark.webp)
 
 ### Live-Screenshot im Hellmodus
 
-![Stil-Studio im Hellmodus](/images/en/07-style-studio-light.png)
+![Stil-Studio im Hellmodus](/images/de/07-style-studio-light.webp)
 
 ---
 

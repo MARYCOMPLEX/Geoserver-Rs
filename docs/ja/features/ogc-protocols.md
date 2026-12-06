@@ -6,7 +6,7 @@ GeoServer-RS は、従来の **OGC Web Services (OWS)** と次世代の REST / J
 
 ## オンラインプロトコルデバッグコンソール (`/demo`)
 
-![OGC プロトコルオンラインデバッグコンソール実機スクリーンショット](/images/en/18-ogc-demo.png)
+![OGC プロトコルオンラインデバッグコンソール実機スクリーンショット](/images/ja/18-ogc-demo.webp)
 
 ### デバッグコンソールの主な機能
 

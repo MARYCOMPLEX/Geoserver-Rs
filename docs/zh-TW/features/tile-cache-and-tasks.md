@@ -6,7 +6,7 @@ GeoServer-RS 內建高效能純 Rust 圖磚快取引擎 **`gs-tilecache`**，無
 
 ## 1. 圖磚快取管理 (`/tile-cache`)
 
-![圖磚快取管理實機截圖](/images/zh/13-tile-cache.png)
+![圖磚快取管理實機截圖](/images/zh-TW/13-tile-cache.webp)
 
 ### 核心特性
 
@@ -25,7 +25,7 @@ GeoServer-RS 內建高效能純 Rust 圖磚快取引擎 **`gs-tilecache`**，無
 
 ## 2. 背景任務中心 (`/tasks`)
 
-![背景任務中心實機截圖](/images/zh/14-tasks.png)
+![背景任務中心實機截圖](/images/zh-TW/14-tasks.webp)
 
 - **統一非同步任務監控**：集中檢視所有圖磚預載（Seed）、圖磚清除（Truncate）、資料批次匯入、原版移轉與組態快照復原任務。
 - **即時進度與日誌追蹤**：透過 SSE（Server-Sent Events）即時推送任務進度百分比、已完成圖磚數、耗時與結構化執行日誌，並支援對執行中的長任務一鍵安全取消（基於 `CancellationToken` 協作式取消，不洩漏系統資源）。

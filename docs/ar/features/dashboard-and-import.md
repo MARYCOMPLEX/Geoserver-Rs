@@ -8,11 +8,11 @@
 
 ### لقطة شاشة بالمظهر الداكن
 
-![لوحة التحكم الرئيسية في GeoServer-RS Studio بالمظهر الداكن](/images/en/01-dashboard-dark.png)
+![لوحة التحكم الرئيسية في GeoServer-RS Studio بالمظهر الداكن](/images/ar/01-dashboard-dark.webp)
 
 ### لقطة شاشة بالمظهر الفاتح
 
-![لوحة التحكم الرئيسية في GeoServer-RS Studio بالمظهر الفاتح](/images/en/02-dashboard-light.png)
+![لوحة التحكم الرئيسية في GeoServer-RS Studio بالمظهر الفاتح](/images/ar/02-dashboard-light.webp)
 
 ### تقسيم الوظائف في الواجهة
 
@@ -34,7 +34,7 @@
 
 ## 2. الاستيراد الفوري والتسجيل المحلي دون نسخ (`/import`)
 
-![لقطة شاشة حية لمعالج استيراد ونشر البيانات](/images/en/03-import-wizard.png)
+![لقطة شاشة حية لمعالج استيراد ونشر البيانات](/images/ar/03-import-wizard.webp)
 
 ### الصيغ المدعومة (بلغة Rust الخالصة افتراضياً ودون GDAL)
 

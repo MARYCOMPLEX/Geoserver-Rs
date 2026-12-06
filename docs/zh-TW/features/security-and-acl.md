@@ -6,7 +6,7 @@
 
 ## 1. 空間權限矩陣與規則模擬器 (`/acl`)
 
-![空間圍欄 ACL 權限矩陣實機截圖](/images/zh/19-acl-studio.png)
+![空間圍欄 ACL 權限矩陣實機截圖](/images/zh-TW/19-acl-studio.webp)
 
 ### 四維精細化權限控管
 
@@ -20,7 +20,7 @@
 
 ## 2. 安全中心：使用者、角色、API Key 與稽核日誌 (`/security`)
 
-![安全中心實機截圖](/images/zh/20-security.png)
+![安全中心實機截圖](/images/zh-TW/20-security.webp)
 
 - **使用者與角色管理**：所有本機帳戶密碼皆採用抗 GPU 暴力破解的 **Argon2id** 雜湊演算法儲存；支援角色繼承與細粒度權限分配。
 - **多協定驗證鏈**：同時支援 **JWT Bearer Token**、**HTTP Basic**、**Scoped API Key**（具作用域與到期日、支援一鍵撤銷）以及 **OIDC / OAuth2** 外部單一登入（SSO）整合。

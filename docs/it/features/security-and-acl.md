@@ -6,7 +6,7 @@ Nelle piattaforme geospaziali aziendali e istituzionali non è sufficiente stabi
 
 ## 1. Matrice di Controllo di Accesso Spaziale e Simulatore di Regole (`/acl`)
 
-![Schermata reale della matrice di controllo di accesso spaziale ACL](/images/en/19-acl-studio.png)
+![Schermata reale della matrice di controllo di accesso spaziale ACL](/images/it/19-acl-studio.webp)
 
 ### Controllo di accesso spaziale su quattro dimensioni
 
@@ -20,7 +20,7 @@ Nelle piattaforme geospaziali aziendali e istituzionali non è sufficiente stabi
 
 ## 2. Centro di Sicurezza: Utenti, Ruoli, API Key e Log di Audit (`/security`)
 
-![Schermata reale del centro di sicurezza](/images/en/20-security.png)
+![Schermata reale del centro di sicurezza](/images/it/20-security.webp)
 
 - **Gestione utenti e ruoli**: le password di tutti gli account locali sono protette tramite hashing **Argon2id**, resistente agli attacchi di forza bruta su GPU; sono supportati l'ereditarietà dei ruoli e l'assegnazione granulare dei privilegi.
 - **Catena di autenticazione multi-protocollo**: supporta contemporaneamente **JWT Bearer Token**, **HTTP Basic**, **API Key con ambito limitato** (dotate di scope, scadenza e revoca immediata) e integrazione Single Sign-On esterna tramite **OIDC / OAuth2**.

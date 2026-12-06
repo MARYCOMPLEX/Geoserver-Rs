@@ -8,11 +8,11 @@ Lo **Studio degli Stili (Style Studio)** supera il tradizionale flusso manuale b
 
 ### Tema scuro
 
-![Studio degli Stili in tema scuro](/images/en/06-style-studio-dark.png)
+![Studio degli Stili in tema scuro](/images/it/06-style-studio-dark.webp)
 
 ### Tema chiaro
 
-![Studio degli Stili in tema chiaro](/images/en/07-style-studio-light.png)
+![Studio degli Stili in tema chiaro](/images/it/07-style-studio-light.webp)
 
 ---
 

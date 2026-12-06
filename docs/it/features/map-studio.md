@@ -8,11 +8,11 @@ Lo **Studio Cartografico (Map Studio)** è l'ambiente di visualizzazione integra
 
 ### Tema scuro
 
-![Studio Cartografico interattivo in tema scuro](/images/en/04-map-studio-dark.png)
+![Studio Cartografico interattivo in tema scuro](/images/it/04-map-studio-dark.webp)
 
 ### Tema chiaro
 
-![Studio Cartografico interattivo in tema chiaro](/images/en/05-map-studio-light.png)
+![Studio Cartografico interattivo in tema chiaro](/images/it/05-map-studio-light.webp)
 
 ---
 

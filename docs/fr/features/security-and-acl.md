@@ -6,7 +6,7 @@ Sur les plateformes géospatiales d'entreprises et d'administrations, autoriser 
 
 ## 1. Matrice de contrôle d'accès spatial et simulateur de règles (`/acl`)
 
-![Capture d'écran de la matrice de contrôle d'accès spatial ACL](/images/en/19-acl-studio.png)
+![Capture d'écran de la matrice de contrôle d'accès spatial ACL](/images/fr/19-acl-studio.webp)
 
 ### Contrôle d'accès spatial fin selon quatre dimensions
 
@@ -20,7 +20,7 @@ Sur les plateformes géospatiales d'entreprises et d'administrations, autoriser 
 
 ## 2. Centre de sécurité : utilisateurs, rôles, clés API et journaux d'audit (`/security`)
 
-![Capture d'écran du centre de sécurité](/images/en/20-security.png)
+![Capture d'écran du centre de sécurité](/images/fr/20-security.webp)
 
 - **Gestion des utilisateurs et des rôles** : tous les mots de passe des comptes locaux sont hachés avec **Argon2id** (résistant aux attaques par force brute GPU), avec héritage de rôles et attribution fine des privilèges.
 - **Chaîne d'authentification multiprotocole** : prise en charge simultanée des jetons **JWT Bearer**, de l'authentification **HTTP Basic**, des **clés API à portée restreinte** (*Scoped API Keys*, dotées d'une date d'expiration et révocables en un clic) et de l'authentification unique externe **OIDC / OAuth2**.

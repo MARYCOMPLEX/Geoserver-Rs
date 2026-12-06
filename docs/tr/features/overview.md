@@ -25,11 +25,11 @@ GeoServer-RS Studio, **Obsidyen Koyu (`#080C12`)** ve **yüksek kontrastlı WCAG
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/en/01-dashboard-dark.png" alt="Koyu tema ana kontrol paneli" />
+    <img src="/images/tr/01-dashboard-dark.webp" alt="Koyu tema ana kontrol paneli" />
     <div class="gs-shot-caption">Obsidyen Koyu tema (uzun süreli kartografya çalışmaları için göz yormayan tasarım)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/en/02-dashboard-light.png" alt="Açık tema ana kontrol paneli" />
+    <img src="/images/tr/02-dashboard-light.webp" alt="Açık tema ana kontrol paneli" />
     <div class="gs-shot-caption">WCAG AA Açık tema (aydınlık ofis ortamlarında yüksek okunabilirlik)</div>
   </div>
 </div>

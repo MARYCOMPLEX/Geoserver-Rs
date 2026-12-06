@@ -48,7 +48,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/public/images/zh/01-dashboard-dark.png" alt="GeoServer-RS Studio 深色模式工作台" width="100%" />
+  <img src="docs/public/images/zh/01-dashboard-dark.webp" alt="GeoServer-RS Studio 深色模式工作台" width="100%" />
 </p>
 
 > **洁净室与非隶属声明**：GeoServer-RS 是严格依据 OGC 公开标准规范独立编写的纯 Rust 洁净室（Clean-Room）项目，与 OSGeo 官方 Java GeoServer 项目（GPL-2.0）**无任何隶属、赞助、背书或代码派生关系**。兼容性仅限定于 OGC 公开协议与领域概念层面。项目采用 **Apache-2.0 / MIT** 双许可协议开源，详见 [docs/CLEAN_ROOM_POLICY.md](docs/CLEAN_ROOM_POLICY.md)。
@@ -74,21 +74,21 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/public/images/zh/04-map-studio-dark.png" alt="交互式地图工作台" />
+      <img src="docs/public/images/zh/04-map-studio-dark.webp" alt="交互式地图工作台" />
       <p align="center"><strong>交互式地图工作台</strong> — 多图层叠加、卷帘对比、像素级 GetFeatureInfo 拾取与坐标 HUD</p>
     </td>
     <td width="50%">
-      <img src="docs/public/images/zh/06-style-studio-dark.png" alt="样式配图工作室" />
+      <img src="docs/public/images/zh/06-style-studio-dark.webp" alt="样式配图工作室" />
       <p align="center"><strong>样式配图工作室</strong> — SLD 与 MapLibre 双向转换、Monaco 编辑器与服务端权威预览</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/public/images/zh/02-dashboard-light.png" alt="WCAG AA 浅色主题首页" />
+      <img src="docs/public/images/zh/02-dashboard-light.webp" alt="WCAG AA 浅色主题首页" />
       <p align="center"><strong>明暗双主题工作台</strong> — 曜石深色与 WCAG AA 浅色主题，内置离线可变字体包</p>
     </td>
     <td width="50%">
-      <img src="docs/public/images/zh/19-acl-studio.png" alt="空间围栏权限矩阵" />
+      <img src="docs/public/images/zh/19-acl-studio.webp" alt="空间围栏权限矩阵" />
       <p align="center"><strong>空间围栏权限矩阵</strong> — 行级 CQL2 过滤、字段白名单、多边形空间裁剪与规则模拟器</p>
     </td>
   </tr>

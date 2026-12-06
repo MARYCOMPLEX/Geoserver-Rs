@@ -25,11 +25,11 @@ GeoServer-RS Studio bietet zwei vollständig ausgearbeitete Design-Token-Systeme
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/en/01-dashboard-dark.png" alt="Start-Dashboard im Dunkelmodus" />
+    <img src="/images/de/01-dashboard-dark.webp" alt="Start-Dashboard im Dunkelmodus" />
     <div class="gs-shot-caption">Obsidian-Dunkelmodus (augenfreundlich für längere Kartographie-Sitzungen)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/en/02-dashboard-light.png" alt="Start-Dashboard im Hellmodus" />
+    <img src="/images/de/02-dashboard-light.webp" alt="Start-Dashboard im Hellmodus" />
     <div class="gs-shot-caption">WCAG-AA-Hellmodus (hohe Lesbarkeit in hellen Büroumgebungen)</div>
   </div>
 </div>

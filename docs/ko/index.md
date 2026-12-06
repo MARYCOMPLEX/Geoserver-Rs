@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/en/01-dashboard-dark.png" alt="GeoServer-RS Studio 다크 모드 홈 대시보드 실기 스크린샷" />
+  <img src="/images/ko/01-dashboard-dark.webp" alt="GeoServer-RS Studio 다크 모드 홈 대시보드 실기 스크린샷" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/en/04-map-studio-dark.png" alt="인터랙티브 맵 스튜디오 실기 스크린샷" />
+      <img src="/images/ko/04-map-studio-dark.webp" alt="인터랙티브 맵 스튜디오 실기 스크린샷" />
       <div class="gs-shot-caption">인터랙티브 맵 스튜디오: 다중 레이어 중첩, 축척 HUD, 실시간 피처 조회 및 스와이프 비교</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/en/06-style-studio-dark.png" alt="스타일 스튜디오 실기 스크린샷" />
+      <img src="/images/ko/06-style-studio-dark.webp" alt="스타일 스튜디오 실기 스크린샷" />
       <div class="gs-shot-caption">스타일 스튜디오: Monaco 에디터, SLD 및 MapLibre 양방향 변환과 실시간 미리보기</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/en/02-dashboard-light.png" alt="라이트 데이라이트 모드 실기 스크린샷" />
+      <img src="/images/ko/02-dashboard-light.webp" alt="라이트 데이라이트 모드 실기 스크린샷" />
       <div class="gs-shot-caption">WCAG AA 라이트 테마: 다크/라이트 테마 즉시 전환, Apple 스타일 오프라인 오픈소스 가변 폰트</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/en/19-acl-studio.png" alt="공간 접근 제어 ACL 권한 매트릭스 실기 스크린샷" />
+      <img src="/images/ko/19-acl-studio.webp" alt="공간 접근 제어 ACL 권한 매트릭스 실기 스크린샷" />
       <div class="gs-shot-caption">공간 접근 제어(Spatial ACL): 행 단위 CQL2 필터링, 필드 화이트리스트 및 규칙 시뮬레이터</div>
     </div>
   </div>

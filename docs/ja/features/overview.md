@@ -25,11 +25,11 @@ GeoServer-RS Studio は、**オブシディアンダーク（Obsidian Dark `#080
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/en/01-dashboard-dark.png" alt="ダークモードのホームワークベンチ" />
+    <img src="/images/ja/01-dashboard-dark.webp" alt="ダークモードのホームワークベンチ" />
     <div class="gs-shot-caption">オブシディアンダークテーマ（長時間の地図制作作業に配慮した低負荷配色）</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/en/02-dashboard-light.png" alt="ライトモードのホームワークベンチ" />
+    <img src="/images/ja/02-dashboard-light.webp" alt="ライトモードのホームワークベンチ" />
     <div class="gs-shot-caption">WCAG AA ライトテーマ（明るいオフィス環境で高い視認性を確保）</div>
   </div>
 </div>

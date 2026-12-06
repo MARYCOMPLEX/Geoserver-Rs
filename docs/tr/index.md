@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/en/01-dashboard-dark.png" alt="GeoServer-RS Studio Obsidyen Koyu tema ana kontrol paneli ekran görüntüsü" />
+  <img src="/images/tr/01-dashboard-dark.webp" alt="GeoServer-RS Studio Obsidyen Koyu tema ana kontrol paneli ekran görüntüsü" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/en/04-map-studio-dark.png" alt="Etkileşimli Harita Stüdyosu gerçek çalışma ekran görüntüsü" />
+      <img src="/images/tr/04-map-studio-dark.webp" alt="Etkileşimli Harita Stüdyosu gerçek çalışma ekran görüntüsü" />
       <div class="gs-shot-caption">Harita Stüdyosu: çoklu katman sıralama, ölçek HUD göstergesi, detay sorgulama ve kaydırmalı karşılaştırma</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/en/06-style-studio-dark.png" alt="Stil Stüdyosu gerçek çalışma ekran görüntüsü" />
+      <img src="/images/tr/06-style-studio-dark.webp" alt="Stil Stüdyosu gerçek çalışma ekran görüntüsü" />
       <div class="gs-shot-caption">Stil Stüdyosu: çevrimdışı Monaco Düzenleyici, çift yönlü SLD / MapLibre dönüştürme ve canlı önizleme</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/en/02-dashboard-light.png" alt="WCAG AA açık tema ana kontrol paneli ekran görüntüsü" />
+      <img src="/images/tr/02-dashboard-light.webp" alt="WCAG AA açık tema ana kontrol paneli ekran görüntüsü" />
       <div class="gs-shot-caption">WCAG AA Açık tema: açık/koyu temalar arasında kesintisiz geçiş ve gömülü açık kaynaklı değişken yazı tipleri</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/en/19-acl-studio.png" alt="Mekansal Erişim Kontrolü (ACL) yetki matrisi ekran görüntüsü" />
+      <img src="/images/tr/19-acl-studio.webp" alt="Mekansal Erişim Kontrolü (ACL) yetki matrisi ekran görüntüsü" />
       <div class="gs-shot-caption">Mekansal Erişim Kontrolü (ACL): satır düzeyinde CQL2 filtresi, sütun izin listesi ve kural simülatörü</div>
     </div>
   </div>

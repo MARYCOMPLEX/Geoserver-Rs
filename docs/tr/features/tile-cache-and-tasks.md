@@ -6,7 +6,7 @@ GeoServer-RS, yüksek performanslı saf Rust döşeme önbelleği motoru **`gs-t
 
 ## 1. Döşeme Önbelleği Yönetimi (`/tile-cache`)
 
-![Döşeme önbelleği yönetimi ekran görüntüsü](/images/en/13-tile-cache.png)
+![Döşeme önbelleği yönetimi ekran görüntüsü](/images/tr/13-tile-cache.webp)
 
 ### Temel Özellikler
 
@@ -25,7 +25,7 @@ GeoServer-RS, yüksek performanslı saf Rust döşeme önbelleği motoru **`gs-t
 
 ## 2. Arka Plan Görev Merkezi (`/tasks`)
 
-![Arka plan görev merkezi ekran görüntüsü](/images/en/14-tasks.png)
+![Arka plan görev merkezi ekran görüntüsü](/images/tr/14-tasks.webp)
 
 - **Birleşik Eşzamansız Görev İzleme**: Tüm döşeme ön oluşturma (Seed), temizleme (Truncate), toplu veri içe aktarma, klasik sürüm geçişi ve anlık görüntü geri yükleme görevlerini tek ekranda toplar.
 - **Canlı İlerleme ve Günlük Takibi**: SSE (Server-Sent Events) üzerinden görev ilerleme yüzdesini, tamamlanan döşeme sayısını, geçen süreyi ve yapılandırılmış yürütme günlüklerini gerçek zamanlı iletir; uzun süren etkin görevler kaynak sızıntısı olmadan `CancellationToken` tabanlı işbirlikçi iptal mekanizmasıyla güvenle durdurulabilir.

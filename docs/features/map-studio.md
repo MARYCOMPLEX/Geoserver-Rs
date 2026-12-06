@@ -8,11 +8,11 @@
 
 ### Obsidian Dark Theme
 
-![Interactive Map Studio canvas in Obsidian Dark theme showing multi-layer overlay and GIS HUD](/images/en/04-map-studio-dark.png)
+![Interactive Map Studio canvas in Obsidian Dark theme showing multi-layer overlay and GIS HUD](/images/en/04-map-studio-dark.webp)
 
 ### WCAG AA Daylight Theme
 
-![Interactive Map Studio canvas in WCAG AA Daylight theme](/images/en/05-map-studio-light.png)
+![Interactive Map Studio canvas in WCAG AA Daylight theme](/images/en/05-map-studio-light.webp)
 
 ---
 

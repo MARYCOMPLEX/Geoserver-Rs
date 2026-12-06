@@ -6,7 +6,7 @@ O GeoServer-RS incorpora o motor de cache de tiles de alto desempenho **`gs-tile
 
 ## 1. Gestão do Cache de Tiles (`/tile-cache`)
 
-![Captura de tela da gestão de cache de tiles](/images/en/13-tile-cache.png)
+![Captura de tela da gestão de cache de tiles](/images/pt/13-tile-cache.webp)
 
 ### Principais recursos
 
@@ -25,7 +25,7 @@ O GeoServer-RS incorpora o motor de cache de tiles de alto desempenho **`gs-tile
 
 ## 2. Central de Tarefas em Segundo Plano (`/tasks`)
 
-![Captura de tela da central de tarefas em segundo plano](/images/en/14-tasks.png)
+![Captura de tela da central de tarefas em segundo plano](/images/pt/14-tasks.webp)
 
 - **Monitoramento unificado de operações assíncronas**: centraliza todas as tarefas de pré-aquecimento (`Seed`), limpeza de cache (`Truncate`), importação em lote, migração legada e restauração de instantâneos.
 - **Progresso e logs em tempo real**: envia continuamente via SSE (*Server-Sent Events*) o percentual concluído, a contagem de tiles processados, o tempo decorrido e os logs estruturados de execução, com suporte a cancelamento cooperativo seguro de tarefas longas via `CancellationToken` sem vazamento de recursos.

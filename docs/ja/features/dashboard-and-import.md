@@ -8,11 +8,11 @@ GeoServer-RS Studio は、初めて空間データサーバーを扱う利用者
 
 ### ダークテーマ実機スクリーンショット
 
-![GeoServer-RS Studio ダークモード ホームワークベンチ](/images/en/01-dashboard-dark.png)
+![GeoServer-RS Studio ダークモード ホームワークベンチ](/images/ja/01-dashboard-dark.webp)
 
 ### ライトテーマ実機スクリーンショット
 
-![GeoServer-RS Studio ライトモード ホームワークベンチ](/images/en/02-dashboard-light.png)
+![GeoServer-RS Studio ライトモード ホームワークベンチ](/images/ja/02-dashboard-light.webp)
 
 ### 画面構成と機能エリア
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio は、初めて空間データサーバーを扱う利用者
 
 ## 2. ワンクリックデータインポートとローカルゼロコピー直接登録 (`/import`)
 
-![データワンクリックインポートウィザード実機スクリーンショット](/images/en/03-import-wizard.png)
+![データワンクリックインポートウィザード実機スクリーンショット](/images/ja/03-import-wizard.webp)
 
 ### 対応データ形式（デフォルトで純 Rust 処理・GDAL 不要）
 

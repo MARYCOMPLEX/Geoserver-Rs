@@ -6,7 +6,7 @@ GeoServer-RS는 고성능 순수 Rust 타일 캐시 엔진 **`gs-tilecache`**를
 
 ## 1. 타일 캐시 관리 (`/tile-cache`)
 
-![타일 캐시 관리 실기 스크린샷](/images/en/13-tile-cache.png)
+![타일 캐시 관리 실기 스크린샷](/images/ko/13-tile-cache.webp)
 
 ### 핵심 특징
 
@@ -25,7 +25,7 @@ GeoServer-RS는 고성능 순수 Rust 타일 캐시 엔진 **`gs-tilecache`**를
 
 ## 2. 백그라운드 작업 센터 (`/tasks`)
 
-![백그라운드 작업 센터 실기 스크린샷](/images/en/14-tasks.png)
+![백그라운드 작업 센터 실기 스크린샷](/images/ko/14-tasks.webp)
 
 - **통합 비동기 작업 모니터링**: 모든 타일 사전 생성(Seed), 타일 정리(Truncate), 데이터 일괄 가져오기, 원본 마이그레이션 및 스냅샷 복원 작업을 한곳에서 집중 관리합니다.
 - **실시간 진행률 및 로그 추적**: SSE(Server-Sent Events)를 통해 작업 진행률(%), 완료된 타일 수, 소요 시간 및 구조화된 실행 로그를 실시간으로 푸시하며, 실행 중인 장기 작업을 시스템 리소스 누수 없이 안전하게 원클릭 취소할 수 있습니다(`CancellationToken` 기반 협력적 취소).

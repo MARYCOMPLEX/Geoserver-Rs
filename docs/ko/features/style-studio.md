@@ -8,11 +8,11 @@
 
 ### 다크 테마 실기 스크린샷
 
-![스타일 스튜디오 다크 테마](/images/en/06-style-studio-dark.png)
+![스타일 스튜디오 다크 테마](/images/ko/06-style-studio-dark.webp)
 
 ### 라이트 테마 실기 스크린샷
 
-![스타일 스튜디오 라이트 테마](/images/en/07-style-studio-light.png)
+![스타일 스튜디오 라이트 테마](/images/ko/07-style-studio-light.webp)
 
 ---
 

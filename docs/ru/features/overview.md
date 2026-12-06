@@ -25,11 +25,11 @@ GeoServer-RS Studio включает две полные системы диза
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/en/01-dashboard-dark.png" alt="Панель управления в тёмной теме" />
+    <img src="/images/ru/01-dashboard-dark.webp" alt="Панель управления в тёмной теме" />
     <div class="gs-shot-caption">Обсидиановая тёмная тема для длительной работы с картами</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/en/02-dashboard-light.png" alt="Панель управления в светлой теме" />
+    <img src="/images/ru/02-dashboard-light.webp" alt="Панель управления в светлой теме" />
     <div class="gs-shot-caption">Светлая тема WCAG AA с высокой читаемостью при дневном освещении</div>
   </div>
 </div>

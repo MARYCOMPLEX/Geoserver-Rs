@@ -25,11 +25,11 @@ GeoServer-RS Studio는 **옵시디언 다크(Obsidian Dark `#080C12`)**와 **고
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/en/01-dashboard-dark.png" alt="다크 모드 홈 대시보드" />
+    <img src="/images/ko/01-dashboard-dark.webp" alt="다크 모드 홈 대시보드" />
     <div class="gs-shot-caption">옵시디언 다크 테마 (장시간 지도 제작 작업 시 눈의 피로 최소화)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/en/02-dashboard-light.png" alt="라이트 모드 홈 대시보드" />
+    <img src="/images/ko/02-dashboard-light.webp" alt="라이트 모드 홈 대시보드" />
     <div class="gs-shot-caption">WCAG AA 라이트 테마 (밝은 사무 환경에서 높은 가독성 제공)</div>
   </div>
 </div>

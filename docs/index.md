@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/en/01-dashboard-dark.png" alt="GeoServer-RS Studio home dashboard in Obsidian Dark theme" />
+  <img src="/images/en/01-dashboard-dark.webp" alt="GeoServer-RS Studio home dashboard in Obsidian Dark theme" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/en/04-map-studio-dark.png" alt="Interactive Map Studio showing multi-layer overlay and GIS HUD" />
+      <img src="/images/en/04-map-studio-dark.webp" alt="Interactive Map Studio showing multi-layer overlay and GIS HUD" />
       <div class="gs-shot-caption">Map Studio: multi-layer stacking, scale HUD, feature inspection, and swipe comparison</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/en/06-style-studio-dark.png" alt="Style Studio showing Monaco Editor and live server rendering preview" />
+      <img src="/images/en/06-style-studio-dark.webp" alt="Style Studio showing Monaco Editor and live server rendering preview" />
       <div class="gs-shot-caption">Style Studio: offline Monaco Editor, SLD and MapLibre conversion, and live server preview</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/en/02-dashboard-light.png" alt="GeoServer-RS Studio home dashboard in WCAG AA Daylight light theme" />
+      <img src="/images/en/02-dashboard-light.webp" alt="GeoServer-RS Studio home dashboard in WCAG AA Daylight light theme" />
       <div class="gs-shot-caption">WCAG AA Daylight theme: instant light/dark switching with bundled open-source variable fonts</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/en/19-acl-studio.png" alt="Spatial ACL matrix and rule evaluation simulator" />
+      <img src="/images/en/19-acl-studio.webp" alt="Spatial ACL matrix and rule evaluation simulator" />
       <div class="gs-shot-caption">Spatial ACL: row-level CQL2 filters, column allowlists, polygon clipping, and rule simulator</div>
     </div>
   </div>

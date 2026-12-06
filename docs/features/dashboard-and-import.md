@@ -8,11 +8,11 @@ GeoServer-RS Studio streamlines spatial server onboarding by replacing deeply ne
 
 ### Obsidian Dark Theme
 
-![GeoServer-RS Studio home dashboard in Obsidian Dark theme](/images/en/01-dashboard-dark.png)
+![GeoServer-RS Studio home dashboard in Obsidian Dark theme](/images/en/01-dashboard-dark.webp)
 
 ### WCAG AA Daylight Theme
 
-![GeoServer-RS Studio home dashboard in WCAG AA Daylight theme](/images/en/02-dashboard-light.png)
+![GeoServer-RS Studio home dashboard in WCAG AA Daylight theme](/images/en/02-dashboard-light.webp)
 
 ### Layout Overview
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio streamlines spatial server onboarding by replacing deeply ne
 
 ## 2. Data Import Wizard and Zero-Copy Registration (`/import`)
 
-![Data import wizard supporting drag-and-drop upload and local zero-copy registration](/images/en/03-import-wizard.png)
+![Data import wizard supporting drag-and-drop upload and local zero-copy registration](/images/en/03-import-wizard.webp)
 
 ### Supported Data Formats (Pure Rust by Default, Zero GDAL Dependency)
 

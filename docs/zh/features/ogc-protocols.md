@@ -6,7 +6,7 @@ GeoServer-RS 同时实现经典的 **OGC Web Services（OWS）** 与基于 REST 
 
 ## 在线协议调试台（`/demo`）
 
-![OGC 协议在线调试台实机截图](/images/zh/18-ogc-demo.png)
+![OGC 协议在线调试台实机截图](/images/zh/18-ogc-demo.webp)
 
 ### 调试台核心能力
 

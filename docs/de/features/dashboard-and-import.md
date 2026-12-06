@@ -8,11 +8,11 @@ GeoServer-RS Studio wurde gezielt für einen schnellen, barrierearmen Einstieg i
 
 ### Live-Screenshot im Dunkelmodus
 
-![GeoServer-RS Studio Start-Dashboard im Dunkelmodus](/images/en/01-dashboard-dark.png)
+![GeoServer-RS Studio Start-Dashboard im Dunkelmodus](/images/de/01-dashboard-dark.webp)
 
 ### Live-Screenshot im Hellmodus
 
-![GeoServer-RS Studio Start-Dashboard im Hellmodus](/images/en/02-dashboard-light.png)
+![GeoServer-RS Studio Start-Dashboard im Hellmodus](/images/de/02-dashboard-light.webp)
 
 ### Aufbau der Benutzeroberfläche
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio wurde gezielt für einen schnellen, barrierearmen Einstieg i
 
 ## 2. Ein-Klick-Datenimport und lokale Zero-Copy-Direktregistrierung (`/import`)
 
-![Live-Screenshot des Datenimport-Assistenten](/images/en/03-import-wizard.png)
+![Live-Screenshot des Datenimport-Assistenten](/images/de/03-import-wizard.webp)
 
 ### Unterstützte Datenformate (standardmäßig reines Rust, ohne GDAL)
 

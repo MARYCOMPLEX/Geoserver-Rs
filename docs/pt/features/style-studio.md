@@ -8,11 +8,11 @@ O **Estúdio de Estilos (Style Studio)** supera a rotina tradicional de editar l
 
 ### Captura no tema escuro
 
-![Estúdio de Estilos no tema escuro](/images/en/06-style-studio-dark.png)
+![Estúdio de Estilos no tema escuro](/images/pt/06-style-studio-dark.webp)
 
 ### Captura no tema claro
 
-![Estúdio de Estilos no tema claro](/images/en/07-style-studio-light.png)
+![Estúdio de Estilos no tema claro](/images/pt/07-style-studio-light.webp)
 
 ---
 

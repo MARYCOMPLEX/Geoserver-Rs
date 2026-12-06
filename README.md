@@ -48,7 +48,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/public/images/en/01-dashboard-dark.png" alt="GeoServer-RS Studio Dark Theme Dashboard" width="100%" />
+  <img src="docs/public/images/en/01-dashboard-dark.webp" alt="GeoServer-RS Studio Dark Theme Dashboard" width="100%" />
 </p>
 
 > **Affiliation and Clean-Room Notice**: GeoServer-RS is an independent, clean-room Rust project authored strictly from published OGC specifications and open standards. It is **not affiliated with, sponsored by, or endorsed by** OSGeo or the official GeoServer project, and shares no code with the GPL-2.0 Java GeoServer codebase. Compatibility is provided strictly at the OGC protocol and conceptual domain level. See [docs/CLEAN_ROOM_POLICY.md](docs/CLEAN_ROOM_POLICY.md).
@@ -74,21 +74,21 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/public/images/en/04-map-studio-dark.png" alt="Interactive Map Studio" />
+      <img src="docs/public/images/en/04-map-studio-dark.webp" alt="Interactive Map Studio" />
       <p align="center"><strong>Map Studio</strong> — Multi-layer stack, split-swipe comparison, pixel-accurate GetFeatureInfo, and coordinate HUD</p>
     </td>
     <td width="50%">
-      <img src="docs/public/images/en/06-style-studio-dark.png" alt="Style Studio" />
+      <img src="docs/public/images/en/06-style-studio-dark.webp" alt="Style Studio" />
       <p align="center"><strong>Style Studio</strong> — Bidirectional SLD and MapLibre conversion, Monaco editor, and authoritative server rendering</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/public/images/en/02-dashboard-light.png" alt="WCAG AA Light Theme Dashboard" />
+      <img src="docs/public/images/en/02-dashboard-light.webp" alt="WCAG AA Light Theme Dashboard" />
       <p align="center"><strong>Dual-Theme Studio</strong> — Obsidian Dark and WCAG AA Light themes with bundled offline variable fonts</p>
     </td>
     <td width="50%">
-      <img src="docs/public/images/en/19-acl-studio.png" alt="Spatial ACL Matrix" />
+      <img src="docs/public/images/en/19-acl-studio.webp" alt="Spatial ACL Matrix" />
       <p align="center"><strong>Spatial ACL Studio</strong> — Row-level CQL2 filters, attribute allowlists, polygon fences, and rule simulator</p>
     </td>
   </tr>

@@ -8,11 +8,11 @@
 
 ### Tangkapan Layar Tema Gelap
 
-![Studio Peta interaktif tema gelap](/images/en/04-map-studio-dark.png)
+![Studio Peta interaktif tema gelap](/images/id/04-map-studio-dark.webp)
 
 ### Tangkapan Layar Tema Terang
 
-![Studio Peta interaktif tema terang](/images/en/05-map-studio-light.png)
+![Studio Peta interaktif tema terang](/images/id/05-map-studio-light.webp)
 
 ---
 

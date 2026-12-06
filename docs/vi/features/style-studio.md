@@ -8,11 +8,11 @@
 
 ### Ảnh chụp thực tế chủ đề tối
 
-![Xưởng thiết kế kiểu bản đồ chủ đề tối](/images/en/06-style-studio-dark.png)
+![Xưởng thiết kế kiểu bản đồ chủ đề tối](/images/vi/06-style-studio-dark.webp)
 
 ### Ảnh chụp thực tế chủ đề sáng
 
-![Xưởng thiết kế kiểu bản đồ chủ đề sáng](/images/en/07-style-studio-light.png)
+![Xưởng thiết kế kiểu bản đồ chủ đề sáng](/images/vi/07-style-studio-light.webp)
 
 ---
 

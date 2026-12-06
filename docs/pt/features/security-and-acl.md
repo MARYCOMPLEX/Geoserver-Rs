@@ -6,7 +6,7 @@ Em plataformas geoespaciais corporativas e governamentais, controlar apenas se u
 
 ## 1. Matriz de Controle de Acesso Espacial e Simulador de Regras (`/acl`)
 
-![Captura de tela da matriz de controle de acesso espacial (Spatial ACL)](/images/en/19-acl-studio.png)
+![Captura de tela da matriz de controle de acesso espacial (Spatial ACL)](/images/pt/19-acl-studio.webp)
 
 ### Controle de acesso espacial refinado em quatro dimensões
 
@@ -20,7 +20,7 @@ Em plataformas geoespaciais corporativas e governamentais, controlar apenas se u
 
 ## 2. Central de Segurança: Usuários, Perfis, Chaves de API e Auditoria (`/security`)
 
-![Captura de tela da central de segurança](/images/en/20-security.png)
+![Captura de tela da central de segurança](/images/pt/20-security.webp)
 
 - **Gestão de usuários e perfis**: todas as senhas de contas locais são armazenadas com hash **Argon2id** resistente a ataques de força bruta por GPU, com suporte a herança de perfis e atribuição granular de permissões.
 - **Cadeia de autenticação multiprotocolo**: suporta simultaneamente **JWT Bearer Token**, **HTTP Basic**, **Chaves de API com escopo (`Scoped API Key`)** (com escopo restrito, prazo de expiração e revogação instantânea) e integração externa de login único **OIDC / OAuth2**.

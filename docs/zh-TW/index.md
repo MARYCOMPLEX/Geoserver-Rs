@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/zh/01-dashboard-dark.png" alt="GeoServer-RS Studio 深色模式首頁工作台實機截圖" />
+  <img src="/images/zh-TW/01-dashboard-dark.webp" alt="GeoServer-RS Studio 深色模式首頁工作台實機截圖" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/zh/04-map-studio-dark.png" alt="互動式地圖工作台實機截圖" />
+      <img src="/images/zh-TW/04-map-studio-dark.webp" alt="互動式地圖工作台實機截圖" />
       <div class="gs-shot-caption">互動式地圖工作台：多圖層疊加、比例尺 HUD、即時要素點選查詢與捲簾對比</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/zh/06-style-studio-dark.png" alt="樣式配圖工作室實機截圖" />
+      <img src="/images/zh-TW/06-style-studio-dark.webp" alt="樣式配圖工作室實機截圖" />
       <div class="gs-shot-caption">樣式配圖工作室：Monaco 編輯器、SLD ↔ MapLibre 雙向轉換與即時預覽</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/zh/02-dashboard-light.png" alt="淺色日間模式實機截圖" />
+      <img src="/images/zh-TW/02-dashboard-light.webp" alt="淺色日間模式實機截圖" />
       <div class="gs-shot-caption">WCAG AA 淺色主題：明暗雙主題無縫切換，搭配 Apple 風格離線開源可變字型</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/zh/19-acl-studio.png" alt="空間圍欄 ACL 權限矩陣實機截圖" />
+      <img src="/images/zh-TW/19-acl-studio.webp" alt="空間圍欄 ACL 權限矩陣實機截圖" />
       <div class="gs-shot-caption">空間圍欄權限控管：資料列級 CQL2 篩選、欄位白名單與規則模擬器</div>
     </div>
   </div>

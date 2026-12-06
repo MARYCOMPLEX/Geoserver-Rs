@@ -8,11 +8,11 @@ GeoServer-RS Studio a été entièrement repensé pour réduire la courbe d'appr
 
 ### Capture d'écran en thème sombre
 
-![Tableau de bord d'accueil GeoServer-RS Studio en thème sombre](/images/en/01-dashboard-dark.png)
+![Tableau de bord d'accueil GeoServer-RS Studio en thème sombre](/images/fr/01-dashboard-dark.webp)
 
 ### Capture d'écran en thème clair
 
-![Tableau de bord d'accueil GeoServer-RS Studio en thème clair](/images/en/02-dashboard-light.png)
+![Tableau de bord d'accueil GeoServer-RS Studio en thème clair](/images/fr/02-dashboard-light.webp)
 
 ### Organisation des zones de l'interface
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio a été entièrement repensé pour réduire la courbe d'appr
 
 ## 2. Importation en un clic et enregistrement local zéro copie (`/import`)
 
-![Assistant d'importation de données en un clic](/images/en/03-import-wizard.png)
+![Assistant d'importation de données en un clic](/images/fr/03-import-wizard.webp)
 
 ### Formats de données pris en charge (pur Rust par défaut, sans GDAL)
 

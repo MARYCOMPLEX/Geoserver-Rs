@@ -6,7 +6,7 @@ GeoServer-RS integra el motor de caché de teselas de alto rendimiento en Rust p
 
 ## 1. Gestión de caché de teselas (`/tile-cache`)
 
-![Captura real de gestión de la caché de teselas](/images/en/13-tile-cache.png)
+![Captura real de gestión de la caché de teselas](/images/es/13-tile-cache.webp)
 
 ### Características principales
 
@@ -25,7 +25,7 @@ GeoServer-RS integra el motor de caché de teselas de alto rendimiento en Rust p
 
 ## 2. Centro de tareas en segundo plano (`/tasks`)
 
-![Captura real del centro de tareas en segundo plano](/images/en/14-tasks.png)
+![Captura real del centro de tareas en segundo plano](/images/es/14-tasks.webp)
 
 - **Supervisión unificada de trabajos asíncronos**: centraliza el seguimiento de precargas (`Seed`), vaciados (`Truncate`), importaciones masivas de datos, migraciones heredadas y restauraciones de instantáneas.
 - **Progreso y registros en tiempo real**: mediante SSE (*Server-Sent Events*) transmite en directo el porcentaje de avance, el recuento de teselas procesadas, el tiempo transcurrido y el registro estructurado de ejecución, permitiendo cancelar de forma segura tareas de larga duración mediante `CancellationToken` cooperativo sin fugas de recursos.

@@ -6,7 +6,7 @@ GeoServer-RS intègre directement un moteur de cache de tuiles haute performance
 
 ## 1. Gestion du cache de tuiles (`/tile-cache`)
 
-![Capture d'écran de la gestion du cache de tuiles](/images/en/13-tile-cache.png)
+![Capture d'écran de la gestion du cache de tuiles](/images/fr/13-tile-cache.webp)
 
 ### Caractéristiques principales
 
@@ -25,7 +25,7 @@ GeoServer-RS intègre directement un moteur de cache de tuiles haute performance
 
 ## 2. Centre de tâches d'arrière-plan (`/tasks`)
 
-![Capture d'écran du centre de tâches d'arrière-plan](/images/en/14-tasks.png)
+![Capture d'écran du centre de tâches d'arrière-plan](/images/fr/14-tasks.webp)
 
 - **Supervision asynchrone centralisée** : regroupe dans une vue unique toutes les tâches de pré-génération (*Seed*), de purge (*Truncate*), d'importation par lots, de migration depuis GeoServer Java et de restauration d'instantanés.
 - **Suivi en temps réel et journaux d'exécution** : diffuse en continu via SSE (*Server-Sent Events*) le pourcentage d'avancement, le nombre de tuiles traitées, la durée écoulée et les journaux structurés, avec annulation sûre en un clic des tâches longues (annulation coopérative via `CancellationToken`, sans fuite de ressources).

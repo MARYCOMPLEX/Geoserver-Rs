@@ -8,11 +8,11 @@ GeoServer-RS Studio dirancang ulang secara menyeluruh untuk menurunkan hambatan 
 
 ### Tangkapan Layar Tema Gelap
 
-![Dasbor beranda GeoServer-RS Studio mode gelap](/images/en/01-dashboard-dark.png)
+![Dasbor beranda GeoServer-RS Studio mode gelap](/images/id/01-dashboard-dark.webp)
 
 ### Tangkapan Layar Tema Terang
 
-![Dasbor beranda GeoServer-RS Studio mode terang](/images/en/02-dashboard-light.png)
+![Dasbor beranda GeoServer-RS Studio mode terang](/images/id/02-dashboard-light.webp)
 
 ### Penjelasan Zona Fungsional Antarmuka
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio dirancang ulang secara menyeluruh untuk menurunkan hambatan 
 
 ## 2. Impor Data Satu Klik dan Registrasi Lokal Tanpa Salin (`/import`)
 
-![Tangkapan layar panduan impor data satu klik](/images/en/03-import-wizard.png)
+![Tangkapan layar panduan impor data satu klik](/images/id/03-import-wizard.webp)
 
 ### Format Data yang Didukung (Rust Murni Bawaan, Tanpa GDAL)
 

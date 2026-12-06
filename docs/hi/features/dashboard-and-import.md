@@ -8,11 +8,11 @@ GeoServer-RS Studio को भू-स्थानिक सर्वर का �
 
 ### डार्क थीम वास्तविक स्क्रीनशॉट
 
-![GeoServer-RS Studio डार्क मोड मुख्य कार्यक्षेत्र डैशबोर्ड](/images/en/01-dashboard-dark.png)
+![GeoServer-RS Studio डार्क मोड मुख्य कार्यक्षेत्र डैशबोर्ड](/images/hi/01-dashboard-dark.webp)
 
 ### लाइट थीम वास्तविक स्क्रीनशॉट
 
-![GeoServer-RS Studio लाइट मोड मुख्य कार्यक्षेत्र डैशबोर्ड](/images/en/02-dashboard-light.png)
+![GeoServer-RS Studio लाइट मोड मुख्य कार्यक्षेत्र डैशबोर्ड](/images/hi/02-dashboard-light.webp)
 
 ### इंटरफ़ेस अनुभाग विवरण
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio को भू-स्थानिक सर्वर का �
 
 ## 2. एक-क्लिक डेटा आयात और स्थानीय ज़ीरो-कॉपी पंजीकरण (`/import`)
 
-![एक-क्लिक डेटा आयात विज़ार्ड वास्तविक स्क्रीनशॉट](/images/en/03-import-wizard.png)
+![एक-क्लिक डेटा आयात विज़ार्ड वास्तविक स्क्रीनशॉट](/images/hi/03-import-wizard.webp)
 
 ### समर्थित डेटा प्रारूप (डिफ़ॉल्ट शुद्ध Rust, GDAL की आवश्यकता नहीं)
 

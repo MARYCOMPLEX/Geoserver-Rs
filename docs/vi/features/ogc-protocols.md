@@ -6,7 +6,7 @@ GeoServer-RS triển khai đồng thời bộ giao thức cổ điển **OGC Web
 
 ## Bàn kiểm thử giao thức trực tuyến (`/demo`)
 
-![Ảnh chụp thực tế Bàn kiểm thử giao thức OGC trực tuyến](/images/en/18-ogc-demo.png)
+![Ảnh chụp thực tế Bàn kiểm thử giao thức OGC trực tuyến](/images/vi/18-ogc-demo.webp)
 
 ### Tính năng cốt lõi của bàn kiểm thử
 

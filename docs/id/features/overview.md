@@ -25,11 +25,11 @@ GeoServer-RS Studio menyertakan dua sistem token desain lengkap, yaitu **Obsidia
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/en/01-dashboard-dark.png" alt="Dasbor beranda dalam mode gelap" />
+    <img src="/images/id/01-dashboard-dark.webp" alt="Dasbor beranda dalam mode gelap" />
     <div class="gs-shot-caption">Tema Obsidian Dark (nyaman untuk sesi kartografi jangka panjang)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/en/02-dashboard-light.png" alt="Dasbor beranda dalam mode terang" />
+    <img src="/images/id/02-dashboard-light.webp" alt="Dasbor beranda dalam mode terang" />
     <div class="gs-shot-caption">Tema WCAG AA Daylight (keterbacaan tinggi di ruang kerja terang)</div>
   </div>
 </div>

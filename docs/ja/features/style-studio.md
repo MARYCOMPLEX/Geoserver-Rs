@@ -8,11 +8,11 @@
 
 ### ダークテーマ実機スクリーンショット
 
-![スタイルスタジオ ダークテーマ](/images/en/06-style-studio-dark.png)
+![スタイルスタジオ ダークテーマ](/images/ja/06-style-studio-dark.webp)
 
 ### ライトテーマ実機スクリーンショット
 
-![スタイルスタジオ ライトテーマ](/images/en/07-style-studio-light.png)
+![スタイルスタジオ ライトテーマ](/images/ja/07-style-studio-light.webp)
 
 ---
 

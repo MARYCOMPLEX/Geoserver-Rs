@@ -6,7 +6,7 @@ GeoServer-RS implementiert sowohl die klassischen **OGC Web Services (OWS)** als
 
 ## Interaktive OGC-Protokoll-Konsole (`/demo`)
 
-![Live-Screenshot der interaktiven OGC-Protokoll-Konsole](/images/en/18-ogc-demo.png)
+![Live-Screenshot der interaktiven OGC-Protokoll-Konsole](/images/de/18-ogc-demo.webp)
 
 ### Leistungsmerkmale der Konsole
 

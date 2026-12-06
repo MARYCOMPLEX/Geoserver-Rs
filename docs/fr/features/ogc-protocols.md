@@ -6,7 +6,7 @@ GeoServer-RS implémente simultanément la pile classique **OGC Web Services (OW
 
 ## Console de débogage protocolaire en ligne (`/demo`)
 
-![Capture d'écran de la console de débogage OGC en ligne](/images/en/18-ogc-demo.png)
+![Capture d'écran de la console de débogage OGC en ligne](/images/fr/18-ogc-demo.webp)
 
 ### Capacités principales de la console
 

@@ -25,11 +25,11 @@ GeoServer-RS Studio intègre deux systèmes complets de jetons visuels — **Obs
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/en/01-dashboard-dark.png" alt="Tableau de bord d'accueil en thème sombre" />
+    <img src="/images/fr/01-dashboard-dark.webp" alt="Tableau de bord d'accueil en thème sombre" />
     <div class="gs-shot-caption">Thème sombre Obsidienne (confort visuel lors des sessions de cartographie prolongées)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/en/02-dashboard-light.png" alt="Tableau de bord d'accueil en thème clair" />
+    <img src="/images/fr/02-dashboard-light.webp" alt="Tableau de bord d'accueil en thème clair" />
     <div class="gs-shot-caption">Thème clair WCAG AA (lisibilité optimale en environnement lumineux)</div>
   </div>
 </div>

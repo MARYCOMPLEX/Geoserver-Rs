@@ -6,7 +6,7 @@ GeoServer-RS implementa simultáneamente la familia clásica **OGC Web Services 
 
 ## Consola interactiva de protocolos (`/demo`)
 
-![Captura real de la consola interactiva de protocolos OGC](/images/en/18-ogc-demo.png)
+![Captura real de la consola interactiva de protocolos OGC](/images/es/18-ogc-demo.webp)
 
 ### Capacidades clave de la consola
 

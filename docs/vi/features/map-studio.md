@@ -8,11 +8,11 @@
 
 ### Ảnh chụp thực tế chủ đề tối
 
-![Xưởng bản đồ tương tác chủ đề tối](/images/en/04-map-studio-dark.png)
+![Xưởng bản đồ tương tác chủ đề tối](/images/vi/04-map-studio-dark.webp)
 
 ### Ảnh chụp thực tế chủ đề sáng
 
-![Xưởng bản đồ tương tác chủ đề sáng](/images/en/05-map-studio-light.png)
+![Xưởng bản đồ tương tác chủ đề sáng](/images/vi/05-map-studio-light.webp)
 
 ---
 

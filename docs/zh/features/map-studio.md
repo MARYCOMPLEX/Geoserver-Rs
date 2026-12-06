@@ -8,11 +8,11 @@
 
 ### 深色主题实机截图
 
-![交互式地图工作台深色主题](/images/zh/04-map-studio-dark.png)
+![交互式地图工作台深色主题](/images/zh/04-map-studio-dark.webp)
 
 ### 浅色主题实机截图
 
-![交互式地图工作台浅色主题](/images/zh/05-map-studio-light.png)
+![交互式地图工作台浅色主题](/images/zh/05-map-studio-light.webp)
 
 ---
 

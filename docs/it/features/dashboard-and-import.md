@@ -8,11 +8,11 @@ GeoServer-RS Studio semplifica radicalmente l'avvio per chi utilizza un server g
 
 ### Schermata in tema scuro
 
-![Dashboard iniziale di GeoServer-RS Studio in modalità scura](/images/en/01-dashboard-dark.png)
+![Dashboard iniziale di GeoServer-RS Studio in modalità scura](/images/it/01-dashboard-dark.webp)
 
 ### Schermata in tema chiaro
 
-![Dashboard iniziale di GeoServer-RS Studio in modalità chiara](/images/en/02-dashboard-light.png)
+![Dashboard iniziale di GeoServer-RS Studio in modalità chiara](/images/it/02-dashboard-light.webp)
 
 ### Struttura dell'interfaccia
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio semplifica radicalmente l'avvio per chi utilizza un server g
 
 ## 2. Importazione Rapida dei Dati e Registrazione Locale Zero-Copy (`/import`)
 
-![Schermata reale della procedura guidata di importazione dati](/images/en/03-import-wizard.png)
+![Schermata reale della procedura guidata di importazione dati](/images/it/03-import-wizard.webp)
 
 ### Formati di dati supportati (Rust puro predefinito, senza GDAL)
 

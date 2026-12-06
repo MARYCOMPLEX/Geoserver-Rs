@@ -6,7 +6,7 @@ GeoServer-RS includes an integrated pure-Rust tile caching engine (**`gs-tilecac
 
 ## 1. Tile Cache Management (`/tile-cache`)
 
-![Tile Cache management view showing hit statistics, GridSets, and per-layer cache policies](/images/en/13-tile-cache.png)
+![Tile Cache management view showing hit statistics, GridSets, and per-layer cache policies](/images/en/13-tile-cache.webp)
 
 ### Key Capabilities
 
@@ -25,7 +25,7 @@ GeoServer-RS includes an integrated pure-Rust tile caching engine (**`gs-tilecac
 
 ## 2. Background Tasks Center (`/tasks`)
 
-![Background Tasks view displaying active and completed seed, truncate, import, and migration jobs](/images/en/14-tasks.png)
+![Background Tasks view displaying active and completed seed, truncate, import, and migration jobs](/images/en/14-tasks.webp)
 
 - **Unified asynchronous job tracking**: Displays all tile seeding, tile truncation, bulk import, legacy migration, and snapshot restore tasks in a single queue.
 - **Real-time SSE progress and cooperative cancellation**: Streams completion percentage, processed tile counts, elapsed duration, and structured logs over Server-Sent Events (SSE). Running jobs can be cleanly aborted at any time via `CancellationToken` without leaking worker resources.

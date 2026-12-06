@@ -8,11 +8,11 @@
 
 ### Koyu Tema Ekran Görüntüsü
 
-![Stil Stüdyosu koyu tema ekran görüntüsü](/images/en/06-style-studio-dark.png)
+![Stil Stüdyosu koyu tema ekran görüntüsü](/images/tr/06-style-studio-dark.webp)
 
 ### Açık Tema Ekran Görüntüsü
 
-![Stil Stüdyosu açık tema ekran görüntüsü](/images/en/07-style-studio-light.png)
+![Stil Stüdyosu açık tema ekran görüntüsü](/images/tr/07-style-studio-light.webp)
 
 ---
 

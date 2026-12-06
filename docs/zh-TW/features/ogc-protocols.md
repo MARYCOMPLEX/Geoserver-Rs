@@ -6,7 +6,7 @@ GeoServer-RS 同時實作經典 **OGC Web Services (OWS)** 與新一代基於 RE
 
 ## 線上協定除錯台 (`/demo`)
 
-![OGC 協定線上除錯台實機截圖](/images/zh/18-ogc-demo.png)
+![OGC 協定線上除錯台實機截圖](/images/zh-TW/18-ogc-demo.webp)
 
 ### 除錯台核心能力
 
