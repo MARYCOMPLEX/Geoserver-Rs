@@ -1154,13 +1154,7 @@ impl CoverageReader for GeoTiffCogReader {
         for (b, meta) in self.metadata.bands.iter().enumerate() {
             band_names.push(meta.name.clone());
             let raw = samples.get(b).copied();
-            let val = raw.and_then(|v| {
-                if is_nodata_value(v, meta.nodata) {
-                    None
-                } else {
-                    Some(v)
-                }
-            });
+            let val = raw.filter(|&v| !is_nodata_value(v, meta.nodata));
             values.push(val);
         }
 

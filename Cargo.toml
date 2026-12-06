@@ -42,22 +42,22 @@ todo = "warn"
 
 [workspace.dependencies]
 # Internal workspace crates
-gs-kernel = { path = "crates/gs-kernel" }
-gs-geo = { path = "crates/gs-geo" }
-gs-crs = { path = "crates/gs-crs" }
-gs-cql2 = { path = "crates/gs-cql2" }
-gs-catalog = { path = "crates/gs-catalog" }
-gs-security = { path = "crates/gs-security" }
-gs-store-api = { path = "crates/gs-store-api" }
-gs-stores = { path = "crates/gs-stores" }
-gs-store-gdal = { path = "crates/gs-store-gdal" }
-gs-style = { path = "crates/gs-style" }
-gs-render = { path = "crates/gs-render" }
-gs-tilecache = { path = "crates/gs-tilecache" }
-gs-ows = { path = "crates/gs-ows" }
-gs-ogcapi = { path = "crates/gs-ogcapi" }
-gs-admin-api = { path = "crates/gs-admin-api" }
-gs-migrator = { path = "crates/gs-migrator" }
+gs-kernel = { version = "0.1.0", path = "crates/gs-kernel" }
+gs-geo = { version = "0.1.0", path = "crates/gs-geo" }
+gs-crs = { version = "0.1.0", path = "crates/gs-crs" }
+gs-cql2 = { version = "0.1.0", path = "crates/gs-cql2" }
+gs-catalog = { version = "0.1.0", path = "crates/gs-catalog" }
+gs-security = { version = "0.1.0", path = "crates/gs-security" }
+gs-store-api = { version = "0.1.0", path = "crates/gs-store-api" }
+gs-stores = { version = "0.1.0", path = "crates/gs-stores" }
+gs-store-gdal = { version = "0.1.0", path = "crates/gs-store-gdal" }
+gs-style = { version = "0.1.0", path = "crates/gs-style" }
+gs-render = { version = "0.1.0", path = "crates/gs-render" }
+gs-tilecache = { version = "0.1.0", path = "crates/gs-tilecache" }
+gs-ows = { version = "0.1.0", path = "crates/gs-ows" }
+gs-ogcapi = { version = "0.1.0", path = "crates/gs-ogcapi" }
+gs-admin-api = { version = "0.1.0", path = "crates/gs-admin-api" }
+gs-migrator = { version = "0.1.0", path = "crates/gs-migrator" }
 
 # Async runtime & concurrency
 tokio = { version = "1", features = ["full"] }

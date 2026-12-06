@@ -244,17 +244,20 @@ impl DiskQuotaTracker {
     }
 
     fn sub_bytes(&self, layer_id: LayerId, bytes: u64) {
-        let _ = self
-            .total_bytes
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |cur| {
-                Some(cur.saturating_sub(bytes))
-            });
+        saturating_sub_atomic(&self.total_bytes, bytes);
         if let Some(counter) = self.per_layer_bytes.get(&layer_id) {
-            let _ = counter
-                .value()
-                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |cur| {
-                    Some(cur.saturating_sub(bytes))
-                });
+            saturating_sub_atomic(counter.value(), bytes);
+        }
+    }
+}
+
+fn saturating_sub_atomic(counter: &AtomicU64, bytes: u64) {
+    let mut cur = counter.load(Ordering::Relaxed);
+    loop {
+        let next = cur.saturating_sub(bytes);
+        match counter.compare_exchange_weak(cur, next, Ordering::Relaxed, Ordering::Relaxed) {
+            Ok(_) => break,
+            Err(observed) => cur = observed,
         }
     }
 }

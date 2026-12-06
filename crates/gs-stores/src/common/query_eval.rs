@@ -1093,7 +1093,6 @@ pub fn simplify_geometry(geom: Geometry<f64>, tolerance: f64) -> Geometry<f64> {
 }
 
 /// Chunk a vector of features into a [`FeatureStream`] with bounded batch size.
-#[must_use]
 pub fn features_to_stream(
     schema: Arc<FeatureSchema>,
     features: Vec<Feature>,
