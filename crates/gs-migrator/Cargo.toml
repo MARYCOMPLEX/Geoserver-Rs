@@ -20,8 +20,10 @@ gs-catalog.workspace = true
 gs-crs.workspace = true
 gs-kernel.workspace = true
 gs-security.workspace = true
+gs-store-api.workspace = true
 gs-style.workspace = true
 hex.workspace = true
+minijinja.workspace = true
 quick-xml.workspace = true
 regex.workspace = true
 serde.workspace = true
@@ -32,3 +34,6 @@ thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
