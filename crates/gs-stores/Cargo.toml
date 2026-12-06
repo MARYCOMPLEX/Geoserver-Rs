@@ -6,13 +6,14 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Clean-room pure-Rust geospatial data store drivers: PostGIS, GeoPackage, Shapefile, GeoJSON, FlatGeobuf, COG/GeoTIFF, PMTiles, MBTiles, Mosaic, and Cascading OGC"
+description = "Clean-room pure-Rust geospatial data store drivers: PostGIS, GeoPackage, Shapefile, GeoJSON, FlatGeobuf, GeoParquet, COG/GeoTIFF, WorldFile, PMTiles, MBTiles, Mosaic, and Cascading OGC"
 
 [lints]
 workspace = true
 
 [dependencies]
 async-trait.workspace = true
+base64.workspace = true
 bytes.workspace = true
 chrono.workspace = true
 csv.workspace = true
@@ -30,10 +31,14 @@ gs-geo.workspace = true
 gs-kernel.workspace = true
 gs-security.workspace = true
 gs-store-api.workspace = true
+http.workspace = true
+image.workspace = true
 moka.workspace = true
 object_store.workspace = true
+parking_lot.workspace = true
 pmtiles.workspace = true
 quick-xml.workspace = true
+regex.workspace = true
 reqwest.workspace = true
 rstar.workspace = true
 serde.workspace = true
@@ -47,4 +52,8 @@ tokio-util.workspace = true
 tracing.workspace = true
 url.workspace = true
 uuid.workspace = true
+wkt.workspace = true
 zip.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
