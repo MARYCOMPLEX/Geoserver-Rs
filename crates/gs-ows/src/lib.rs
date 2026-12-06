@@ -9,10 +9,27 @@
 //!
 //! Explicitly excludes CSW 2.0.2, XML WPS 1.0/2.0, and WCS 1.0/1.1 per Decision D-14.
 
+pub mod axis;
+pub mod common;
+pub mod state;
+pub mod wcs;
+pub mod wfs;
+pub mod wms;
+pub mod wmts;
+
 use async_trait::async_trait;
-use gs_kernel::{GsResult, RequestContext};
+use axum::Router;
+use gs_kernel::{GsResult, ModuleCategory, ModuleStatus, RequestContext};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+pub use common::{build_ows_router, ExceptionFormat, InjectedPrincipal, PublicUrlBuilder};
+pub use state::{
+    BasicAclEngine, CatalogSnapshotProvider, OwsAppState, OwsDataProvider, OwsGlobalConfig,
+    OwsServiceConfig, ServiceProviderMetadata, StaticCatalogProvider, StoredQueryDefinition,
+    StoredQueryParameter, StoredQueryRegistry, TransactionHook, DEFAULT_FEATURE_INFO_HTML_TEMPLATE,
+    STORED_QUERY_GET_FEATURE_BY_ID,
+};
 
 /// Classic OGC service family handled by `gs-ows`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -46,4 +63,34 @@ pub trait DispatcherCallback: Send + Sync + 'static {
         Ok(())
     }
     async fn on_finished(&self, _ctx: &RequestContext, _req: &OwsRequest, _status: u16) {}
+}
+
+/// Build the complete Axum router exposing all global and virtual-service OWS endpoints.
+pub fn ows_router(state: OwsAppState) -> Router {
+    common::build_ows_router(state)
+}
+
+/// Return module status descriptor for `gs-ows` (`KRN-23`).
+#[must_use]
+pub fn module_status() -> ModuleStatus {
+    ModuleStatus {
+        id: "gs-ows".to_owned(),
+        name: "GeoServer-RS Classic OGC Web Services".to_owned(),
+        component: "gs-ows".to_owned(),
+        category: ModuleCategory::Protocol,
+        version: env!("CARGO_PKG_VERSION").to_owned(),
+        is_available: true,
+        is_enabled: true,
+        message: Some(
+            "Clean-room OWS Common, WMS 1.1.1/1.3.0, WFS 1.1/2.0 + WFS-T, WMTS 1.0/XYZ/TMS/TileJSON, WCS 2.0.1"
+                .to_owned(),
+        ),
+        standards: vec![
+            "OGC OWS Common 1.1.0 / 2.0.0".to_owned(),
+            "OGC WMS 1.1.1 / 1.3.0".to_owned(),
+            "OGC WFS 1.1.0 / 2.0.0 + WFS-T".to_owned(),
+            "OGC WMTS 1.0.0 / TMS 1.0 / TileJSON 3.0".to_owned(),
+            "OGC WCS 2.0.1".to_owned(),
+        ],
+    }
 }
