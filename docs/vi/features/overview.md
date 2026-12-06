@@ -25,11 +25,11 @@ GeoServer-RS Studio tích hợp hoàn chỉnh hai hệ thống mã màu thiết 
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/01-dashboard-dark.png" alt="Bảng điều khiển trang chủ ở chủ đề tối" />
+    <img src="/images/en/01-dashboard-dark.png" alt="Bảng điều khiển trang chủ ở chủ đề tối" />
     <div class="gs-shot-caption">Chủ đề tối Obsidian (dịu mắt khi biên tập bản đồ trong thời gian dài)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/02-dashboard-light.png" alt="Bảng điều khiển trang chủ ở chủ đề sáng" />
+    <img src="/images/en/02-dashboard-light.png" alt="Bảng điều khiển trang chủ ở chủ đề sáng" />
     <div class="gs-shot-caption">Chủ đề sáng chuẩn WCAG AA (độ tương phản và khả năng đọc cao trong môi trường văn phòng sáng)</div>
   </div>
 </div>

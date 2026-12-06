@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="Ảnh chụp thực tế Bảng điều khiển trang chủ GeoServer-RS Studio ở chủ đề tối" />
+  <img src="/images/en/01-dashboard-dark.png" alt="Ảnh chụp thực tế Bảng điều khiển trang chủ GeoServer-RS Studio ở chủ đề tối" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="Ảnh chụp thực tế Xưởng bản đồ tương tác" />
+      <img src="/images/en/04-map-studio-dark.png" alt="Ảnh chụp thực tế Xưởng bản đồ tương tác" />
       <div class="gs-shot-caption">Xưởng bản đồ tương tác: xếp chồng đa lớp bản đồ, thanh thông số tỷ lệ HUD, truy vấn đối tượng trực tiếp và so sánh kéo màn rèm</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="Ảnh chụp thực tế Xưởng thiết kế kiểu bản đồ" />
+      <img src="/images/en/06-style-studio-dark.png" alt="Ảnh chụp thực tế Xưởng thiết kế kiểu bản đồ" />
       <div class="gs-shot-caption">Xưởng thiết kế kiểu bản đồ: trình soạn thảo Monaco, chuyển đổi hai chiều SLD và MapLibre cùng xem trước thời gian thực</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="Ảnh chụp thực tế chế độ sáng ban ngày" />
+      <img src="/images/en/02-dashboard-light.png" alt="Ảnh chụp thực tế chế độ sáng ban ngày" />
       <div class="gs-shot-caption">Chủ đề sáng chuẩn WCAG AA: chuyển đổi tức thì giữa hai chủ đề sáng tối với bộ phông chữ biến thiên mã nguồn mở ngoại tuyến</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="Ảnh chụp thực tế Ma trận kiểm soát truy cập không gian ACL" />
+      <img src="/images/en/19-acl-studio.png" alt="Ảnh chụp thực tế Ma trận kiểm soát truy cập không gian ACL" />
       <div class="gs-shot-caption">Kiểm soát truy cập không gian ACL: bộ lọc CQL2 cấp dòng, danh sách trắng trường thuộc tính và trình mô phỏng quy tắc</div>
     </div>
   </div>

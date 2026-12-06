@@ -8,11 +8,11 @@
 
 ### Obsidian Dark Theme
 
-![Style Studio in Obsidian Dark theme with Monaco Editor, diagnostic report, and live server preview](/images/06-style-studio-dark.png)
+![Style Studio in Obsidian Dark theme with Monaco Editor, diagnostic report, and live server preview](/images/en/06-style-studio-dark.png)
 
 ### WCAG AA Daylight Theme
 
-![Style Studio in WCAG AA Daylight theme](/images/07-style-studio-light.png)
+![Style Studio in WCAG AA Daylight theme](/images/en/07-style-studio-light.png)
 
 ---
 

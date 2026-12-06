@@ -6,7 +6,7 @@ GeoServer-RS implementa simultaneamente i classici **OGC Web Services (OWS)** e 
 
 ## Console Interattiva di Test OGC (`/demo`)
 
-![Schermata reale della console interattiva di test OGC](/images/18-ogc-demo.png)
+![Schermata reale della console interattiva di test OGC](/images/en/18-ogc-demo.png)
 
 ### Capacità principali della console
 

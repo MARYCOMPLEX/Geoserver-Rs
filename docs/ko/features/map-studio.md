@@ -8,11 +8,11 @@
 
 ### 다크 테마 실기 스크린샷
 
-![인터랙티브 맵 스튜디오 다크 테마](/images/04-map-studio-dark.png)
+![인터랙티브 맵 스튜디오 다크 테마](/images/en/04-map-studio-dark.png)
 
 ### 라이트 테마 실기 스크린샷
 
-![인터랙티브 맵 스튜디오 라이트 테마](/images/05-map-studio-light.png)
+![인터랙티브 맵 스튜디오 라이트 테마](/images/en/05-map-studio-light.png)
 
 ---
 

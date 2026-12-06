@@ -8,11 +8,11 @@ GeoServer-RS Studio, mekansal veri sunucularıyla ilk kez karşılaşan kullanı
 
 ### Koyu Tema Ekran Görüntüsü
 
-![GeoServer-RS Studio koyu tema ana kontrol paneli](/images/01-dashboard-dark.png)
+![GeoServer-RS Studio koyu tema ana kontrol paneli](/images/en/01-dashboard-dark.png)
 
 ### Açık Tema Ekran Görüntüsü
 
-![GeoServer-RS Studio açık tema ana kontrol paneli](/images/02-dashboard-light.png)
+![GeoServer-RS Studio açık tema ana kontrol paneli](/images/en/02-dashboard-light.png)
 
 ### Arayüz Bölümleri
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio, mekansal veri sunucularıyla ilk kez karşılaşan kullanı
 
 ## 2. Tek Tıkla Veri İçe Aktarma ve Sıfır Kopyalamalı Yerel Kayıt (`/import`)
 
-![Tek tıkla veri içe aktarma sihirbazı ekran görüntüsü](/images/03-import-wizard.png)
+![Tek tıkla veri içe aktarma sihirbazı ekran görüntüsü](/images/en/03-import-wizard.png)
 
 ### Desteklenen Veri Biçimleri (Varsayılan Saf Rust, GDAL Gerektirmez)
 

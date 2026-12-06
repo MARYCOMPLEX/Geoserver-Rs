@@ -6,7 +6,7 @@ GeoServer-RS는 클래식 **OGC Web Services (OWS)**와 차세대 REST/JSON 기�
 
 ## 온라인 프로토콜 디버깅 콘솔 (`/demo`)
 
-![OGC 프로토콜 온라인 디버깅 콘솔 실기 스크린샷](/images/18-ogc-demo.png)
+![OGC 프로토콜 온라인 디버깅 콘솔 실기 스크린샷](/images/en/18-ogc-demo.png)
 
 ### 디버깅 콘솔 핵심 기능
 

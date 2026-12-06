@@ -6,7 +6,7 @@ GeoServer-RS は、GIS 分野で実績のある **Workspace / Store / Layer / La
 
 ## 1. ワークスペース管理 (`/workspaces`)
 
-![ワークスペース管理実機スクリーンショット](/images/08-workspaces.png)
+![ワークスペース管理実機スクリーンショット](/images/en/08-workspaces.png)
 
 - **一意な名前空間バインディング**：各ワークスペースは一意の `namespace_uri` に紐づけられ、ワークスペース専用の仮想サービスエンドポイント（`/geoserver/{workspace}/wms`、`/geoserver/{workspace}/wfs` など）へ自動マッピングされます。
 - **デフォルトワークスペースと分離ワークスペース (`isolated`)**：デフォルトワークスペースでは OGC リクエスト時のワークスペース接頭辞を省略できます。分離モード（`isolated`）を有効化すると、そのワークスペース専用の仮想サービスエンドポイント経由でのみ可視となり、マルチテナント分離に活用できます。
@@ -15,7 +15,7 @@ GeoServer-RS は、GIS 分野で実績のある **Workspace / Store / Layer / La
 
 ## 2. データストア管理 (`/stores`)
 
-![データストア管理実機スクリーンショット](/images/09-stores.png)
+![データストア管理実機スクリーンショット](/images/en/09-stores.png)
 
 - **マルチモーダルストレージの統一抽象化**：ベクタ、ラスタ、画像モザイク、事前生成タイルアーカイブ、およびカスケード接続する外部 OGC サービス（PostGIS、GeoPackage、Shapefile、GeoJSON、FlatGeobuf、GeoParquet、GeoTIFF / COG、ImageMosaic、PMTiles、MBTiles、Cascading WMS / WMTS / WFS）を単一の一覧で管理できます。
 - **接続テストとネイティブリソース自動検出**：ワンクリックの疎通確認、データストア内のテーブル・レイヤー一覧の自動列挙、および一括公開（`batch-publish`）に対応しています。
@@ -25,7 +25,7 @@ GeoServer-RS は、GIS 分野で実績のある **Workspace / Store / Layer / La
 
 ## 3. レイヤー管理 (`/layers`)
 
-![レイヤー管理実機スクリーンショット](/images/10-layers.png)
+![レイヤー管理実機スクリーンショット](/images/en/10-layers.png)
 
 - **全量検索と多次元フィルタリング**：ワークスペース、データストア、レイヤー種別（ベクタ / ラスタ / タイル）、有効化ステータスによる高速絞り込みに対応し、修飾名 (`ws:layer`)、座標参照系 (`CRS`)、デフォルトスタイル、バウンディングボックス状態を一覧で把握できます。
 - **詳細な公開パラメータ構成**：詳細画面から CRS 再投影ポリシー、ネイティブ / 緯度経度バウンディングボックスの再計算（`compute-bounds`）、時間・標高次元（`TIME` / `ELEVATION`）、公開属性フィールドの絞り込み、および SQL View パラメータの正規表現バリデーションを設定できます。
@@ -35,7 +35,7 @@ GeoServer-RS は、GIS 分野で実績のある **Workspace / Store / Layer / La
 
 ## 4. レイヤーグループ管理 (`/layer-groups`)
 
-![レイヤーグループ管理実機スクリーンショット](/images/11-layer-groups.png)
+![レイヤーグループ管理実機スクリーンショット](/images/en/11-layer-groups.png)
 
 - **複合ベースマップのオーケストレーション**：複数のベクタ / ラスタレイヤーや入れ子のサブレイヤーグループを指定した描画順序で束ね、単一の論理レイヤーとして公開できます。
 - **5 種類の OGC LayerGroup モードを完全サポート**：`SINGLE`（単一統合レイヤー）、`OPAQUE`（不透明コンテナ）、`NAMED`（ツリー展開可能）、`CONTAINER`（階層コンテナ専用）、および `EO`（地球観測モード）に対応し、合成地図のリアルタイムプレビューと複合凡例生成をサポートします。
@@ -44,7 +44,7 @@ GeoServer-RS は、GIS 分野で実績のある **Workspace / Store / Layer / La
 
 ## 5. アイコンシンボルとオフラインフォントライブラリ (`/resources`)
 
-![アイコンシンボルとオフラインフォントライブラリ実機スクリーンショット](/images/12-resources.png)
+![アイコンシンボルとオフラインフォントライブラリ実機スクリーンショット](/images/en/12-resources.png)
 
 - **オフライン製図アセットの一元管理**：SVG / PNG ポイントシンボルアイコン、カスタム `.ttf` / `.otf` フォントファイル、および `GetFeatureInfo` 用の MiniJinja テンプレートファイルを一括管理します。
 - **豆腐文字（文字化け）ゼロのオフライン保証**：管理フォントと内蔵オープンソース・フォールバックフォントを自動的に `cosmic-text` テキストレイアウトエンジンへ統合登録し、ローカルの `/fonts/{fontstack}/{range}.pbf` および `/sprites/{style}` としてオフライン配信します。

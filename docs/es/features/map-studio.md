@@ -8,11 +8,11 @@ El **Estudio de Mapas (Map Studio)** ofrece un lienzo unificado para la inspecci
 
 ### Tema oscuro
 
-![Estudio de Mapas interactivo en tema oscuro](/images/04-map-studio-dark.png)
+![Estudio de Mapas interactivo en tema oscuro](/images/en/04-map-studio-dark.png)
 
 ### Tema claro
 
-![Estudio de Mapas interactivo en tema claro](/images/05-map-studio-light.png)
+![Estudio de Mapas interactivo en tema claro](/images/en/05-map-studio-light.png)
 
 ---
 

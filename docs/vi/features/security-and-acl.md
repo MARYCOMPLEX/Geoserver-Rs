@@ -6,7 +6,7 @@ Trong các nền tảng dữ liệu không gian của cơ quan và doanh nghiệ
 
 ## 1. Ma trận kiểm soát truy cập không gian và Trình mô phỏng quy tắc (`/acl`)
 
-![Ảnh chụp thực tế Ma trận kiểm soát truy cập không gian ACL](/images/19-acl-studio.png)
+![Ảnh chụp thực tế Ma trận kiểm soát truy cập không gian ACL](/images/en/19-acl-studio.png)
 
 ### Kiểm soát truy cập không gian tinh gọn theo 4 chiều
 
@@ -20,7 +20,7 @@ Trong các nền tảng dữ liệu không gian của cơ quan và doanh nghiệ
 
 ## 2. Trung tâm bảo mật: Người dùng, Vai trò, API Key và Nhật ký kiểm toán (`/security`)
 
-![Ảnh chụp thực tế Trung tâm bảo mật](/images/20-security.png)
+![Ảnh chụp thực tế Trung tâm bảo mật](/images/en/20-security.png)
 
 - **Quản lý người dùng và vai trò**: Toàn bộ mật khẩu tài khoản cục bộ được lưu bằng hàm băm **Argon2id** chống dò tìm vét cạn bằng GPU; hỗ trợ kế thừa vai trò và phân quyền chi tiết.
 - **Chuỗi xác thực đa giao thức**: Hỗ trợ đồng thời **JWT Bearer Token**, **HTTP Basic**, **Scoped API Key** (có phạm vi quyền, thời hạn hiệu lực và thu hồi một chạm) cùng tích hợp đăng nhập một lần **OIDC / OAuth2**.

@@ -8,11 +8,11 @@ GeoServer-RS Studio는 공간 데이터 서버를 처음 접하는 사용자의 
 
 ### 다크 테마 실기 스크린샷
 
-![GeoServer-RS Studio 다크 모드 홈 대시보드](/images/01-dashboard-dark.png)
+![GeoServer-RS Studio 다크 모드 홈 대시보드](/images/en/01-dashboard-dark.png)
 
 ### 라이트 테마 실기 스크린샷
 
-![GeoServer-RS Studio 라이트 모드 홈 대시보드](/images/02-dashboard-light.png)
+![GeoServer-RS Studio 라이트 모드 홈 대시보드](/images/en/02-dashboard-light.png)
 
 ### 화면 영역별 기능 설명
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio는 공간 데이터 서버를 처음 접하는 사용자의 
 
 ## 2. 원클릭 데이터 가져오기 및 로컬 제로카피 직접 등록 (`/import`)
 
-![원클릭 데이터 가져오기 마법사 실기 스크린샷](/images/03-import-wizard.png)
+![원클릭 데이터 가져오기 마법사 실기 스크린샷](/images/en/03-import-wizard.png)
 
 ### 지원 데이터 형식 (기본 순수 Rust, GDAL 불필요)
 

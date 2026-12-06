@@ -8,11 +8,11 @@
 
 ### Скриншот в тёмной теме
 
-![Студия карт в тёмной теме](/images/04-map-studio-dark.png)
+![Студия карт в тёмной теме](/images/en/04-map-studio-dark.png)
 
 ### Скриншот в светлой теме
 
-![Студия карт в светлой теме](/images/05-map-studio-light.png)
+![Студия карт в светлой теме](/images/en/05-map-studio-light.png)
 
 ---
 

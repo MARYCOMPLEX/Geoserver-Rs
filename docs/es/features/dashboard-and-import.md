@@ -8,11 +8,11 @@ GeoServer-RS Studio rediseña por completo la curva de aprendizaje de un servido
 
 ### Captura real en tema oscuro
 
-![Panel de inicio de GeoServer-RS Studio en tema oscuro](/images/01-dashboard-dark.png)
+![Panel de inicio de GeoServer-RS Studio en tema oscuro](/images/en/01-dashboard-dark.png)
 
 ### Captura real en tema claro
 
-![Panel de inicio de GeoServer-RS Studio en tema claro](/images/02-dashboard-light.png)
+![Panel de inicio de GeoServer-RS Studio en tema claro](/images/en/02-dashboard-light.png)
 
 ### Distribución funcional de la interfaz
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio rediseña por completo la curva de aprendizaje de un servido
 
 ## 2. Importación inmediata y registro local sin copia (`/import`)
 
-![Captura real del asistente de importación inmediata de datos](/images/03-import-wizard.png)
+![Captura real del asistente de importación inmediata de datos](/images/en/03-import-wizard.png)
 
 ### Formatos de datos admitidos (Rust puro por defecto, sin GDAL)
 

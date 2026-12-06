@@ -8,11 +8,11 @@
 
 ### 深色主題實機截圖
 
-![樣式配圖工作室深色主題](/images/06-style-studio-dark.png)
+![樣式配圖工作室深色主題](/images/zh/06-style-studio-dark.png)
 
 ### 淺色主題實機截圖
 
-![樣式配圖工作室淺色主題](/images/07-style-studio-light.png)
+![樣式配圖工作室淺色主題](/images/zh/07-style-studio-light.png)
 
 ---
 

@@ -6,7 +6,7 @@ Pada platform data geospasial pemerintahan maupun korporasi, sekadar membatasi a
 
 ## 1. Matriks Kontrol Akses Spasial dan Simulator Aturan (`/acl`)
 
-![Tangkapan layar matriks kontrol akses spasial ACL](/images/19-acl-studio.png)
+![Tangkapan layar matriks kontrol akses spasial ACL](/images/en/19-acl-studio.png)
 
 ### Kontrol Akses Spasial Empat Dimensi yang Presisi
 
@@ -20,7 +20,7 @@ Pada platform data geospasial pemerintahan maupun korporasi, sekadar membatasi a
 
 ## 2. Pusat Keamanan: Pengguna, Peran, API Key, dan Log Audit (`/security`)
 
-![Tangkapan layar pusat keamanan](/images/20-security.png)
+![Tangkapan layar pusat keamanan](/images/en/20-security.png)
 
 - **Manajemen Pengguna dan Peran**: Seluruh kata sandi akun lokal di-hash menggunakan **Argon2id** yang tahan terhadap serangan brute-force GPU; mendukung pewarisan peran dan penetapan izin terperinci.
 - **Rantai Autentikasi Multi-Protokol**: Mendukung secara bersamaan **JWT Bearer Token**, **HTTP Basic**, **Scoped API Key** (dengan cakupan hak akses, masa kedaluwarsa, dan pencabutan satu klik), serta integrasi *Single Sign-On* eksternal **OIDC / OAuth2**.

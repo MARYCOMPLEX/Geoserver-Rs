@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="Tangkapan layar dasbor beranda GeoServer-RS Studio dalam mode gelap" />
+  <img src="/images/en/01-dashboard-dark.png" alt="Tangkapan layar dasbor beranda GeoServer-RS Studio dalam mode gelap" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="Tangkapan layar Studio Peta interaktif" />
+      <img src="/images/en/04-map-studio-dark.png" alt="Tangkapan layar Studio Peta interaktif" />
       <div class="gs-shot-caption">Studio Peta: penumpukan multi-lapisan peta, HUD skala, inspeksi fitur langsung, dan perbandingan geser</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="Tangkapan layar Studio Gaya kartografi" />
+      <img src="/images/en/06-style-studio-dark.png" alt="Tangkapan layar Studio Gaya kartografi" />
       <div class="gs-shot-caption">Studio Gaya: Monaco Editor luring, konversi dua arah SLD dan MapLibre, serta pratinjau langsung sisi server</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="Tangkapan layar mode terang siang hari WCAG AA" />
+      <img src="/images/en/02-dashboard-light.png" alt="Tangkapan layar mode terang siang hari WCAG AA" />
       <div class="gs-shot-caption">Tema Terang WCAG AA: peralihan tema terang/gelap instan dengan font variabel sumber terbuka luring</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="Tangkapan layar matriks kontrol akses spasial ACL" />
+      <img src="/images/en/19-acl-studio.png" alt="Tangkapan layar matriks kontrol akses spasial ACL" />
       <div class="gs-shot-caption">Kontrol Akses Spasial (ACL): filter CQL2 tingkat baris, daftar izin kolom, dan simulator aturan</div>
     </div>
   </div>

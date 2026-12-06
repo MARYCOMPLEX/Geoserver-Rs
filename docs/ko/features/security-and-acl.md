@@ -6,7 +6,7 @@
 
 ## 1. 공간 권한 매트릭스 및 규칙 시뮬레이터 (`/acl`)
 
-![공간 접근 제어 ACL 권한 매트릭스 실기 스크린샷](/images/19-acl-studio.png)
+![공간 접근 제어 ACL 권한 매트릭스 실기 스크린샷](/images/en/19-acl-studio.png)
 
 ### 4차원 정밀 공간 접근 제어
 
@@ -20,7 +20,7 @@
 
 ## 2. 보안 센터: 사용자, 역할, API Key 및 감사 로그 (`/security`)
 
-![보안 센터 실기 스크린샷](/images/20-security.png)
+![보안 센터 실기 스크린샷](/images/en/20-security.png)
 
 - **사용자 및 역할 관리**: 모든 로컬 계정 비밀번호는 GPU 무차별 대입 공격에 강한 **Argon2id** 해시로 저장되며, 역할 상속과 세분화된 권한 할당을 지원합니다.
 - **다중 프로토콜 인증 체인**: **JWT Bearer Token**, **HTTP Basic**, **Scoped API Key**(권한 범위 및 만료 시간 지정, 원클릭 폐기 지원) 및 **OIDC / OAuth2** 외부 싱글 사인온(SSO) 연동을 모두 지원합니다.

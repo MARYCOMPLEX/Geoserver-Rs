@@ -6,7 +6,7 @@ O GeoServer-RS implementa simultaneamente os **OGC Web Services (OWS)** clássic
 
 ## Bancada Interativa de Protocolos (`/demo`)
 
-![Captura de tela da bancada interativa de protocolos OGC](/images/18-ogc-demo.png)
+![Captura de tela da bancada interativa de protocolos OGC](/images/en/18-ogc-demo.png)
 
 ### Capacidades da bancada
 

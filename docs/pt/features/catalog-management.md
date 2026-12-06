@@ -6,7 +6,7 @@ O GeoServer-RS adota o modelo consolidado em quatro níveis do ecossistema GIS �
 
 ## 1. Espaços de Trabalho (`/workspaces`)
 
-![Captura de tela da gestão de espaços de trabalho](/images/08-workspaces.png)
+![Captura de tela da gestão de espaços de trabalho](/images/en/08-workspaces.png)
 
 - **Vinculação de namespace único**: cada espaço de trabalho é associado estritamente a um `namespace_uri` exclusivo e expõe automaticamente endpoints de serviço virtual dedicados (como `/geoserver/{workspace}/wms` e `/geoserver/{workspace}/wfs`).
 - **Espaço de trabalho padrão e modo isolado (`isolated`)**: o espaço de trabalho padrão permite omitir o prefixo nas requisições OGC; ao ativar o modo isolado, seus recursos ficam visíveis somente por meio dos endpoints virtuais dedicados, viabilizando isolamento multilocatário.
@@ -15,7 +15,7 @@ O GeoServer-RS adota o modelo consolidado em quatro níveis do ecossistema GIS �
 
 ## 2. Fontes de Dados (`/stores`)
 
-![Captura de tela da gestão de fontes de dados](/images/09-stores.png)
+![Captura de tela da gestão de fontes de dados](/images/en/09-stores.png)
 
 - **Abstração unificada multimodal**: gerencie em uma única listagem fontes vetoriais, raster, mosaicos de imagens, pacotes de tiles e serviços OGC em cascata (PostGIS, GeoPackage, Shapefile, GeoJSON, FlatGeobuf, GeoParquet, GeoTIFF/COG, ImageMosaic, PMTiles, MBTiles e Cascading WMS/WMTS/WFS).
 - **Teste de conectividade e varredura in-loco**: valide conexões com um clique, enumere automaticamente tabelas e camadas nativas disponíveis na fonte e execute publicação em lote (`batch-publish`).
@@ -25,7 +25,7 @@ O GeoServer-RS adota o modelo consolidado em quatro níveis do ecossistema GIS �
 
 ## 3. Camadas (`/layers`)
 
-![Captura de tela da gestão de camadas](/images/10-layers.png)
+![Captura de tela da gestão de camadas](/images/en/10-layers.png)
 
 - **Busca integral no catálogo e filtragem multidimensional**: filtre rapidamente por espaço de trabalho, fonte de dados, tipo de camada (vetorial, raster ou tile) e estado de ativação, visualizando de imediato o nome qualificado (`ws:layer`), o sistema de referência (`CRS`), o estilo padrão e o estado da caixa delimitadora.
 - **Configuração granular de publicação**: na tela de detalhes, ajuste políticas de reprojeção de CRS, recalcule caixas delimitadoras nativas e geográficas (`compute-bounds`), habilite dimensões de tempo e elevação (`TIME`/`ELEVATION`), restrinja atributos expostos e defina validação por expressão regular para parâmetros de *SQL Views*.
@@ -35,7 +35,7 @@ O GeoServer-RS adota o modelo consolidado em quatro níveis do ecossistema GIS �
 
 ## 4. Grupos de Camadas (`/layer-groups`)
 
-![Captura de tela da gestão de grupos de camadas](/images/11-layer-groups.png)
+![Captura de tela da gestão de grupos de camadas](/images/en/11-layer-groups.png)
 
 - **Composição de mapas-base multicamadas**: combine múltiplas camadas vetoriais, raster ou subgrupos em uma ordem explícita de renderização para publicá-los como uma única camada lógica.
 - **Suporte completo aos 5 modos OGC de `LayerGroup`**: `SINGLE` (camada única mesclada), `OPAQUE` (contêiner opaco), `NAMED` (árvore expansível), `CONTAINER` (contêiner estrutural de catálogo) e `EO` (observação da Terra), com pré-visualização composta ao vivo e geração automática de legenda combinada.
@@ -44,7 +44,7 @@ O GeoServer-RS adota o modelo consolidado em quatro níveis do ecossistema GIS �
 
 ## 5. Ícones, Símbolos e Biblioteca de Fontes Offline (`/resources`)
 
-![Captura de tela da biblioteca de ícones, símbolos e fontes offline](/images/12-resources.png)
+![Captura de tela da biblioteca de ícones, símbolos e fontes offline](/images/en/12-resources.png)
 
 - **Repositório centralizado de ativos cartográficos offline**: gerencie ícones pontuais em SVG/PNG, arquivos de fontes personalizados `.ttf`/`.otf` e modelos MiniJinja para respostas `GetFeatureInfo`.
 - **Renderização tipográfica offline garantida**: o motor combina automaticamente fontes gerenciadas e fontes open-source de fallback embutidas no compositor `cosmic-text`, além de expor localmente os endpoints offline `/fonts/{fontstack}/{range}.pbf` e `/sprites/{style}`.

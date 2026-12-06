@@ -8,11 +8,11 @@ O GeoServer-RS Studio simplifica radicalmente a curva de aprendizado para quem o
 
 ### Captura no tema escuro
 
-![Painel inicial do GeoServer-RS Studio no tema escuro](/images/01-dashboard-dark.png)
+![Painel inicial do GeoServer-RS Studio no tema escuro](/images/en/01-dashboard-dark.png)
 
 ### Captura no tema claro
 
-![Painel inicial do GeoServer-RS Studio no tema claro](/images/02-dashboard-light.png)
+![Painel inicial do GeoServer-RS Studio no tema claro](/images/en/02-dashboard-light.png)
 
 ### Organização das áreas da interface
 
@@ -34,7 +34,7 @@ O GeoServer-RS Studio simplifica radicalmente a curva de aprendizado para quem o
 
 ## 2. Importação Unificada e Registro Local sem Cópia (`/import`)
 
-![Captura de tela do assistente de importação direta de dados](/images/03-import-wizard.png)
+![Captura de tela do assistente de importação direta de dados](/images/en/03-import-wizard.png)
 
 ### Formatos suportados (Rust puro por padrão, sem GDAL)
 

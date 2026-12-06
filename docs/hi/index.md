@@ -59,7 +59,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="GeoServer-RS Studio डार्क मोड मुख्य कार्यक्षेत्र डैशबोर्ड वास्तविक स्क्रीनशॉट" />
+  <img src="/images/en/01-dashboard-dark.png" alt="GeoServer-RS Studio डार्क मोड मुख्य कार्यक्षेत्र डैशबोर्ड वास्तविक स्क्रीनशॉट" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -86,19 +86,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="इंटरैक्टिव मैप स्टूडियो वास्तविक स्क्रीनशॉट" />
+      <img src="/images/en/04-map-studio-dark.png" alt="इंटरैक्टिव मैप स्टूडियो वास्तविक स्क्रीनशॉट" />
       <div class="gs-shot-caption">इंटरैक्टिव मैप स्टूडियो: बहु-परत संयोजन, स्केल HUD, रीयल-टाइम फ़ीचर पहचान और स्वाइप तुलना</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="स्टाइल स्टूडियो वास्तविक स्क्रीनशॉट" />
+      <img src="/images/en/06-style-studio-dark.png" alt="स्टाइल स्टूडियो वास्तविक स्क्रीनशॉट" />
       <div class="gs-shot-caption">स्टाइल स्टूडियो: Monaco एडिटर, SLD और MapLibre द्विदिश रूपांतरण तथा रीयल-टाइम पूर्वावलोकन</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="लाइट डे-मोड वास्तविक स्क्रीनशॉट" />
+      <img src="/images/en/02-dashboard-light.png" alt="लाइट डे-मोड वास्तविक स्क्रीनशॉट" />
       <div class="gs-shot-caption">WCAG AA लाइट थीम: लाइट एवं डार्क मोड के बीच सहज स्विचिंग और ऑफ़लाइन ओपन-सोर्स वेरिएबल फ़ॉन्ट्स</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="स्थानिक अभिगम नियंत्रण (ACL) मैट्रिक्स वास्तविक स्क्रीनशॉट" />
+      <img src="/images/en/19-acl-studio.png" alt="स्थानिक अभिगम नियंत्रण (ACL) मैट्रिक्स वास्तविक स्क्रीनशॉट" />
       <div class="gs-shot-caption">स्थानिक अभिगम नियंत्रण (Spatial ACL): पंक्ति-स्तरीय CQL2 फ़िल्टरिंग, फ़ील्ड श्वेतसूची और नियम सिम्युलेटर</div>
     </div>
   </div>

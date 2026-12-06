@@ -25,11 +25,11 @@ GeoServer-RS Studio integra due sistemi completi di design token: **Obsidian Dar
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/01-dashboard-dark.png" alt="Dashboard iniziale in tema scuro" />
+    <img src="/images/en/01-dashboard-dark.png" alt="Dashboard iniziale in tema scuro" />
     <div class="gs-shot-caption">Tema Obsidian Dark (progettato per sessioni cartografiche prolungate)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/02-dashboard-light.png" alt="Dashboard iniziale in tema chiaro" />
+    <img src="/images/en/02-dashboard-light.png" alt="Dashboard iniziale in tema chiaro" />
     <div class="gs-shot-caption">Tema chiaro WCAG AA (elevata leggibilità in ambienti d'ufficio luminosi)</div>
   </div>
 </div>

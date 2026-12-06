@@ -6,7 +6,7 @@ GeoServer-RS, hem klasik **OGC Web Services (OWS)** ailesini hem de yeni nesil R
 
 ## Çevrimiçi Protokol Deneme Konsolu (`/demo`)
 
-![OGC protokol çevrimiçi deneme konsolu ekran görüntüsü](/images/18-ogc-demo.png)
+![OGC protokol çevrimiçi deneme konsolu ekran görüntüsü](/images/en/18-ogc-demo.png)
 
 ### Deneme Konsolunun Temel Yetenekleri
 

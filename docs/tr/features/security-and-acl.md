@@ -6,7 +6,7 @@ Kamu ve kurumsal mekansal veri platformlarında yalnızca “bir kullanıcının
 
 ## 1. Mekansal Erişim Kontrolü Matrisi ve Kural Simülatörü (`/acl`)
 
-![Mekansal erişim kontrolü yetki matrisi ekran görüntüsü](/images/19-acl-studio.png)
+![Mekansal erişim kontrolü yetki matrisi ekran görüntüsü](/images/en/19-acl-studio.png)
 
 ### Dört Boyutlu İnce Ayrıntılı Mekansal Yetkilendirme
 
@@ -20,7 +20,7 @@ Kamu ve kurumsal mekansal veri platformlarında yalnızca “bir kullanıcının
 
 ## 2. Güvenlik Merkezi: Kullanıcılar, Roller, API Anahtarları ve Denetim Günlükleri (`/security`)
 
-![Güvenlik merkezi ekran görüntüsü](/images/20-security.png)
+![Güvenlik merkezi ekran görüntüsü](/images/en/20-security.png)
 
 - **Kullanıcı ve Rol Yönetimi**: Tüm yerel hesap parolaları GPU kaba kuvvet saldırılarına dirençli **Argon2id** özetiyle saklanır; rol kalıtımı ve ince ayrıntılı yetki ataması desteklenir.
 - **Çoklu Kimlik Doğrulama Zinciri**: **JWT Bearer Token**, **HTTP Basic**, **kapsamlı API Key** (yetki kapsamı ve son geçerlilik tarihi tanımlı, tek tıkla iptal edilebilir) ile **OIDC / OAuth2** harici tek oturum açma (SSO) entegrasyonunu aynı anda destekler.

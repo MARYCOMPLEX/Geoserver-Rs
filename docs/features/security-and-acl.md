@@ -6,7 +6,7 @@ Enterprise geospatial deployments frequently require finer granularity than laye
 
 ## 1. Spatial ACL Matrix and Rule Simulator (`/acl`)
 
-![Spatial ACL matrix view showing ordered rules, CQL2 predicates, and the interactive rule simulator](/images/19-acl-studio.png)
+![Spatial ACL matrix view showing ordered rules, CQL2 predicates, and the interactive rule simulator](/images/en/19-acl-studio.png)
 
 ### Four-Dimensional Access Enforcement
 
@@ -20,7 +20,7 @@ Enterprise geospatial deployments frequently require finer granularity than laye
 
 ## 2. Security Center: Users, Roles, API Keys, and Audit Logs (`/security`)
 
-![Security Center view managing local users, RBAC roles, scoped API keys, and audit logs](/images/20-security.png)
+![Security Center view managing local users, RBAC roles, scoped API keys, and audit logs](/images/en/20-security.png)
 
 - **User and role management**: Local account passwords are hashed with **Argon2id**; roles support hierarchical inheritance and granular permission binding.
 - **Multi-provider authentication chain**: Supports **JWT Bearer tokens**, **HTTP Basic**, **Scoped API Keys** (with explicit permission scopes, expiration timestamps, and instant revocation), and external **OIDC / OAuth2** single sign-on.

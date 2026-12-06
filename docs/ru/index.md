@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="Скриншот стартовой панели управления GeoServer-RS Studio в тёмной теме" />
+  <img src="/images/en/01-dashboard-dark.png" alt="Скриншот стартовой панели управления GeoServer-RS Studio в тёмной теме" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="Скриншот интерактивной студии карт" />
+      <img src="/images/en/04-map-studio-dark.png" alt="Скриншот интерактивной студии карт" />
       <div class="gs-shot-caption">Студия карт: многослойное наложение, панель масштаба HUD, инспектирование объектов и режим шторки</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="Скриншот студии стилей" />
+      <img src="/images/en/06-style-studio-dark.png" alt="Скриншот студии стилей" />
       <div class="gs-shot-caption">Студия стилей: редактор Monaco, двунаправленная конвертация SLD и MapLibre и предпросмотр в реальном времени</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="Скриншот панели управления в светлой теме" />
+      <img src="/images/en/02-dashboard-light.png" alt="Скриншот панели управления в светлой теме" />
       <div class="gs-shot-caption">Светлая тема стандарта WCAG AA: мгновенное переключение тем и встроенные вариативные шрифты</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="Скриншот матрицы пространственного контроля доступа ACL" />
+      <img src="/images/en/19-acl-studio.png" alt="Скриншот матрицы пространственного контроля доступа ACL" />
       <div class="gs-shot-caption">Пространственный контроль доступа: фильтрация CQL2, белый список полей и симулятор правил</div>
     </div>
   </div>

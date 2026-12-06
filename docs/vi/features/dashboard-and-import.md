@@ -8,11 +8,11 @@ GeoServer-RS Studio được thiết kế lại nhằm giảm tối đa độ ph
 
 ### Ảnh chụp thực tế chủ đề tối
 
-![Bảng điều khiển trang chủ GeoServer-RS Studio chủ đề tối](/images/01-dashboard-dark.png)
+![Bảng điều khiển trang chủ GeoServer-RS Studio chủ đề tối](/images/en/01-dashboard-dark.png)
 
 ### Ảnh chụp thực tế chủ đề sáng
 
-![Bảng điều khiển trang chủ GeoServer-RS Studio chủ đề sáng](/images/02-dashboard-light.png)
+![Bảng điều khiển trang chủ GeoServer-RS Studio chủ đề sáng](/images/en/02-dashboard-light.png)
 
 ### Giải thích các phân khu giao diện
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio được thiết kế lại nhằm giảm tối đa độ ph
 
 ## 2. Nhập dữ liệu một chạm và Đăng ký cục bộ không sao chép (`/import`)
 
-![Ảnh chụp thực tế trình hướng dẫn nhập dữ liệu một chạm](/images/03-import-wizard.png)
+![Ảnh chụp thực tế trình hướng dẫn nhập dữ liệu một chạm](/images/en/03-import-wizard.png)
 
 ### Các định dạng dữ liệu hỗ trợ (mặc định thuần Rust, không cần GDAL)
 

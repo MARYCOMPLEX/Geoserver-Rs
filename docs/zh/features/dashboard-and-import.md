@@ -8,11 +8,11 @@ GeoServer-RS Studio 对首次部署与发布流程进行了结构化精简，摒
 
 ### 深色主题实机截图
 
-![GeoServer-RS Studio 深色模式首页工作台](/images/01-dashboard-dark.png)
+![GeoServer-RS Studio 深色模式首页工作台](/images/zh/01-dashboard-dark.png)
 
 ### 浅色主题实机截图
 
-![GeoServer-RS Studio 浅色模式首页工作台](/images/02-dashboard-light.png)
+![GeoServer-RS Studio 浅色模式首页工作台](/images/zh/02-dashboard-light.png)
 
 ### 界面功能分区说明
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio 对首次部署与发布流程进行了结构化精简，摒
 
 ## 2. 数据一键导入与本地零拷贝直注（`/import`）
 
-![数据一键导入向导实机截图](/images/03-import-wizard.png)
+![数据一键导入向导实机截图](/images/zh/03-import-wizard.png)
 
 ### 原生支持的数据格式（默认纯 Rust，无需 GDAL）
 

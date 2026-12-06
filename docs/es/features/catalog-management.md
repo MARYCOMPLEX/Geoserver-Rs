@@ -6,7 +6,7 @@ GeoServer-RS adopta el modelo consolidado de catálogo geoespacial en cuatro niv
 
 ## 1. Gestión de espacios de trabajo (`/workspaces`)
 
-![Captura real de gestión de espacios de trabajo](/images/08-workspaces.png)
+![Captura real de gestión de espacios de trabajo](/images/en/08-workspaces.png)
 
 - **Vinculación estricta de espacios de nombres**: cada espacio de trabajo se asocia a un `namespace_uri` único y expone automáticamente sus propios puntos de acceso virtuales (como `/geoserver/{workspace}/wms` y `/geoserver/{workspace}/wfs`).
 - **Espacio de trabajo predeterminado y aislamiento (`isolated`)**: el espacio de trabajo predeterminado permite omitir el prefijo en las solicitudes OGC; el modo aislado restringe la visibilidad de sus recursos exclusivamente a su endpoint virtual dedicado, facilitando entornos multiinquilino.
@@ -15,7 +15,7 @@ GeoServer-RS adopta el modelo consolidado de catálogo geoespacial en cuatro niv
 
 ## 2. Gestión de almacenes de datos (`/stores`)
 
-![Captura real de gestión de almacenes de datos](/images/09-stores.png)
+![Captura real de gestión de almacenes de datos](/images/en/09-stores.png)
 
 - **Abstracción multimodal unificada**: gestiona desde una sola vista fuentes vectoriales, ráster, mosaicos de imágenes, archivos preteselados y servicios OGC remotos en cascada (PostGIS, GeoPackage, Shapefile, GeoJSON, FlatGeobuf, GeoParquet, GeoTIFF/COG, ImageMosaic, PMTiles, MBTiles y Cascading WMS/WMTS/WFS).
 - **Prueba de conectividad e inspección nativa**: verifica conexiones en un clic, enumera automáticamente las tablas o coberturas disponibles en el origen y ejecuta la publicación masiva por lotes (`batch-publish`).
@@ -25,7 +25,7 @@ GeoServer-RS adopta el modelo consolidado de catálogo geoespacial en cuatro niv
 
 ## 3. Gestión de capas (`/layers`)
 
-![Captura real de gestión de capas](/images/10-layers.png)
+![Captura real de gestión de capas](/images/en/10-layers.png)
 
 - **Búsqueda integral y filtrado multidimensional**: filtra al instante por espacio de trabajo, almacén de datos, tipo de capa (vectorial, ráster o teselas) y estado de habilitación, mostrando el nombre cualificado (`ws:layer`), el `CRS`, el estilo predeterminado y el estado de la extensión espacial.
 - **Configuración avanzada de publicación**: la vista de detalle permite definir políticas de reproyección de CRS, recalcular los cuadros delimitadores nativos y geográficos (`compute-bounds`), habilitar dimensiones temporales o altimétricas (`TIME`/`ELEVATION`), restringir atributos expuestos y validar mediante expresiones regulares los parámetros de vistas SQL (`SQL View`).
@@ -35,7 +35,7 @@ GeoServer-RS adopta el modelo consolidado de catálogo geoespacial en cuatro niv
 
 ## 4. Gestión de grupos de capas (`/layer-groups`)
 
-![Captura real de gestión de grupos de capas](/images/11-layer-groups.png)
+![Captura real de gestión de grupos de capas](/images/en/11-layer-groups.png)
 
 - **Composición de mapas base**: agrupa múltiples capas vectoriales, capas ráster o subgrupos en un orden de renderizado explícito para publicarlos como una única capa lógica.
 - **Compatibilidad total con los 5 modos OGC LayerGroup**: admite `SINGLE` (capa compuesta única), `OPAQUE` (contenedor opaco), `NAMED` (árbol expandible), `CONTAINER` (contenedor jerárquico puro) y `EO` (observación de la Tierra), con vista previa compuesta en tiempo real y generación unificada de leyendas.
@@ -44,7 +44,7 @@ GeoServer-RS adopta el modelo consolidado de catálogo geoespacial en cuatro niv
 
 ## 5. Biblioteca de iconos, símbolos y fuentes sin conexión (`/resources`)
 
-![Captura real de biblioteca de iconos y fuentes sin conexión](/images/12-resources.png)
+![Captura real de biblioteca de iconos y fuentes sin conexión](/images/en/12-resources.png)
 
 - **Gestión centralizada de recursos cartográficos sin conexión**: aloja iconos puntuales SVG/PNG, fuentes tipográficas personalizadas `.ttf`/`.otf` y plantillas MiniJinja para respuestas `GetFeatureInfo`.
 - **Garantía de renderizado sin glifos faltantes**: el motor combina automáticamente las fuentes gestionadas con las fuentes de respaldo de código abierto incrustadas dentro del motor tipográfico `cosmic-text`, y sirve localmente `/fonts/{fontstack}/{range}.pbf` y `/sprites/{style}` sin conexión externa.

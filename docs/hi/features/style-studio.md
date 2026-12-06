@@ -8,11 +8,11 @@
 
 ### डार्क थीम वास्तविक स्क्रीनशॉट
 
-![स्टाइल स्टूडियो डार्क थीम](/images/06-style-studio-dark.png)
+![स्टाइल स्टूडियो डार्क थीम](/images/en/06-style-studio-dark.png)
 
 ### लाइट थीम वास्तविक स्क्रीनशॉट
 
-![स्टाइल स्टूडियो लाइट थीम](/images/07-style-studio-light.png)
+![स्टाइल स्टूडियो लाइट थीम](/images/en/07-style-studio-light.png)
 
 ---
 

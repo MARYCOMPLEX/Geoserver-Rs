@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="Captura de tela real do painel inicial do GeoServer-RS Studio no tema escuro" />
+  <img src="/images/en/01-dashboard-dark.png" alt="Captura de tela real do painel inicial do GeoServer-RS Studio no tema escuro" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="Captura de tela real do Estúdio de Mapas interativo" />
+      <img src="/images/en/04-map-studio-dark.png" alt="Captura de tela real do Estúdio de Mapas interativo" />
       <div class="gs-shot-caption">Estúdio de Mapas: sobreposição multicamadas, HUD de escala, inspeção instantânea e comparação em cortina</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="Captura de tela real do Estúdio de Estilos cartográficos" />
+      <img src="/images/en/06-style-studio-dark.png" alt="Captura de tela real do Estúdio de Estilos cartográficos" />
       <div class="gs-shot-caption">Estúdio de Estilos: Monaco Editor offline, conversão bidirecional SLD e MapLibre e pré-visualização ao vivo</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="Captura de tela real do painel inicial no tema claro diurno" />
+      <img src="/images/en/02-dashboard-light.png" alt="Captura de tela real do painel inicial no tema claro diurno" />
       <div class="gs-shot-caption">Tema claro WCAG AA: alternância instantânea entre modo claro e escuro com fontes variáveis open-source offline</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="Captura de tela real da matriz de controle de acesso espacial (ACL)" />
+      <img src="/images/en/19-acl-studio.png" alt="Captura de tela real da matriz de controle de acesso espacial (ACL)" />
       <div class="gs-shot-caption">Controle de acesso espacial (ACL): filtros CQL2 por linha, lista de permissão de campos e simulador de regras</div>
     </div>
   </div>

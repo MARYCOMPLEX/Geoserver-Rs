@@ -8,11 +8,11 @@ Das **Karten-Studio (Map Studio)** bildet die zentrale interaktive Arbeitsfläch
 
 ### Live-Screenshot im Dunkelmodus
 
-![Interaktives Karten-Studio im Dunkelmodus](/images/04-map-studio-dark.png)
+![Interaktives Karten-Studio im Dunkelmodus](/images/en/04-map-studio-dark.png)
 
 ### Live-Screenshot im Hellmodus
 
-![Interaktives Karten-Studio im Hellmodus](/images/05-map-studio-light.png)
+![Interaktives Karten-Studio im Hellmodus](/images/en/05-map-studio-light.png)
 
 ---
 

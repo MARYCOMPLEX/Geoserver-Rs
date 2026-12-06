@@ -6,7 +6,7 @@ GeoServer-RS tích hợp sẵn động cơ **bộ nhớ đệm lát bản đồ*
 
 ## 1. Quản lý Bộ nhớ đệm lát bản đồ (`/tile-cache`)
 
-![Ảnh chụp thực tế quản lý Bộ nhớ đệm lát bản đồ](/images/13-tile-cache.png)
+![Ảnh chụp thực tế quản lý Bộ nhớ đệm lát bản đồ](/images/en/13-tile-cache.png)
 
 ### Tính năng cốt lõi
 
@@ -25,7 +25,7 @@ GeoServer-RS tích hợp sẵn động cơ **bộ nhớ đệm lát bản đồ*
 
 ## 2. Trung tâm tác vụ nền (`/tasks`)
 
-![Ảnh chụp thực tế Trung tâm tác vụ nền](/images/14-tasks.png)
+![Ảnh chụp thực tế Trung tâm tác vụ nền](/images/en/14-tasks.png)
 
 - **Giám sát tập trung tác vụ bất đồng bộ**: Hiển thị thống nhất toàn bộ tác vụ tạo trước lát bản đồ (Seed), xóa bộ nhớ đệm lát (Truncate), nhập dữ liệu hàng loạt, di chuyển từ bản gốc và khôi phục bản chụp cấu hình.
 - **Theo dõi tiến độ và nhật ký thời gian thực**: Đẩy trực tiếp qua SSE (Server-Sent Events) tỷ lệ phần trăm tiến độ, số lượng lát đã hoàn thành, thời gian thực thi và nhật ký có cấu trúc; cho phép hủy an toàn chỉ bằng một lần nhấn đối với các tác vụ chạy dài (hủy hợp tác qua `CancellationToken`, không gây rò rỉ tài nguyên hệ thống).

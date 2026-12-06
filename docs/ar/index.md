@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="لقطة شاشة حية للوحة التحكم الرئيسية في GeoServer-RS Studio بالمظهر الداكن" />
+  <img src="/images/en/01-dashboard-dark.png" alt="لقطة شاشة حية للوحة التحكم الرئيسية في GeoServer-RS Studio بالمظهر الداكن" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="لقطة شاشة حية لاستوديو الخرائط التفاعلي" />
+      <img src="/images/en/04-map-studio-dark.png" alt="لقطة شاشة حية لاستوديو الخرائط التفاعلي" />
       <div class="gs-shot-caption">استوديو الخرائط التفاعلي: تراكب متعدد الطبقات، شريط مقياس الرسم، فحص المعالم، والمقارنة بالسحب</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="لقطة شاشة حية لاستوديو الأنماط وتصميم الخرائط" />
+      <img src="/images/en/06-style-studio-dark.png" alt="لقطة شاشة حية لاستوديو الأنماط وتصميم الخرائط" />
       <div class="gs-shot-caption">استوديو الأنماط: محرر Monaco غير المتصل، والتحويل ثنائي الاتجاه بين SLD و MapLibre، والمعاينة الفورية</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="لقطة شاشة حية للوحة التحكم بالمظهر الفاتح النهاري" />
+      <img src="/images/en/02-dashboard-light.png" alt="لقطة شاشة حية للوحة التحكم بالمظهر الفاتح النهاري" />
       <div class="gs-shot-caption">مظهر WCAG AA الفاتح: تبديل فوري دون وميض بين الداكن والفاتح بخطوط متغيرة مفتوحة المصدر</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="لقطة شاشة حية لمصفوفة التحكم في الوصول المكاني ومحاكاة القواعد" />
+      <img src="/images/en/19-acl-studio.png" alt="لقطة شاشة حية لمصفوفة التحكم في الوصول المكاني ومحاكاة القواعد" />
       <div class="gs-shot-caption">التحكم في الوصول المكاني (Spatial ACL): تصفية CQL2 للصفوف، والقائمة البيضاء للحقول، ومحاكاة القواعد</div>
     </div>
   </div>

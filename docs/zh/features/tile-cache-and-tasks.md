@@ -6,7 +6,7 @@ GeoServer-RS 内置高性能纯 Rust 切片缓存引擎 **`gs-tilecache`**，无
 
 ## 1. 切片缓存管理（`/tile-cache`）
 
-![切片缓存管理实机截图](/images/13-tile-cache.png)
+![切片缓存管理实机截图](/images/zh/13-tile-cache.png)
 
 ### 核心特性
 
@@ -25,7 +25,7 @@ GeoServer-RS 内置高性能纯 Rust 切片缓存引擎 **`gs-tilecache`**，无
 
 ## 2. 后台任务中心（`/tasks`）
 
-![后台任务中心实机截图](/images/14-tasks.png)
+![后台任务中心实机截图](/images/zh/14-tasks.png)
 
 - **统一异步任务治理**：集中展示全部切片预热（Seed）、切片清理（Truncate）、数据批量导入、原版迁移及快照恢复任务。
 - **实时进度与日志追踪**：通过 SSE（Server-Sent Events）实时推送任务进度百分比、已完成瓦片数、累计耗时与结构化执行日志，并支持基于 `CancellationToken` 协作取消运行中的长耗时任务，防止系统资源泄漏。

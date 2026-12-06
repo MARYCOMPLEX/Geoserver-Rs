@@ -8,11 +8,11 @@
 
 ### Tangkapan Layar Tema Gelap
 
-![Studio Gaya kartografi tema gelap](/images/06-style-studio-dark.png)
+![Studio Gaya kartografi tema gelap](/images/en/06-style-studio-dark.png)
 
 ### Tangkapan Layar Tema Terang
 
-![Studio Gaya kartografi tema terang](/images/07-style-studio-light.png)
+![Studio Gaya kartografi tema terang](/images/en/07-style-studio-light.png)
 
 ---
 

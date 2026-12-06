@@ -8,11 +8,11 @@
 
 ### المظهر الداكن
 
-![استوديو الأنماط بالمظهر الداكن](/images/06-style-studio-dark.png)
+![استوديو الأنماط بالمظهر الداكن](/images/en/06-style-studio-dark.png)
 
 ### المظهر الفاتح
 
-![استوديو الأنماط بالمظهر الفاتح](/images/07-style-studio-light.png)
+![استوديو الأنماط بالمظهر الفاتح](/images/en/07-style-studio-light.png)
 
 ---
 

@@ -25,11 +25,11 @@
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/01-dashboard-dark.png" alt="لوحة التحكم الرئيسية بالمظهر الداكن" />
+    <img src="/images/en/01-dashboard-dark.png" alt="لوحة التحكم الرئيسية بالمظهر الداكن" />
     <div class="gs-shot-caption">مظهر Obsidian Dark (مريح للعين في جلسات التصميم الخرائطي الطويلة)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/02-dashboard-light.png" alt="لوحة التحكم الرئيسية بالمظهر الفاتح" />
+    <img src="/images/en/02-dashboard-light.png" alt="لوحة التحكم الرئيسية بالمظهر الفاتح" />
     <div class="gs-shot-caption">مظهر WCAG AA الفاتح (وضوح عالٍ في بيئات العمل المضيئة)</div>
   </div>
 </div>

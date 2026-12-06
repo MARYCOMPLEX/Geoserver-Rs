@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="Schermata reale della Dashboard iniziale di GeoServer-RS Studio in modalità scura" />
+  <img src="/images/en/01-dashboard-dark.png" alt="Schermata reale della Dashboard iniziale di GeoServer-RS Studio in modalità scura" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="Schermata reale dello Studio Cartografico interattivo" />
+      <img src="/images/en/04-map-studio-dark.png" alt="Schermata reale dello Studio Cartografico interattivo" />
       <div class="gs-shot-caption">Studio Cartografico: sovrapposizione multi-layer, HUD di scala, ispezione in tempo reale e confronto a tendina</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="Schermata reale dello Studio degli Stili" />
+      <img src="/images/en/06-style-studio-dark.png" alt="Schermata reale dello Studio degli Stili" />
       <div class="gs-shot-caption">Studio degli Stili: editor Monaco offline, conversione bidirezionale SLD / MapLibre e anteprima in tempo reale</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="Schermata reale della modalità chiara diurna" />
+      <img src="/images/en/02-dashboard-light.png" alt="Schermata reale della modalità chiara diurna" />
       <div class="gs-shot-caption">Tema chiaro WCAG AA: passaggio immediato tra tema chiaro e scuro con font variabili open source offline</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="Schermata reale della matrice di controllo di accesso spaziale ACL" />
+      <img src="/images/en/19-acl-studio.png" alt="Schermata reale della matrice di controllo di accesso spaziale ACL" />
       <div class="gs-shot-caption">Controllo di accesso spaziale ACL: filtri CQL2 a livello di riga, allowlist degli attributi e simulatore di regole</div>
     </div>
   </div>

@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="GeoServer-RS Studio ダークモード ホームワークベンチ実機スクリーンショット" />
+  <img src="/images/en/01-dashboard-dark.png" alt="GeoServer-RS Studio ダークモード ホームワークベンチ実機スクリーンショット" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="インタラクティブ・マップスタジオ実機スクリーンショット" />
+      <img src="/images/en/04-map-studio-dark.png" alt="インタラクティブ・マップスタジオ実機スクリーンショット" />
       <div class="gs-shot-caption">マップスタジオ：複数レイヤー重畳、縮尺 HUD、リアルタイム地物取得、スワイプ比較</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="スタイルスタジオ実機スクリーンショット" />
+      <img src="/images/en/06-style-studio-dark.png" alt="スタイルスタジオ実機スクリーンショット" />
       <div class="gs-shot-caption">スタイルスタジオ：Monaco エディタ、SLD / MapLibre 双方向変換、リアルタイムプレビュー</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="ライトテーマ実機スクリーンショット" />
+      <img src="/images/en/02-dashboard-light.png" alt="ライトテーマ実機スクリーンショット" />
       <div class="gs-shot-caption">WCAG AA ライトテーマ：ダーク / ライトのシームレス切替とオフライン可変フォント</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="空間アクセス制御 ACL マトリクス実機スクリーンショット" />
+      <img src="/images/en/19-acl-studio.png" alt="空間アクセス制御 ACL マトリクス実機スクリーンショット" />
       <div class="gs-shot-caption">空間アクセス制御 ACL：行レベル CQL2 フィルタ、フィールド許可リスト、ルールシミュレータ</div>
     </div>
   </div>

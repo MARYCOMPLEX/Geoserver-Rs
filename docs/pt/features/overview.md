@@ -25,11 +25,11 @@ O GeoServer-RS Studio integra duas paletas completas de tokens de design — **O
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/01-dashboard-dark.png" alt="Painel inicial do GeoServer-RS Studio no tema escuro" />
+    <img src="/images/en/01-dashboard-dark.png" alt="Painel inicial do GeoServer-RS Studio no tema escuro" />
     <div class="gs-shot-caption">Tema Obsidian Dark (conforto visual para longas sessões de cartografia)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/02-dashboard-light.png" alt="Painel inicial do GeoServer-RS Studio no tema claro" />
+    <img src="/images/en/02-dashboard-light.png" alt="Painel inicial do GeoServer-RS Studio no tema claro" />
     <div class="gs-shot-caption">Tema claro WCAG AA (alta legibilidade em ambientes corporativos iluminados)</div>
   </div>
 </div>

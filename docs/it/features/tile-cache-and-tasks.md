@@ -6,7 +6,7 @@ GeoServer-RS integra nativamente **`gs-tilecache`**, un motore di cache di tile 
 
 ## 1. Gestione della Cache di Tile (`/tile-cache`)
 
-![Schermata reale della gestione della cache di tile](/images/13-tile-cache.png)
+![Schermata reale della gestione della cache di tile](/images/en/13-tile-cache.png)
 
 ### Caratteristiche principali
 
@@ -25,7 +25,7 @@ GeoServer-RS integra nativamente **`gs-tilecache`**, un motore di cache di tile 
 
 ## 2. Centro Attività in Background (`/tasks`)
 
-![Schermata reale del centro attività in background](/images/14-tasks.png)
+![Schermata reale del centro attività in background](/images/en/14-tasks.png)
 
 - **Monitoraggio unificato delle attività asincrone**: raccoglie in un unico pannello tutte le operazioni di pre-generazione della cache (Seed), invalidazione (Truncate), importazione batch dei dati, migrazione da GeoServer legacy e ripristino di snapshot.
 - **Avanzamento e log in tempo reale**: trasmette tramite SSE (Server-Sent Events) la percentuale di completamento, il numero di tile elaborate, il tempo trascorso e i log strutturati di esecuzione, con supporto per l'annullamento sicuro delle attività di lunga durata (basato su cancellazione cooperativa tramite `CancellationToken`, senza dispersione di risorse di sistema).

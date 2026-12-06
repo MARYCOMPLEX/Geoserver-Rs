@@ -6,7 +6,7 @@ GeoServer-RS는 GIS 분야에서 검증된 명확한 **Workspace → Store → L
 
 ## 1. 작업 공간 관리 (`/workspaces`)
 
-![작업 공간 관리 실기 스크린샷](/images/08-workspaces.png)
+![작업 공간 관리 실기 스크린샷](/images/en/08-workspaces.png)
 
 - **통합 네임스페이스 바인딩**: 각 작업 공간은 고유한 `namespace_uri`에 엄격히 바인딩되며, 독립된 작업 공간 가상 서비스 엔드포인트(예: `/geoserver/{workspace}/wms`, `/geoserver/{workspace}/wfs`)에 자동 매핑됩니다.
 - **기본 작업 공간 및 격리 작업 공간 (`isolated`)**: 기본 작업 공간은 OGC 요청 시 작업 공간 접두사를 생략할 수 있으며, 격리 모드를 활성화하면 해당 작업 공간 전용 가상 서비스 엔드포인트에서만 노출되므로 멀티테넌트 업무 격리에 적합합니다.
@@ -15,7 +15,7 @@ GeoServer-RS는 GIS 분야에서 검증된 명확한 **Workspace → Store → L
 
 ## 2. 데이터 스토어 관리 (`/stores`)
 
-![데이터 스토어 관리 실기 스크린샷](/images/09-stores.png)
+![데이터 스토어 관리 실기 스크린샷](/images/en/09-stores.png)
 
 - **통합 멀티모달 저장소 추상화**: 단일 목록에서 벡터, 래스터, 영상 모자이크, 사전 생성 타일 및 캐스케이딩 원격 OGC 서비스 데이터 스토어(PostGIS, GeoPackage, Shapefile, GeoJSON, FlatGeobuf, GeoParquet, GeoTIFF/COG, ImageMosaic, PMTiles, MBTiles, Cascading WMS/WMTS/WFS)를 일관되게 관리합니다.
 - **연결 테스트 및 제자리 스캔**: 원클릭 연결 상태 테스트, 데이터 스토어 내부의 네이티브 테이블/레이어 자동 열거 및 일괄 원클릭 발행(`batch-publish`)을 지원합니다.
@@ -25,7 +25,7 @@ GeoServer-RS는 GIS 분야에서 검증된 명확한 **Workspace → Store → L
 
 ## 3. 레이어 관리 (`/layers`)
 
-![레이어 관리 실기 스크린샷](/images/10-layers.png)
+![레이어 관리 실기 스크린샷](/images/en/10-layers.png)
 
 - **전체 카탈로그 검색 및 다차원 필터링**: 작업 공간, 데이터 스토어, 레이어 유형(벡터 / 래스터 / 타일) 및 활성화 상태별 빠른 필터링을 지원하며, 목록에서 정규화된 이름(`ws:layer`), 좌표계(`CRS`), 기본 스타일 및 경계 상태를 직관적으로 확인할 수 있습니다.
 - **정밀한 발행 구성**: 상세 화면에서 CRS 재투영 정책, 네이티브/경위도 경계 상자 원클릭 재계산(`compute-bounds`), 시간/고도 차원(`TIME`/`ELEVATION`), 속성 필드 선택 및 SQL View 매개변수 정규식 검증을 구성할 수 있습니다.
@@ -35,7 +35,7 @@ GeoServer-RS는 GIS 분야에서 검증된 명확한 **Workspace → Store → L
 
 ## 4. 레이어 그룹 관리 (`/layer-groups`)
 
-![레이어 그룹 관리 실기 스크린샷](/images/11-layer-groups.png)
+![레이어 그룹 관리 실기 스크린샷](/images/en/11-layer-groups.png)
 
 - **복합 배경지도 구성**: 여러 개의 벡터·래스터 레이어 또는 하위 레이어 그룹을 지정된 렌더링 순서대로 조합하여 하나의 논리적 레이어로 발행할 수 있습니다.
 - **5가지 OGC LayerGroup 모드 완벽 지원**: `SINGLE`(단일 병합 레이어), `OPAQUE`(불투명 컨테이너), `NAMED`(트리 확장 가능), `CONTAINER`(순수 디렉터리 컨테이너) 및 `EO`(지구 관측 모드)를 모두 지원하며, 실시간 합성 지도 미리보기와 복합 범례 생성을 제공합니다.
@@ -44,7 +44,7 @@ GeoServer-RS는 GIS 분야에서 검증된 명확한 **Workspace → Store → L
 
 ## 5. 아이콘 심볼 및 오프라인 폰트 라이브러리 (`/resources`)
 
-![아이콘 심볼 및 오프라인 폰트 라이브러리 실기 스크린샷](/images/12-resources.png)
+![아이콘 심볼 및 오프라인 폰트 라이브러리 실기 스크린샷](/images/en/12-resources.png)
 
 - **오프라인 지도 제작 에셋 중앙 관리**: SVG/PNG 포인트 심볼 아이콘, 사용자 정의 `.ttf`/`.otf` 폰트 파일 및 `GetFeatureInfo`용 MiniJinja 템플릿 파일을 중앙에서 관리합니다.
 - **문자 깨짐 없는 오프라인 보장**: 엔진이 관리형 폰트와 내장 오픈소스 폴백 폰트를 `cosmic-text` 조판기에 통합 등록하며, 로컬 `/fonts/{fontstack}/{range}.pbf` 및 `/sprites/{style}` 오프라인 서비스를 제공합니다.

@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="GeoServer-RS Studio 深色模式首页工作台实机截图" />
+  <img src="/images/zh/01-dashboard-dark.png" alt="GeoServer-RS Studio 深色模式首页工作台实机截图" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="交互式地图工作台实机截图" />
+      <img src="/images/zh/04-map-studio-dark.png" alt="交互式地图工作台实机截图" />
       <div class="gs-shot-caption">交互式地图工作台：多图层叠放、比例尺 HUD、实时要素拾取与卷帘对比</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="样式配图工作室实机截图" />
+      <img src="/images/zh/06-style-studio-dark.png" alt="样式配图工作室实机截图" />
       <div class="gs-shot-caption">样式配图工作室：Monaco 编辑器、SLD 与 MapLibre 双向转换与实时预览</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="浅色日间模式实机截图" />
+      <img src="/images/zh/02-dashboard-light.png" alt="浅色日间模式实机截图" />
       <div class="gs-shot-caption">WCAG AA 浅色主题：明暗双主题无缝切换，内置离线开源可变字体</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="空间围栏 ACL 权限矩阵实机截图" />
+      <img src="/images/zh/19-acl-studio.png" alt="空间围栏 ACL 权限矩阵实机截图" />
       <div class="gs-shot-caption">空间围栏 ACL：行级 CQL2 过滤、字段白名单与规则模拟器</div>
     </div>
   </div>

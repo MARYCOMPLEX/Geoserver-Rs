@@ -8,11 +8,11 @@ L'**Atelier de styles (*Style Studio*)** met fin à l'édition manuelle d'interm
 
 ### Capture d'écran en thème sombre
 
-![Atelier de styles cartographiques en thème sombre](/images/06-style-studio-dark.png)
+![Atelier de styles cartographiques en thème sombre](/images/en/06-style-studio-dark.png)
 
 ### Capture d'écran en thème clair
 
-![Atelier de styles cartographiques en thème clair](/images/07-style-studio-light.png)
+![Atelier de styles cartographiques en thème clair](/images/en/07-style-studio-light.png)
 
 ---
 

@@ -6,7 +6,7 @@
 
 ## 1. 空间权限矩阵与规则模拟器（`/acl`）
 
-![空间围栏 ACL 权限矩阵实机截图](/images/19-acl-studio.png)
+![空间围栏 ACL 权限矩阵实机截图](/images/zh/19-acl-studio.png)
 
 ### 四维精细化空间权限控制
 
@@ -20,7 +20,7 @@
 
 ## 2. 安全中心：用户、角色、API Key 与审计日志（`/security`）
 
-![安全中心实机截图](/images/20-security.png)
+![安全中心实机截图](/images/zh/20-security.png)
 
 - **用户与角色管理**：所有本地账户口令采用抗 GPU 暴力破解的 **Argon2id** 哈希算法持久化存储；支持角色继承与细粒度权限分配。
 - **多协议认证链**：统一支持 **JWT Bearer Token**、**HTTP Basic**、**Scoped API Key**（具备独立作用域、过期时间与即时吊销能力）以及 **OIDC / OAuth2** 外部单点登录集成。

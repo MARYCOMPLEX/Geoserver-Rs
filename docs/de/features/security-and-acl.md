@@ -6,7 +6,7 @@ In behördlichen und industriellen Geodateninfrastrukturen genügt es oft nicht,
 
 ## 1. Räumliche Berechtigungsmatrix und Regelsimulator (`/acl`)
 
-![Live-Screenshot der räumlichen ACL-Berechtigungsmatrix](/images/19-acl-studio.png)
+![Live-Screenshot der räumlichen ACL-Berechtigungsmatrix](/images/en/19-acl-studio.png)
 
 ### Vierdimensionale feingranulare Raumsteuerung
 
@@ -20,7 +20,7 @@ In behördlichen und industriellen Geodateninfrastrukturen genügt es oft nicht,
 
 ## 2. Sicherheitszentrum: Benutzer, Rollen, API Keys und Audit-Logs (`/security`)
 
-![Live-Screenshot des Sicherheitszentrums](/images/20-security.png)
+![Live-Screenshot des Sicherheitszentrums](/images/en/20-security.png)
 
 - **Benutzer- und Rollenverwaltung**: Lokale Kennwörter werden durchgehend mit GPU-resistentem **Argon2id** gehasht gespeichert; Rollenvererbung und feingranulare Berechtigungszuweisungen werden nativ unterstützt.
 - **Mehrstufige Authentifizierungskette**: Parallele Unterstützung für **JWT Bearer Token**, **HTTP Basic**, **Scoped API Keys** (mit Geltungsbereich, Ablaufdatum und sofortigem Widerruf) sowie externe **OIDC-/OAuth2**-Single-Sign-On-Anbieter.

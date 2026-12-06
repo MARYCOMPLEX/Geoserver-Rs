@@ -8,11 +8,11 @@ L'**Atelier cartographique (*Map Studio*)** constitue un canevas interactif tout
 
 ### Capture d'écran en thème sombre
 
-![Atelier cartographique interactif en thème sombre](/images/04-map-studio-dark.png)
+![Atelier cartographique interactif en thème sombre](/images/en/04-map-studio-dark.png)
 
 ### Capture d'écran en thème clair
 
-![Atelier cartographique interactif en thème clair](/images/05-map-studio-light.png)
+![Atelier cartographique interactif en thème clair](/images/en/05-map-studio-light.png)
 
 ---
 

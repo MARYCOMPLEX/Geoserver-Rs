@@ -8,11 +8,11 @@ GeoServer-RS Studio 針對首次接觸空間資料伺服器的工程師進行了
 
 ### 深色主題實機截圖
 
-![GeoServer-RS Studio 深色模式首頁工作台](/images/01-dashboard-dark.png)
+![GeoServer-RS Studio 深色模式首頁工作台](/images/zh/01-dashboard-dark.png)
 
 ### 淺色主題實機截圖
 
-![GeoServer-RS Studio 淺色模式首頁工作台](/images/02-dashboard-light.png)
+![GeoServer-RS Studio 淺色模式首頁工作台](/images/zh/02-dashboard-light.png)
 
 ### 介面功能分區說明
 
@@ -34,7 +34,7 @@ GeoServer-RS Studio 針對首次接觸空間資料伺服器的工程師進行了
 
 ## 2. 資料一鍵匯入與本機零拷貝直註 (`/import`)
 
-![資料一鍵匯入精靈實機截圖](/images/03-import-wizard.png)
+![資料一鍵匯入精靈實機截圖](/images/zh/03-import-wizard.png)
 
 ### 支援的空間資料格式（預設純 Rust，無須 GDAL）
 

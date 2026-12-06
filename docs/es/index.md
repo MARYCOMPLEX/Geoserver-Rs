@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="Captura real del panel de inicio de GeoServer-RS Studio en tema oscuro" />
+  <img src="/images/en/01-dashboard-dark.png" alt="Captura real del panel de inicio de GeoServer-RS Studio en tema oscuro" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="Captura real del Estudio de Mapas interactivo" />
+      <img src="/images/en/04-map-studio-dark.png" alt="Captura real del Estudio de Mapas interactivo" />
       <div class="gs-shot-caption">Estudio de Mapas interactivo: superposición de capas, visor HUD de escala, inspección en tiempo real y comparación por cortina</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="Captura real del Estudio de Estilos cartográficos" />
+      <img src="/images/en/06-style-studio-dark.png" alt="Captura real del Estudio de Estilos cartográficos" />
       <div class="gs-shot-caption">Estudio de Estilos: editor Monaco, conversión bidireccional SLD ↔ MapLibre y vista previa en vivo</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="Captura real del tema claro diurno" />
+      <img src="/images/en/02-dashboard-light.png" alt="Captura real del tema claro diurno" />
       <div class="gs-shot-caption">Tema claro WCAG AA: cambio instantáneo entre modo claro y oscuro con tipografía variable sin conexión</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="Captura real de la matriz de control de acceso espacial ACL" />
+      <img src="/images/en/19-acl-studio.png" alt="Captura real de la matriz de control de acceso espacial ACL" />
       <div class="gs-shot-caption">Control de acceso espacial ACL: filtrado CQL2 por fila, lista blanca de campos y simulador de reglas</div>
     </div>
   </div>

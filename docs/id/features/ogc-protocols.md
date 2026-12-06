@@ -6,7 +6,7 @@ GeoServer-RS mengimplementasikan secara serempak **OGC Web Services (OWS)** klas
 
 ## Konsol Uji Protokol Daring (`/demo`)
 
-![Tangkapan layar konsol uji protokol OGC](/images/18-ogc-demo.png)
+![Tangkapan layar konsol uji protokol OGC](/images/en/18-ogc-demo.png)
 
 ### Kapabilitas Inti Konsol Uji
 

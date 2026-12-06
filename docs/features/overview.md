@@ -25,11 +25,11 @@ GeoServer-RS Studio ships with two complete design token palettes—**Obsidian D
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/01-dashboard-dark.png" alt="GeoServer-RS Studio home dashboard in Obsidian Dark theme" />
+    <img src="/images/en/01-dashboard-dark.png" alt="GeoServer-RS Studio home dashboard in Obsidian Dark theme" />
     <div class="gs-shot-caption">Obsidian Dark theme for extended low-glare cartography sessions</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/02-dashboard-light.png" alt="GeoServer-RS Studio home dashboard in WCAG AA Daylight theme" />
+    <img src="/images/en/02-dashboard-light.png" alt="GeoServer-RS Studio home dashboard in WCAG AA Daylight theme" />
     <div class="gs-shot-caption">WCAG AA Daylight theme for high-legibility bright office environments</div>
   </div>
 </div>

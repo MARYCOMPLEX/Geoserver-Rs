@@ -25,11 +25,11 @@ GeoServer-RS Studio में **ऑब्सीडियन डार्क (`#0
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/01-dashboard-dark.png" alt="डार्क मोड मुख्य कार्यक्षेत्र डैशबोर्ड" />
+    <img src="/images/en/01-dashboard-dark.png" alt="डार्क मोड मुख्य कार्यक्षेत्र डैशबोर्ड" />
     <div class="gs-shot-caption">ऑब्सीडियन डार्क थीम (दीर्घकालिक मानचित्र निर्माण के दौरान नेत्र-सुविधा हेतु)</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/02-dashboard-light.png" alt="लाइट मोड मुख्य कार्यक्षेत्र डैशबोर्ड" />
+    <img src="/images/en/02-dashboard-light.png" alt="लाइट मोड मुख्य कार्यक्षेत्र डैशबोर्ड" />
     <div class="gs-shot-caption">WCAG AA लाइट थीम (उजले कार्यालय परिवेश में उच्च पठनीयता हेतु)</div>
   </div>
 </div>

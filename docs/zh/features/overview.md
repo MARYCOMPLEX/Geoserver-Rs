@@ -25,11 +25,11 @@ GeoServer-RS Studio 内置 **曜石深色（Obsidian Dark `#080C12`）** 与 **�
 
 <div class="gs-shot-grid">
   <div class="gs-shot-card">
-    <img src="/images/01-dashboard-dark.png" alt="深色模式首页工作台" />
+    <img src="/images/zh/01-dashboard-dark.png" alt="深色模式首页工作台" />
     <div class="gs-shot-caption">曜石深色主题（适用于长时间制图与监控大屏）</div>
   </div>
   <div class="gs-shot-card">
-    <img src="/images/02-dashboard-light.png" alt="浅色模式首页工作台" />
+    <img src="/images/zh/02-dashboard-light.png" alt="浅色模式首页工作台" />
     <div class="gs-shot-caption">WCAG AA 浅色主题（适用于明亮办公环境阅读）</div>
   </div>
 </div>

@@ -6,7 +6,7 @@ GeoServer-RS verfügt über eine nativ integrierte, vollständig in Rust entwick
 
 ## 1. Kachel-Cache-Verwaltung (`/tile-cache`)
 
-![Live-Screenshot der Kachel-Cache-Verwaltung](/images/13-tile-cache.png)
+![Live-Screenshot der Kachel-Cache-Verwaltung](/images/en/13-tile-cache.png)
 
 ### Kernfunktionen
 
@@ -25,7 +25,7 @@ GeoServer-RS verfügt über eine nativ integrierte, vollständig in Rust entwick
 
 ## 2. Hintergrundaufgaben (`/tasks`)
 
-![Live-Screenshot der Hintergrundaufgaben-Zentrale](/images/14-tasks.png)
+![Live-Screenshot der Hintergrundaufgaben-Zentrale](/images/en/14-tasks.png)
 
 - **Zentrale Überwachung asynchroner Aufträge**: Gebündelte Übersicht über alle Kachel-Seeding-, Kachel-Truncate-, Stapelimport-, Migrations- und Snapshot-Wiederherstellungsaufträge.
 - **Echtzeit-Fortschritt und Protokollierung**: Über Server-Sent Events (SSE) übermittelt der Server laufend Fortschrittsprozente, verarbeitete Kachelanzahlen, Laufzeiten und strukturierte Ausführungsprotokolle. Langlaufende Aufträge lassen sich kooperativ über `CancellationToken` abbrechen, ohne Systemressourcen zu blockieren.

@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="Capture d'écran de l'accueil GeoServer-RS Studio en thème sombre" />
+  <img src="/images/en/01-dashboard-dark.png" alt="Capture d'écran de l'accueil GeoServer-RS Studio en thème sombre" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="Capture d'écran de l'atelier cartographique interactif" />
+      <img src="/images/en/04-map-studio-dark.png" alt="Capture d'écran de l'atelier cartographique interactif" />
       <div class="gs-shot-caption">Atelier cartographique interactif : superposition multi-couches, HUD d'échelle, interrogation temps réel et mode rideau</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="Capture d'écran de l'atelier de styles cartographiques" />
+      <img src="/images/en/06-style-studio-dark.png" alt="Capture d'écran de l'atelier de styles cartographiques" />
       <div class="gs-shot-caption">Atelier de styles : éditeur Monaco, conversion bidirectionnelle SLD et MapLibre et aperçu temps réel</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="Capture d'écran de l'interface en thème clair" />
+      <img src="/images/en/02-dashboard-light.png" alt="Capture d'écran de l'interface en thème clair" />
       <div class="gs-shot-caption">Thème clair WCAG AA : bascule fluide clair/sombre et polices variables open source hors ligne</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="Capture d'écran de la matrice de contrôle d'accès spatial ACL" />
+      <img src="/images/en/19-acl-studio.png" alt="Capture d'écran de la matrice de contrôle d'accès spatial ACL" />
       <div class="gs-shot-caption">Contrôle d'accès spatial ACL : filtrage CQL2 par ligne, liste blanche d'attributs et simulateur de règles</div>
     </div>
   </div>

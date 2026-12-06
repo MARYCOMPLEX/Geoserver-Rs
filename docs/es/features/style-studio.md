@@ -8,11 +8,11 @@ El **Estudio de Estilos (Style Studio)** sustituye la edición manual de extenso
 
 ### Tema oscuro
 
-![Estudio de Estilos en tema oscuro](/images/06-style-studio-dark.png)
+![Estudio de Estilos en tema oscuro](/images/en/06-style-studio-dark.png)
 
 ### Tema claro
 
-![Estudio de Estilos en tema claro](/images/07-style-studio-light.png)
+![Estudio de Estilos en tema claro](/images/en/07-style-studio-light.png)
 
 ---
 

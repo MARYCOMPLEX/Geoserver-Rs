@@ -41,7 +41,7 @@ features:
 ---
 
 <div class="gs-hero-showcase">
-  <img src="/images/01-dashboard-dark.png" alt="Live-Screenshot der GeoServer-RS Studio-Startseite im Dunkelmodus" />
+  <img src="/images/en/01-dashboard-dark.png" alt="Live-Screenshot der GeoServer-RS Studio-Startseite im Dunkelmodus" />
 </div>
 
 <div class="gs-hero-showcase">
@@ -68,19 +68,19 @@ features:
 <div class="gs-hero-showcase">
   <div class="gs-shot-grid">
     <div class="gs-shot-card">
-      <img src="/images/04-map-studio-dark.png" alt="Live-Screenshot des interaktiven Karten-Studios" />
+      <img src="/images/en/04-map-studio-dark.png" alt="Live-Screenshot des interaktiven Karten-Studios" />
       <div class="gs-shot-caption">Interaktives Karten-Studio: Multi-Layer-Überlagerung, Maßstabs-HUD, Live-Abfrage und Wischvergleich</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/06-style-studio-dark.png" alt="Live-Screenshot des Stil-Studios" />
+      <img src="/images/en/06-style-studio-dark.png" alt="Live-Screenshot des Stil-Studios" />
       <div class="gs-shot-caption">Stil-Studio: Monaco-Editor, bidirektionale SLD/MapLibre-Konvertierung und Echtzeit-Vorschau</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/02-dashboard-light.png" alt="Live-Screenshot des hellen Tagesmodus" />
+      <img src="/images/en/02-dashboard-light.png" alt="Live-Screenshot des hellen Tagesmodus" />
       <div class="gs-shot-caption">Helles WCAG-AA-Theme: Nahtloser Wechsel zwischen Hell- und Dunkelmodus mit variablen Offline-Schriften</div>
     </div>
     <div class="gs-shot-card">
-      <img src="/images/19-acl-studio.png" alt="Live-Screenshot der räumlichen ACL-Berechtigungsmatrix" />
+      <img src="/images/en/19-acl-studio.png" alt="Live-Screenshot der räumlichen ACL-Berechtigungsmatrix" />
       <div class="gs-shot-caption">Räumliche Zugriffskontrolle (ACL): CQL2-Zeilenfilterung, Feld-Positivlisten und Regelsimulator</div>
     </div>
   </div>
