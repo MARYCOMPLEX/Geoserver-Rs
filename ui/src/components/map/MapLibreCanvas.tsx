@@ -10,7 +10,7 @@ import { Badge, Button, cn } from '@/components/ui';
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 const LOCAL_CJK_IDEOGRAPH_FONT =
-  "'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif";
+  "'PingFang SC', 'Noto Sans SC Variable', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Microsoft YaHei', sans-serif";
 
 /**
  * Compute OGC standard scale denominator (0.28 mm standard pixel, 512px MapLibre zoom offset).
