@@ -369,8 +369,5 @@ fn matches_media_range(range: &str, format: ResponseFormat) -> bool {
         }
     }
     // Common alias: application/x-protobuf for MVT
-    if range == "application/x-protobuf" && format == ResponseFormat::Mvt {
-        return true;
-    }
-    false
+    range == "application/x-protobuf" && format == ResponseFormat::Mvt
 }
