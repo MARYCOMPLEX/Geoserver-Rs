@@ -887,21 +887,21 @@ export function OgcDemoBuilderPage() {
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-bg-canvas">
       {/* Studio 2.0 Unified Page Header + Protocol Segmented Capsule */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-5 py-3.5 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
-            <FileCode2 className="h-4.5 w-4.5" />
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle bg-bg-surface px-6 py-4 shrink-0">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
+            <FileCode2 className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base font-semibold tracking-tight text-text-primary truncate">
+              <h1 className="text-lg font-semibold tracking-tight text-text-primary truncate">
                 {tr('OGC Protocol Debugger & Builder', 'OGC 协议调试器与请求构建器')}
               </h1>
               <Badge variant="info" dot>
                 OWS · OGC API
               </Badge>
             </div>
-            <p className="text-xs text-text-muted truncate mt-0.5">
+            <p className="text-[13px] text-text-secondary truncate mt-1">
               {tr(
                 'Construct, execute, and inspect live WMS, WFS/WFS-T, WCS, WMTS, and OGC API requests with zero external tools.',
                 '交互构建、实时调试并重放 WMS / WFS / WFS-T / WCS / WMTS 与 OGC API 全协议请求与响应。',
@@ -928,7 +928,7 @@ export function OgcDemoBuilderPage() {
                 variant="segmented"
                 value={item.value}
                 title={item.shortDesc}
-                className="rounded-full px-3.5 py-1.5 text-xs font-medium data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent data-[state=active]:shadow-xs"
+                className="rounded-full px-4 py-1.5 text-[13px] font-medium data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent data-[state=active]:shadow-xs"
               >
                 {item.label}
               </TabsTrigger>
@@ -942,23 +942,23 @@ export function OgcDemoBuilderPage() {
         <SplitPane
           direction="horizontal"
           primary="first"
-          defaultSize={436}
-          minSize={320}
-          maxSize={640}
+          defaultSize={464}
+          minSize={340}
+          maxSize={680}
           first={
-            <div className="flex h-full flex-col overflow-auto bg-bg-panel/65 p-4 space-y-3.5">
+            <div className="flex h-full flex-col overflow-auto bg-bg-panel/65 p-5 space-y-4">
               {/* Quick Preset Templates Card */}
-              <Card elevated className="p-3.5 space-y-2.5">
+              <Card elevated className="p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                    <Sparkles className="h-3.5 w-3.5 text-accent" />
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+                    <Sparkles className="h-4 w-4 text-accent" />
                     <span>{tr('Quick Presets', '预设模板')}</span>
                   </div>
-                  <Badge variant="outline" className="font-mono text-[10px]">
+                  <Badge variant="outline" className="font-mono text-xs">
                     {protocol}
                   </Badge>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {presets.map((preset) => {
                     const isActive = activePresetId === preset.id;
                     return (
@@ -967,7 +967,7 @@ export function OgcDemoBuilderPage() {
                         type="button"
                         onClick={preset.apply}
                         className={cn(
-                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer select-none',
+                          'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer select-none',
                           isActive
                             ? 'border-accent/50 bg-accent-soft text-accent shadow-xs'
                             : 'border-border-subtle bg-bg-panel text-text-secondary hover:border-border-default hover:bg-bg-hover hover:text-text-primary',
@@ -975,7 +975,7 @@ export function OgcDemoBuilderPage() {
                       >
                         <span>{tr(preset.labelEn, preset.labelZh)}</span>
                         {preset.method === 'POST' && (
-                          <span className="font-mono text-[9px] uppercase text-status-warn">POST</span>
+                          <span className="font-mono text-xs uppercase text-status-warn">POST</span>
                         )}
                       </button>
                     );
@@ -984,20 +984,20 @@ export function OgcDemoBuilderPage() {
               </Card>
 
               {/* Target Scope & Catalog Context Card */}
-              <Card elevated className="p-3.5 space-y-3">
+              <Card elevated className="p-4 space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                    <Layers className="h-3.5 w-3.5 text-accent" />
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+                    <Layers className="h-4 w-4 text-accent" />
                     <span>{tr('Target Scope & Catalog Context', '服务作用域与目标图层')}</span>
                   </div>
-                  <Badge variant="secondary" className="tabular-nums text-[10px]">
+                  <Badge variant="secondary" className="tabular-nums text-xs">
                     {layers.length} {tr('layers', '图层')}
                   </Badge>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-text-secondary">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-text-secondary">
                       {tr('Virtual Workspace', '工作区虚拟服务')}
                     </label>
                     <Select
@@ -1010,8 +1010,8 @@ export function OgcDemoBuilderPage() {
                       ]}
                     />
                   </div>
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-text-secondary">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-text-secondary">
                       {tr('Layer / Collection', '图层 / 集合名')}
                     </label>
                     <Input
@@ -1031,17 +1031,17 @@ export function OgcDemoBuilderPage() {
                 </div>
 
                 {matchedLayer && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-panel/80 px-2.5 py-1.5 text-[11px]">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Badge variant="default" className="text-[10px] py-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-panel/80 px-3 py-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Badge variant="default" className="text-xs">
                         {matchedLayer.kind}
                       </Badge>
-                      <span className="font-mono text-text-muted truncate">
+                      <span className="font-mono text-text-secondary truncate">
                         {matchedLayer.declared_srs || 'EPSG:4326'}
                       </span>
                     </div>
                     {matchedLayer.latlon_bbox && (
-                      <span className="font-mono text-[10px] text-text-subtle tabular-nums">
+                      <span className="font-mono text-xs text-text-muted tabular-nums">
                         [{matchedLayer.latlon_bbox.min_x.toFixed(2)}, {matchedLayer.latlon_bbox.min_y.toFixed(2)},{' '}
                         {matchedLayer.latlon_bbox.max_x.toFixed(2)}, {matchedLayer.latlon_bbox.max_y.toFixed(2)}]
                       </span>
@@ -1051,24 +1051,24 @@ export function OgcDemoBuilderPage() {
               </Card>
 
               {/* Protocol-Specific Request Parameter Card */}
-              <Card elevated className="p-3.5 space-y-3">
+              <Card elevated className="p-4 space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
                     {protocol} {tr('Request Parameters', '请求参数')}
                   </div>
                   <Badge
                     variant={builtRequest.method === 'POST' ? 'warning' : 'success'}
-                    className="font-mono text-[10px]"
+                    className="font-mono text-xs"
                   >
                     {builtRequest.method}
                   </Badge>
                 </div>
 
                 {protocol === 'WMS' && (
-                  <div className="space-y-2.5">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-medium text-text-secondary">REQUEST</label>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-text-secondary">REQUEST</label>
                         <Select
                           size="sm"
                           value={wmsOp}
@@ -1081,8 +1081,8 @@ export function OgcDemoBuilderPage() {
                           ]}
                         />
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-medium text-text-secondary">VERSION</label>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-text-secondary">VERSION</label>
                         <Select
                           size="sm"
                           value={wmsVersion}
@@ -1096,8 +1096,8 @@ export function OgcDemoBuilderPage() {
                     </div>
 
                     {(wmsOp === 'GetMap' || wmsOp === 'GetFeatureInfo' || wmsOp === 'GetLegendGraphic') && (
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-medium text-text-secondary">STYLES</label>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-text-secondary">STYLES</label>
                         <Select
                           size="sm"
                           value={selectedStyle || '__default__'}
@@ -1112,9 +1112,9 @@ export function OgcDemoBuilderPage() {
 
                     {(wmsOp === 'GetMap' || wmsOp === 'GetFeatureInfo') && (
                       <>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">CRS / SRS</label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">CRS / SRS</label>
                             <Input
                               inputSize="sm"
                               className="font-mono"
@@ -1122,8 +1122,8 @@ export function OgcDemoBuilderPage() {
                               onChange={(e) => setWmsCrs(e.target.value)}
                             />
                           </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">FORMAT</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">FORMAT</label>
                             <Select
                               size="sm"
                               value={wmsFormat}
@@ -1137,15 +1137,15 @@ export function OgcDemoBuilderPage() {
                           </div>
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-medium text-text-secondary">BBOX</label>
+                            <label className="text-xs font-medium text-text-secondary">BBOX</label>
                             <button
                               type="button"
                               onClick={() => fitSelectedLayerBbox('wms')}
-                              className="inline-flex items-center gap-1 text-[10px] font-medium text-accent hover:text-accent-hover cursor-pointer"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-accent-hover cursor-pointer"
                             >
-                              <Crosshair className="h-3 w-3" />
+                              <Crosshair className="h-3.5 w-3.5" />
                               <span>{tr('Fit layer', '匹配图层范围')}</span>
                             </button>
                           </div>
@@ -1157,9 +1157,9 @@ export function OgcDemoBuilderPage() {
                           />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">WIDTH</label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">WIDTH</label>
                             <Input
                               inputSize="sm"
                               type="number"
@@ -1168,8 +1168,8 @@ export function OgcDemoBuilderPage() {
                               onChange={(e) => setWmsWidth(e.target.value)}
                             />
                           </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">HEIGHT</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">HEIGHT</label>
                             <Input
                               inputSize="sm"
                               type="number"
@@ -1181,9 +1181,9 @@ export function OgcDemoBuilderPage() {
                         </div>
 
                         {wmsOp === 'GetFeatureInfo' && (
-                          <div className="grid grid-cols-2 gap-2">
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-medium text-text-secondary">I / X (px)</label>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-medium text-text-secondary">I / X (px)</label>
                               <Input
                                 inputSize="sm"
                                 type="number"
@@ -1192,8 +1192,8 @@ export function OgcDemoBuilderPage() {
                                 onChange={(e) => setWmsInfoX(e.target.value)}
                               />
                             </div>
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-medium text-text-secondary">J / Y (px)</label>
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-medium text-text-secondary">J / Y (px)</label>
                               <Input
                                 inputSize="sm"
                                 type="number"
@@ -1205,8 +1205,8 @@ export function OgcDemoBuilderPage() {
                           </div>
                         )}
 
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-text-secondary">CQL_FILTER</label>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-text-secondary">CQL_FILTER</label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -1221,10 +1221,10 @@ export function OgcDemoBuilderPage() {
                 )}
 
                 {protocol === 'WFS' && (
-                  <div className="space-y-2.5">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-medium text-text-secondary">REQUEST</label>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-text-secondary">REQUEST</label>
                         <Select
                           size="sm"
                           value={wfsOp}
@@ -1237,8 +1237,8 @@ export function OgcDemoBuilderPage() {
                           ]}
                         />
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-medium text-text-secondary">VERSION</label>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-text-secondary">VERSION</label>
                         <Select
                           size="sm"
                           value={wfsVersion}
@@ -1253,9 +1253,9 @@ export function OgcDemoBuilderPage() {
 
                     {wfsOp === 'GetFeature' && (
                       <>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">count / maxFeatures</label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">count / maxFeatures</label>
                             <Input
                               inputSize="sm"
                               type="number"
@@ -1264,8 +1264,8 @@ export function OgcDemoBuilderPage() {
                               onChange={(e) => setWfsCount(e.target.value)}
                             />
                           </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">srsName</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">srsName</label>
                             <Input
                               inputSize="sm"
                               className="font-mono"
@@ -1274,8 +1274,8 @@ export function OgcDemoBuilderPage() {
                             />
                           </div>
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-text-secondary">outputFormat</label>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-text-secondary">outputFormat</label>
                           <Select
                             size="sm"
                             value={wfsFormat}
@@ -1287,8 +1287,8 @@ export function OgcDemoBuilderPage() {
                             ]}
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-text-secondary">CQL_FILTER</label>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-text-secondary">CQL_FILTER</label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -1301,9 +1301,9 @@ export function OgcDemoBuilderPage() {
                     )}
 
                     {wfsOp === 'Transaction' && (
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <label className="text-[11px] font-medium text-text-secondary">
+                          <label className="text-xs font-medium text-text-secondary">
                             {tr('WFS-T XML Payload', 'WFS-T XML 事务报文')}
                           </label>
                           <button
@@ -1317,9 +1317,9 @@ export function OgcDemoBuilderPage() {
                                 }),
                               )
                             }
-                            className="inline-flex items-center gap-1 text-[10px] font-medium text-accent hover:text-accent-hover cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-accent-hover cursor-pointer"
                           >
-                            <RotateCcw className="h-3 w-3" />
+                            <RotateCcw className="h-3.5 w-3.5" />
                             <span>{tr('Sync Layer XML', '同步图层模板')}</span>
                           </button>
                         </div>
@@ -1340,9 +1340,9 @@ export function OgcDemoBuilderPage() {
                 )}
 
                 {protocol === 'WCS' && (
-                  <div className="space-y-2.5">
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-medium text-text-secondary">REQUEST (WCS 2.0.1)</label>
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-text-secondary">REQUEST (WCS 2.0.1)</label>
                       <Select
                         size="sm"
                         value={wcsOp}
@@ -1356,8 +1356,8 @@ export function OgcDemoBuilderPage() {
                     </div>
                     {wcsOp === 'GetCoverage' && (
                       <>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-text-secondary">format</label>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-text-secondary">format</label>
                           <Select
                             size="sm"
                             value={wcsFormat}
@@ -1368,8 +1368,8 @@ export function OgcDemoBuilderPage() {
                             ]}
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-text-secondary">
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-text-secondary">
                             subset (Longitude / X)
                           </label>
                           <Input
@@ -1379,8 +1379,8 @@ export function OgcDemoBuilderPage() {
                             onChange={(e) => setWcsSubsetLon(e.target.value)}
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-text-secondary">
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-text-secondary">
                             subset (Latitude / Y)
                           </label>
                           <Input
@@ -1396,9 +1396,9 @@ export function OgcDemoBuilderPage() {
                 )}
 
                 {protocol === 'WMTS' && (
-                  <div className="space-y-2.5">
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-medium text-text-secondary">
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-text-secondary">
                         {tr('Tile Operation', '瓦片协议操作')}
                       </label>
                       <Select
@@ -1416,9 +1416,9 @@ export function OgcDemoBuilderPage() {
                     {wmtsOp !== 'GetCapabilities' && (
                       <>
                         {wmtsOp === 'GetTile' && (
-                          <div className="grid grid-cols-2 gap-2">
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-medium text-text-secondary">TileMatrixSet</label>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-medium text-text-secondary">TileMatrixSet</label>
                               <Select
                                 size="sm"
                                 value={wmtsMatrixSet}
@@ -1430,8 +1430,8 @@ export function OgcDemoBuilderPage() {
                                 ]}
                               />
                             </div>
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-medium text-text-secondary">Format</label>
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-medium text-text-secondary">Format</label>
                               <Select
                                 size="sm"
                                 value={wmtsFormat}
@@ -1445,9 +1445,9 @@ export function OgcDemoBuilderPage() {
                             </div>
                           </div>
                         )}
-                        <div className="grid grid-cols-3 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">Z (Zoom)</label>
+                        <div className="grid grid-cols-3 gap-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">Z (Zoom)</label>
                             <Input
                               inputSize="sm"
                               type="number"
@@ -1456,8 +1456,8 @@ export function OgcDemoBuilderPage() {
                               onChange={(e) => setWmtsZ(e.target.value)}
                             />
                           </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">X (Col)</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">X (Col)</label>
                             <Input
                               inputSize="sm"
                               type="number"
@@ -1466,8 +1466,8 @@ export function OgcDemoBuilderPage() {
                               onChange={(e) => setWmtsX(e.target.value)}
                             />
                           </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">Y (Row)</label>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">Y (Row)</label>
                             <Input
                               inputSize="sm"
                               type="number"
@@ -1483,9 +1483,9 @@ export function OgcDemoBuilderPage() {
                 )}
 
                 {protocol === 'OGCAPI' && (
-                  <div className="space-y-2.5">
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-medium text-text-secondary">OGC API Endpoint</label>
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-text-secondary">OGC API Endpoint</label>
                       <Select
                         size="sm"
                         value={ogcApiEndpoint}
@@ -1506,9 +1506,9 @@ export function OgcDemoBuilderPage() {
 
                     {ogcApiEndpoint === 'features-items' && (
                       <>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-secondary">limit</label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">limit</label>
                             <Input
                               inputSize="sm"
                               type="number"
@@ -1517,15 +1517,15 @@ export function OgcDemoBuilderPage() {
                               onChange={(e) => setOgcLimit(e.target.value)}
                             />
                           </div>
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                              <label className="text-[11px] font-medium text-text-secondary">bbox</label>
+                              <label className="text-xs font-medium text-text-secondary">bbox</label>
                               <button
                                 type="button"
                                 onClick={() => fitSelectedLayerBbox('ogc')}
-                                className="inline-flex items-center gap-0.5 text-[10px] font-medium text-accent hover:text-accent-hover cursor-pointer"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-accent-hover cursor-pointer"
                               >
-                                <Crosshair className="h-2.5 w-2.5" />
+                                <Crosshair className="h-3 w-3" />
                                 <span>{tr('Fit', '匹配')}</span>
                               </button>
                             </div>
@@ -1538,8 +1538,8 @@ export function OgcDemoBuilderPage() {
                             />
                           </div>
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-text-secondary">filter (CQL2-Text)</label>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-text-secondary">filter (CQL2-Text)</label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -1553,8 +1553,8 @@ export function OgcDemoBuilderPage() {
 
                     {ogcApiEndpoint === 'processes-execute' && (
                       <>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-text-secondary">Process ID</label>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-text-secondary">Process ID</label>
                           <Input
                             inputSize="sm"
                             className="font-mono"
@@ -1562,8 +1562,8 @@ export function OgcDemoBuilderPage() {
                             onChange={(e) => setOgcProcessId(e.target.value)}
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-text-secondary">
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-text-secondary">
                             {tr('JSON Execution Inputs', 'JSON 执行请求体')}
                           </label>
                           <div className="h-44 rounded-lg overflow-hidden gs-code-surface">
@@ -1589,20 +1589,20 @@ export function OgcDemoBuilderPage() {
             /* Right Pane: Live Request URL Bar + HTTP Status/Latency Badges + Response Viewer */
             <div className="flex h-full flex-col bg-bg-canvas overflow-hidden">
               {/* Live Request Preview Bar */}
-              <div className="border-b border-border-subtle bg-bg-surface px-4 py-3 space-y-2 shrink-0">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="border-b border-border-subtle bg-bg-surface px-5 py-3.5 space-y-2.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <Badge
                     variant={builtRequest.method === 'POST' ? 'warning' : 'success'}
-                    className="font-mono font-semibold px-2.5 py-1 shrink-0"
+                    className="font-mono font-semibold px-3 py-1 shrink-0"
                   >
                     {builtRequest.method}
                   </Badge>
-                  <div className="gs-code-surface flex-1 min-w-[200px] rounded-lg px-3 py-1.5 overflow-hidden">
-                    <code className="block truncate font-mono text-xs text-text-primary select-all">
+                  <div className="gs-code-surface flex-1 min-w-[200px] rounded-lg px-3.5 py-2 overflow-hidden">
+                    <code className="block truncate font-mono text-[13px] text-text-primary select-all">
                       {builtRequest.absoluteUrl}
                     </code>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     <Button
                       size="sm"
                       variant="primary"
@@ -1632,9 +1632,9 @@ export function OgcDemoBuilderPage() {
                 </div>
 
                 {/* Live Request Summary & HTTP Status / Latency Telemetry Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  <div className="flex flex-wrap items-center gap-1.5 text-text-muted font-mono min-w-0">
-                    <Badge variant="default" className="text-[10px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-text-muted font-mono min-w-0">
+                    <Badge variant="default" className="text-xs">
                       {protocol}
                     </Badge>
                     <span className="truncate">
@@ -1651,19 +1651,19 @@ export function OgcDemoBuilderPage() {
                   </div>
 
                   {response && (
-                    <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums shrink-0">
                       <Badge variant={response.ok ? 'success' : 'destructive'}>
                         {response.ok ? (
-                          <CheckCircle2 className="h-3 w-3" />
+                          <CheckCircle2 className="h-3.5 w-3.5" />
                         ) : (
-                          <XCircle className="h-3 w-3" />
+                          <XCircle className="h-3.5 w-3.5" />
                         )}
                         <span>
                           {response.status} {response.statusText}
                         </span>
                       </Badge>
                       <Badge variant="info">
-                        <Clock className="h-3 w-3" />
+                        <Clock className="h-3.5 w-3.5" />
                         <span>{formatDurationMs(response.durationMs)}</span>
                       </Badge>
                       <Badge variant="secondary">{formatBytes(response.sizeBytes)}</Badge>
@@ -1678,7 +1678,7 @@ export function OgcDemoBuilderPage() {
                 onValueChange={(v) => setResponseTab(v as typeof responseTab)}
                 className="flex flex-1 flex-col overflow-hidden"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-panel/75 px-4 shrink-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-panel/75 px-5 shrink-0">
                   <TabsList variant="underline" className="w-auto border-b-0 bg-transparent px-0">
                     <TabsTrigger variant="underline" value="body">
                       {tr('Response Body', '实时响应内容')}
@@ -1686,7 +1686,7 @@ export function OgcDemoBuilderPage() {
                     <TabsTrigger variant="underline" value="headers">
                       {tr('Headers', '响应头')}
                       {response && (
-                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                        <Badge variant="secondary" className="text-xs px-1.5 py-0">
                           {response.headers.length}
                         </Badge>
                       )}
@@ -1704,12 +1704,12 @@ export function OgcDemoBuilderPage() {
                   </TabsList>
 
                   {response && (
-                    <div className="flex items-center gap-1.5 py-1.5">
+                    <div className="flex items-center gap-2 py-1.5">
                       {response.textBody !== undefined && (
                         <Button
                           size="xs"
                           variant="ghost"
-                          leftIcon={<Copy className="h-3 w-3" />}
+                          leftIcon={<Copy className="h-3.5 w-3.5" />}
                           onClick={() => void copyText('Response Body', response.textBody ?? '')}
                         >
                           {tr('Copy Body', '复制响应')}
@@ -1718,7 +1718,7 @@ export function OgcDemoBuilderPage() {
                       <Button
                         size="xs"
                         variant="outline"
-                        leftIcon={<Download className="h-3 w-3" />}
+                        leftIcon={<Download className="h-3.5 w-3.5" />}
                         onClick={() => void handleSaveResponse()}
                       >
                         {tr('Save', '保存')}
@@ -1728,18 +1728,18 @@ export function OgcDemoBuilderPage() {
                 </div>
 
                 {/* Response Body Tab */}
-                <TabsContent value="body" className="flex-1 overflow-hidden p-4 flex flex-col">
+                <TabsContent value="body" className="flex-1 overflow-hidden p-5 flex flex-col">
                   {!response ? (
                     <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-border-subtle gs-map-backdrop p-6">
-                      <div className="gs-glass-hud max-w-md rounded-2xl p-6 text-center space-y-3">
-                        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-accent/30 bg-accent-soft text-accent">
+                      <div className="gs-glass-hud max-w-lg rounded-2xl p-7 text-center space-y-4">
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-accent/30 bg-accent-soft text-accent">
                           <Play className="h-5 w-5" />
                         </div>
-                        <div className="space-y-1">
-                          <h2 className="text-sm font-semibold text-text-primary">
+                        <div className="space-y-1.5">
+                          <h2 className="text-base font-semibold text-text-primary">
                             {tr('Ready to Execute OGC Request', '准备就绪，随时发起协议调试')}
                           </h2>
-                          <p className="text-xs text-text-muted leading-relaxed">
+                          <p className="text-sm text-text-secondary leading-relaxed">
                             {tr(
                               'Select a preset or customize parameters on the left, then click Send to inspect live WMS PNG renders, GeoJSON, GML/XML capabilities, GeoTIFF, or MVT payloads.',
                               '在左侧选择预设模板或调整协议参数，点击「发送请求」即可实时预览 WMS 地图图像、GeoJSON、XML 能力文档、GeoTIFF 或 MVT 响应。',
@@ -1748,10 +1748,10 @@ export function OgcDemoBuilderPage() {
                         </div>
                         <div className="pt-1">
                           <Button
-                            size="sm"
+                            size="md"
                             variant="primary"
                             loading={sending}
-                            leftIcon={<Play className="h-3.5 w-3.5" />}
+                            leftIcon={<Play className="h-4 w-4" />}
                             onClick={() => void executeRequest()}
                           >
                             {tr('Execute Current Request', '立即发送当前请求')}
@@ -1769,7 +1769,7 @@ export function OgcDemoBuilderPage() {
                       style={imageBackdropMode === 'checker' ? ADAPTIVE_CHECKERBOARD_STYLE : undefined}
                     >
                       {/* Floating Glass HUD Controls */}
-                      <div className="gs-glass-hud absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px]">
+                      <div className="gs-glass-hud absolute right-3 top-3 z-10 flex items-center gap-2 rounded-full px-3 py-1.5 text-xs">
                         <span className="font-mono text-text-muted px-1">{response.contentType}</span>
                         <div className="h-3.5 w-px bg-border-default" />
                         {(['map', 'checker', 'surface'] as const).map((mode) => (
@@ -1778,7 +1778,7 @@ export function OgcDemoBuilderPage() {
                             type="button"
                             onClick={() => setImageBackdropMode(mode)}
                             className={cn(
-                              'rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer',
+                              'rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer',
                               imageBackdropMode === mode
                                 ? 'bg-accent text-text-inverse'
                                 : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
@@ -1800,10 +1800,10 @@ export function OgcDemoBuilderPage() {
                       />
                     </div>
                   ) : response.kind === 'binary' ? (
-                    <Card elevated className="p-5 space-y-4">
+                    <Card elevated className="p-6 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="space-y-0.5">
-                          <div className="text-sm font-semibold text-text-primary">
+                        <div className="space-y-1">
+                          <div className="text-base font-semibold text-text-primary">
                             {tr('Binary Geospatial Payload', '二进制空间数据响应')}
                           </div>
                           <div className="text-xs font-mono text-text-muted">
@@ -1819,8 +1819,8 @@ export function OgcDemoBuilderPage() {
                           {tr('Save Binary File', '保存二进制文件')}
                         </Button>
                       </div>
-                      <div className="gs-code-surface rounded-lg p-3.5 text-xs text-text-secondary break-all leading-relaxed">
-                        <div className="text-[10px] font-sans font-semibold text-text-muted uppercase tracking-wider mb-1.5">
+                      <div className="gs-code-surface rounded-lg p-4 text-xs text-text-secondary break-all leading-relaxed">
+                        <div className="text-xs font-sans font-semibold text-text-muted uppercase tracking-wider mb-2">
                           {tr('First 64 Bytes (Hex Header)', '前 64 字节十六进制文件头')}
                         </div>
                         {response.hexPreview || '—'}
@@ -1828,14 +1828,14 @@ export function OgcDemoBuilderPage() {
                     </Card>
                   ) : (
                     <div className="gs-code-surface flex flex-1 min-h-0 flex-col rounded-xl overflow-hidden">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface/90 px-3.5 py-2 font-sans text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface/90 px-4 py-2.5 font-sans text-xs">
                         <div className="flex items-center gap-2 min-w-0">
-                          <Badge variant="info" className="uppercase font-mono text-[10px]">
+                          <Badge variant="info" className="uppercase font-mono text-xs">
                             {response.kind}
                           </Badge>
                           <span className="font-mono text-text-muted truncate">{response.contentType}</span>
                         </div>
-                        <span className="font-mono text-text-subtle tabular-nums">
+                        <span className="font-mono text-text-muted tabular-nums">
                           {responseLineCount} {tr('lines', '行')} · {formatBytes(response.sizeBytes)}
                         </span>
                       </div>
@@ -1861,22 +1861,22 @@ export function OgcDemoBuilderPage() {
                 </TabsContent>
 
                 {/* Response Headers Tab */}
-                <TabsContent value="headers" className="flex-1 overflow-auto p-4">
+                <TabsContent value="headers" className="flex-1 overflow-auto p-5">
                   {!response ? (
-                    <div className="py-12 text-center text-xs text-text-muted">
+                    <div className="py-12 text-center text-sm text-text-muted">
                       {tr('No response headers yet.', '暂无响应头信息。')}
                     </div>
                   ) : (
                     <Card elevated className="overflow-hidden">
-                      <div className="grid grid-cols-[200px_1fr] border-b border-border-subtle bg-bg-panel/80 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                      <div className="grid grid-cols-[220px_1fr] border-b border-border-subtle bg-bg-panel/80 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
                         <span>{tr('Header Name', '响应头字段')}</span>
                         <span>{tr('Value', '值')}</span>
                       </div>
-                      <div className="divide-y divide-border-subtle/70 font-mono text-xs">
+                      <div className="divide-y divide-border-subtle/70 font-mono text-[13px]">
                         {response.headers.map(([k, v]) => (
                           <div
                             key={k}
-                            className="grid grid-cols-1 sm:grid-cols-[200px_1fr] items-start gap-2 px-4 py-2.5 transition-colors hover:bg-bg-hover/60"
+                            className="grid grid-cols-1 sm:grid-cols-[220px_1fr] items-start gap-2.5 px-5 py-3 transition-colors hover:bg-bg-hover/60"
                           >
                             <span className="font-semibold text-accent break-all">{k}</span>
                             <span className="text-text-secondary break-all select-all">{v}</span>
@@ -1888,17 +1888,17 @@ export function OgcDemoBuilderPage() {
                 </TabsContent>
 
                 {/* QGIS Connection Instructions Tab */}
-                <TabsContent value="qgis" className="flex-1 overflow-auto p-4 space-y-4">
-                  <Card elevated className="p-4 space-y-2.5">
+                <TabsContent value="qgis" className="flex-1 overflow-auto p-5 space-y-5">
+                  <Card elevated className="p-5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs font-semibold text-text-primary">
+                      <div className="text-sm font-semibold text-text-primary">
                         {tr('QGIS 3.x Quick Connection Instructions', 'QGIS 3.x 桌面客户端接入指南')}
                       </div>
                       <Badge variant="success" dot>
                         Zero-Token URL Safe
                       </Badge>
                     </div>
-                    <ol className="list-decimal list-inside space-y-1.5 text-xs text-text-secondary leading-relaxed">
+                    <ol className="list-decimal list-inside space-y-2 text-sm text-text-secondary leading-relaxed">
                       <li>
                         {tr(
                           'Open QGIS → Layer → Data Source Manager, then choose WMS/WMTS, WFS / OGC API Features, or Vector Tiles.',
@@ -1920,7 +1920,7 @@ export function OgcDemoBuilderPage() {
                     </ol>
                   </Card>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {[
                       { label: 'WMS / WMTS URL', url: qgisBundle.wms },
                       { label: 'WFS 2.0 URL', url: qgisBundle.wfs },
@@ -1931,18 +1931,18 @@ export function OgcDemoBuilderPage() {
                     ].map((row) => (
                       <Card
                         key={row.label}
-                        className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 px-3.5 py-2.5"
+                        className="flex flex-wrap sm:flex-nowrap items-center gap-3 px-4 py-3"
                       >
-                        <span className="w-40 shrink-0 text-xs font-medium text-text-secondary">
+                        <span className="w-44 shrink-0 text-[13px] font-medium text-text-secondary">
                           {row.label}
                         </span>
-                        <code className="gs-code-surface flex-1 min-w-0 truncate rounded-md px-2.5 py-1 font-mono text-[11px] text-text-primary select-all">
+                        <code className="gs-code-surface flex-1 min-w-0 truncate rounded-md px-3 py-1.5 font-mono text-xs text-text-primary select-all">
                           {row.url}
                         </code>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="secondary"
-                          leftIcon={<Copy className="h-3 w-3" />}
+                          leftIcon={<Copy className="h-3.5 w-3.5" />}
                           onClick={() => void copyText(row.label, row.url)}
                         >
                           {tr('Copy', '复制')}
@@ -1951,52 +1951,52 @@ export function OgcDemoBuilderPage() {
                     ))}
                   </div>
 
-                  <Card elevated className="p-4 space-y-2.5">
+                  <Card elevated className="p-5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-text-primary">
+                      <span className="text-sm font-semibold text-text-primary">
                         {tr('PyQGIS Console Snippet', 'PyQGIS 控制台一键加载脚本')}
                       </span>
                       <Button
-                        size="xs"
+                        size="sm"
                         variant="subtle"
-                        leftIcon={<Copy className="h-3 w-3" />}
+                        leftIcon={<Copy className="h-3.5 w-3.5" />}
                         onClick={() => void copyText('PyQGIS Snippet', qgisBundle.qgisSnippet)}
                       >
                         {tr('Copy Python', '复制脚本')}
                       </Button>
                     </div>
-                    <pre className="gs-code-surface overflow-auto rounded-lg p-3 font-mono text-[11px] text-text-secondary leading-relaxed select-all">
+                    <pre className="gs-code-surface overflow-auto rounded-lg p-3.5 font-mono text-xs text-text-secondary leading-relaxed select-all">
                       {qgisBundle.qgisSnippet}
                     </pre>
                   </Card>
                 </TabsContent>
 
                 {/* Request History Tab */}
-                <TabsContent value="history" className="flex-1 overflow-auto p-4 space-y-2.5">
+                <TabsContent value="history" className="flex-1 overflow-auto p-5 space-y-3">
                   {history.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-text-muted">
+                    <div className="py-12 text-center text-sm text-text-muted">
                       {tr('No requests executed in this session yet.', '当前会话尚未执行任何测试请求。')}
                     </div>
                   ) : (
                     <>
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-medium text-text-muted">
+                        <span className="text-xs font-medium text-text-muted">
                           {tr('Recent requests (up to 15)', '最近执行的请求（保留 15 条）')}
                         </span>
                         <Button
                           size="xs"
                           variant="ghost"
-                          leftIcon={<Trash2 className="h-3 w-3" />}
+                          leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                           onClick={() => setHistory([])}
                         >
                           {tr('Clear History', '清空记录')}
                         </Button>
                       </div>
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
                         {history.map((item) => (
                           <Card
                             key={item.id}
-                            className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 px-3.5 py-2.5 text-xs font-mono hover:border-border-default transition-colors"
+                            className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 py-3 text-[13px] font-mono hover:border-border-default transition-colors"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <Badge variant={item.status < 400 ? 'success' : 'destructive'}>
@@ -2009,16 +2009,16 @@ export function OgcDemoBuilderPage() {
                               <span className="truncate text-text-primary">{item.url}</span>
                             </div>
                             <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                              <span className="text-[11px] text-text-subtle">
+                              <span className="text-xs text-text-muted">
                                 {formatRelativeTime(item.timestamp)}
                               </span>
-                              <Badge variant="info" className="text-[10px]">
+                              <Badge variant="info" className="text-xs">
                                 {formatDurationMs(item.durationMs)}
                               </Badge>
                               <Button
                                 size="xs"
                                 variant="subtle"
-                                leftIcon={<Play className="h-3 w-3" />}
+                                leftIcon={<Play className="h-3.5 w-3.5" />}
                                 onClick={() =>
                                   void executeRequest({
                                     protocol: item.protocol,

@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  ArrowRight,
+  Check,
   CheckCircle2,
   FileCode2,
   FileUp,
@@ -14,9 +16,9 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Upload,
-  Zap,
 } from 'lucide-react';
 import {
   apiClient,
@@ -71,6 +73,32 @@ const FORMAT_CHIPS = [
   '.pmtiles',
   '.mbtiles',
 ];
+
+const UPLOAD_STATUS_LABELS: Record<UploadQueueItem['status'], string> = {
+  queued: '待上传',
+  hashing: '校验文件指纹',
+  uploading: '分片上传中',
+  completed: '已发布',
+  error: '上传失败',
+};
+
+const IMPORT_GUIDE_STEPS = [
+  {
+    num: 1,
+    title: '1. 选择/拖入空间文件',
+    desc: '拖放或选取矢量、影像与瓦片文件',
+  },
+  {
+    num: 2,
+    title: '2. 确认工作区与坐标系',
+    desc: '选择工作区，坐标系自动识别',
+  },
+  {
+    num: 3,
+    title: '3. 一键自动建层并预览',
+    desc: '自动发布标准 OGC 图层并在地图查看',
+  },
+] as const;
 
 export function ImportPage() {
   const location = useLocation();
@@ -149,7 +177,7 @@ export function ImportPage() {
 
   const runChunkedUpload = async (item: UploadQueueItem) => {
     if (!workspaceId) {
-      toast.error('Select target workspace first');
+      toast.error('请先选择目标工作区');
       return;
     }
     try {
@@ -207,12 +235,12 @@ export function ImportPage() {
         report,
       });
       toast.success(
-        'Upload imported',
-        `${item.file.name}: ${report.published_layers.length} layer(s) published`,
+        '数据导入并发布完成',
+        `${item.file.name}：已自动发布 ${report.published_layers.length} 个图层`,
       );
       invalidateCatalog();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Upload failed';
+      const msg = err instanceof Error ? err.message : '上传失败';
       updateQueueItem(item.id, { status: 'error', error: msg });
     }
   };
@@ -227,8 +255,8 @@ export function ImportPage() {
 
   const localRegisterMutation = useMutation({
     mutationFn: () => {
-      if (!workspaceId) throw new Error('Select a target workspace');
-      if (localPaths.length === 0) throw new Error('Add at least one local spatial file or directory path');
+      if (!workspaceId) throw new Error('请先选择目标工作区');
+      if (localPaths.length === 0) throw new Error('请至少添加一个本地空间文件或目录路径');
       return apiClient.import.registerLocalPaths(
         {
           paths: localPaths,
@@ -243,8 +271,8 @@ export function ImportPage() {
     onSuccess: (report) => {
       setLocalReport(report);
       toast.success(
-        'Zero-copy registration completed',
-        `${report.imported_stores.length} store(s), ${report.published_layers.length} layer(s) published`,
+        '零拷贝直连挂载完成',
+        `已接入 ${report.imported_stores.length} 个存储，自动发布 ${report.published_layers.length} 个图层`,
       );
       invalidateCatalog();
     },
@@ -252,7 +280,7 @@ export function ImportPage() {
 
   const handleBrowseUploadFiles = async () => {
     const res = await platform.openFileDialog({
-      title: 'Select Spatial Data Files to Upload',
+      title: '选择要导入的空间数据文件',
       multiple: true,
       filters: [
         {
@@ -286,7 +314,7 @@ export function ImportPage() {
 
   const handleBrowseLocalPaths = async (directory: boolean) => {
     const res = await platform.openFileDialog({
-      title: directory ? 'Select Spatial Dataset Directory' : 'Select Local Spatial Files',
+      title: directory ? '选择空间数据目录' : '选择本地空间数据文件',
       multiple: !directory,
       directory,
     });
@@ -295,7 +323,7 @@ export function ImportPage() {
       setLocalPaths((prev) => Array.from(new Set([...prev, ...res.paths])));
     } else if (res.files.length > 0) {
       // Browser fallback cannot obtain absolute OS paths -> route to chunked upload
-      toast.info('Browser runtime detected', 'Switched selected files to Resumable Chunked Upload.');
+      toast.info('检测到浏览器模式', '已自动切换为断点续传分片上传模式。');
       setModeTab('upload');
       enqueueFiles(res.files);
     }
@@ -315,208 +343,270 @@ export function ImportPage() {
     return { totalBytes, completed, pending, failed };
   }, [queue]);
 
-  const renderImportReport = (report: ImportReport) => (
-    <Card className="border-status-ok/35 bg-bg-surface">
-      <CardHeader className="py-2.5 bg-status-ok-soft/45">
-        <CardTitle className="flex items-center gap-2 text-xs">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-status-ok-soft text-status-ok border border-status-ok/35">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-          </span>
-          Import Report
-        </CardTitle>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="info">{report.imported_stores.length} store(s)</Badge>
-          <Badge variant="success" dot>
-            {report.published_layers.length} layer(s)
-          </Badge>
-          {report.warnings.length > 0 && (
-            <Badge variant="warning">{report.warnings.length} warn</Badge>
-          )}
-          {report.errors.length > 0 && (
-            <Badge variant="destructive">{report.errors.length} err</Badge>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-3 text-xs">
-        {report.published_layers.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-text-muted">
-              Published Layers — Open in Map Studio
+  // Derive active visual step for the 3-step onboarding bar
+  const hasQueuedSource = modeTab === 'local' ? localPaths.length > 0 : queue.length > 0;
+  const hasPublishedResult =
+    Boolean(localReport && localReport.published_layers.length > 0) ||
+    queue.some((q) => q.status === 'completed');
+  const currentStep = hasPublishedResult ? 3 : hasQueuedSource ? 2 : 1;
+
+  const renderImportReport = (report: ImportReport) => {
+    const primaryLayer = report.published_layers[0];
+    return (
+      <Card className="border-status-ok/40 bg-bg-surface shadow-sm">
+        <CardHeader className="bg-status-ok-soft/45 border-b border-status-ok/25 flex-wrap gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-status-ok text-text-inverse shadow-xs">
+              <CheckCircle2 className="h-5 w-5" />
+            </span>
+            <div>
+              <CardTitle className="text-base font-semibold text-text-primary">
+                导入与建层完成
+              </CardTitle>
+              <p className="text-sm text-text-secondary mt-0.5">
+                已注册 {report.imported_stores.length} 个数据存储，自动发布{' '}
+                {report.published_layers.length} 个地图图层
+              </p>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {report.published_layers.map((layerName) => (
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="info">{report.imported_stores.length} 个存储</Badge>
+            <Badge variant="success" dot>
+              {report.published_layers.length} 个图层
+            </Badge>
+            {report.warnings.length > 0 && (
+              <Badge variant="warning">{report.warnings.length} 条提示</Badge>
+            )}
+            {report.errors.length > 0 && (
+              <Badge variant="destructive">{report.errors.length} 条错误</Badge>
+            )}
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-6 space-y-5 text-sm">
+          {report.published_layers.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-status-ok/30 bg-status-ok-soft/25 p-4">
+                <div className="space-y-1">
+                  <div className="text-sm font-semibold text-text-primary">
+                    图层已就绪，可直接打开地图查看渲染效果
+                  </div>
+                  <div className="text-xs text-text-secondary">
+                    点击右侧按钮立即在地图工作台预览，支持缩放、属性点选与样式微调
+                  </div>
+                </div>
                 <Button
-                  key={layerName}
-                  size="xs"
-                  variant="subtle"
-                  leftIcon={<MapIcon className="h-3 w-3" />}
-                  onClick={() => navigate(`/map?layer=${encodeURIComponent(layerName)}`)}
+                  size="lg"
+                  variant="primary"
+                  leftIcon={<MapIcon className="h-4 w-4" />}
+                  onClick={() =>
+                    navigate(
+                      primaryLayer
+                        ? `/map?layer=${encodeURIComponent(primaryLayer)}`
+                        : '/map',
+                    )
+                  }
                 >
-                  {layerName}
+                  在地图工作台立即预览 →
                 </Button>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-medium text-text-secondary">
+                  本次发布的图层列表（点击可定位预览单个图层）：
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {report.published_layers.map((layerName) => (
+                    <Button
+                      key={layerName}
+                      size="sm"
+                      variant="subtle"
+                      leftIcon={<MapIcon className="h-3.5 w-3.5" />}
+                      onClick={() => navigate(`/map?layer=${encodeURIComponent(layerName)}`)}
+                    >
+                      {layerName}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {report.warnings.length > 0 && (
+            <div className="rounded-xl border border-status-warn/40 bg-status-warn-soft p-4 space-y-2 text-sm text-status-warn">
+              {report.warnings.map((w, i) => (
+                <div key={i} className="flex items-start gap-2.5">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{w}</span>
+                </div>
               ))}
             </div>
-          </div>
-        )}
-        {report.warnings.length > 0 && (
-          <div className="rounded-lg border border-status-warn/40 bg-status-warn-soft p-3 space-y-1.5 text-status-warn">
-            {report.warnings.map((w, i) => (
-              <div key={i} className="flex items-start gap-2">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                <span>{w}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {report.errors.length > 0 && (
-          <div className="rounded-lg border border-status-err/40 bg-status-err-soft p-3 space-y-1 text-status-err">
-            {report.errors.map((e, i) => (
-              <div key={i}>{e}</div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
+          )}
+
+          {report.errors.length > 0 && (
+            <div className="rounded-xl border border-status-err/40 bg-status-err-soft p-4 space-y-2 text-sm text-status-err">
+              {report.errors.map((e, i) => (
+                <div key={i} className="flex items-start gap-2.5">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{e}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  };
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="Spatial Import Center"
-        subtitle="Zero-copy local path mounting (0 MB copy) or resumable SHA-256 chunked upload with automatic format sniffing & layer publishing."
-        icon={<Upload className="h-4 w-4" />}
+        title="数据导入与一键发布"
+        subtitle="把本地 Shapefile、GeoPackage、GeoJSON 或 GeoTIFF 影像直接拖进来，系统将自动识别格式、建立图层并开放标准地图服务。"
+        icon={<Upload className="h-5 w-5" />}
         badge={
           <Badge variant={platform.isDesktop() ? 'success' : 'info'} dot>
-            {platform.isDesktop() ? 'Desktop Zero-Copy + Upload' : 'Chunked Resumable Upload'}
+            {platform.isDesktop() ? '桌面零拷贝直连 + 断点上传' : 'SHA-256 断点续传'}
           </Badge>
         }
       />
 
-      {/* Mode Switch Capsule Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface/90 px-4 py-3 shrink-0">
-        <div
-          role="tablist"
-          aria-label="Import transfer mode"
-          className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border-default bg-bg-panel p-1 shadow-2xs"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={modeTab === 'local'}
-            onClick={() => setModeTab('local')}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer select-none',
-              modeTab === 'local'
-                ? 'bg-bg-elevated text-text-primary border border-accent/45 shadow-xs gs-glow-accent'
-                : 'border border-transparent text-text-muted hover:text-text-primary hover:bg-bg-hover/70',
-            )}
-          >
-            <HardDrive
-              className={cn(
-                'h-3.5 w-3.5 shrink-0',
-                modeTab === 'local' ? 'text-accent' : 'text-text-muted',
-              )}
-            />
-            <span>Desktop Zero-Copy Mount</span>
-            <Badge variant="success" className="text-[10px] px-1.5 py-0">
-              0 MB Copy
-            </Badge>
-            {localPaths.length > 0 && (
-              <span className="rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent tabular-nums">
-                {localPaths.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={modeTab === 'upload'}
-            onClick={() => setModeTab('upload')}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer select-none',
-              modeTab === 'upload'
-                ? 'bg-bg-elevated text-text-primary border border-accent/45 shadow-xs gs-glow-accent'
-                : 'border border-transparent text-text-muted hover:text-text-primary hover:bg-bg-hover/70',
-            )}
-          >
-            <FileUp
-              className={cn(
-                'h-3.5 w-3.5 shrink-0',
-                modeTab === 'upload' ? 'text-accent' : 'text-text-muted',
-              )}
-            />
-            <span>Resumable Chunked Upload</span>
-            <Badge variant="info" className="text-[10px] px-1.5 py-0">
-              SHA-256
-            </Badge>
-            {queue.length > 0 && (
-              <span className="rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent tabular-nums">
-                {queue.length}
-              </span>
-            )}
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2 text-[11px] text-text-muted">
-          <ShieldCheck className="h-3.5 w-3.5 text-status-ok shrink-0" />
-          <span>
-            {modeTab === 'local'
-              ? 'IMP-01 / SEC-08 · Mounts datasets in-place without disk duplication'
-              : 'IMP-02 / IMP-03 · 2 MiB resumable slices with client SHA-256 verification'}
-          </span>
-        </div>
-      </div>
-
       {/* Main Scrollable Workspace */}
-      <div className="flex-1 overflow-auto p-4 md:p-5">
-        <div className="mx-auto max-w-6xl space-y-4">
-          {/* Shared Target Workspace & Auto-Publish Options */}
-          <Card elevated>
-            <CardContent className="p-4">
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-                <div className="md:col-span-3">
-                  <FieldLabel required>Target Workspace</FieldLabel>
-                  <Select
-                    size="sm"
-                    value={workspaceId}
-                    onValueChange={setWorkspaceId}
-                    placeholder="Select workspace..."
-                    options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
-                  />
-                </div>
-                <div className="md:col-span-3">
-                  <FieldLabel hint="Blank = sniff .prj / GeoKeys">Declared SRS Override</FieldLabel>
-                  <Input
-                    inputSize="sm"
-                    className="font-mono"
-                    placeholder="Auto-detect (or EPSG:4490)"
-                    value={declaredSrs}
-                    onChange={(e) => setDeclaredSrs(e.target.value)}
-                  />
-                </div>
-                <div className="md:col-span-3 rounded-lg border border-border-subtle bg-bg-panel/70 px-3 py-2">
-                  <Switch
-                    checked={autoPublish}
-                    onCheckedChange={setAutoPublish}
-                    label="Auto-Publish Layers"
-                  />
-                </div>
-                <div className="md:col-span-3 rounded-lg border border-border-subtle bg-bg-panel/70 px-3 py-2">
-                  <Switch
-                    checked={autoStyle}
-                    onCheckedChange={setAutoStyle}
-                    label="Auto Style & BBox"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+      <div className="flex-1 overflow-auto">
+        <div className="max-w-5xl mx-auto p-6 space-y-6">
+          {/* Top 3-Step Clear Onboarding Progress Strip */}
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-xs">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+              {IMPORT_GUIDE_STEPS.map((st, idx) => {
+                const isDone = currentStep > st.num || (st.num === 3 && hasPublishedResult);
+                const isActive = currentStep === st.num && !isDone;
+                return (
+                  <div key={st.num} className="flex items-center gap-3">
+                    <div
+                      className={cn(
+                        'flex flex-1 items-center gap-3.5 rounded-xl border px-4 py-3.5 transition-colors',
+                        isDone
+                          ? 'border-status-ok/40 bg-status-ok-soft/45'
+                          : isActive
+                            ? 'border-accent/55 bg-accent-soft/45 shadow-2xs'
+                            : 'border-border-subtle bg-bg-panel/60',
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold',
+                          isDone
+                            ? 'bg-status-ok text-text-inverse'
+                            : isActive
+                              ? 'bg-accent text-text-inverse'
+                              : 'bg-bg-elevated text-text-muted border border-border-default',
+                        )}
+                      >
+                        {isDone ? <Check className="h-4 w-4" /> : st.num}
+                      </div>
+                      <div className="min-w-0">
+                        <div
+                          className={cn(
+                            'text-sm font-semibold leading-snug',
+                            isDone
+                              ? 'text-status-ok'
+                              : isActive
+                                ? 'text-text-primary'
+                                : 'text-text-secondary',
+                          )}
+                        >
+                          {st.title}
+                        </div>
+                        <p className="text-xs text-text-muted mt-0.5 leading-normal">
+                          {st.desc}
+                        </p>
+                      </div>
+                    </div>
+                    {idx < IMPORT_GUIDE_STEPS.length - 1 && (
+                      <ArrowRight className="hidden md:block h-4 w-4 shrink-0 text-text-subtle" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
-          {/* MODE 1: RESUMABLE CHUNKED UPLOAD */}
+          {/* Mode Switch Bar + Plain-Chinese Desktop Zero-Copy Tip */}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-subtle bg-bg-surface px-5 py-4 shadow-xs">
+            <div
+              role="tablist"
+              aria-label="数据导入模式"
+              className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-border-default bg-bg-panel p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modeTab === 'local'}
+                onClick={() => setModeTab('local')}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all cursor-pointer select-none',
+                  modeTab === 'local'
+                    ? 'bg-bg-elevated text-text-primary border border-accent/45 shadow-xs'
+                    : 'border border-transparent text-text-muted hover:text-text-primary hover:bg-bg-hover/70',
+                )}
+              >
+                <HardDrive
+                  className={cn(
+                    'h-4 w-4 shrink-0',
+                    modeTab === 'local' ? 'text-accent' : 'text-text-muted',
+                  )}
+                />
+                <span>桌面直连模式（零拷贝）</span>
+                <Badge variant="success">不占空间</Badge>
+                {localPaths.length > 0 && (
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+                    {localPaths.length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modeTab === 'upload'}
+                onClick={() => setModeTab('upload')}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all cursor-pointer select-none',
+                  modeTab === 'upload'
+                    ? 'bg-bg-elevated text-text-primary border border-accent/45 shadow-xs'
+                    : 'border border-transparent text-text-muted hover:text-text-primary hover:bg-bg-hover/70',
+                )}
+              >
+                <FileUp
+                  className={cn(
+                    'h-4 w-4 shrink-0',
+                    modeTab === 'upload' ? 'text-accent' : 'text-text-muted',
+                  )}
+                />
+                <span>网页分片上传（断点续传）</span>
+                <Badge variant="info">SHA-256</Badge>
+                {queue.length > 0 && (
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+                    {queue.length}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 text-sm text-text-secondary">
+              <ShieldCheck className="h-4 w-4 text-status-ok shrink-0" />
+              <span>
+                {modeTab === 'local'
+                  ? '桌面模式直接读取原文件，不占用额外磁盘空间'
+                  : '大文件自动按 2 MiB 分片校验，网络中断后可续传'}
+              </span>
+            </div>
+          </div>
+
+          {/* STEP 1: LARGE AIRY DROPZONE / FILE PICKER */}
           {modeTab === 'upload' && (
-            <div className="space-y-4">
-              {/* Large Rounded Dashed Dropzone with Cyan Hover Highlight */}
+            <div className="space-y-6">
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -531,277 +621,135 @@ export function ImportPage() {
                   }
                 }}
                 className={cn(
-                  'group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all duration-150',
+                  'group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed py-12 px-8 text-center transition-all duration-150',
                   dragActive
                     ? 'border-accent bg-accent-soft/40 ring-4 ring-accent/15'
-                    : 'border-border-default bg-bg-surface hover:border-accent hover:bg-accent-soft/20',
+                    : 'border-border-default bg-bg-surface hover:border-accent hover:bg-accent-soft/15',
                 )}
               >
                 <div
                   className={cn(
-                    'mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl border transition-all duration-150',
+                    'mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border transition-all duration-150',
                     dragActive
                       ? 'border-accent/60 bg-accent text-text-inverse shadow-sm scale-105'
                       : 'border-accent/30 bg-accent-soft text-accent group-hover:border-accent/55 group-hover:scale-105',
                   )}
                 >
-                  <Upload className="h-6 w-6" />
+                  <Upload className="h-7 w-7" />
                 </div>
 
-                <div className="text-sm font-semibold tracking-tight text-text-primary">
-                  Drop spatial files or archives here for resumable SHA-256 upload
+                <div className="text-base font-semibold tracking-tight text-text-primary">
+                  将空间数据文件拖放到此处，或点击下方按钮选择文件
                 </div>
-                <p className="mt-1.5 text-xs text-text-muted max-w-xl">
-                  Interrupted transfers automatically skip already-verified 2 MiB chunks on retry (IMP-02 / IMP-03). Formats are auto-sniffed and published to the selected workspace.
+                <p className="mt-2 text-sm text-text-secondary max-w-2xl leading-relaxed">
+                  支持 Shapefile (.shp / .zip)、GeoPackage (.gpkg)、GeoJSON、GeoTIFF 遥感影像 (.tif / .cog)、FlatGeobuf、GeoParquet、PMTiles / MBTiles 瓦片包及 CSV 点位表。系统会自动识别格式与坐标系并建层发布。
                 </p>
 
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 max-w-2xl">
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2 max-w-2xl">
                   {FORMAT_CHIPS.map((ext) => (
                     <span
                       key={ext}
-                      className="rounded-full border border-border-subtle bg-bg-panel px-2.5 py-0.5 font-mono text-[10px] font-medium text-text-secondary"
+                      className="rounded-full border border-border-subtle bg-bg-panel px-3 py-1 font-mono text-xs font-medium text-text-secondary"
                     >
                       {ext}
                     </span>
                   ))}
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                   <Button
-                    size="sm"
-                    variant="secondary"
-                    leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
+                    size="lg"
+                    variant="primary"
+                    leftIcon={<FolderOpen className="h-4 w-4" />}
                     onClick={() => void handleBrowseUploadFiles()}
                   >
-                    Choose Spatial Files
+                    选择本地文件
                   </Button>
                   {queue.some((q) => q.status === 'queued' || q.status === 'error') && (
                     <Button
-                      size="sm"
-                      variant="primary"
-                      leftIcon={<Play className="h-3.5 w-3.5" />}
+                      size="lg"
+                      variant="secondary"
+                      leftIcon={<Play className="h-4 w-4" />}
                       onClick={() => void runAllUploads()}
                     >
-                      Start / Resume Queue ({queueStats.pending + queueStats.failed})
+                      开始上传并发布 ({queueStats.pending + queueStats.failed})
                     </Button>
                   )}
                 </div>
               </div>
-
-              {/* File Transfer Queue Cards */}
-              {queue.length > 0 && (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                        File Transfer Queue
-                      </h2>
-                      <Badge variant="default" className="font-mono tabular-nums">
-                        {queue.length} file(s) · {formatBytes(queueStats.totalBytes)}
-                      </Badge>
-                      {queueStats.completed > 0 && (
-                        <Badge variant="success" dot>
-                          {queueStats.completed} completed
-                        </Badge>
-                      )}
-                      {queueStats.failed > 0 && (
-                        <Badge variant="destructive" dot>
-                          {queueStats.failed} failed
-                        </Badge>
-                      )}
-                    </div>
-                    {queueStats.completed > 0 && (
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() =>
-                          setQueue((prev) => prev.filter((item) => item.status !== 'completed'))
-                        }
-                      >
-                        Clear Completed
-                      </Button>
-                    )}
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {queue.map((item) => {
-                      const statusVariant =
-                        item.status === 'completed'
-                          ? 'success'
-                          : item.status === 'error'
-                            ? 'destructive'
-                            : item.status === 'uploading'
-                              ? 'default'
-                              : item.status === 'hashing'
-                                ? 'info'
-                                : 'secondary';
-
-                      const iconTone =
-                        item.status === 'completed'
-                          ? 'bg-status-ok-soft text-status-ok border-status-ok/30'
-                          : item.status === 'error'
-                            ? 'bg-status-err-soft text-status-err border-status-err/30'
-                            : item.status === 'uploading' || item.status === 'hashing'
-                              ? 'bg-accent-soft text-accent border-accent/30'
-                              : 'bg-bg-panel text-text-muted border-border-subtle';
-
-                      return (
-                        <Card key={item.id} elevated className="overflow-hidden">
-                          <CardContent className="p-3.5 space-y-3">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                              <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <div
-                                  className={cn(
-                                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
-                                    iconTone,
-                                  )}
-                                >
-                                  <FileCode2 className="h-4 w-4" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-mono text-xs font-semibold text-text-primary truncate">
-                                      {item.file.name}
-                                    </span>
-                                    <Badge variant="outline" className="font-mono tabular-nums">
-                                      {formatBytes(item.file.size)}
-                                    </Badge>
-                                    <Badge variant={statusVariant} dot>
-                                      {item.status.toUpperCase()}
-                                    </Badge>
-                                  </div>
-                                  <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-text-muted font-mono tabular-nums">
-                                    <span>{item.progress}%</span>
-                                    {item.chunksTotal > 0 && (
-                                      <span>
-                                        {item.chunksDone} / {item.chunksTotal} chunks
-                                      </span>
-                                    )}
-                                    {item.uploadId && (
-                                      <span className="truncate max-w-[200px]">
-                                        id: {item.uploadId}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                {(item.status === 'queued' || item.status === 'error') && (
-                                  <Button
-                                    size="xs"
-                                    variant="primary"
-                                    leftIcon={
-                                      item.status === 'error' ? (
-                                        <RotateCcw className="h-3 w-3" />
-                                      ) : (
-                                        <Play className="h-3 w-3" />
-                                      )
-                                    }
-                                    onClick={() => void runChunkedUpload(item)}
-                                  >
-                                    {item.status === 'error' ? 'Resume' : 'Upload'}
-                                  </Button>
-                                )}
-                                <Button
-                                  size="icon-sm"
-                                  variant="ghost"
-                                  title="Remove from queue"
-                                  className="text-status-err hover:bg-status-err-soft"
-                                  onClick={() =>
-                                    setQueue((prev) => prev.filter((q) => q.id !== item.id))
-                                  }
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </div>
-                            </div>
-
-                            {/* Progress Track */}
-                            <div className="h-2 w-full rounded-full bg-bg-active overflow-hidden">
-                              <div
-                                style={{ width: `${item.progress}%` }}
-                                className={cn(
-                                  'h-full rounded-full transition-all duration-200',
-                                  item.status === 'error'
-                                    ? 'bg-status-err'
-                                    : item.status === 'completed'
-                                      ? 'bg-status-ok'
-                                      : 'bg-accent',
-                                )}
-                              />
-                            </div>
-
-                            {item.sha256 && (
-                              <div className="gs-code-surface flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[11px]">
-                                <span className="text-text-muted shrink-0">SHA-256</span>
-                                <span className="truncate text-text-secondary">{item.sha256}</span>
-                              </div>
-                            )}
-
-                            {item.error && (
-                              <div className="flex items-start gap-2 rounded-lg border border-status-err/40 bg-status-err-soft px-3 py-2 text-xs text-status-err">
-                                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                                <span>{item.error}</span>
-                              </div>
-                            )}
-
-                            {item.report && renderImportReport(item.report)}
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
-          {/* MODE 2: ZERO-COPY LOCAL PATH REGISTER */}
           {modeTab === 'local' && (
-            <div className="space-y-4">
-              <Card elevated>
-                <CardHeader className="py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-status-ok-soft text-status-ok border border-status-ok/30">
-                      <Zap className="h-3.5 w-3.5" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-xs">
-                        Zero-Copy Local Dataset Mount (IMP-01 / SEC-08)
-                      </CardTitle>
-                      <p className="text-[11px] text-text-muted mt-0.5">
-                        Registers local files or whole directories in-place with 0 MB copied. Enforces server allowed root directories (SEC-08).
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      size="xs"
-                      variant="secondary"
-                      leftIcon={<FolderOpen className="h-3 w-3" />}
-                      onClick={() => void handleBrowseLocalPaths(false)}
-                    >
-                      Pick Files
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      leftIcon={<Layers className="h-3 w-3" />}
-                      onClick={() => void handleBrowseLocalPaths(true)}
-                    >
-                      Pick Directory
-                    </Button>
-                  </div>
-                </CardHeader>
+            <div className="space-y-6">
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragActive(true);
+                }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragActive(false);
+                  if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    setModeTab('upload');
+                    enqueueFiles(Array.from(e.dataTransfer.files));
+                  }
+                }}
+                className={cn(
+                  'group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed py-12 px-8 text-center transition-all duration-150',
+                  dragActive
+                    ? 'border-accent bg-accent-soft/40 ring-4 ring-accent/15'
+                    : 'border-border-default bg-bg-surface hover:border-accent hover:bg-accent-soft/15',
+                )}
+              >
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-status-ok/35 bg-status-ok-soft text-status-ok transition-transform group-hover:scale-105">
+                  <HardDrive className="h-7 w-7" />
+                </div>
 
-                <CardContent className="space-y-4">
-                  {/* Manual Path Entry */}
-                  <div className="flex items-center gap-2">
+                <div className="text-base font-semibold tracking-tight text-text-primary">
+                  选择或拖入本地空间文件与目录，直接挂载建层
+                </div>
+                <p className="mt-2 text-sm text-text-secondary max-w-2xl leading-relaxed">
+                  桌面模式直接读取原文件，不占用额外磁盘空间。支持 Shapefile、GeoPackage、GeoJSON、GeoTIFF / COG 影像、GeoParquet、FlatGeobuf 及整个数据文件夹批量接入。
+                </p>
+
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2 max-w-2xl">
+                  {FORMAT_CHIPS.map((ext) => (
+                    <span
+                      key={ext}
+                      className="rounded-full border border-border-subtle bg-bg-panel px-3 py-1 font-mono text-xs font-medium text-text-secondary"
+                    >
+                      {ext}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                  <Button
+                    size="lg"
+                    variant="primary"
+                    leftIcon={<FolderOpen className="h-4 w-4" />}
+                    onClick={() => void handleBrowseLocalPaths(false)}
+                  >
+                    选择本地文件
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    leftIcon={<Layers className="h-4 w-4" />}
+                    onClick={() => void handleBrowseLocalPaths(true)}
+                  >
+                    选择整个文件夹
+                  </Button>
+                </div>
+
+                {/* Manual Path Quick Input */}
+                <div className="mt-7 w-full max-w-2xl border-t border-border-subtle pt-5">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     <Input
-                      inputSize="sm"
-                      className="font-mono"
-                      placeholder="Enter absolute file or directory path (e.g. D:/geodata/sample_dem.tif)"
+                      className="font-mono flex-1"
+                      placeholder="也可直接粘贴本地绝对路径，例如 D:/geodata/cities.shp"
                       value={manualPath}
                       onChange={(e) => setManualPath(e.target.value)}
                       onKeyDown={(e) => {
@@ -813,105 +761,331 @@ export function ImportPage() {
                       }}
                     />
                     <Button
-                      size="sm"
-                      variant="secondary"
-                      leftIcon={<Plus className="h-3.5 w-3.5" />}
+                      size="md"
+                      variant="outline"
+                      leftIcon={<Plus className="h-4 w-4" />}
                       onClick={() => {
                         if (!manualPath.trim()) return;
                         setLocalPaths((prev) => Array.from(new Set([...prev, manualPath.trim()])));
                         setManualPath('');
                       }}
                     >
-                      Add Path
+                      添加路径
                     </Button>
                   </div>
+                </div>
+              </div>
+            </div>
+          )}
 
-                  {/* Queued Mount Paths / Empty Drop Hint */}
-                  {localPaths.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border-default bg-bg-panel/50 px-6 py-8 text-center transition-colors hover:border-accent hover:bg-accent-soft/15">
-                      <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-xl border border-status-ok/30 bg-status-ok-soft text-status-ok">
-                        <HardDrive className="h-5 w-5" />
-                      </div>
-                      <div className="text-xs font-semibold text-text-primary">
-                        No local dataset paths queued yet
-                      </div>
-                      <p className="mt-1 text-[11px] text-text-muted max-w-md">
-                        Pick local spatial files/directories above, paste an absolute path, or drop files anywhere onto the desktop window for instant zero-copy registration.
-                      </p>
-                      <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-                        {FORMAT_CHIPS.slice(0, 7).map((ext) => (
-                          <span
-                            key={ext}
-                            className="rounded-full border border-border-subtle bg-bg-surface px-2 py-0.5 font-mono text-[10px] text-text-muted"
-                          >
-                            {ext}
-                          </span>
-                        ))}
-                      </div>
+          {/* STEP 2: TARGET WORKSPACE & AUTO-PUBLISH OPTIONS */}
+          <Card elevated>
+            <CardHeader>
+              <div className="flex items-center gap-2.5">
+                <Sparkles className="h-4 w-4 text-accent" />
+                <CardTitle>步骤 2 · 确认工作区与发布选项</CardTitle>
+              </div>
+              {workspaces.length === 0 && !workspacesQuery.isLoading && (
+                <Button size="sm" variant="outline" onClick={() => navigate('/workspaces')}>
+                  先去创建工作区
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="p-6 space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <FieldLabel required hint="图层将发布到此工作区下">
+                    目标工作区
+                  </FieldLabel>
+                  <Select
+                    value={workspaceId}
+                    onValueChange={setWorkspaceId}
+                    placeholder="请选择工作区..."
+                    options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
+                  />
+                </div>
+                <div>
+                  <FieldLabel hint="留空则自动读取 .prj / GeoTIFF 坐标系">
+                    强制指定坐标系（可选）
+                  </FieldLabel>
+                  <Input
+                    className="font-mono"
+                    placeholder="默认自动识别（也可填 EPSG:4490 / EPSG:4326）"
+                    value={declaredSrs}
+                    onChange={(e) => setDeclaredSrs(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="rounded-xl border border-border-subtle bg-bg-panel/70 px-4 py-3.5">
+                  <Switch
+                    checked={autoPublish}
+                    onCheckedChange={setAutoPublish}
+                    label="导入后自动发布为地图图层"
+                    description="自动创建数据存储与 OGC 图层，无需再手动逐个配置"
+                  />
+                </div>
+                <div className="rounded-xl border border-border-subtle bg-bg-panel/70 px-4 py-3.5">
+                  <Switch
+                    checked={autoStyle}
+                    onCheckedChange={setAutoStyle}
+                    label="自动匹配默认样式并计算边界"
+                    description="根据点/线/面/栅格类型自动赋予美观样式与地图缩放范围"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* STEP 3A: UPLOAD QUEUE LIST (14px legible typography) */}
+          {modeTab === 'upload' && queue.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-base font-semibold text-text-primary">
+                    待传输与发布列表
+                  </h2>
+                  <Badge variant="default" className="font-mono tabular-nums">
+                    共 {queue.length} 个文件 · {formatBytes(queueStats.totalBytes)}
+                  </Badge>
+                  {queueStats.completed > 0 && (
+                    <Badge variant="success" dot>
+                      已完成 {queueStats.completed}
+                    </Badge>
+                  )}
+                  {queueStats.failed > 0 && (
+                    <Badge variant="destructive" dot>
+                      失败 {queueStats.failed}
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {queueStats.completed > 0 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        setQueue((prev) => prev.filter((item) => item.status !== 'completed'))
+                      }
+                    >
+                      清理已完成项
+                    </Button>
+                  )}
+                  {queue.some((q) => q.status === 'queued' || q.status === 'error') && (
+                    <Button
+                      size="md"
+                      variant="primary"
+                      leftIcon={<Play className="h-4 w-4" />}
+                      onClick={() => void runAllUploads()}
+                    >
+                      一键上传并建层 ({queueStats.pending + queueStats.failed})
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {queue.map((item) => {
+                  const statusVariant =
+                    item.status === 'completed'
+                      ? 'success'
+                      : item.status === 'error'
+                        ? 'destructive'
+                        : item.status === 'uploading'
+                          ? 'default'
+                          : item.status === 'hashing'
+                            ? 'info'
+                            : 'secondary';
+
+                  const iconTone =
+                    item.status === 'completed'
+                      ? 'bg-status-ok-soft text-status-ok border-status-ok/30'
+                      : item.status === 'error'
+                        ? 'bg-status-err-soft text-status-err border-status-err/30'
+                        : item.status === 'uploading' || item.status === 'hashing'
+                          ? 'bg-accent-soft text-accent border-accent/30'
+                          : 'bg-bg-panel text-text-muted border-border-subtle';
+
+                  return (
+                    <Card key={item.id} elevated className="overflow-hidden">
+                      <CardContent className="p-5 space-y-4 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                            <div
+                              className={cn(
+                                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
+                                iconTone,
+                              )}
+                            >
+                              <FileCode2 className="h-5 w-5" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                <span className="font-mono text-sm font-semibold text-text-primary truncate">
+                                  {item.file.name}
+                                </span>
+                                <Badge variant="outline" className="font-mono tabular-nums">
+                                  {formatBytes(item.file.size)}
+                                </Badge>
+                                <Badge variant={statusVariant} dot>
+                                  {UPLOAD_STATUS_LABELS[item.status]}
+                                </Badge>
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-4 text-xs text-text-muted font-mono tabular-nums">
+                                <span>进度 {item.progress}%</span>
+                                {item.chunksTotal > 0 && (
+                                  <span>
+                                    分片 {item.chunksDone} / {item.chunksTotal}
+                                  </span>
+                                )}
+                                {item.uploadId && (
+                                  <span className="truncate max-w-[240px]">
+                                    会话 ID: {item.uploadId}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {(item.status === 'queued' || item.status === 'error') && (
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                leftIcon={
+                                  item.status === 'error' ? (
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                  ) : (
+                                    <Play className="h-3.5 w-3.5" />
+                                  )
+                                }
+                                onClick={() => void runChunkedUpload(item)}
+                              >
+                                {item.status === 'error' ? '断点续传' : '立即上传'}
+                              </Button>
+                            )}
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              title="从队列移除"
+                              className="text-status-err hover:bg-status-err-soft"
+                              onClick={() =>
+                                setQueue((prev) => prev.filter((q) => q.id !== item.id))
+                              }
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Progress Track */}
+                        <div className="h-2.5 w-full rounded-full bg-bg-active overflow-hidden">
+                          <div
+                            style={{ width: `${item.progress}%` }}
+                            className={cn(
+                              'h-full rounded-full transition-all duration-200',
+                              item.status === 'error'
+                                ? 'bg-status-err'
+                                : item.status === 'completed'
+                                  ? 'bg-status-ok'
+                                  : 'bg-accent',
+                            )}
+                          />
+                        </div>
+
+                        {item.sha256 && (
+                          <div className="gs-code-surface flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs">
+                            <span className="text-text-muted shrink-0">SHA-256 指纹</span>
+                            <span className="truncate text-text-secondary font-mono">
+                              {item.sha256}
+                            </span>
+                          </div>
+                        )}
+
+                        {item.error && (
+                          <div className="flex items-start gap-2.5 rounded-xl border border-status-err/40 bg-status-err-soft px-4 py-3 text-sm text-status-err">
+                            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                            <span>{item.error}</span>
+                          </div>
+                        )}
+
+                        {item.report && renderImportReport(item.report)}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3B: ZERO-COPY LOCAL QUEUE LIST (14px legible typography) */}
+          {modeTab === 'local' && (
+            <div className="space-y-5">
+              {localPaths.length > 0 && (
+                <Card elevated>
+                  <CardHeader>
+                    <div className="flex items-center gap-2.5">
+                      <HardDrive className="h-4 w-4 text-status-ok" />
+                      <CardTitle>待挂载本地文件列表 ({localPaths.length})</CardTitle>
                     </div>
-                  ) : (
-                    <div className="space-y-2">
+                    <Button size="sm" variant="ghost" onClick={() => setLocalPaths([])}>
+                      清空列表
+                    </Button>
+                  </CardHeader>
+
+                  <CardContent className="p-6 space-y-4">
+                    <div className="space-y-3">
                       {localPaths.map((p) => (
                         <div
                           key={p}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-panel/60 px-3.5 py-2.5 text-xs transition-colors hover:border-border-default"
+                          className="flex items-center justify-between gap-4 rounded-xl border border-border-subtle bg-bg-panel/60 px-4 py-3.5 text-sm transition-colors hover:border-border-default"
                         >
-                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-status-ok/30 bg-status-ok-soft text-status-ok">
-                              <HardDrive className="h-3.5 w-3.5" />
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-status-ok/30 bg-status-ok-soft text-status-ok">
+                              <HardDrive className="h-4 w-4" />
                             </span>
-                            <code className="font-mono text-text-primary truncate">{p}</code>
+                            <code className="font-mono text-sm text-text-primary truncate">
+                              {p}
+                            </code>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <Badge variant="success" className="text-[10px]">
-                              0 MB · In-Place
-                            </Badge>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <Badge variant="success">零拷贝直读</Badge>
                             <Button
-                              size="icon-sm"
+                              size="icon"
                               variant="ghost"
-                              title="Remove path"
+                              title="移除路径"
                               className="text-status-err hover:bg-status-err-soft"
                               onClick={() =>
                                 setLocalPaths((prev) => prev.filter((x) => x !== p))
                               }
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
                         </div>
                       ))}
                     </div>
-                  )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
-                    <span className="text-[11px] text-text-muted">
-                      {localPaths.length > 0
-                        ? `${localPaths.length} local path(s) ready for zero-copy catalog registration`
-                        : 'Select at least one local file or folder to register'}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {localPaths.length > 0 && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setLocalPaths([])}
-                        >
-                          Clear All
-                        </Button>
-                      )}
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
+                      <span className="text-sm text-text-secondary">
+                        已就绪 {localPaths.length} 个本地路径，桌面模式直接读取原文件，不占用额外磁盘空间
+                      </span>
                       <Button
+                        size="lg"
                         variant="primary"
                         loading={localRegisterMutation.isPending}
                         disabled={localPaths.length === 0 || !workspaceId}
-                        leftIcon={<Play className="h-3.5 w-3.5" />}
+                        leftIcon={<Play className="h-4 w-4" />}
                         onClick={() => localRegisterMutation.mutate()}
                       >
-                        Register {localPaths.length} Path(s) Zero-Copy
+                        一键挂载并自动建层 ({localPaths.length})
                       </Button>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              )}
 
               {localReport && renderImportReport(localReport)}
             </div>

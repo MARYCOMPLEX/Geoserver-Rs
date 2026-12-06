@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowUpRight,
   ChevronDown,
   CloudUpload,
   HardDrive,
@@ -16,9 +15,9 @@ import {
   RotateCcw,
   Search,
   Server,
-  ShieldAlert,
+  ShieldCheck,
+  SlidersHorizontal,
   Sun,
-  WifiOff,
 } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { usePlatform } from '@/platform';
@@ -45,6 +44,7 @@ export interface TopBarProps {
 
 export function TopBar({ onSyncClick }: TopBarProps) {
   const { t } = useTranslation();
+  const location = useLocation();
   const navigate = useNavigate();
   const platform = usePlatform();
 
@@ -52,7 +52,6 @@ export function TopBar({ onSyncClick }: TopBarProps) {
   const localSession = useInstanceStore((s) => s.localSession);
   const remoteProfiles = useInstanceStore((s) => s.remoteProfiles);
   const connectionState = useInstanceStore((s) => s.connectionState);
-  const engineVersion = useInstanceStore((s) => s.engineVersion);
   const principal = useInstanceStore((s) => s.principal);
   const setActiveInstance = useInstanceStore((s) => s.setActiveInstance);
   const setLocalSession = useInstanceStore((s) => s.setLocalSession);
@@ -71,18 +70,27 @@ export function TopBar({ onSyncClick }: TopBarProps) {
   const setCommandPaletteOpen = useWorkbenchStore((s) => s.setCommandPaletteOpen);
   const setRemoteModalOpen = useWorkbenchStore((s) => s.setRemoteModalOpen);
 
+  const isMapRoute =
+    location.pathname === '/map' || location.pathname.startsWith('/map/');
+
   const activeRemote = remoteProfiles.find((p) => p.id === activeInstanceId);
   const activeLabel =
     activeInstanceId === 'local'
       ? t('runtime.localEngine')
       : (activeRemote?.name ?? t('runtime.remoteServer'));
 
-  const instanceMetaText =
-    activeInstanceId === 'local'
-      ? localSession
-        ? `:${localSession.port} · PID ${localSession.pid}`
-        : '127.0.0.1'
-      : activeRemote?.environment ?? 'remote';
+  const connectionStatusLabel =
+    connectionState === 'connected'
+      ? t('connection.connected')
+      : connectionState === 'safe_mode'
+        ? t('runtime.safeMode')
+        : connectionState === 'reconnecting'
+          ? t('connection.reconnecting')
+          : connectionState === 'connecting'
+            ? t('connection.connecting')
+            : connectionState === 'auth_required'
+              ? t('connection.authRequired')
+              : t('connection.disconnected');
 
   const statusDotClass =
     connectionState === 'connected'
@@ -94,6 +102,8 @@ export function TopBar({ onSyncClick }: TopBarProps) {
           : 'bg-status-err';
 
   const userInitial = (principal?.username?.trim().charAt(0) || 'U').toUpperCase();
+  const isLocalAutoAuth =
+    !principal && activeInstanceId === 'local' && connectionState !== 'auth_required';
 
   const handleToggleLocale = () => {
     const next = locale === 'zh-CN' ? 'en-US' : 'zh-CN';
@@ -118,10 +128,13 @@ export function TopBar({ onSyncClick }: TopBarProps) {
     }
   };
 
+  const activeMapPanelsCount =
+    (sidebarOpen ? 1 : 0) + (inspectorOpen ? 1 : 0) + (bottomDrawerOpen ? 1 : 0);
+
   return (
-    <header className="flex h-13 shrink-0 items-center justify-between gap-2.5 border-b border-border-subtle bg-bg-surface px-3 select-none">
-      {/* Left: Brand Emblem + InstancePill Dropdown */}
-      <div className="flex items-center gap-2.5 min-w-0">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border-subtle bg-bg-surface px-4 select-none">
+      {/* Left: Brand Emblem + Bold Title + Instance Status Dropdown Capsule */}
+      <div className="flex items-center gap-3 min-w-0 shrink-0">
         <button
           type="button"
           onClick={() => navigate('/')}
@@ -130,67 +143,57 @@ export function TopBar({ onSyncClick }: TopBarProps) {
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-text-inverse font-bold text-xs tracking-tight gs-glow-accent transition-transform group-hover:scale-[1.03]">
             GS
           </span>
-          <div className="hidden sm:flex flex-col items-start text-left leading-none">
-            <span className="text-[13.5px] font-semibold tracking-tight text-text-primary">
-              GeoServer-RS Studio
-            </span>
-            <span className="mt-0.5 text-[10px] font-mono text-text-muted">
-              {engineVersion ? `v${engineVersion}` : t('topbar.versionSubtitle')} ·{' '}
-              {platform.isDesktop() ? t('runtime.desktop') : t('runtime.browser')}
-            </span>
-          </div>
+          <span className="text-[15px] font-bold tracking-tight text-text-primary whitespace-nowrap">
+            GeoServer-RS
+          </span>
         </button>
 
         <div className="hidden sm:block h-5 w-px bg-border-subtle shrink-0" />
 
-        {/* InstancePill Switcher Capsule */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
               className={cn(
-                'flex h-8 items-center gap-2 rounded-full border border-border-default bg-bg-panel px-3 text-xs',
-                'text-text-primary hover:bg-bg-hover hover:border-border-strong transition-colors cursor-pointer max-w-[300px]',
+                'flex h-9 items-center gap-2 rounded-full border border-border-default bg-bg-panel px-3.5 text-[13px] font-medium',
+                'text-text-primary hover:bg-bg-hover hover:border-border-strong transition-colors cursor-pointer max-w-[260px]',
               )}
             >
               <span className={cn('h-2 w-2 rounded-full shrink-0', statusDotClass)} />
-              {activeInstanceId === 'local' ? (
-                <HardDrive className="h-3.5 w-3.5 text-accent shrink-0" />
-              ) : (
-                <Server className="h-3.5 w-3.5 text-status-info shrink-0" />
-              )}
-              <span className="truncate font-medium">{activeLabel}</span>
-              <span className="hidden lg:inline-flex items-center rounded-full bg-bg-surface border border-border-subtle px-1.5 py-0.5 font-mono text-[10px] text-text-muted tabular-nums shrink-0">
-                {instanceMetaText}
+              <span className="truncate">
+                {activeLabel}
+                <span className="mx-1.5 text-text-subtle">·</span>
+                <span className="text-text-secondary font-normal">{connectionStatusLabel}</span>
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-text-muted shrink-0" />
             </button>
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="start" className="w-80">
-            <DropdownMenuLabel>{t('connection.switchInstance')}</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs">{t('connection.switchInstance')}</DropdownMenuLabel>
             <DropdownMenuItem
               onSelect={() => {
                 void setActiveInstance('local');
               }}
-              className={
+              className={cn(
+                'py-2 text-[13px]',
                 activeInstanceId === 'local'
                   ? 'bg-accent-soft text-text-primary border border-accent/25'
-                  : ''
-              }
+                  : '',
+              )}
             >
               <HardDrive className="h-4 w-4 text-accent shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="font-medium text-text-primary truncate flex items-center gap-1.5">
                   <span>{t('runtime.localEngine')}</span>
                   {localSession && (
-                    <span className="font-mono text-[10px] text-text-muted tabular-nums">
-                      :{localSession.port} · PID {localSession.pid}
+                    <span className="font-mono text-xs text-text-muted tabular-nums">
+                      :{localSession.port}
                     </span>
                   )}
                 </div>
-                <div className="text-[10px] text-text-muted truncate font-mono">
-                  {localSession ? localSession.dataDir : 'Same-origin / 127.0.0.1'}
+                <div className="text-xs text-text-muted truncate font-mono">
+                  {localSession ? localSession.dataDir : '127.0.0.1'}
                 </div>
               </div>
               {activeInstanceId === 'local' && (
@@ -203,23 +206,24 @@ export function TopBar({ onSyncClick }: TopBarProps) {
             {remoteProfiles.length > 0 && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel>{t('remoteModal.savedProfiles')}</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-xs">{t('remoteModal.savedProfiles')}</DropdownMenuLabel>
                 {remoteProfiles.map((profile) => (
                   <DropdownMenuItem
                     key={profile.id}
                     onSelect={() => {
                       void setActiveInstance(profile.id);
                     }}
-                    className={
+                    className={cn(
+                      'py-2 text-[13px]',
                       activeInstanceId === profile.id
                         ? 'bg-accent-soft text-text-primary border border-accent/25'
-                        : ''
-                    }
+                        : '',
+                    )}
                   >
                     <Server className="h-4 w-4 text-status-info shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="font-medium text-text-primary truncate">{profile.name}</div>
-                      <div className="text-[10px] text-text-muted truncate font-mono">
+                      <div className="text-xs text-text-muted truncate font-mono">
                         {profile.baseUrl}
                       </div>
                     </div>
@@ -242,121 +246,114 @@ export function TopBar({ onSyncClick }: TopBarProps) {
             )}
 
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setRemoteModalOpen(true)}>
-              <Plus className="h-3.5 w-3.5 text-accent" />
+            <DropdownMenuItem className="py-2 text-[13px]" onSelect={() => setRemoteModalOpen(true)}>
+              <Plus className="h-4 w-4 text-accent shrink-0" />
               <span>{t('connection.connectRemote')}</span>
             </DropdownMenuItem>
 
+            <DropdownMenuItem
+              className="py-2 text-[13px]"
+              onSelect={() => {
+                if (onSyncClick) onSyncClick();
+                else navigate('/sync');
+              }}
+            >
+              <CloudUpload className="h-4 w-4 text-status-sync shrink-0" />
+              <span>{t('shell.nav.sync')}</span>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem className="py-2 text-[13px]" onSelect={() => void handleReloadCatalog()}>
+              <RefreshCw className="h-4 w-4 text-text-muted shrink-0" />
+              <span>{t('topbar.reloadCatalog')}</span>
+            </DropdownMenuItem>
+
             {platform.isDesktop() && (
-              <DropdownMenuItem onSelect={() => void handleRestartLocal()}>
-                <RotateCcw className="h-3.5 w-3.5 text-text-muted" />
+              <DropdownMenuItem className="py-2 text-[13px]" onSelect={() => void handleRestartLocal()}>
+                <RotateCcw className="h-4 w-4 text-text-muted shrink-0" />
                 <span>{t('connection.restartEngine')}</span>
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-
-        {connectionState === 'safe_mode' && (
-          <Badge variant="destructive" dot className="hidden xl:inline-flex">
-            <ShieldAlert className="h-3 w-3" />
-            <span>{t('connection.safeMode')}</span>
-          </Badge>
-        )}
       </div>
 
-      {/* Center: Modern Rounded ⌘K / Ctrl K Global Command Search Bar */}
-      <button
-        type="button"
-        onClick={() => setCommandPaletteOpen(true)}
-        className="hidden md:flex h-8 w-56 lg:w-76 xl:w-92 items-center justify-between gap-2 rounded-full border border-border-default bg-bg-panel/90 px-3.5 text-xs text-text-muted hover:bg-bg-hover hover:border-border-strong hover:text-text-secondary transition-all cursor-pointer"
-      >
-        <span className="inline-flex items-center gap-2 truncate">
-          <Search className="h-3.5 w-3.5 text-accent shrink-0" />
-          <span className="truncate">{t('topbar.searchPlaceholder')}</span>
-        </span>
-        <span className="inline-flex items-center gap-1 shrink-0">
-          <kbd className="rounded-md border border-border-default bg-bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
-            ⌘K
-          </kbd>
-          <span className="hidden xl:inline text-[10px] text-text-subtle">/</span>
-          <kbd className="hidden xl:inline rounded-md border border-border-default bg-bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+      {/* Center: Clean Global Command Search Box */}
+      <div className="hidden md:flex flex-1 justify-center min-w-0 px-2">
+        <button
+          type="button"
+          onClick={() => setCommandPaletteOpen(true)}
+          className="flex h-9 w-72 lg:w-96 max-w-full items-center justify-between gap-3 rounded-full border border-border-default bg-bg-panel/90 px-4 text-[13px] text-text-muted hover:bg-bg-hover hover:border-border-strong hover:text-text-secondary transition-all cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-2.5 truncate">
+            <Search className="h-4 w-4 text-text-muted shrink-0" />
+            <span className="truncate">{t('topbar.searchShortPlaceholder')}</span>
+          </span>
+          <kbd className="shrink-0 rounded-md border border-border-default bg-bg-surface px-2 py-0.5 font-mono text-xs text-text-muted">
             Ctrl K
           </kbd>
-        </span>
-      </button>
+        </button>
+      </div>
 
-      {/* Right: Sync Publish CTA, Layout Controls, Offline Badge, Prominent Dark/Light Segmented Switcher, Locale Pill, Avatar Chip */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        {/* Prominent Sync & Publish Button */}
-        <Button
-          size="sm"
-          variant="subtle"
-          leftIcon={<CloudUpload className="h-3.5 w-3.5" />}
-          rightIcon={<ArrowUpRight className="h-3.5 w-3.5 hidden sm:inline" />}
-          className="rounded-full bg-status-sync-soft text-status-sync border-status-sync/35 hover:bg-status-sync/20 px-3"
-          onClick={() => {
-            if (onSyncClick) onSyncClick();
-            else navigate('/sync');
-          }}
-        >
-          <span className="hidden sm:inline">{t('topbar.syncPublish')}</span>
-        </Button>
-
-        {/* Layout Panel Toggles Group */}
-        <div className="hidden lg:flex items-center rounded-lg border border-border-subtle bg-bg-panel/80 p-0.5 gap-0.5">
-          <Tooltip content={t('topbar.toggleSidebar')}>
-            <Button
-              size="icon-sm"
-              variant={sidebarOpen ? 'secondary' : 'ghost'}
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              aria-label={t('topbar.toggleSidebar')}
-              className={sidebarOpen ? 'text-accent' : ''}
-            >
-              <PanelLeft className="h-3.5 w-3.5" />
-            </Button>
-          </Tooltip>
-
-          <Tooltip content={t('topbar.toggleDrawer')}>
-            <Button
-              size="icon-sm"
-              variant={bottomDrawerOpen ? 'secondary' : 'ghost'}
-              onClick={() => setBottomDrawerOpen(!bottomDrawerOpen)}
-              aria-label={t('topbar.toggleDrawer')}
-              className={bottomDrawerOpen ? 'text-accent' : ''}
-            >
-              <PanelBottom className="h-3.5 w-3.5" />
-            </Button>
-          </Tooltip>
-
-          <Tooltip content={t('topbar.toggleInspector')}>
-            <Button
-              size="icon-sm"
-              variant={inspectorOpen ? 'secondary' : 'ghost'}
-              onClick={() => setInspectorOpen(!inspectorOpen)}
-              aria-label={t('topbar.toggleInspector')}
-              className={inspectorOpen ? 'text-accent' : ''}
-            >
-              <PanelRight className="h-3.5 w-3.5" />
-            </Button>
-          </Tooltip>
-
-          <Tooltip content={t('topbar.reloadCatalog')}>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              onClick={() => void handleReloadCatalog()}
-              aria-label={t('topbar.reloadCatalog')}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-            </Button>
-          </Tooltip>
-        </div>
-
-        {/* Offline Ready · 0 CDN Green Capsule */}
-        <Badge variant="success" dot className="hidden 2xl:inline-flex px-2.5 py-1 text-[11px]">
-          <WifiOff className="h-3 w-3 shrink-0" />
-          <span>{t('runtime.offlineZeroCdn')}</span>
-        </Badge>
+      {/* Right: Minimal High-Frequency Controls (Map-only Panels menu + Theme Toggle + Language Toggle + Account Chip) */}
+      <div className="flex items-center gap-2.5 shrink-0">
+        {isMapRoute && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors cursor-pointer shrink-0',
+                  activeMapPanelsCount > 0
+                    ? 'border-accent/40 bg-accent-soft text-accent'
+                    : 'border-border-default bg-bg-panel text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+                )}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                <span>{t('topbar.panelsMenu')}</span>
+                <ChevronDown className="h-3.5 w-3.5 opacity-75 shrink-0" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuLabel className="text-xs">{t('topbar.panelsGroupLabel')}</DropdownMenuLabel>
+              <DropdownMenuItem
+                className="py-2 text-[13px] justify-between"
+                onSelect={() => setSidebarOpen(!sidebarOpen)}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <PanelLeft className="h-4 w-4 text-text-muted" />
+                  <span>{t('topbar.toggleSidebar')}</span>
+                </span>
+                <Badge variant={sidebarOpen ? 'success' : 'secondary'}>
+                  {sidebarOpen ? t('topbar.panelShown') : t('topbar.panelHidden')}
+                </Badge>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="py-2 text-[13px] justify-between"
+                onSelect={() => setInspectorOpen(!inspectorOpen)}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <PanelRight className="h-4 w-4 text-text-muted" />
+                  <span>{t('topbar.toggleInspector')}</span>
+                </span>
+                <Badge variant={inspectorOpen ? 'success' : 'secondary'}>
+                  {inspectorOpen ? t('topbar.panelShown') : t('topbar.panelHidden')}
+                </Badge>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="py-2 text-[13px] justify-between"
+                onSelect={() => setBottomDrawerOpen(!bottomDrawerOpen)}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <PanelBottom className="h-4 w-4 text-text-muted" />
+                  <span>{t('topbar.toggleDrawer')}</span>
+                </span>
+                <Badge variant={bottomDrawerOpen ? 'success' : 'secondary'}>
+                  {bottomDrawerOpen ? t('topbar.panelShown') : t('topbar.panelHidden')}
+                </Badge>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
 
         {/* Prominent Dark / Light Segmented Theme Switcher Capsule */}
         <div
@@ -370,13 +367,13 @@ export function TopBar({ onSyncClick }: TopBarProps) {
               aria-pressed={theme === 'dark'}
               onClick={() => setTheme('dark')}
               className={cn(
-                'inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-medium transition-all cursor-pointer',
+                'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-all cursor-pointer',
                 theme === 'dark'
                   ? 'bg-bg-elevated text-accent border border-accent/40 shadow-xs'
                   : 'text-text-muted hover:text-text-primary border border-transparent',
               )}
             >
-              <Moon className="h-3 w-3 shrink-0" />
+              <Moon className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">{t('theme.dark')}</span>
             </button>
           </Tooltip>
@@ -386,7 +383,7 @@ export function TopBar({ onSyncClick }: TopBarProps) {
               aria-pressed={theme === 'light'}
               onClick={() => setTheme('light')}
               className={cn(
-                'inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-medium transition-all cursor-pointer',
+                'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-all cursor-pointer',
                 theme === 'light'
                   ? 'bg-bg-surface text-accent border border-accent/40 shadow-xs'
                   : 'text-text-muted hover:text-text-primary border border-transparent',
@@ -394,7 +391,7 @@ export function TopBar({ onSyncClick }: TopBarProps) {
             >
               <Sun
                 className={cn(
-                  'h-3 w-3 shrink-0',
+                  'h-3.5 w-3.5 shrink-0',
                   theme === 'light' ? 'text-status-warn' : 'text-current',
                 )}
               />
@@ -403,67 +400,59 @@ export function TopBar({ onSyncClick }: TopBarProps) {
           </Tooltip>
         </div>
 
-        {/* 中 / EN Locale Capsule */}
+        {/* 中文 / EN Language Toggle Button */}
         <Tooltip content={t('topbar.toggleLanguage')}>
           <button
             type="button"
             onClick={handleToggleLocale}
             aria-label={t('topbar.toggleLanguage')}
-            className="inline-flex h-7 items-center gap-1 rounded-full border border-border-default bg-bg-panel px-2.5 text-[11px] font-mono hover:bg-bg-hover hover:border-border-strong transition-colors cursor-pointer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-default bg-bg-panel px-3 text-[13px] font-medium hover:bg-bg-hover hover:border-border-strong transition-colors cursor-pointer shrink-0"
           >
-            <span
-              className={
-                locale === 'zh-CN' ? 'font-semibold text-accent' : 'text-text-muted'
-              }
-            >
-              中
+            <span className={locale === 'zh-CN' ? 'font-semibold text-accent' : 'text-text-muted'}>
+              中文
             </span>
             <span className="text-text-subtle">/</span>
-            <span
-              className={
-                locale === 'en-US' ? 'font-semibold text-accent' : 'text-text-muted'
-              }
-            >
+            <span className={locale === 'en-US' ? 'font-semibold text-accent' : 'text-text-muted'}>
               EN
             </span>
           </button>
         </Tooltip>
 
-        {/* User Avatar Chip / Sign In */}
+        {/* Clean Account Chip: Signed-in User / Local Auto-Auth / Sign In */}
         {principal ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex h-8 items-center gap-2 rounded-full border border-border-default bg-bg-panel pl-1 pr-2.5 text-xs text-text-primary hover:bg-bg-hover hover:border-border-strong transition-colors cursor-pointer"
+                className="flex h-8 items-center gap-2 rounded-full border border-border-default bg-bg-panel pl-1.5 pr-3 text-[13px] text-text-primary hover:bg-bg-hover hover:border-border-strong transition-colors cursor-pointer shrink-0"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-text-inverse text-[11px] font-bold shrink-0">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-text-inverse text-xs font-bold shrink-0">
                   {userInitial}
                 </span>
-                <span className="hidden xl:inline max-w-[92px] truncate font-medium">
+                <span className="hidden sm:inline max-w-[110px] truncate font-medium">
                   {principal.username}
                 </span>
-                <ChevronDown className="h-3 w-3 text-text-muted shrink-0" />
+                <ChevronDown className="h-3.5 w-3.5 text-text-muted shrink-0" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60">
-              <div className="flex items-center gap-2.5 px-2.5 py-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-text-inverse text-xs font-bold shrink-0">
+            <DropdownMenuContent align="end" className="w-64">
+              <div className="flex items-center gap-3 px-3 py-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-text-inverse text-sm font-bold shrink-0">
                   {userInitial}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-semibold text-text-primary truncate">
+                  <div className="text-sm font-semibold text-text-primary truncate">
                     {principal.username}
                   </div>
-                  <div className="text-[10px] text-text-muted font-mono truncate">
+                  <div className="text-xs text-text-muted font-mono truncate">
                     {t('topbar.authMethodLabel')}: {principal.authMethod}
                   </div>
                 </div>
               </div>
               {principal.roles.length > 0 && (
-                <div className="px-2.5 pb-2 flex flex-wrap gap-1">
+                <div className="px-3 pb-2.5 flex flex-wrap gap-1.5">
                   {principal.roles.map((role) => (
-                    <Badge key={role} variant="default" className="text-[10px]">
+                    <Badge key={role} variant="default">
                       {role}
                     </Badge>
                   ))}
@@ -472,14 +461,50 @@ export function TopBar({ onSyncClick }: TopBarProps) {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 destructive
+                className="py-2 text-[13px]"
                 onSelect={() => {
                   void apiClient.auth.logout();
                   logoutActive();
                   navigate('/login');
                 }}
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-4 w-4" />
                 <span>{t('topbar.signOut')}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : isLocalAutoAuth ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-default bg-bg-panel px-3 text-[13px] font-medium text-text-primary hover:bg-bg-hover hover:border-border-strong transition-colors cursor-pointer shrink-0"
+              >
+                <ShieldCheck className="h-4 w-4 text-status-ok shrink-0" />
+                <span>{t('topbar.localAutoAuth')}</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              <div className="px-3 py-2.5 space-y-1">
+                <div className="flex items-center gap-1.5 text-[13px] font-semibold text-text-primary">
+                  <ShieldCheck className="h-4 w-4 text-status-ok shrink-0" />
+                  <span>{t('topbar.localAutoAuth')}</span>
+                </div>
+                <p className="text-xs text-text-muted leading-relaxed">
+                  {t('topbar.localAutoAuthDesc')}
+                </p>
+              </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="py-2 text-[13px]" onSelect={() => navigate('/login')}>
+                <LogIn className="h-4 w-4 text-accent shrink-0" />
+                <span>{t('topbar.switchAccount')}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="py-2 text-[13px]"
+                onSelect={() => setRemoteModalOpen(true)}
+              >
+                <Server className="h-4 w-4 text-status-info shrink-0" />
+                <span>{t('connection.connectRemote')}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -487,11 +512,11 @@ export function TopBar({ onSyncClick }: TopBarProps) {
           <Button
             size="sm"
             variant={connectionState === 'auth_required' ? 'primary' : 'outline'}
-            leftIcon={<LogIn className="h-3.5 w-3.5" />}
-            className="rounded-full"
+            leftIcon={<LogIn className="h-4 w-4" />}
+            className="h-8 rounded-full px-3.5 text-[13px]"
             onClick={() => navigate('/login')}
           >
-            <span className="hidden lg:inline">{t('topbar.signIn')}</span>
+            <span>{t('topbar.signIn')}</span>
           </Button>
         )}
       </div>

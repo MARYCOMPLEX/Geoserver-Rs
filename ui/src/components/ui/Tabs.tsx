@@ -23,7 +23,7 @@ export const TabsList = React.forwardRef<
       className={cn(
         'inline-flex items-center',
         variant === 'underline'
-          ? 'w-full border-b border-border-subtle bg-bg-panel/60 px-2 gap-1'
+          ? 'w-full border-b border-border-subtle bg-bg-panel/60 px-3 gap-1.5'
           : 'rounded-lg bg-bg-panel p-1 border border-border-subtle gap-1',
         className,
       )}
@@ -49,11 +49,11 @@ export const TabsTrigger = React.forwardRef<
     <TabsPrimitive.Trigger
       ref={ref}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-xs font-medium transition-all cursor-pointer select-none',
+        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[13px] font-medium transition-all cursor-pointer select-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:pointer-events-none disabled:opacity-50',
         resolvedVariant === 'underline'
-          ? 'px-2.5 py-2 -mb-px border-b-2 border-transparent text-text-muted hover:text-text-primary data-[state=active]:border-accent data-[state=active]:text-accent'
-          : 'px-2.5 py-1 rounded-md border border-transparent text-text-muted hover:text-text-primary data-[state=active]:bg-bg-surface data-[state=active]:text-text-primary data-[state=active]:shadow-xs data-[state=active]:border-border-subtle/80',
+          ? 'px-3.5 py-2.5 -mb-px border-b-2 border-transparent text-text-secondary hover:text-text-primary data-[state=active]:border-accent data-[state=active]:text-accent'
+          : 'px-3.5 py-1.5 rounded-md border border-transparent text-text-secondary hover:text-text-primary data-[state=active]:bg-bg-surface data-[state=active]:text-text-primary data-[state=active]:shadow-xs data-[state=active]:border-border-subtle/80',
         className,
       )}
       {...props}

@@ -38,12 +38,12 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  xs: 'h-6 px-2 text-[11px] gap-1 rounded-md',
-  sm: 'h-7 px-2.5 text-xs gap-1.5 rounded-lg',
-  md: 'h-8 px-3 text-[13px] gap-1.5 rounded-lg',
-  lg: 'h-9 px-4 text-sm gap-2 rounded-lg',
-  icon: 'h-8 w-8 p-0 rounded-lg',
-  'icon-sm': 'h-6 w-6 p-0 rounded-md',
+  xs: 'h-7 px-2.5 text-xs gap-1.5 rounded-md',
+  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-lg',
+  md: 'h-9 px-4 text-sm gap-2 rounded-lg',
+  lg: 'h-10 px-5 text-sm gap-2 rounded-lg',
+  icon: 'h-9 w-9 p-0 rounded-lg',
+  'icon-sm': 'h-7 w-7 p-0 rounded-md',
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(

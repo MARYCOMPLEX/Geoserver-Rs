@@ -8,8 +8,14 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   clearable?: boolean;
   onClear?: () => void;
   error?: boolean;
-  inputSize?: 'sm' | 'md';
+  inputSize?: 'sm' | 'md' | 'lg';
 }
+
+const inputSizeClasses: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'h-8 text-[13px] px-3',
+  md: 'h-9 text-sm px-3.5',
+  lg: 'h-10 text-sm px-4',
+};
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   (
@@ -40,7 +46,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         )}
       >
         {leftIcon && (
-          <span className="pointer-events-none pl-2.5 flex items-center text-text-muted group-focus-within:text-accent transition-colors shrink-0">
+          <span className="pointer-events-none pl-3 flex items-center text-text-muted group-focus-within:text-accent transition-colors shrink-0">
             {leftIcon}
           </span>
         )}
@@ -50,9 +56,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           className={cn(
             'w-full min-w-0 bg-transparent text-text-primary placeholder:text-text-muted outline-none',
             'disabled:cursor-not-allowed',
-            inputSize === 'sm' ? 'h-7 text-xs px-2.5' : 'h-8 text-[13px] px-3',
+            inputSizeClasses[inputSize],
             leftIcon && 'pl-2',
-            (rightElement || showClear) && 'pr-1.5',
+            (rightElement || showClear) && 'pr-2',
             className,
           )}
           {...props}
@@ -64,11 +70,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-label="Clear"
             className="mr-1.5 text-text-muted hover:text-text-primary hover:bg-bg-hover p-1 rounded-md transition-colors cursor-pointer shrink-0"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         )}
         {!showClear && rightElement && (
-          <span className="pr-2 flex items-center shrink-0">{rightElement}</span>
+          <span className="pr-2.5 flex items-center shrink-0">{rightElement}</span>
         )}
       </div>
     );
@@ -85,7 +91,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     <textarea
       ref={ref}
       className={cn(
-        'w-full min-h-[76px] rounded-lg bg-bg-input px-3 py-2 text-[13px] text-text-primary placeholder:text-text-muted',
+        'w-full min-h-[88px] rounded-lg bg-bg-input px-3.5 py-2.5 text-sm leading-relaxed text-text-primary placeholder:text-text-muted',
         'border border-border-default shadow-2xs transition-all resize-y hover:border-border-strong/80',
         'focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20',
         'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-bg-panel/60',

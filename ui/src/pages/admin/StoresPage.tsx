@@ -529,10 +529,10 @@ function isCloudNativeKind(kind: StoreKind): boolean {
 }
 
 const WIZARD_STEPS: Array<{ step: 1 | 2 | 3 | 4; title: string; subtitle: string }> = [
-  { step: 1, title: 'Select Connector', subtitle: 'Workspace & driver' },
-  { step: 2, title: 'Connection Params', subtitle: 'Schema & secrets' },
-  { step: 3, title: 'Test & Benchmark', subtitle: 'Latency & create' },
-  { step: 4, title: 'Batch Publish', subtitle: 'Native layer setup' },
+  { step: 1, title: '1. 选择数据源类型', subtitle: '工作区与驱动连接器' },
+  { step: 2, title: '2. 填写连接参数', subtitle: '路径、数据库与凭据' },
+  { step: 3, title: '3. 测速并创建存储', subtitle: '连通性校验与注册' },
+  { step: 4, title: '4. 批量发布图层', subtitle: '一键发布为 OGC 图层' },
 ];
 
 interface NativeSelectionConfig {
@@ -973,23 +973,23 @@ export function StoresPage() {
     () => [
       {
         accessorKey: 'name',
-        header: 'Store Name',
+        header: '存储名称',
         cell: ({ row }) => {
           const st = row.original;
           const cat = CATEGORY_META[st.category];
           return (
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-bg-panel">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-panel">
                 {cat.icon}
               </div>
-              <span className="font-medium text-text-primary truncate">{st.name}</span>
+              <span className="font-medium text-sm text-text-primary truncate">{st.name}</span>
             </div>
           );
         },
       },
       {
         accessorKey: 'workspace_id',
-        header: 'Workspace',
+        header: '所属工作区',
         cell: ({ row }) => (
           <Badge variant="outline">
             {row.original.workspace_name ??
@@ -1000,22 +1000,22 @@ export function StoresPage() {
       },
       {
         accessorKey: 'kind',
-        header: 'Driver / Kind',
+        header: '驱动类型',
         cell: ({ row }) => (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Badge variant="secondary">{row.original.kind}</Badge>
-            <span className="text-[11px] text-text-muted capitalize">{row.original.category}</span>
+            <span className="text-xs text-text-muted capitalize">{row.original.category}</span>
           </div>
         ),
       },
       {
         accessorKey: 'enabled',
-        header: 'State',
-        cell: ({ row }) => <StatusPill enabled={row.original.enabled} />,
+        header: '状态',
+        cell: ({ row }) => <StatusPill enabled={row.original.enabled} trueLabel="已启用" falseLabel="已停用" />,
       },
       {
         accessorKey: 'health_status',
-        header: 'Health & Latency',
+        header: '连通健康度',
         cell: ({ row }) => {
           const st = row.original;
           const probe = storeLatencyMap[st.id];
@@ -1039,7 +1039,7 @@ export function StoresPage() {
                   className="tabular-nums"
                   title={probe.message}
                 >
-                  {probe.ok ? `${probe.latency_ms.toFixed(1)} ms` : 'Error'}
+                  {probe.ok ? `${probe.latency_ms.toFixed(1)} ms` : '异常'}
                 </Badge>
               )}
             </div>
@@ -1048,42 +1048,42 @@ export function StoresPage() {
       },
       {
         accessorKey: 'updated_at',
-        header: 'Updated',
+        header: '更新时间',
         cell: ({ row }) => (
-          <span className="text-[11px] text-text-muted">
+          <span className="text-xs text-text-muted">
             {formatTimestamp(row.original.updated_at)}
           </span>
         ),
       },
       {
         id: 'actions',
-        header: 'Actions',
+        header: '操作',
         enableSorting: false,
         cell: ({ row }) => {
           const st = row.original;
           const isProbing = probingStoreId === st.id && testConnMutation.isPending;
           return (
-            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
               <Button
                 size="xs"
                 variant="outline"
                 loading={isProbing}
-                leftIcon={<Zap className="h-3 w-3 text-status-ok" />}
+                leftIcon={<Zap className="h-3.5 w-3.5 text-status-ok" />}
                 onClick={() => handleQuickProbeStore(st)}
-                title="Test connection speed"
+                title="测试连接延迟"
               >
-                Ping
+                测速
               </Button>
               <Button
                 size="xs"
                 variant="subtle"
-                leftIcon={<Layers className="h-3 w-3" />}
+                leftIcon={<Layers className="h-3.5 w-3.5" />}
                 onClick={() => void openPublishForExisting(st)}
               >
-                Publish Layers
+                发布图层
               </Button>
-              <Button size="xs" variant="ghost" onClick={() => openEditStore(st)} title="Edit store">
-                <Edit3 className="h-3 w-3" />
+              <Button size="xs" variant="ghost" onClick={() => openEditStore(st)} title="编辑存储">
+                <Edit3 className="h-3.5 w-3.5" />
               </Button>
               <Button
                 size="xs"
@@ -1093,9 +1093,9 @@ export function StoresPage() {
                   setDeleteTarget(st);
                   setDeleteCascade(false);
                 }}
-                title="Delete store"
+                title="删除存储"
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </div>
           );
@@ -1156,23 +1156,23 @@ export function StoresPage() {
   };
 
   const renderConnectorGallery = (mode: 'quick-launch' | 'wizard-select') => (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Category Tabs + Search */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
           <Button
-            size="xs"
+            size="sm"
             variant={galleryGroup === 'ALL' ? 'primary' : 'ghost'}
             onClick={() => setGalleryGroup('ALL')}
           >
-            All ({storeTypes.length})
+            全部 ({storeTypes.length})
           </Button>
           {CONNECTOR_GROUP_ORDER.map((grp) => {
             const meta = CONNECTOR_GROUP_META[grp];
             return (
               <Button
                 key={grp}
-                size="xs"
+                size="sm"
                 variant={galleryGroup === grp ? 'primary' : 'ghost'}
                 onClick={() => setGalleryGroup(grp)}
               >
@@ -1181,11 +1181,10 @@ export function StoresPage() {
             );
           })}
         </div>
-        <div className="w-60">
+        <div className="w-64">
           <Input
-            inputSize="sm"
-            leftIcon={<Search className="h-3.5 w-3.5" />}
-            placeholder="Filter connectors..."
+            leftIcon={<Search className="h-4 w-4" />}
+            placeholder="筛选连接器或格式..."
             value={gallerySearch}
             clearable
             onClear={() => setGallerySearch('')}
@@ -1195,20 +1194,20 @@ export function StoresPage() {
       </div>
 
       {filteredConnectorGroups.length === 0 ? (
-        <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-8 text-center text-xs text-text-muted">
-          No connectors match "{gallerySearch}". Try clearing the search filter.
+        <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-10 text-center text-sm text-text-muted">
+          没有匹配「{gallerySearch}」的连接器，请尝试清空搜索关键词。
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-6">
           {filteredConnectorGroups.map(({ group, items }) => {
             const meta = CONNECTOR_GROUP_META[group];
             return (
-              <div key={group} className="space-y-2.5">
+              <div key={group} className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={cn(
-                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border',
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
                         meta.iconBoxClass,
                       )}
                     >
@@ -1216,17 +1215,15 @@ export function StoresPage() {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-xs font-semibold text-text-primary">{meta.label}</h3>
-                        <Badge variant="secondary" className="text-[10px]">
-                          {items.length}
-                        </Badge>
+                        <h3 className="text-sm font-semibold text-text-primary">{meta.label}</h3>
+                        <Badge variant="secondary">{items.length}</Badge>
                       </div>
-                      <p className="text-[11px] text-text-muted truncate">{meta.description}</p>
+                      <p className="text-xs text-text-muted truncate mt-0.5">{meta.description}</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {items.map((desc) => {
                     const isSelected = mode === 'wizard-select' && wizKind === desc.kind;
                     const cloudNative = isCloudNativeKind(desc.kind);
@@ -1238,7 +1235,7 @@ export function StoresPage() {
                           mode === 'quick-launch' ? openWizard(desc) : handleSelectKind(desc)
                         }
                         className={cn(
-                          'group relative flex flex-col items-start rounded-xl border p-3.5 text-left transition-all cursor-pointer',
+                          'group relative flex flex-col items-start rounded-xl border p-4 text-left transition-all cursor-pointer',
                           isSelected
                             ? 'border-accent bg-accent-soft/25 ring-1 ring-accent/40 shadow-xs'
                             : 'border-border-subtle bg-bg-surface hover:border-border-strong hover:bg-bg-hover/40',
@@ -1246,28 +1243,28 @@ export function StoresPage() {
                         )}
                       >
                         {isSelected && (
-                          <span className="absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-text-inverse shadow-xs">
-                            <Check className="h-3 w-3" />
+                          <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-text-inverse shadow-xs">
+                            <Check className="h-3.5 w-3.5" />
                           </span>
                         )}
 
-                        <div className="flex w-full items-start gap-2.5 pr-6">
+                        <div className="flex w-full items-start gap-3 pr-6">
                           <div
                             className={cn(
-                              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
+                              'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
                               meta.iconBoxClass,
                             )}
                           >
                             {CATEGORY_META[desc.category].icon}
                           </div>
                           <div className="min-w-0">
-                            <div className="text-xs font-semibold text-text-primary leading-snug">
+                            <div className="text-sm font-semibold text-text-primary leading-snug">
                               {desc.name}
                             </div>
-                            <div className="mt-1">
+                            <div className="mt-1.5">
                               <Badge
                                 variant={desc.available ? 'outline' : 'warning'}
-                                className="font-mono text-[10px]"
+                                className="font-mono"
                               >
                                 {desc.available ? desc.kind : desc.requires_feature ?? 'OFF'}
                               </Badge>
@@ -1275,35 +1272,25 @@ export function StoresPage() {
                           </div>
                         </div>
 
-                        <p className="mt-2.5 text-[11px] text-text-muted line-clamp-2 leading-relaxed">
+                        <p className="mt-3 text-xs text-text-secondary line-clamp-2 leading-relaxed">
                           {desc.description}
                         </p>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-2 border-t border-border-subtle/70 w-full">
+                        <div className="mt-3.5 flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-border-subtle/70 w-full">
                           {desc.supports_transactions && (
-                            <Badge variant="success" className="text-[10px]">
-                              WFS-T
-                            </Badge>
+                            <Badge variant="success">WFS-T</Badge>
                           )}
                           {desc.supports_native_mvt && (
-                            <Badge variant="info" className="text-[10px]">
-                              Native MVT
-                            </Badge>
+                            <Badge variant="info">Native MVT</Badge>
                           )}
-                          {cloudNative && (
-                            <Badge variant="sync" className="text-[10px]">
-                              Cloud-Native
-                            </Badge>
-                          )}
+                          {cloudNative && <Badge variant="sync">Cloud-Native</Badge>}
                           {desc.category === 'cascade' && (
-                            <Badge variant="warning" className="text-[10px]">
-                              OGC Cascade
-                            </Badge>
+                            <Badge variant="warning">OGC Cascade</Badge>
                           )}
                           {mode === 'quick-launch' && desc.available && (
-                            <span className="ml-auto inline-flex items-center gap-0.5 text-[11px] font-medium text-accent opacity-0 group-hover:opacity-100 transition-opacity">
-                              Connect
-                              <ArrowRight className="h-3 w-3" />
+                            <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-accent opacity-0 group-hover:opacity-100 transition-opacity">
+                              立即接入
+                              <ArrowRight className="h-3.5 w-3.5" />
                             </span>
                           )}
                         </div>
@@ -1399,27 +1386,26 @@ export function StoresPage() {
         </div>
 
         {/* Batch Filter & Defaults Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-border-subtle">
-          <div className="w-60">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border-subtle">
+          <div className="w-64">
             <Input
-              inputSize="sm"
-              leftIcon={<Search className="h-3.5 w-3.5" />}
-              placeholder="Filter native datasets..."
+              leftIcon={<Search className="h-4 w-4" />}
+              placeholder="筛选原生数据集..."
               value={nativeSearch}
               clearable
               onClear={() => setNativeSearch('')}
               onChange={(e) => setNativeSearch(e.target.value)}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[11px] font-medium text-text-muted">Batch apply to selected:</span>
-            <div className="w-44">
+          <div className="flex flex-wrap items-center gap-2.5 text-sm">
+            <span className="text-xs font-medium text-text-muted">批量应用到已选项：</span>
+            <div className="w-48">
               <Select
                 size="sm"
                 value={batchDefaultStyle}
                 onValueChange={applyBatchStyleToSelected}
                 options={[
-                  { value: '__auto__', label: 'Auto default style' },
+                  { value: '__auto__', label: '自动匹配默认样式' },
                   ...styles.map((s) => ({ value: s.id, label: s.name })),
                 ]}
               />
@@ -1430,7 +1416,7 @@ export function StoresPage() {
               disabled={selectedNativeCount === 0}
               onClick={() => applyBatchCacheToSelected(true)}
             >
-              Enable Cache
+              开启瓦片缓存
             </Button>
             <Button
               size="xs"
@@ -1438,38 +1424,38 @@ export function StoresPage() {
               disabled={selectedNativeCount === 0}
               onClick={() => applyBatchCacheToSelected(false)}
             >
-              Disable Cache
+              关闭缓存
             </Button>
           </div>
         </div>
       </div>
 
       {/* Native Layers Batch Table */}
-      <div className="max-h-[380px] overflow-auto rounded-xl border border-border-subtle bg-bg-surface shadow-xs">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead className="sticky top-0 z-10 bg-bg-panel border-b border-border-default text-[11px] uppercase tracking-wider text-text-muted">
+      <div className="max-h-[400px] overflow-auto rounded-xl border border-border-subtle bg-bg-surface shadow-xs">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead className="sticky top-0 z-10 bg-bg-panel border-b border-border-default text-xs font-semibold text-text-muted">
             <tr>
-              <th className="px-3 py-2.5 w-10">Pub</th>
-              <th className="px-3 py-2.5">Native Dataset</th>
-              <th className="px-3 py-2.5">Published Name</th>
-              <th className="px-3 py-2.5">Declared SRS</th>
-              <th className="px-3 py-2.5">Default Style</th>
-              <th className="px-3 py-2.5 text-center">Tile Cache</th>
+              <th className="px-3.5 py-3 w-12">发布</th>
+              <th className="px-3.5 py-3">原生数据集</th>
+              <th className="px-3.5 py-3">发布图层名</th>
+              <th className="px-3.5 py-3">声明坐标系</th>
+              <th className="px-3.5 py-3">默认样式</th>
+              <th className="px-3.5 py-3 text-center">瓦片缓存</th>
             </tr>
           </thead>
           <tbody>
             {loadingNative ? (
               <tr>
-                <td colSpan={6} className="py-10 text-center text-text-muted">
-                  Scanning native layers from store...
+                <td colSpan={6} className="py-10 text-center text-sm text-text-muted">
+                  正在扫描数据存储中的原生图层...
                 </td>
               </tr>
             ) : filteredNativeLayers.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-10 text-center text-text-muted">
+                <td colSpan={6} className="py-10 text-center text-sm text-text-muted">
                   {nativeLayers.length === 0
-                    ? 'No native layers returned by this store. You can also publish manually from the Layers page.'
-                    : 'No native layers match your current filter.'}
+                    ? '该存储暂未返回原生图层，您也可以在「图层管理」页面手动配置。'
+                    : '没有符合当前搜索条件的原生数据集。'}
                 </td>
               </tr>
             ) : (
@@ -1489,7 +1475,7 @@ export function StoresPage() {
                       cfg.selected ? 'bg-accent-soft/15 hover:bg-accent-soft/25' : 'hover:bg-bg-hover/50',
                     )}
                   >
-                    <td className="px-3 py-2">
+                    <td className="px-3.5 py-2.5">
                       <input
                         type="checkbox"
                         checked={cfg.selected}
@@ -1499,25 +1485,21 @@ export function StoresPage() {
                             [nl.native_name]: { ...cfg, selected: e.target.checked },
                           }))
                         }
-                        className="accent-accent cursor-pointer h-3.5 w-3.5"
+                        className="accent-accent cursor-pointer h-4 w-4"
                       />
                     </td>
-                    <td className="px-3 py-2">
-                      <div className="font-mono font-medium text-text-primary">{nl.native_name}</div>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] text-text-muted">
-                        <Badge variant="outline" className="text-[9px] py-0">
-                          {nl.kind}
-                        </Badge>
+                    <td className="px-3.5 py-2.5">
+                      <div className="font-mono text-sm font-medium text-text-primary">{nl.native_name}</div>
+                      <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-text-muted">
+                        <Badge variant="outline">{nl.kind}</Badge>
                         {nl.geometry_type && <span>{nl.geometry_type}</span>}
                         {nl.feature_count_estimate !== undefined && (
                           <span className="tabular-nums">
-                            ~{nl.feature_count_estimate.toLocaleString()} feats
+                            约 {nl.feature_count_estimate.toLocaleString()} 个要素
                           </span>
                         )}
                         {nl.already_published && (
-                          <Badge variant="info" className="text-[9px] py-0">
-                            Published
-                          </Badge>
+                          <Badge variant="info">已发布</Badge>
                         )}
                       </div>
                     </td>
@@ -1595,640 +1577,670 @@ export function StoresPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="Data Stores & Publish Wizard"
-        subtitle="Connect PostGIS, GeoPackage, Shapefile, GeoParquet, COG, PMTiles, and remote OGC Cascade stores with dynamic schema forms."
-        icon={<Database className="h-4 w-4" />}
-        badge={<Badge variant="secondary">{stores.length} stores</Badge>}
+        title="数据存储与发布向导"
+        subtitle="连接 PostGIS 空间数据库、GeoPackage、Shapefile、GeoParquet、COG 影像、PMTiles 瓦片包或远程 OGC 级联服务，支持四步向导一键建层。"
+        icon={<Database className="h-5 w-5" />}
+        badge={<Badge variant="secondary">共 {stores.length} 个存储</Badge>}
         actions={
           <>
             <Button
-              size="sm"
+              size="md"
               variant="outline"
-              leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
+              leftIcon={<FolderOpen className="h-4 w-4" />}
               onClick={() => navigate('/import')}
             >
-              Quick File Import
+              快速导入本地文件
             </Button>
-            <RefreshButton loading={storesQuery.isFetching} onClick={invalidateStoresAndLayers} />
+            <RefreshButton loading={storesQuery.isFetching} onClick={invalidateStoresAndLayers} label="刷新" />
             {pageMode === 'wizard' ? (
               <Button
-                size="sm"
+                size="md"
                 variant="secondary"
-                leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+                leftIcon={<ArrowLeft className="h-4 w-4" />}
                 onClick={() => setPageMode('stores')}
               >
-                Back to Stores
+                返回存储列表
               </Button>
             ) : (
               <Button
-                size="sm"
+                size="md"
                 variant="primary"
-                leftIcon={<Plus className="h-3.5 w-3.5" />}
+                leftIcon={<Plus className="h-4 w-4" />}
                 onClick={() => openWizard()}
               >
-                New Store Wizard
+                新建数据存储
               </Button>
             )}
           </>
         }
       />
 
-      <div className="flex-1 overflow-y-auto p-5 space-y-4">
-        {/* Top KPI Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <StatCard
-            label="Total Data Stores"
-            value={stores.length}
-            sublabel={`${kpiStats.enabledCount} enabled · ${stores.length - kpiStats.enabledCount} disabled`}
-            icon={<Database className="h-4 w-4" />}
-            tone="accent"
-          />
-          <StatCard
-            label="Healthy Connections"
-            value={kpiStats.healthyCount}
-            sublabel={
-              kpiStats.issueCount > 0
-                ? `${kpiStats.issueCount} degraded or error`
-                : 'No degraded connections reported'
-            }
-            icon={<CheckCircle2 className="h-4 w-4" />}
-            tone={kpiStats.issueCount > 0 ? 'warn' : 'ok'}
-          />
-          <StatCard
-            label="Connector Drivers"
-            value={`${kpiStats.availableDrivers}/${storeTypes.length}`}
-            sublabel="Database · Vector · Raster · Cloud-Native"
-            icon={<Cloud className="h-4 w-4" />}
-            tone="info"
-          />
-          <StatCard
-            label="Linked Workspaces"
-            value={kpiStats.linkedWs}
-            sublabel={`Active across ${workspaces.length} workspace(s)`}
-            icon={<Sparkles className="h-4 w-4" />}
-            tone="sync"
-          />
-        </div>
-
-        {/* Studio View Switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
-            <Button
-              size="sm"
-              variant={pageMode === 'stores' ? 'primary' : 'ghost'}
-              leftIcon={<Database className="h-3.5 w-3.5" />}
-              onClick={() => setPageMode('stores')}
-            >
-              Registered Stores ({stores.length})
-            </Button>
-            <Button
-              size="sm"
-              variant={pageMode === 'wizard' ? 'primary' : 'ghost'}
-              leftIcon={<Sparkles className="h-3.5 w-3.5" />}
-              onClick={() => {
-                if (pageMode !== 'wizard') {
-                  openWizard();
-                }
-              }}
-            >
-              4-Step Wizard & Connector Gallery
-            </Button>
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-7xl mx-auto p-6 space-y-6">
+          {/* Top KPI Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <StatCard
+              label="已注册数据存储"
+              value={stores.length}
+              sublabel={`${kpiStats.enabledCount} 个运行中 · ${stores.length - kpiStats.enabledCount} 个已停用`}
+              icon={<Database className="h-5 w-5" />}
+              tone="accent"
+            />
+            <StatCard
+              label="健康连接数"
+              value={kpiStats.healthyCount}
+              sublabel={
+                kpiStats.issueCount > 0
+                  ? `${kpiStats.issueCount} 个连接存在降级或异常`
+                  : '当前全部连接状态正常'
+              }
+              icon={<CheckCircle2 className="h-5 w-5" />}
+              tone={kpiStats.issueCount > 0 ? 'warn' : 'ok'}
+            />
+            <StatCard
+              label="可用空间驱动"
+              value={`${kpiStats.availableDrivers}/${storeTypes.length}`}
+              sublabel="数据库 · 矢量 · 遥感栅格 · 云原生"
+              icon={<Cloud className="h-5 w-5" />}
+              tone="info"
+            />
+            <StatCard
+              label="覆盖工作区"
+              value={kpiStats.linkedWs}
+              sublabel={`分布于共 ${workspaces.length} 个工作区`}
+              icon={<Sparkles className="h-5 w-5" />}
+              tone="sync"
+            />
           </div>
-          {pageMode === 'stores' && (
-            <span className="text-xs text-text-muted">
-              Click any connector card below to jump directly into the 4-step wizard.
-            </span>
-          )}
-        </div>
 
-        {/* MODE A: Registered Stores + Quick-Launch Connector Gallery */}
-        {pageMode === 'stores' && (
-          <div className="space-y-5">
-            <Card>
-              <CardHeader className="flex-wrap gap-3">
-                <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-                  <div className="w-64">
-                    <Input
-                      inputSize="sm"
-                      leftIcon={<Search className="h-3.5 w-3.5" />}
-                      placeholder="Search stores, workspace, or driver..."
-                      value={search}
-                      clearable
-                      onClear={() => setSearch('')}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                  </div>
-                  <div className="w-48">
-                    <Select
-                      size="sm"
-                      value={workspaceFilter}
-                      onValueChange={setWorkspaceFilter}
-                      options={[
-                        { value: 'ALL', label: 'All Workspaces' },
-                        ...workspaces.map((w) => ({ value: w.id, label: w.name })),
-                      ]}
-                    />
-                  </div>
-                </div>
-                <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
-                  {(['ALL', 'vector', 'raster', 'tile', 'cascade'] as const).map((cat) => (
-                    <Button
-                      key={cat}
-                      size="xs"
-                      variant={categoryFilter === cat ? 'primary' : 'ghost'}
-                      onClick={() => setCategoryFilter(cat)}
-                    >
-                      {cat === 'ALL' ? 'All' : CATEGORY_META[cat].label}
-                    </Button>
-                  ))}
-                </div>
-              </CardHeader>
-
-              <CardContent className="p-0">
-                <DataTable
-                  data={filteredStores}
-                  columns={columns}
-                  loading={storesQuery.isLoading}
-                  maxHeight={380}
-                  className="border-0 rounded-none rounded-b-xl"
-                  getRowId={(r) => r.id}
-                  onRowClick={(st) =>
-                    setSelectedEntity({
-                      kind: 'store',
-                      id: st.id,
-                      name: st.name,
-                      workspaceId: st.workspace_id,
-                      workspaceName: st.workspace_name ?? wsNameById.get(st.workspace_id),
-                    })
+          {/* Studio View Switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-1 rounded-xl border border-border-subtle bg-bg-panel p-1">
+              <Button
+                size="md"
+                variant={pageMode === 'stores' ? 'primary' : 'ghost'}
+                leftIcon={<Database className="h-4 w-4" />}
+                onClick={() => setPageMode('stores')}
+              >
+                已注册数据存储 ({stores.length})
+              </Button>
+              <Button
+                size="md"
+                variant={pageMode === 'wizard' ? 'primary' : 'ghost'}
+                leftIcon={<Sparkles className="h-4 w-4" />}
+                onClick={() => {
+                  if (pageMode !== 'wizard') {
+                    openWizard();
                   }
-                  onRowDoubleClick={(st) => openEditStore(st)}
-                  emptyMessage="No data stores registered yet. Choose a connector from the gallery below or launch the 4-Step Store Wizard."
-                />
-              </CardContent>
-            </Card>
-
-            {/* Quick-Start Connector Gallery */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent/20">
-                    <Sparkles className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <CardTitle>Connector Gallery</CardTitle>
-                    <p className="text-[11px] text-text-muted">
-                      Pure-Rust spatial drivers categorized by Database, Vector, Raster, and Cloud-Native. Click any card to start connecting.
-                    </p>
-                  </div>
-                </div>
-                <Badge variant="outline">{kpiStats.availableDrivers} ready</Badge>
-              </CardHeader>
-              <CardContent>{renderConnectorGallery('quick-launch')}</CardContent>
-            </Card>
-          </div>
-        )}
-
-        {/* MODE B: Full Figma Screen 05 4-Step Data Store Wizard */}
-        {pageMode === 'wizard' && (
-          <div className="space-y-4">
-            {/* 4-Step Visual Progress Stepper */}
-            <div className="rounded-xl border border-border-subtle bg-bg-surface p-4 shadow-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {WIZARD_STEPS.map((item) => {
-                  const isActive = wizardStep === item.step;
-                  const isCompleted = wizardStep > item.step;
-                  const canJumpBack = isCompleted && wizardStep < 4;
-                  return (
-                    <button
-                      key={item.step}
-                      type="button"
-                      disabled={!canJumpBack}
-                      onClick={() => canJumpBack && setWizardStep(item.step)}
-                      className={cn(
-                        'flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all',
-                        isActive
-                          ? 'border-accent bg-accent-soft/30 ring-1 ring-accent/30'
-                          : isCompleted
-                            ? 'border-status-ok/35 bg-status-ok-soft/60 hover:bg-status-ok-soft cursor-pointer'
-                            : 'border-border-subtle bg-bg-panel/50 opacity-75',
-                        !canJumpBack && 'cursor-default',
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-                          isActive
-                            ? 'bg-accent text-text-inverse shadow-xs'
-                            : isCompleted
-                              ? 'bg-status-ok text-text-inverse'
-                              : 'border border-border-default bg-bg-surface text-text-muted',
-                        )}
-                      >
-                        {isCompleted ? <Check className="h-3.5 w-3.5" /> : item.step}
-                      </div>
-                      <div className="min-w-0">
-                        <div
-                          className={cn(
-                            'text-xs font-semibold truncate',
-                            isActive
-                              ? 'text-accent'
-                              : isCompleted
-                                ? 'text-status-ok'
-                                : 'text-text-secondary',
-                          )}
-                        >
-                          {item.title}
-                        </div>
-                        <div className="text-[11px] text-text-muted truncate">{item.subtitle}</div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                }}
+              >
+                四步连接向导与驱动市场
+              </Button>
             </div>
+            {pageMode === 'stores' && (
+              <span className="text-sm text-text-secondary">
+                提示：点击下方任意驱动卡片即可直接进入四步连接向导。
+              </span>
+            )}
+          </div>
 
-            {/* Step Body Container */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Badge variant="default">Step {wizardStep} / 4</Badge>
-                  <CardTitle className="truncate">
-                    {wizardStep === 1
-                      ? 'Choose Target Workspace & Connector Driver'
-                      : wizardStep === 2
-                        ? `Configure ${selectedDescriptor?.name ?? 'Store'} Parameters`
-                        : wizardStep === 3
-                          ? 'Verify Connection Speed & Create Store'
-                          : `Batch Publish Native Layers from ${createdStore?.name ?? 'Store'}`}
-                  </CardTitle>
-                </div>
-                {selectedDescriptor && (
-                  <Badge variant="secondary" className="font-mono">
-                    {selectedDescriptor.kind}
-                  </Badge>
-                )}
-              </CardHeader>
-
-              <CardContent className="space-y-5">
-                {/* STEP 1: Workspace + Categorized Connector Gallery */}
-                {wizardStep === 1 && (
-                  <div className="space-y-5">
-                    <div className="rounded-xl border border-border-subtle bg-bg-panel/70 p-4 flex flex-wrap items-end justify-between gap-4">
-                      <div className="w-full max-w-sm">
-                        <FieldLabel required hint="Logical OGC namespace">
-                          Target Workspace
-                        </FieldLabel>
-                        <Select
-                          value={wizWorkspaceId}
-                          onValueChange={setWizWorkspaceId}
-                          placeholder="Select workspace..."
-                          options={workspaces.map((w) => ({
-                            value: w.id,
-                            label: w.name,
-                            description: w.namespace_uri,
-                          }))}
-                        />
-                        {workspaces.length === 0 && (
-                          <div className="mt-2 flex items-center gap-2 text-[11px] text-status-warn">
-                            <span>Create a workspace first before adding a store.</span>
-                            <Button
-                              size="xs"
-                              variant="outline"
-                              onClick={() => navigate('/workspaces')}
-                            >
-                              Go to Workspaces
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-
-                      {selectedWorkspace && (
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-                          <code className="rounded-md border border-border-subtle bg-bg-surface px-2 py-1 font-mono text-[11px] text-text-secondary">
-                            {selectedWorkspace.namespace_uri}
-                          </code>
-                          {selectedWorkspace.is_default && <Badge variant="default">Default</Badge>}
-                          {selectedWorkspace.isolated && <Badge variant="warning">Isolated</Badge>}
-                        </div>
-                      )}
+          {/* MODE A: Registered Stores + Quick-Launch Connector Gallery */}
+          {pageMode === 'stores' && (
+            <div className="space-y-6">
+              <Card>
+                <CardHeader className="flex-wrap gap-3">
+                  <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+                    <div className="w-72">
+                      <Input
+                        leftIcon={<Search className="h-4 w-4" />}
+                        placeholder="搜索存储名称、工作区或驱动类型..."
+                        value={search}
+                        clearable
+                        onClear={() => setSearch('')}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
                     </div>
-
-                    {renderConnectorGallery('wizard-select')}
+                    <div className="w-52">
+                      <Select
+                        value={workspaceFilter}
+                        onValueChange={setWorkspaceFilter}
+                        options={[
+                          { value: 'ALL', label: '全部工作区' },
+                          ...workspaces.map((w) => ({ value: w.id, label: w.name })),
+                        ]}
+                      />
+                    </div>
                   </div>
-                )}
+                  <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
+                    {(['ALL', 'vector', 'raster', 'tile', 'cascade'] as const).map((cat) => (
+                      <Button
+                        key={cat}
+                        size="xs"
+                        variant={categoryFilter === cat ? 'primary' : 'ghost'}
+                        onClick={() => setCategoryFilter(cat)}
+                      >
+                        {cat === 'ALL' ? '全部' : CATEGORY_META[cat].label}
+                      </Button>
+                    ))}
+                  </div>
+                </CardHeader>
 
-                {/* STEP 2: Store Metadata + Dynamic JsonSchemaForm */}
-                {wizardStep === 2 && selectedDescriptor && (
-                  <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-                    <div className="lg:col-span-2 space-y-4">
-                      {/* Selected Driver Summary */}
-                      <div className="rounded-xl border border-accent/30 bg-accent-soft/20 p-3.5 flex items-start justify-between gap-2.5">
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-text-primary">
-                              {selectedDescriptor.name}
-                            </span>
-                            <Badge variant="default" className="font-mono text-[10px]">
-                              {selectedDescriptor.kind}
-                            </Badge>
-                          </div>
-                          <p className="text-[11px] text-text-secondary">
-                            {selectedDescriptor.description}
-                          </p>
-                        </div>
-                        <Button size="xs" variant="outline" onClick={() => setWizardStep(1)}>
-                          Change
+                <CardContent className="p-0">
+                  {!storesQuery.isLoading && stores.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-12 px-6 text-center space-y-4">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent border border-accent/25">
+                        <Database className="h-7 w-7" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <h3 className="text-base font-semibold text-text-primary">
+                          还没有配置任何数据存储
+                        </h3>
+                        <p className="text-sm text-text-secondary max-w-lg leading-relaxed">
+                          您可以直接把本地空间文件拖入导入中心自动建层，或通过四步连接向导接入 PostGIS 空间数据库与远程 OGC 服务。
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                        <Button
+                          size="md"
+                          variant="primary"
+                          leftIcon={<FolderOpen className="h-4 w-4" />}
+                          onClick={() => navigate('/import')}
+                        >
+                          一键导入本地文件
+                        </Button>
+                        <Button
+                          size="md"
+                          variant="secondary"
+                          leftIcon={<Plus className="h-4 w-4" />}
+                          onClick={() => openWizard()}
+                        >
+                          启动存储连接向导
                         </Button>
                       </div>
-
-                      <div>
-                        <FieldLabel required htmlFor="wiz-store-name">
-                          Store Name
-                        </FieldLabel>
-                        <Input
-                          id="wiz-store-name"
-                          value={wizName}
-                          placeholder="e.g. postgis_prod"
-                          onChange={(e) => setWizName(e.target.value)}
-                        />
-                      </div>
-
-                      <div>
-                        <FieldLabel htmlFor="wiz-store-desc">Description</FieldLabel>
-                        <Textarea
-                          id="wiz-store-desc"
-                          value={wizDescription}
-                          placeholder="Optional administrative notes for this store..."
-                          onChange={(e) => setWizDescription(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="rounded-xl border border-border-subtle bg-bg-panel/60 p-3.5">
-                        <Switch
-                          checked={wizEnabled}
-                          onCheckedChange={setWizEnabled}
-                          label="Enable Store Immediately"
-                          description="Disabled stores remain registered in the catalog without serving OGC requests."
-                        />
-                      </div>
-
-                      {platform.isDesktop() && (
-                        <div className="rounded-xl border border-accent/30 bg-accent-soft/30 p-3 text-[11px] text-text-secondary">
-                          Desktop Workstation detected: file and directory fields include native zero-copy file picker buttons.
-                        </div>
-                      )}
                     </div>
+                  ) : (
+                    <DataTable
+                      data={filteredStores}
+                      columns={columns}
+                      loading={storesQuery.isLoading}
+                      maxHeight={400}
+                      className="border-0 rounded-none rounded-b-xl"
+                      getRowId={(r) => r.id}
+                      onRowClick={(st) =>
+                        setSelectedEntity({
+                          kind: 'store',
+                          id: st.id,
+                          name: st.name,
+                          workspaceId: st.workspace_id,
+                          workspaceName: st.workspace_name ?? wsNameById.get(st.workspace_id),
+                        })
+                      }
+                      onRowDoubleClick={(st) => openEditStore(st)}
+                      emptyMessage="当前筛选条件下暂无数据存储，请清空搜索词或从下方驱动市场新建连接。"
+                    />
+                  )}
+                </CardContent>
+              </Card>
 
-                    <div className="lg:col-span-3">
-                      <Card>
-                        <CardHeader className="py-2.5">
-                          <CardTitle className="text-xs">
-                            {selectedDescriptor.name} Connection Parameters
-                          </CardTitle>
-                          <Badge variant="secondary" className="font-mono">
-                            {selectedDescriptor.kind}
-                          </Badge>
-                        </CardHeader>
-                        <CardContent className="p-4">
-                          <JsonSchemaForm
-                            schema={selectedDescriptor.json_schema}
-                            value={wizParams}
-                            errors={wizErrors}
-                            onChange={(next) => {
-                              setWizParams(next);
-                              setWizErrors({});
-                              setTestResult(null);
-                            }}
-                          />
-                        </CardContent>
-                      </Card>
+              {/* Quick-Start Connector Gallery */}
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent/20">
+                      <Sparkles className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <CardTitle>空间数据源驱动库</CardTitle>
+                      <p className="text-xs text-text-secondary mt-0.5">
+                        纯 Rust 原生驱动，涵盖空间数据库、矢量文件、遥感影像与云原生格式，点击任意卡片即可立即接入。
+                      </p>
                     </div>
                   </div>
-                )}
+                  <Badge variant="outline">{kpiStats.availableDrivers} 个驱动就绪</Badge>
+                </CardHeader>
+                <CardContent className="p-6">{renderConnectorGallery('quick-launch')}</CardContent>
+              </Card>
+            </div>
+          )}
 
-                {/* STEP 3: Connection Speed Benchmark & Create Store */}
-                {wizardStep === 3 && selectedDescriptor && (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 rounded-xl border border-border-subtle bg-bg-panel/60 p-4 text-xs">
-                      <div>
-                        <div className="text-[11px] text-text-muted">Workspace</div>
-                        <div className="mt-1 font-semibold text-text-primary">
-                          {wsNameById.get(wizWorkspaceId) ?? wizWorkspaceId}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[11px] text-text-muted">Store Name</div>
-                        <div className="mt-1 font-mono font-semibold text-text-primary">
-                          {wizName}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[11px] text-text-muted">Connector Driver</div>
-                        <div className="mt-1 flex items-center gap-1.5">
-                          <span className="font-medium text-text-primary">
-                            {selectedDescriptor.name}
-                          </span>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[11px] text-text-muted">Initial State</div>
-                        <div className="mt-1">
-                          <StatusPill enabled={wizEnabled} />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Speed Test & Security Banner */}
-                    <div className="rounded-xl border border-border-subtle bg-bg-surface p-4 space-y-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <Button
-                            variant="secondary"
-                            loading={testConnMutation.isPending}
-                            leftIcon={<Play className="h-3.5 w-3.5 text-status-ok" />}
-                            onClick={() => {
-                              if (!wizKind) return;
-                              testConnMutation.mutate(
-                                { kind: wizKind, connection_params: wizParams },
-                                {
-                                  onSuccess: (res) => setTestResult(res),
-                                  onError: (err) =>
-                                    setTestResult({
-                                      ok: false,
-                                      latency_ms: 0,
-                                      message:
-                                        err instanceof Error ? err.message : 'Connection failed',
-                                    }),
-                                },
-                              );
-                            }}
-                          >
-                            Test Connection & Latency
-                          </Button>
-                          {testResult?.ok && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-status-ok/40 bg-status-ok-soft px-3 py-1 text-xs font-semibold text-status-ok tabular-nums">
-                              <Gauge className="h-3.5 w-3.5" />
-                              {testResult.latency_ms.toFixed(1)} ms
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
-                          <ShieldCheck className="h-3.5 w-3.5 text-status-ok shrink-0" />
-                          <span>
-                            Secrets encrypted at rest with AES-256-GCM and redacted on read (SEC-12).
-                          </span>
-                        </div>
-                      </div>
-
-                      {testResult && (
+          {/* MODE B: Full Figma Screen 05 4-Step Data Store Wizard */}
+          {pageMode === 'wizard' && (
+            <div className="space-y-6">
+              {/* 4-Step Visual Progress Stepper */}
+              <div className="rounded-xl border border-border-subtle bg-bg-surface p-5 shadow-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {WIZARD_STEPS.map((item) => {
+                    const isActive = wizardStep === item.step;
+                    const isCompleted = wizardStep > item.step;
+                    const canJumpBack = isCompleted && wizardStep < 4;
+                    return (
+                      <button
+                        key={item.step}
+                        type="button"
+                        disabled={!canJumpBack}
+                        onClick={() => canJumpBack && setWizardStep(item.step)}
+                        className={cn(
+                          'flex items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-all',
+                          isActive
+                            ? 'border-accent bg-accent-soft/30 ring-1 ring-accent/30'
+                            : isCompleted
+                              ? 'border-status-ok/35 bg-status-ok-soft/60 hover:bg-status-ok-soft cursor-pointer'
+                              : 'border-border-subtle bg-bg-panel/50 opacity-75',
+                          !canJumpBack && 'cursor-default',
+                        )}
+                      >
                         <div
                           className={cn(
-                            'rounded-xl border p-4 text-xs space-y-2',
-                            testResult.ok
-                              ? 'border-status-ok/40 bg-status-ok-soft'
-                              : 'border-status-err/40 bg-status-err-soft',
+                            'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums',
+                            isActive
+                              ? 'bg-accent text-text-inverse shadow-xs'
+                              : isCompleted
+                                ? 'bg-status-ok text-text-inverse'
+                                : 'border border-border-default bg-bg-surface text-text-muted',
                           )}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 font-semibold text-text-primary">
-                              {testResult.ok ? (
-                                <CheckCircle2 className="h-4 w-4 text-status-ok" />
-                              ) : (
-                                <XCircle className="h-4 w-4 text-status-err" />
-                              )}
-                              <span>
-                                {testResult.ok ? 'Connection Verified' : 'Connection Test Failed'}
-                              </span>
-                            </div>
+                          {isCompleted ? <Check className="h-4 w-4" /> : item.step}
+                        </div>
+                        <div className="min-w-0">
+                          <div
+                            className={cn(
+                              'text-sm font-semibold truncate',
+                              isActive
+                                ? 'text-accent'
+                                : isCompleted
+                                  ? 'text-status-ok'
+                                  : 'text-text-secondary',
+                            )}
+                          >
+                            {item.title}
+                          </div>
+                          <div className="text-xs text-text-muted truncate mt-0.5">{item.subtitle}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                            {testResult.ok && (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Badge variant="success" dot className="tabular-nums">
-                                  <Gauge className="h-3 w-3" />
-                                  Latency {testResult.latency_ms.toFixed(1)} ms
-                                </Badge>
-                                {testResult.detected_layers !== undefined && (
-                                  <Badge variant="info" className="tabular-nums">
-                                    {testResult.detected_layers} dataset(s) detected
-                                  </Badge>
+              {/* Step Body Container */}
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Badge variant="default">第 {wizardStep} / 4 步</Badge>
+                    <CardTitle className="truncate">
+                      {wizardStep === 1
+                        ? '选择目标工作区与数据源连接器'
+                        : wizardStep === 2
+                          ? `配置 ${selectedDescriptor?.name ?? '数据存储'} 连接参数`
+                          : wizardStep === 3
+                            ? '测试连接延迟并创建存储'
+                            : `从 ${createdStore?.name ?? '数据存储'} 批量发布图层`}
+                    </CardTitle>
+                  </div>
+                  {selectedDescriptor && (
+                    <Badge variant="secondary" className="font-mono">
+                      {selectedDescriptor.kind}
+                    </Badge>
+                  )}
+                </CardHeader>
+
+                <CardContent className="p-6 space-y-6">
+                  {/* STEP 1: Workspace + Categorized Connector Gallery */}
+                  {wizardStep === 1 && (
+                    <div className="space-y-6">
+                      <div className="rounded-xl border border-border-subtle bg-bg-panel/70 p-5 flex flex-wrap items-end justify-between gap-4">
+                        <div className="w-full max-w-md">
+                          <FieldLabel required hint="新建的数据存储将归属于此工作区">
+                            目标工作区
+                          </FieldLabel>
+                          <Select
+                            value={wizWorkspaceId}
+                            onValueChange={setWizWorkspaceId}
+                            placeholder="请选择工作区..."
+                            options={workspaces.map((w) => ({
+                              value: w.id,
+                              label: w.name,
+                              description: w.namespace_uri,
+                            }))}
+                          />
+                          {workspaces.length === 0 && (
+                            <div className="mt-2.5 flex items-center gap-2.5 text-xs text-status-warn">
+                              <span>请先创建一个工作区后再添加数据存储。</span>
+                              <Button
+                                size="xs"
+                                variant="outline"
+                                onClick={() => navigate('/workspaces')}
+                              >
+                                前往创建工作区
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+
+                        {selectedWorkspace && (
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                            <code className="rounded-md border border-border-subtle bg-bg-surface px-2.5 py-1.5 font-mono text-xs text-text-secondary">
+                              {selectedWorkspace.namespace_uri}
+                            </code>
+                            {selectedWorkspace.is_default && <Badge variant="default">默认</Badge>}
+                            {selectedWorkspace.isolated && <Badge variant="warning">隔离</Badge>}
+                          </div>
+                        )}
+                      </div>
+
+                      {renderConnectorGallery('wizard-select')}
+                    </div>
+                  )}
+
+                  {/* STEP 2: Store Metadata + Dynamic JsonSchemaForm */}
+                  {wizardStep === 2 && selectedDescriptor && (
+                    <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                      <div className="lg:col-span-2 space-y-4">
+                        {/* Selected Driver Summary */}
+                        <div className="rounded-xl border border-accent/30 bg-accent-soft/20 p-4 flex items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1.5">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-semibold text-text-primary">
+                                {selectedDescriptor.name}
+                              </span>
+                              <Badge variant="default" className="font-mono">
+                                {selectedDescriptor.kind}
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-text-secondary leading-relaxed">
+                              {selectedDescriptor.description}
+                            </p>
+                          </div>
+                          <Button size="xs" variant="outline" onClick={() => setWizardStep(1)}>
+                            更换
+                          </Button>
+                        </div>
+
+                        <div>
+                          <FieldLabel required htmlFor="wiz-store-name">
+                            数据存储名称
+                          </FieldLabel>
+                          <Input
+                            id="wiz-store-name"
+                            value={wizName}
+                            placeholder="例如 postgis_prod"
+                            onChange={(e) => setWizName(e.target.value)}
+                          />
+                        </div>
+
+                        <div>
+                          <FieldLabel htmlFor="wiz-store-desc">备注说明</FieldLabel>
+                          <Textarea
+                            id="wiz-store-desc"
+                            value={wizDescription}
+                            placeholder="填写此数据存储的业务用途或数据源位置说明（选填）..."
+                            onChange={(e) => setWizDescription(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="rounded-xl border border-border-subtle bg-bg-panel/60 p-4">
+                          <Switch
+                            checked={wizEnabled}
+                            onCheckedChange={setWizEnabled}
+                            label="创建后立即启用"
+                            description="停用状态的存储将保留在目录中，但不响应外部 OGC 查询。"
+                          />
+                        </div>
+
+                        {platform.isDesktop() && (
+                          <div className="rounded-xl border border-accent/30 bg-accent-soft/30 p-3.5 text-xs text-text-secondary leading-relaxed">
+                            桌面工作站模式：右侧文件路径输入框支持原生弹窗直选本地文件，零拷贝读取。
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="lg:col-span-3">
+                        <Card>
+                          <CardHeader>
+                            <CardTitle>{selectedDescriptor.name} 连接参数</CardTitle>
+                            <Badge variant="secondary" className="font-mono">
+                              {selectedDescriptor.kind}
+                            </Badge>
+                          </CardHeader>
+                          <CardContent className="p-5">
+                            <JsonSchemaForm
+                              schema={selectedDescriptor.json_schema}
+                              value={wizParams}
+                              errors={wizErrors}
+                              onChange={(next) => {
+                                setWizParams(next);
+                                setWizErrors({});
+                                setTestResult(null);
+                              }}
+                            />
+                          </CardContent>
+                        </Card>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 3: Connection Speed Benchmark & Create Store */}
+                  {wizardStep === 3 && selectedDescriptor && (
+                    <div className="space-y-5">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 rounded-xl border border-border-subtle bg-bg-panel/60 p-5 text-sm">
+                        <div>
+                          <div className="text-xs text-text-muted">目标工作区</div>
+                          <div className="mt-1 font-semibold text-text-primary">
+                            {wsNameById.get(wizWorkspaceId) ?? wizWorkspaceId}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-text-muted">存储名称</div>
+                          <div className="mt-1 font-mono font-semibold text-text-primary">
+                            {wizName}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-text-muted">连接驱动</div>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span className="font-medium text-text-primary">
+                              {selectedDescriptor.name}
+                            </span>
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-text-muted">初始状态</div>
+                          <div className="mt-1">
+                            <StatusPill enabled={wizEnabled} trueLabel="已启用" falseLabel="已停用" />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Speed Test & Security Banner */}
+                      <div className="rounded-xl border border-border-subtle bg-bg-surface p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <Button
+                              variant="secondary"
+                              loading={testConnMutation.isPending}
+                              leftIcon={<Play className="h-4 w-4 text-status-ok" />}
+                              onClick={() => {
+                                if (!wizKind) return;
+                                testConnMutation.mutate(
+                                  { kind: wizKind, connection_params: wizParams },
+                                  {
+                                    onSuccess: (res) => setTestResult(res),
+                                    onError: (err) =>
+                                      setTestResult({
+                                        ok: false,
+                                        latency_ms: 0,
+                                        message:
+                                          err instanceof Error ? err.message : '连接测试失败',
+                                      }),
+                                  },
+                                );
+                              }}
+                            >
+                              测试连通性与响应延迟
+                            </Button>
+                            {testResult?.ok && (
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-status-ok/40 bg-status-ok-soft px-3 py-1 text-xs font-semibold text-status-ok tabular-nums">
+                                <Gauge className="h-3.5 w-3.5" />
+                                {testResult.latency_ms.toFixed(1)} ms
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2 text-xs text-text-muted">
+                            <ShieldCheck className="h-4 w-4 text-status-ok shrink-0" />
+                            <span>密码等敏感凭据采用 AES-256-GCM 静态加密存储且读取脱敏。</span>
+                          </div>
+                        </div>
+
+                        {testResult && (
+                          <div
+                            className={cn(
+                              'rounded-xl border p-4 text-sm space-y-2',
+                              testResult.ok
+                                ? 'border-status-ok/40 bg-status-ok-soft'
+                                : 'border-status-err/40 bg-status-err-soft',
+                            )}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 font-semibold text-text-primary">
+                                {testResult.ok ? (
+                                  <CheckCircle2 className="h-4 w-4 text-status-ok" />
+                                ) : (
+                                  <XCircle className="h-4 w-4 text-status-err" />
                                 )}
+                                <span>
+                                  {testResult.ok ? '连接验证通过' : '连接测试失败'}
+                                </span>
+                              </div>
+
+                              {testResult.ok && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Badge variant="success" dot className="tabular-nums">
+                                    <Gauge className="h-3 w-3" />
+                                    延迟 {testResult.latency_ms.toFixed(1)} ms
+                                  </Badge>
+                                  {testResult.detected_layers !== undefined && (
+                                    <Badge variant="info" className="tabular-nums">
+                                      发现 {testResult.detected_layers} 个数据集
+                                    </Badge>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            <div className="text-text-secondary">{testResult.message}</div>
+                            {testResult.server_version && (
+                              <div className="text-xs font-mono text-text-muted">
+                                引擎版本: {testResult.server_version}
                               </div>
                             )}
                           </div>
-                          <div className="text-text-secondary">{testResult.message}</div>
-                          {testResult.server_version && (
-                            <div className="text-[11px] font-mono text-text-muted">
-                              Engine: {testResult.server_version}
-                            </div>
-                          )}
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* STEP 4: Batch Native Layer Publishing Panel */}
-                {wizardStep === 4 && createdStore && renderNativeLayersPanel(createdStore)}
-              </CardContent>
-            </Card>
+                  {/* STEP 4: Batch Native Layer Publishing Panel */}
+                  {wizardStep === 4 && createdStore && renderNativeLayersPanel(createdStore)}
+                </CardContent>
+              </Card>
 
-            {/* Wizard Action Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 shadow-xs">
-              <div>
-                {wizardStep > 1 && wizardStep < 4 ? (
-                  <Button
-                    variant="ghost"
-                    leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-                    onClick={() =>
-                      setWizardStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))
-                    }
-                  >
-                    Back
-                  </Button>
-                ) : (
-                  <Button variant="ghost" onClick={() => setPageMode('stores')}>
-                    {wizardStep === 4 ? 'Finish Without Publishing' : 'Cancel'}
-                  </Button>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                {wizardStep > 1 && wizardStep < 4 && (
-                  <Button variant="ghost" onClick={() => setPageMode('stores')}>
-                    Cancel
-                  </Button>
-                )}
-
-                {wizardStep === 1 && (
-                  <Button
-                    variant="primary"
-                    disabled={!wizWorkspaceId || !wizKind}
-                    rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                    onClick={() => setWizardStep(2)}
-                  >
-                    Configure Parameters
-                  </Button>
-                )}
-
-                {wizardStep === 2 && (
-                  <Button
-                    variant="primary"
-                    rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                    onClick={() => {
-                      if (!wizName.trim()) {
-                        toast.error('Validation error', 'Store name is required');
-                        return;
+              {/* Wizard Action Footer */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-surface px-5 py-4 shadow-xs">
+                <div>
+                  {wizardStep > 1 && wizardStep < 4 ? (
+                    <Button
+                      variant="ghost"
+                      leftIcon={<ArrowLeft className="h-4 w-4" />}
+                      onClick={() =>
+                        setWizardStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))
                       }
-                      if (selectedDescriptor) {
-                        const errs = validateJsonSchemaValue(
-                          selectedDescriptor.json_schema,
-                          wizParams,
-                        );
-                        if (Object.keys(errs).length > 0) {
-                          setWizErrors(errs);
-                          toast.error(
-                            'Invalid connection parameters',
-                            'Please fix highlighted fields.',
-                          );
+                    >
+                      上一步
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" onClick={() => setPageMode('stores')}>
+                      {wizardStep === 4 ? '暂不发布，返回列表' : '取消'}
+                    </Button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  {wizardStep > 1 && wizardStep < 4 && (
+                    <Button variant="ghost" onClick={() => setPageMode('stores')}>
+                      取消
+                    </Button>
+                  )}
+
+                  {wizardStep === 1 && (
+                    <Button
+                      variant="primary"
+                      disabled={!wizWorkspaceId || !wizKind}
+                      rightIcon={<ArrowRight className="h-4 w-4" />}
+                      onClick={() => setWizardStep(2)}
+                    >
+                      下一步：配置参数
+                    </Button>
+                  )}
+
+                  {wizardStep === 2 && (
+                    <Button
+                      variant="primary"
+                      rightIcon={<ArrowRight className="h-4 w-4" />}
+                      onClick={() => {
+                        if (!wizName.trim()) {
+                          toast.error('校验提示', '请先填写数据存储名称');
                           return;
                         }
-                      }
-                      setWizardStep(3);
-                    }}
-                  >
-                    Review & Test
-                  </Button>
-                )}
+                        if (selectedDescriptor) {
+                          const errs = validateJsonSchemaValue(
+                            selectedDescriptor.json_schema,
+                            wizParams,
+                          );
+                          if (Object.keys(errs).length > 0) {
+                            setWizErrors(errs);
+                            toast.error(
+                              '连接参数校验未通过',
+                              '请检查高亮提示的必填字段。',
+                            );
+                            return;
+                          }
+                        }
+                        setWizardStep(3);
+                      }}
+                    >
+                      下一步：测速与确认
+                    </Button>
+                  )}
 
-                {wizardStep === 3 && (
-                  <Button
-                    variant="primary"
-                    loading={createStoreMutation.isPending}
-                    rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                    onClick={() => createStoreMutation.mutate()}
-                  >
-                    Create Store & Discover Layers
-                  </Button>
-                )}
+                  {wizardStep === 3 && (
+                    <Button
+                      variant="primary"
+                      loading={createStoreMutation.isPending}
+                      rightIcon={<ArrowRight className="h-4 w-4" />}
+                      onClick={() => createStoreMutation.mutate()}
+                    >
+                      创建存储并扫描图层
+                    </Button>
+                  )}
 
-                {wizardStep === 4 && createdStore && (
-                  <Button
-                    variant="primary"
-                    loading={publishMutation.isPending}
-                    disabled={selectedNativeCount === 0}
-                    leftIcon={<Layers className="h-3.5 w-3.5" />}
-                    onClick={() => publishMutation.mutate(createdStore)}
-                  >
-                    {selectedNativeCount === 1
-                      ? 'One-Step Publish (1 Layer)'
-                      : `Batch Publish (${selectedNativeCount} Layers)`}
-                  </Button>
-                )}
+                  {wizardStep === 4 && createdStore && (
+                    <Button
+                      variant="primary"
+                      loading={publishMutation.isPending}
+                      disabled={selectedNativeCount === 0}
+                      leftIcon={<Layers className="h-4 w-4" />}
+                      onClick={() => publishMutation.mutate(createdStore)}
+                    >
+                      {selectedNativeCount === 1
+                        ? '一键发布选中的 1 个图层'
+                        : `批量发布选中的 ${selectedNativeCount} 个图层`}
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Edit Existing Store Dialog */}
@@ -2264,9 +2276,9 @@ export function StoresPage() {
 
             {editDescriptor && (
               <Card>
-                <CardHeader className="py-2.5">
-                  <CardTitle className="text-xs">
-                    Connection Parameters ({editDescriptor.kind})
+                <CardHeader>
+                  <CardTitle>
+                    连接参数 ({editDescriptor.kind})
                   </CardTitle>
                   <Button
                     size="xs"

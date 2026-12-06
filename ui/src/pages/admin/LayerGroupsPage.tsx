@@ -515,17 +515,17 @@ export function LayerGroupsPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="图层组可视化编排器"
-        subtitle="通过 3 栏工作台编排 SINGLE / OPAQUE / NAMED / CONTAINER / EO 合成模式，拖拽调整叠放顺序、覆盖样式并实时预览合成效果。"
-        icon={<Layers className="h-4 w-4" />}
+        title="图层组可视化编排"
+        subtitle="将多个矢量、栅格或子图层组打包为一个复合服务，支持拖拽调整叠放顺序、覆盖单个图层样式并实时预览合成效果。"
+        icon={<Layers className="h-5 w-5" />}
         badge={<Badge variant="secondary" className="tabular-nums">{groups.length} 个图层组</Badge>}
         actions={
           <>
             <RefreshButton loading={groupsQuery.isFetching} onClick={invalidate} label="刷新" />
             <Button
-              size="sm"
+              size="md"
               variant="primary"
-              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              leftIcon={<Plus className="h-4 w-4" />}
               onClick={handleCreateNew}
             >
               新建图层组
@@ -537,28 +537,27 @@ export function LayerGroupsPage() {
       <div className="flex-1 overflow-hidden">
         <SplitPane
           direction="horizontal"
-          defaultSize={252}
-          minSize={216}
-          maxSize={380}
+          defaultSize={292}
+          minSize={244}
+          maxSize={400}
           first={
             /* COLUMN 1: Left Layer Groups List */
             <div className="flex h-full flex-col border-r border-border-subtle bg-bg-panel/60">
-              <div className="p-3 space-y-2.5 border-b border-border-subtle bg-bg-surface/60">
+              <div className="p-4 space-y-3 border-b border-border-subtle bg-bg-surface/60">
                 <Input
-                  inputSize="sm"
-                  leftIcon={<Search className="h-3.5 w-3.5" />}
+                  leftIcon={<Search className="h-4 w-4" />}
                   placeholder="搜索图层组名称、模式..."
                   value={search}
                   clearable
                   onClear={() => setSearch('')}
                   onChange={(e) => setSearch(e.target.value)}
                 />
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => setModeFilter('ALL')}
                     className={cn(
-                      'rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer',
+                      'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                       modeFilter === 'ALL'
                         ? 'border-accent bg-accent-soft text-accent'
                         : 'border-border-subtle bg-bg-surface text-text-muted hover:text-text-primary',
@@ -572,7 +571,7 @@ export function LayerGroupsPage() {
                       type="button"
                       onClick={() => setModeFilter(m.value)}
                       className={cn(
-                        'rounded-full border px-2 py-0.5 text-[10px] font-mono font-medium transition-colors cursor-pointer',
+                        'rounded-full border px-2.5 py-1 text-xs font-mono font-medium transition-colors cursor-pointer',
                         modeFilter === m.value
                           ? 'border-accent bg-accent-soft text-accent'
                           : 'border-border-subtle bg-bg-surface text-text-muted hover:text-text-primary',
@@ -584,13 +583,22 @@ export function LayerGroupsPage() {
                 </div>
               </div>
 
-              <div className="flex-1 overflow-auto p-2 space-y-1.5">
+              <div className="flex-1 overflow-auto p-3 space-y-2">
                 {filteredGroups.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center gap-2 p-8 text-center">
-                    <Layers className="h-6 w-6 text-text-subtle" />
-                    <div className="text-xs text-text-muted">暂无匹配的图层组</div>
-                    <Button size="xs" variant="outline" onClick={handleCreateNew}>
-                      立即新建
+                  <div className="flex flex-col items-center justify-center gap-3 p-8 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent border border-accent/25">
+                      <Layers className="h-6 w-6" />
+                    </div>
+                    <div className="text-sm font-semibold text-text-primary">
+                      {groups.length === 0 ? '还没有图层组' : '暂无匹配的图层组'}
+                    </div>
+                    <p className="text-xs text-text-secondary leading-relaxed">
+                      {groups.length === 0
+                        ? '把多个底图与专题图层组合成一套统一服务。'
+                        : '试试清空筛选词或切换模式分类。'}
+                    </p>
+                    <Button size="sm" variant="primary" onClick={handleCreateNew}>
+                      新建图层组
                     </Button>
                   </div>
                 ) : (
@@ -613,10 +621,10 @@ export function LayerGroupsPage() {
                           });
                         }}
                         className={cn(
-                          'w-full rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
+                          'w-full rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer',
                           active
                             ? 'border-accent/60 bg-accent-soft/60 shadow-xs'
-                            : 'border-transparent bg-bg-surface/40 hover:bg-bg-hover/80 hover:border-border-subtle',
+                            : 'border-transparent bg-bg-surface/60 hover:bg-bg-hover/80 hover:border-border-subtle',
                         )}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -632,7 +640,7 @@ export function LayerGroupsPage() {
                             />
                             <span
                               className={cn(
-                                'text-xs font-semibold truncate',
+                                'text-sm font-semibold truncate',
                                 active ? 'text-accent' : 'text-text-primary',
                               )}
                             >
@@ -641,18 +649,18 @@ export function LayerGroupsPage() {
                           </div>
                           <Badge
                             variant={modeMeta.variant}
-                            className="font-mono text-[9px] px-1.5 py-0 shrink-0"
+                            className="font-mono shrink-0"
                           >
                             {g.mode}
                           </Badge>
                         </div>
 
-                        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-text-muted">
-                          <span className="truncate flex items-center gap-1">
-                            <Folder className="h-3 w-3 text-text-subtle shrink-0" />
+                        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-text-muted">
+                          <span className="truncate flex items-center gap-1.5">
+                            <Folder className="h-3.5 w-3.5 text-text-subtle shrink-0" />
                             {g.workspace_name ?? '全局作用域'}
                           </span>
-                          <Badge variant="secondary" className="text-[10px] py-0 tabular-nums shrink-0">
+                          <Badge variant="secondary" className="tabular-nums shrink-0">
                             {g.items.length} 图层
                           </Badge>
                         </div>
@@ -667,9 +675,9 @@ export function LayerGroupsPage() {
             draft ? (
               <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
                 {/* Editor Top Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-5 py-2.5">
-                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                    <span className="text-sm font-semibold text-text-primary truncate">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-6 py-3.5">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                    <span className="text-base font-semibold text-text-primary truncate">
                       {draft.id ? draft.name : '新建图层组'}
                     </span>
                     {activeModeMeta && (
@@ -690,9 +698,9 @@ export function LayerGroupsPage() {
                   <div className="flex items-center gap-2 shrink-0">
                     {draft.id && draft.name && draft.mode !== 'CONTAINER' && (
                       <Button
-                        size="sm"
+                        size="md"
                         variant="outline"
-                        leftIcon={<MapIcon className="h-3.5 w-3.5" />}
+                        leftIcon={<MapIcon className="h-4 w-4" />}
                         onClick={() => {
                           const target = activeWorkspaceName
                             ? `${activeWorkspaceName}:${draft.name}`
@@ -705,21 +713,21 @@ export function LayerGroupsPage() {
                     )}
                     {draft.id && (
                       <Button
-                        size="sm"
+                        size="md"
                         variant="destructive"
                         loading={deleteMutation.isPending}
-                        leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                        leftIcon={<Trash2 className="h-4 w-4" />}
                         onClick={() => draft.id && deleteMutation.mutate(draft.id)}
                       >
                         删除
                       </Button>
                     )}
                     <Button
-                      size="sm"
+                      size="md"
                       variant="primary"
                       loading={saveMutation.isPending}
                       disabled={!draft.name.trim()}
-                      leftIcon={<Save className="h-3.5 w-3.5" />}
+                      leftIcon={<Save className="h-4 w-4" />}
                       onClick={() => saveMutation.mutate(draft)}
                     >
                       保存图层组
@@ -732,17 +740,17 @@ export function LayerGroupsPage() {
                   <SplitPane
                     direction="horizontal"
                     primary="second"
-                    defaultSize={312}
-                    minSize={248}
+                    defaultSize={344}
+                    minSize={280}
                     maxSize={520}
                     first={
                       /* COLUMN 2: Center Mode Capsules + Draggable Stack Cards + Union BBox + Metadata */
-                      <div className="h-full overflow-auto p-4 space-y-4">
+                      <div className="h-full overflow-auto p-6 space-y-6">
                         {/* 1. Mode Switcher Capsule Group (5 Modes) */}
                         <Card>
-                          <CardHeader className="py-2.5">
-                            <CardTitle className="flex items-center gap-1.5 text-xs">
-                              <Sparkles className="h-3.5 w-3.5 text-accent" />
+                          <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                              <Sparkles className="h-4 w-4 text-accent" />
                               图层组合成模式 (5 Modes)
                             </CardTitle>
                             {activeModeMeta && (
@@ -751,8 +759,8 @@ export function LayerGroupsPage() {
                               </Badge>
                             )}
                           </CardHeader>
-                          <CardContent className="space-y-3">
-                            <div className="flex flex-wrap gap-1.5 rounded-xl border border-border-subtle bg-bg-panel/70 p-1.5">
+                          <CardContent className="p-5 space-y-4">
+                            <div className="flex flex-wrap gap-2 rounded-xl border border-border-subtle bg-bg-panel/70 p-2">
                               {GROUP_MODES.map((m) => {
                                 const isActive = draft.mode === m.value;
                                 return (
@@ -761,7 +769,7 @@ export function LayerGroupsPage() {
                                     type="button"
                                     onClick={() => setDraft({ ...draft, mode: m.value })}
                                     className={cn(
-                                      'flex-1 min-w-[100px] rounded-lg border px-3 py-2 text-left transition-all cursor-pointer',
+                                      'flex-1 min-w-[110px] rounded-lg border px-3.5 py-2.5 text-left transition-all cursor-pointer',
                                       isActive
                                         ? 'border-accent bg-bg-surface shadow-xs ring-1 ring-accent/30'
                                         : 'border-transparent bg-transparent hover:bg-bg-hover/70',
@@ -770,17 +778,17 @@ export function LayerGroupsPage() {
                                     <div className="flex items-center justify-between gap-1">
                                       <span
                                         className={cn(
-                                          'font-mono text-xs font-semibold',
+                                          'font-mono text-sm font-semibold',
                                           isActive ? 'text-accent' : 'text-text-primary',
                                         )}
                                       >
                                         {m.label}
                                       </span>
                                       {isActive && (
-                                        <span className="h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
+                                        <span className="h-2 w-2 rounded-full bg-accent shrink-0" />
                                       )}
                                     </div>
-                                    <div className="mt-0.5 text-[10px] text-text-muted truncate">
+                                    <div className="mt-1 text-xs text-text-muted truncate">
                                       {m.zhLabel}
                                     </div>
                                   </button>
@@ -789,7 +797,7 @@ export function LayerGroupsPage() {
                             </div>
 
                             {activeModeMeta && (
-                              <div className="rounded-lg border border-border-subtle bg-bg-panel/40 px-3 py-2 text-[11px] text-text-secondary">
+                              <div className="rounded-xl border border-border-subtle bg-bg-panel/40 px-4 py-3 text-sm text-text-secondary leading-relaxed">
                                 <span className="font-mono font-semibold text-accent mr-1.5">
                                   {activeModeMeta.label}:
                                 </span>
@@ -801,10 +809,10 @@ export function LayerGroupsPage() {
 
                         {/* 2. Draggable Stack Order Cards (Bottom -> Top) & Style Overrides */}
                         <Card>
-                          <CardHeader className="py-2.5">
+                          <CardHeader>
                             <div className="flex items-center gap-2">
-                              <Layers className="h-3.5 w-3.5 text-accent" />
-                              <CardTitle className="text-xs">
+                              <Layers className="h-4 w-4 text-accent" />
+                              <CardTitle>
                                 拖拽叠放顺序编排（01 底层 → 顶层）与样式覆盖
                               </CardTitle>
                             </div>
@@ -812,13 +820,12 @@ export function LayerGroupsPage() {
                               {draft.items.length} 项成员
                             </Badge>
                           </CardHeader>
-                          <CardContent className="space-y-3.5">
+                          <CardContent className="p-5 space-y-4">
                             {/* Append Member Toolbar */}
-                            <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 p-3">
-                              <div className="w-32">
+                            <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
+                              <div className="w-36">
                                 <FieldLabel>成员类型</FieldLabel>
                                 <Select
-                                  size="sm"
                                   value={addKind}
                                   onValueChange={(v) => {
                                     setAddKind(v as 'LAYER' | 'GROUP');
@@ -830,12 +837,11 @@ export function LayerGroupsPage() {
                                   ]}
                                 />
                               </div>
-                              <div className="flex-1 min-w-[200px]">
+                              <div className="flex-1 min-w-[220px]">
                                 <FieldLabel>
                                   选择目标{addKind === 'LAYER' ? '图层' : '嵌套图层组'}
                                 </FieldLabel>
                                 <Select
-                                  size="sm"
                                   value={addTargetId}
                                   onValueChange={setAddTargetId}
                                   placeholder={`请选择要追加的${addKind === 'LAYER' ? '图层' : '图层组'}...`}
@@ -857,10 +863,10 @@ export function LayerGroupsPage() {
                                 />
                               </div>
                               <Button
-                                size="sm"
+                                size="md"
                                 variant="secondary"
                                 disabled={!addTargetId}
-                                leftIcon={<Plus className="h-3.5 w-3.5" />}
+                                leftIcon={<Plus className="h-4 w-4" />}
                                 onClick={handleAddItem}
                               >
                                 追加至叠放栈
@@ -868,15 +874,15 @@ export function LayerGroupsPage() {
                             </div>
 
                             {/* Draggable Cards */}
-                            <div className="space-y-2">
+                            <div className="space-y-3">
                               {draft.items.length === 0 ? (
-                                <div className="rounded-xl border border-dashed border-border-default bg-bg-panel/40 p-8 text-center space-y-1.5">
-                                  <Layers className="h-6 w-6 text-text-subtle mx-auto" />
-                                  <div className="text-xs font-medium text-text-primary">
+                                <div className="rounded-xl border border-dashed border-border-default bg-bg-panel/40 p-10 text-center space-y-2">
+                                  <Layers className="h-7 w-7 text-text-subtle mx-auto" />
+                                  <div className="text-sm font-semibold text-text-primary">
                                     叠放栈暂无成员图层
                                   </div>
-                                  <p className="text-[11px] text-text-muted">
-                                    从上方添加矢量/栅格图层或嵌套图层组，拖动卡片手柄即可实时调整上下覆盖顺序。
+                                  <p className="text-xs text-text-secondary max-w-md mx-auto leading-relaxed">
+                                    从上方下拉框选择矢量/栅格图层或嵌套图层组并追加，拖动卡片手柄即可实时调整上下覆盖顺序。
                                   </p>
                                 </div>
                               ) : (
@@ -931,7 +937,7 @@ export function LayerGroupsPage() {
                                         setDragOverIndex(null);
                                       }}
                                       className={cn(
-                                        'group rounded-xl border bg-bg-surface px-3 py-2.5 transition-all',
+                                        'group rounded-xl border bg-bg-surface px-4 py-3.5 transition-all',
                                         isDragging
                                           ? 'opacity-50 border-accent bg-accent-soft/40'
                                           : isDragOver
@@ -939,7 +945,7 @@ export function LayerGroupsPage() {
                                             : 'border-border-subtle hover:border-border-default hover:bg-bg-hover/40',
                                       )}
                                     >
-                                      <div className="flex flex-wrap items-center gap-2">
+                                      <div className="flex flex-wrap items-center gap-2.5">
                                         <GripVertical className="h-4 w-4 text-text-muted cursor-grab active:cursor-grabbing shrink-0" />
 
                                         {/* Order Index Pill: 01 · 底层 */}
@@ -951,44 +957,35 @@ export function LayerGroupsPage() {
                                                 ? 'info'
                                                 : 'secondary'
                                           }
-                                          className="font-mono text-[10px] shrink-0 tabular-nums"
+                                          className="font-mono shrink-0 tabular-nums"
                                         >
                                           {formatStackOrderLabel(idx, draft.items.length)}
                                         </Badge>
 
                                         {/* Layer/Group Name */}
-                                        <div className="min-w-[140px] flex-1">
-                                          <div className="flex items-center gap-1.5 flex-wrap">
-                                            <span className="font-mono text-xs font-semibold text-text-primary truncate">
+                                        <div className="min-w-[150px] flex-1">
+                                          <div className="flex items-center gap-2 flex-wrap">
+                                            <span className="font-mono text-sm font-semibold text-text-primary truncate">
                                               {displayName}
                                             </span>
                                             {/* Geometry / Raster / Nested Group Pill */}
-                                            <Badge
-                                              variant={geomPill.variant}
-                                              className="text-[10px] py-0"
-                                            >
+                                            <Badge variant={geomPill.variant}>
                                               {geomPill.label}
                                             </Badge>
                                             {targetLayer?.declared_srs && (
-                                              <span className="font-mono text-[10px] text-text-subtle">
+                                              <span className="font-mono text-xs text-text-subtle">
                                                 {targetLayer.declared_srs}
                                               </span>
                                             )}
                                           </div>
-                                          <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                                            <Palette className="h-3 w-3 text-text-subtle shrink-0" />
+                                          <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+                                            <Palette className="h-3.5 w-3.5 text-text-subtle shrink-0" />
                                             {overrideStyleName ? (
-                                              <Badge
-                                                variant="default"
-                                                className="text-[10px] py-0 font-mono"
-                                              >
+                                              <Badge variant="default" className="font-mono">
                                                 覆盖样式: {overrideStyleName}
                                               </Badge>
                                             ) : (
-                                              <Badge
-                                                variant="outline"
-                                                className="text-[10px] py-0 text-text-muted"
-                                              >
+                                              <Badge variant="outline" className="text-text-muted">
                                                 默认样式
                                                 {targetLayer?.default_style_name
                                                   ? ` (${targetLayer.default_style_name})`
@@ -999,7 +996,7 @@ export function LayerGroupsPage() {
                                         </div>
 
                                         {/* Style Override Selector */}
-                                        <div className="w-44 shrink-0">
+                                        <div className="w-48 shrink-0">
                                           <Select
                                             size="sm"
                                             value={item.override_style_id ?? '__default__'}
@@ -1024,7 +1021,7 @@ export function LayerGroupsPage() {
                                         </div>
 
                                         {/* Up / Down / Remove */}
-                                        <div className="flex items-center gap-0.5 shrink-0">
+                                        <div className="flex items-center gap-1 shrink-0">
                                           <Button
                                             size="icon-sm"
                                             variant="ghost"
@@ -1032,7 +1029,7 @@ export function LayerGroupsPage() {
                                             onClick={() => reorderItems(idx, idx - 1)}
                                             title="下移至更底层"
                                           >
-                                            <ArrowUp className="h-3.5 w-3.5" />
+                                            <ArrowUp className="h-4 w-4" />
                                           </Button>
                                           <Button
                                             size="icon-sm"
@@ -1041,7 +1038,7 @@ export function LayerGroupsPage() {
                                             onClick={() => reorderItems(idx, idx + 1)}
                                             title="上移至更顶层"
                                           >
-                                            <ArrowDown className="h-3.5 w-3.5" />
+                                            <ArrowDown className="h-4 w-4" />
                                           </Button>
                                           <Button
                                             size="icon-sm"
@@ -1057,7 +1054,7 @@ export function LayerGroupsPage() {
                                             }
                                             title="从叠放栈移除"
                                           >
-                                            <Trash2 className="h-3.5 w-3.5" />
+                                            <Trash2 className="h-4 w-4" />
                                           </Button>
                                         </div>
                                       </div>
@@ -1071,31 +1068,28 @@ export function LayerGroupsPage() {
 
                         {/* 3. Union Bounding Box Auto-Compute Strip */}
                         <Card>
-                          <CardHeader className="py-2.5">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <Globe className="h-3.5 w-3.5 text-accent" />
-                              <CardTitle className="text-xs">
-                                联合边界范围自动计算条 (Union BBox)
-                              </CardTitle>
-                              <Badge variant="outline" className="text-[10px] tabular-nums">
+                          <CardHeader>
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                              <Globe className="h-4 w-4 text-accent" />
+                              <CardTitle>联合边界范围自动计算条 (Union BBox)</CardTitle>
+                              <Badge variant="outline" className="tabular-nums">
                                 有效成员范围 {memberBoundsReadyCount}/{draft.items.length}
                               </Badge>
                             </div>
                             <Button
-                              size="xs"
+                              size="sm"
                               variant="primary"
-                              leftIcon={<Calculator className="h-3 w-3" />}
+                              leftIcon={<Calculator className="h-3.5 w-3.5" />}
                               onClick={computeUnionBounds}
                             >
                               自动计算联合范围
                             </Button>
                           </CardHeader>
-                          <CardContent className="space-y-3">
-                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                          <CardContent className="p-5 space-y-3">
+                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
                               <div>
                                 <FieldLabel>CRS</FieldLabel>
                                 <Input
-                                  inputSize="sm"
                                   className="font-mono"
                                   value={draft.bounds.crs ?? 'EPSG:4326'}
                                   onChange={(e) =>
@@ -1110,7 +1104,6 @@ export function LayerGroupsPage() {
                                 <div key={field}>
                                   <FieldLabel>{field.toUpperCase()}</FieldLabel>
                                   <Input
-                                    inputSize="sm"
                                     type="number"
                                     step="any"
                                     className="font-mono tabular-nums"
@@ -1133,11 +1126,11 @@ export function LayerGroupsPage() {
 
                         {/* 4. General Metadata & Publishing Switches */}
                         <Card>
-                          <CardHeader className="py-2.5">
-                            <CardTitle className="text-xs">基础信息与能力宣告</CardTitle>
+                          <CardHeader>
+                            <CardTitle>基础信息与能力宣告</CardTitle>
                           </CardHeader>
-                          <CardContent className="space-y-3.5">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <CardContent className="p-5 space-y-5">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div>
                                 <FieldLabel required>图层组名称 (Group Name)</FieldLabel>
                                 <Input
@@ -1179,8 +1172,8 @@ export function LayerGroupsPage() {
                               />
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                              <div className="rounded-lg border border-border-subtle bg-bg-panel/50 p-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                                 <Switch
                                   checked={draft.enabled}
                                   onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
@@ -1188,7 +1181,7 @@ export function LayerGroupsPage() {
                                   description="允许通过 WMS / WMTS 请求渲染和查询此图层组。"
                                 />
                               </div>
-                              <div className="rounded-lg border border-border-subtle bg-bg-panel/50 p-3">
+                              <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                                 <Switch
                                   checked={draft.advertised}
                                   onCheckedChange={(v) => setDraft({ ...draft, advertised: v })}
@@ -1203,14 +1196,14 @@ export function LayerGroupsPage() {
                     }
                     second={
                       /* COLUMN 3: Right Live Composite Preview (.gs-map-backdrop) */
-                      <div className="flex h-full flex-col overflow-auto border-l border-border-subtle bg-bg-panel/60 p-4 space-y-4">
+                      <div className="flex h-full flex-col overflow-auto border-l border-border-subtle bg-bg-panel/60 p-5 space-y-5">
                         <Card className="overflow-hidden">
-                          <CardHeader className="py-2.5 flex-wrap gap-2">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <Eye className="h-3.5 w-3.5 text-accent shrink-0" />
-                              <CardTitle className="text-xs truncate">实时合成预览</CardTitle>
+                          <CardHeader className="flex-wrap gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Eye className="h-4 w-4 text-accent shrink-0" />
+                              <CardTitle className="truncate">实时合成预览</CardTitle>
                             </div>
-                            <div className="flex items-center gap-1 shrink-0 ml-auto">
+                            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                               <Button
                                 size="icon-sm"
                                 variant="ghost"
@@ -1219,7 +1212,7 @@ export function LayerGroupsPage() {
                               >
                                 <RefreshCw
                                   className={cn(
-                                    'h-3.5 w-3.5',
+                                    'h-4 w-4',
                                     previewImgState === 'loading' &&
                                       Boolean(compositePreview?.url) &&
                                       'animate-spin',
@@ -1238,20 +1231,20 @@ export function LayerGroupsPage() {
                                     navigate(`/map?layer=${encodeURIComponent(target)}`);
                                   }}
                                 >
-                                  <ExternalLink className="h-3.5 w-3.5" />
+                                  <ExternalLink className="h-4 w-4" />
                                 </Button>
                               )}
                             </div>
                           </CardHeader>
 
-                          <CardContent className="p-3 space-y-3">
+                          <CardContent className="p-4 space-y-3.5">
                             {/* Preview Source Mode Toggle */}
-                            <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                            <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
                               <button
                                 type="button"
                                 onClick={() => setPreviewSource('draft')}
                                 className={cn(
-                                  'flex-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer',
+                                  'flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer',
                                   previewSource === 'draft'
                                     ? 'bg-bg-surface text-text-primary shadow-xs'
                                     : 'text-text-muted hover:text-text-primary',
@@ -1264,7 +1257,7 @@ export function LayerGroupsPage() {
                                 disabled={!draft.id || draft.mode === 'CONTAINER'}
                                 onClick={() => setPreviewSource('published')}
                                 className={cn(
-                                  'flex-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
+                                  'flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
                                   previewSource === 'published'
                                     ? 'bg-bg-surface text-text-primary shadow-xs'
                                     : 'text-text-muted hover:text-text-primary',
@@ -1275,7 +1268,7 @@ export function LayerGroupsPage() {
                             </div>
 
                             {draft.mode === 'CONTAINER' && (
-                              <div className="rounded-lg border border-status-warn/35 bg-status-warn-soft px-2.5 py-1.5 text-[11px] text-status-warn">
+                              <div className="rounded-lg border border-status-warn/35 bg-status-warn-soft px-3 py-2 text-xs text-status-warn">
                                 CONTAINER 模式仅作目录分组，已自动使用成员图层列表进行草稿合成预览。
                               </div>
                             )}
@@ -1283,15 +1276,15 @@ export function LayerGroupsPage() {
                             {/* Live Composite Map Viewport (.gs-map-backdrop) */}
                             <div className="gs-map-backdrop relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-border-subtle flex items-center justify-center">
                               {!compositePreview?.url ? (
-                                <div className="flex flex-col items-center justify-center gap-2 p-5 text-center">
-                                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-default bg-bg-elevated/90 text-text-muted">
-                                    <Layers className="h-4 w-4" />
+                                <div className="flex flex-col items-center justify-center gap-2.5 p-5 text-center">
+                                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border-default bg-bg-elevated/90 text-text-muted">
+                                    <Layers className="h-5 w-5" />
                                   </div>
-                                  <div className="text-xs font-medium text-text-primary">
+                                  <div className="text-sm font-medium text-text-primary">
                                     等待添加成员图层
                                   </div>
-                                  <p className="text-[11px] text-text-muted max-w-[220px]">
-                                    在中栏追加图层后，此处将按叠放顺序实时调用服务端 WMS 渲染合成结果。
+                                  <p className="text-xs text-text-secondary max-w-[240px] leading-relaxed">
+                                    在中间栏追加图层后，此处将按叠放顺序实时调用服务端 WMS 渲染合成结果。
                                   </p>
                                 </div>
                               ) : (
@@ -1312,29 +1305,29 @@ export function LayerGroupsPage() {
                                   )}
 
                                   {previewImgState === 'loading' && (
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-text-muted">
-                                      <RefreshCw className="h-4 w-4 animate-spin text-accent" />
-                                      <span className="text-[11px]">
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-muted">
+                                      <RefreshCw className="h-5 w-5 animate-spin text-accent" />
+                                      <span className="text-xs">
                                         正在合成 {draft.items.length} 层 WMS 图像...
                                       </span>
                                     </div>
                                   )}
 
                                   {previewImgState === 'error' && (
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
-                                      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-default bg-bg-elevated/90 text-text-muted">
-                                        <MapIcon className="h-4 w-4" />
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-4 text-center">
+                                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-default bg-bg-elevated/90 text-text-muted">
+                                        <MapIcon className="h-5 w-5" />
                                       </div>
-                                      <div className="text-xs font-medium text-text-primary">
+                                      <div className="text-sm font-medium text-text-primary">
                                         暂未返回合成渲染图像
                                       </div>
-                                      <p className="text-[11px] text-text-muted max-w-[230px]">
+                                      <p className="text-xs text-text-secondary max-w-[240px] leading-relaxed">
                                         可先点击「自动计算联合范围」校准 BBox，或检查成员图层状态后重试。
                                       </p>
                                       <Button
-                                        size="xs"
+                                        size="sm"
                                         variant="secondary"
-                                        leftIcon={<RefreshCw className="h-3 w-3" />}
+                                        leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
                                         onClick={() => setPreviewNonce((n) => n + 1)}
                                       >
                                         重试合成
@@ -1345,10 +1338,10 @@ export function LayerGroupsPage() {
                               )}
 
                               {/* Top Glass HUD Pill */}
-                              <div className="gs-glass-hud pointer-events-none absolute top-2 left-2 max-w-[calc(100%-1rem)] flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px]">
+                              <div className="gs-glass-hud pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] flex items-center gap-1.5 rounded-full px-3 py-1 text-xs">
                                 <span
                                   className={cn(
-                                    'h-1.5 w-1.5 rounded-full shrink-0',
+                                    'h-2 w-2 rounded-full shrink-0',
                                     !compositePreview?.url
                                       ? 'bg-text-subtle'
                                       : previewImgState === 'loaded'
@@ -1368,7 +1361,7 @@ export function LayerGroupsPage() {
                               </div>
 
                               {/* Bottom Glass HUD Coordinates */}
-                              <div className="gs-glass-hud pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-[10px]">
+                              <div className="gs-glass-hud pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs">
                                 <span className="font-mono text-accent shrink-0">
                                   {draft.bounds.crs ?? 'EPSG:4326'}
                                 </span>
@@ -1385,15 +1378,13 @@ export function LayerGroupsPage() {
 
                         {/* Visual Top-to-Bottom Stack Inspector */}
                         <Card>
-                          <CardHeader className="py-2.5">
-                            <CardTitle className="text-xs">渲染叠放视图（顶层 → 底层）</CardTitle>
-                            <Badge variant="outline" className="text-[10px]">
-                              实时同步
-                            </Badge>
+                          <CardHeader>
+                            <CardTitle>渲染叠放视图（顶层 → 底层）</CardTitle>
+                            <Badge variant="outline">实时同步</Badge>
                           </CardHeader>
-                          <CardContent className="p-3 space-y-1.5">
+                          <CardContent className="p-4 space-y-2">
                             {draft.items.length === 0 ? (
-                              <div className="text-[11px] text-text-muted text-center py-3">
+                              <div className="text-xs text-text-muted text-center py-4">
                                 暂无叠加层
                               </div>
                             ) : (
@@ -1420,17 +1411,17 @@ export function LayerGroupsPage() {
                                   return (
                                     <div
                                       key={`stack-vis-${origIdx}-${item.target_id}`}
-                                      className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-surface/80 px-2.5 py-1.5 text-[11px]"
+                                      className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-surface/80 px-3 py-2 text-xs"
                                     >
                                       <div className="flex items-center gap-2 min-w-0">
-                                        <span className="font-mono text-[10px] font-semibold text-accent tabular-nums shrink-0">
+                                        <span className="font-mono font-semibold text-accent tabular-nums shrink-0">
                                           {String(origIdx + 1).padStart(2, '0')}
                                         </span>
                                         <span className="font-mono text-text-primary truncate">
                                           {label}
                                         </span>
                                       </div>
-                                      <span className="text-[10px] text-text-muted shrink-0 truncate max-w-[96px]">
+                                      <span className="text-xs text-text-muted shrink-0 truncate max-w-[110px]">
                                         {styleName ? `样式:${styleName}` : '默认'}
                                       </span>
                                     </div>
@@ -1442,12 +1433,12 @@ export function LayerGroupsPage() {
 
                         {/* Composite WMS Query Inspector */}
                         <Card>
-                          <CardHeader className="py-2.5">
-                            <CardTitle className="text-xs">合成请求参数 (WMS GetMap)</CardTitle>
+                          <CardHeader>
+                            <CardTitle>合成请求参数 (WMS GetMap)</CardTitle>
                           </CardHeader>
-                          <CardContent className="p-3 space-y-2 text-[11px]">
-                            <div className="gs-code-surface flex items-center gap-2 rounded-lg border border-border-subtle px-2.5 py-1.5">
-                              <span className="font-mono text-[10px] text-accent shrink-0">
+                          <CardContent className="p-4 space-y-2.5 text-xs">
+                            <div className="gs-code-surface flex items-center gap-2 rounded-lg border border-border-subtle px-3 py-2">
+                              <span className="font-mono font-semibold text-accent shrink-0">
                                 WMS
                               </span>
                               <code className="font-mono text-text-secondary truncate flex-1">
@@ -1456,7 +1447,7 @@ export function LayerGroupsPage() {
                               <CopyInlineButton value={groupWmsBaseUrl} size="icon-sm" />
                             </div>
                             {compositePreview?.layersParam && (
-                              <div className="gs-code-surface rounded-lg border border-border-subtle p-2.5 space-y-1 font-mono text-[10px]">
+                              <div className="gs-code-surface rounded-lg border border-border-subtle p-3 space-y-1.5 font-mono text-xs">
                                 <div className="flex items-start justify-between gap-2">
                                   <span className="text-text-muted shrink-0">LAYERS=</span>
                                   <span className="text-text-primary break-all flex-1">
@@ -1479,21 +1470,25 @@ export function LayerGroupsPage() {
                 </div>
               </div>
             ) : (
-              <div className="flex h-full flex-col items-center justify-center p-8 text-center gap-3 bg-bg-canvas">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-border-subtle bg-bg-surface text-text-muted shadow-xs">
-                  <Layers className="h-6 w-6" />
+              <div className="flex h-full flex-col items-center justify-center p-10 text-center gap-4 bg-bg-canvas">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-accent/25 bg-accent-soft text-accent shadow-xs">
+                  <Layers className="h-8 w-8" />
                 </div>
-                <div className="text-sm font-semibold text-text-primary">选择或新建图层组</div>
-                <p className="max-w-md text-xs text-text-muted">
-                  将多个矢量、栅格图层或嵌套图层组编排为统一 WMS / WMTS 复合服务，支持拖拽层序、逐层样式覆盖与实时合成预览。
-                </p>
+                <div className="space-y-1.5">
+                  <div className="text-lg font-semibold text-text-primary">
+                    {groups.length === 0 ? '还没有创建图层组' : '选择或新建图层组'}
+                  </div>
+                  <p className="max-w-md text-sm text-text-secondary leading-relaxed">
+                    将多个矢量、栅格图层或嵌套图层组编排为统一 WMS / WMTS 复合服务，支持拖拽调整层序、逐层样式覆盖与实时合成预览。
+                  </p>
+                </div>
                 <Button
-                  size="sm"
+                  size="md"
                   variant="primary"
-                  leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  leftIcon={<Plus className="h-4 w-4" />}
                   onClick={handleCreateNew}
                 >
-                  新建图层组
+                  新建第一个图层组
                 </Button>
               </div>
             )

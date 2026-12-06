@@ -42,7 +42,7 @@ export function Badge({ className, variant = 'secondary', dot, children, ...prop
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium leading-tight border select-none whitespace-nowrap transition-colors',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium leading-snug border select-none whitespace-nowrap transition-colors',
         variantClasses[variant],
         className,
       )}

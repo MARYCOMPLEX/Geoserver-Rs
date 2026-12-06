@@ -482,14 +482,14 @@ export function ResourcesManagerPage() {
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-bg-canvas">
       {/* Studio 2.0 Unified Page Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-5 py-3.5 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
-            <FolderOpen className="h-4.5 w-4.5" />
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle bg-bg-surface px-6 py-4 shrink-0">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
+            <FolderOpen className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base font-semibold tracking-tight text-text-primary truncate">
+              <h1 className="text-lg font-semibold tracking-tight text-text-primary truncate">
                 {tr('Offline Resources & Asset Library', '离线资源资产库')}
               </h1>
               <Badge variant="success" dot>
@@ -499,7 +499,7 @@ export function ResourcesManagerPage() {
                 {stats.totalCount} {tr('assets', '项资产')} · {formatBytes(stats.totalBytes)}
               </Badge>
             </div>
-            <p className="text-xs text-text-muted truncate mt-0.5">
+            <p className="text-[13px] text-text-secondary truncate mt-1">
               {tr(
                 'Browse, preview, and edit locally stored SVG symbol icons, CJK/Latin font stacks, and MiniJinja GetFeatureInfo templates.',
                 '统一管理完全离线存储的 SVG 符号图标、中英文字体库与 MiniJinja GetFeatureInfo 响应模板。',
@@ -508,7 +508,7 @@ export function ResourcesManagerPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Button
             size="sm"
             variant="outline"
@@ -537,7 +537,7 @@ export function ResourcesManagerPage() {
           >
             <RefreshCw
               className={cn(
-                'h-3.5 w-3.5',
+                'h-4 w-4',
                 (resourcesQuery.isFetching || allResourcesQuery.isFetching) && 'animate-spin',
               )}
             />
@@ -546,7 +546,7 @@ export function ResourcesManagerPage() {
       </header>
 
       {/* Classification KPI Bar (Icons / Fonts / Templates / Total) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-b border-border-subtle bg-bg-panel/65 px-5 py-3 shrink-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 border-b border-border-subtle bg-bg-panel/65 px-6 py-4 shrink-0">
         <button
           type="button"
           onClick={() => setCategory('all')}
@@ -557,9 +557,9 @@ export function ResourcesManagerPage() {
             label={tr('All Offline Assets', '全部离线资产')}
             value={stats.totalCount}
             sublabel={formatBytes(stats.totalBytes)}
-            icon={<FolderOpen className="h-3.5 w-3.5" />}
+            icon={<FolderOpen className="h-4 w-4" />}
             className={cn(
-              'p-3',
+              'p-4 h-full',
               category === 'all' && 'border-accent/60 ring-1 ring-accent/35',
             )}
           />
@@ -575,9 +575,9 @@ export function ResourcesManagerPage() {
             label={tr('SVG & Raster Icons', 'SVG 符号图标')}
             value={stats.icons}
             sublabel={formatBytes(stats.iconBytes)}
-            icon={<ImageIcon className="h-3.5 w-3.5" />}
+            icon={<ImageIcon className="h-4 w-4" />}
             className={cn(
-              'p-3',
+              'p-4 h-full',
               category === 'icons' && 'border-accent/60 ring-1 ring-accent/35',
             )}
           />
@@ -593,9 +593,9 @@ export function ResourcesManagerPage() {
             label={tr('Offline Font Stacks', '离线字体库')}
             value={stats.fonts}
             sublabel={formatBytes(stats.fontBytes)}
-            icon={<Type className="h-3.5 w-3.5" />}
+            icon={<Type className="h-4 w-4" />}
             className={cn(
-              'p-3',
+              'p-4 h-full',
               category === 'fonts' && 'border-accent/60 ring-1 ring-accent/35',
             )}
           />
@@ -611,9 +611,9 @@ export function ResourcesManagerPage() {
             label={tr('MiniJinja Templates', 'MiniJinja 模板')}
             value={stats.templates}
             sublabel={formatBytes(stats.templateBytes)}
-            icon={<FileCode2 className="h-3.5 w-3.5" />}
+            icon={<FileCode2 className="h-4 w-4" />}
             className={cn(
-              'p-3',
+              'p-4 h-full',
               category === 'templates' && 'border-accent/60 ring-1 ring-accent/35',
             )}
           />
@@ -621,7 +621,7 @@ export function ResourcesManagerPage() {
       </div>
 
       {/* Category Filter Capsule + Search + View Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border-subtle bg-bg-surface/85 px-5 py-2.5 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface/85 px-6 py-3 shrink-0">
         <Tabs value={category} onValueChange={(v) => setCategory(v as CategoryFilter)}>
           <TabsList
             variant="segmented"
@@ -630,16 +630,16 @@ export function ResourcesManagerPage() {
             <TabsTrigger
               variant="segmented"
               value="all"
-              className="rounded-full px-3 py-1 text-xs data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
+              className="rounded-full px-3.5 py-1.5 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
             >
               {tr('All', '全部')} ({stats.totalCount})
             </TabsTrigger>
             <TabsTrigger
               variant="segmented"
               value="icons"
-              className="rounded-full px-3 py-1 text-xs data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
+              className="rounded-full px-3.5 py-1.5 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
             >
-              <ImageIcon className="h-3 w-3" />
+              <ImageIcon className="h-3.5 w-3.5" />
               <span>
                 {tr('SVG Icons', 'SVG 图标')} ({stats.icons})
               </span>
@@ -647,9 +647,9 @@ export function ResourcesManagerPage() {
             <TabsTrigger
               variant="segmented"
               value="fonts"
-              className="rounded-full px-3 py-1 text-xs data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
+              className="rounded-full px-3.5 py-1.5 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
             >
-              <Type className="h-3 w-3" />
+              <Type className="h-3.5 w-3.5" />
               <span>
                 {tr('Fonts', '字体库')} ({stats.fonts})
               </span>
@@ -657,9 +657,9 @@ export function ResourcesManagerPage() {
             <TabsTrigger
               variant="segmented"
               value="templates"
-              className="rounded-full px-3 py-1 text-xs data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
+              className="rounded-full px-3.5 py-1.5 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
             >
-              <FileCode2 className="h-3 w-3" />
+              <FileCode2 className="h-3.5 w-3.5" />
               <span>
                 {tr('MiniJinja Templates', 'MiniJinja 模板')} ({stats.templates})
               </span>
@@ -667,18 +667,18 @@ export function ResourcesManagerPage() {
             <TabsTrigger
               variant="segmented"
               value="other"
-              className="rounded-full px-3 py-1 text-xs data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
+              className="rounded-full px-3.5 py-1.5 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-text-inverse data-[state=active]:border-transparent"
             >
               {tr('Other', '其他')} ({stats.other})
             </TabsTrigger>
           </TabsList>
         </Tabs>
 
-        <div className="flex items-center gap-2">
-          <div className="w-60 sm:w-64">
+        <div className="flex items-center gap-2.5">
+          <div className="w-64 sm:w-72">
             <Input
               inputSize="sm"
-              leftIcon={<Search className="h-3.5 w-3.5" />}
+              leftIcon={<Search className="h-4 w-4" />}
               placeholder={tr('Filter by path or MIME type...', '按路径或 MIME 类型检索...')}
               value={search}
               clearable
@@ -693,26 +693,26 @@ export function ResourcesManagerPage() {
               onClick={() => setViewMode('grid')}
               title={tr('Card grid view', '卡片网格视图')}
               className={cn(
-                'inline-flex h-6 w-7 items-center justify-center rounded-md transition-colors cursor-pointer',
+                'inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer',
                 viewMode === 'grid'
                   ? 'bg-bg-surface text-accent shadow-xs'
                   : 'text-text-muted hover:text-text-primary',
               )}
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
+              <LayoutGrid className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('list')}
               title={tr('Compact list view', '紧凑列表视图')}
               className={cn(
-                'inline-flex h-6 w-7 items-center justify-center rounded-md transition-colors cursor-pointer',
+                'inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer',
                 viewMode === 'list'
                   ? 'bg-bg-surface text-accent shadow-xs'
                   : 'text-text-muted hover:text-text-primary',
               )}
             >
-              <List className="h-3.5 w-3.5" />
+              <List className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -723,11 +723,11 @@ export function ResourcesManagerPage() {
         <SplitPane
           direction="horizontal"
           primary="first"
-          defaultSize={464}
-          minSize={300}
+          defaultSize={484}
+          minSize={320}
           maxSize={680}
           first={
-            <div className="flex h-full flex-col bg-bg-panel/60 overflow-hidden p-3.5 gap-3">
+            <div className="flex h-full flex-col bg-bg-panel/60 overflow-hidden p-4 gap-4">
               {/* Drag-and-Drop Upload Box */}
               <div
                 onDragOver={(e) => {
@@ -742,16 +742,16 @@ export function ResourcesManagerPage() {
                   if (files.length > 0) void handleUploadFiles(files);
                 }}
                 className={cn(
-                  'rounded-xl border-2 border-dashed p-3 transition-all space-y-2',
+                  'rounded-xl border-2 border-dashed p-4 transition-all space-y-2.5',
                   dropActive
                     ? 'border-accent bg-accent-soft/80 gs-glow-accent'
                     : 'border-border-default bg-bg-surface/80 hover:border-border-strong',
                 )}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-medium text-text-primary min-w-0">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                      <Upload className="h-3.5 w-3.5" />
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 text-sm font-medium text-text-primary min-w-0">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                      <Upload className="h-4 w-4" />
                     </div>
                     <span className="truncate">
                       {tr('Drop SVG, Font, or Template', '拖拽上传图标 / 字体 / 模板')}
@@ -759,7 +759,7 @@ export function ResourcesManagerPage() {
                   </div>
                   <Select
                     size="sm"
-                    className="w-28 shrink-0"
+                    className="w-32 shrink-0"
                     value={uploadPrefix}
                     onValueChange={(v) => setUploadPrefix(v as typeof uploadPrefix)}
                     options={[
@@ -770,7 +770,7 @@ export function ResourcesManagerPage() {
                     ]}
                   />
                 </div>
-                <p className="text-[11px] text-text-muted leading-relaxed">
+                <p className="text-xs text-text-secondary leading-relaxed">
                   {tr(
                     'Extensions .svg, .png, .ttf, .otf, .woff2, .pbf, and .jinja are routed to their folder automatically.',
                     '支持 .svg / .png / .ttf / .otf / .woff2 / .pbf / .jinja，系统自动归类目录。',
@@ -781,27 +781,27 @@ export function ResourcesManagerPage() {
               {/* Card Grid / List Asset Browser */}
               <div className="flex-1 overflow-auto pr-0.5">
                 {filteredItems.length === 0 ? (
-                  <Card className="p-6 text-center space-y-2.5">
-                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-bg-panel text-text-muted">
-                      <FolderOpen className="h-5 w-5" />
+                  <Card className="p-7 text-center space-y-3.5">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-bg-panel text-text-muted">
+                      <FolderOpen className="h-6 w-6" />
                     </div>
-                    <p className="text-xs text-text-muted leading-relaxed">
+                    <p className="text-sm text-text-secondary leading-relaxed">
                       {tr(
                         'No offline resources match the current filter. Upload files or author a new SVG/template.',
-                        '当前分类下暂无资源文件，可拖拽上传或点击新建 SVG/模板。',
+                        '当前分类下暂无资源文件，可拖拽上传或点击下方按钮新建 SVG 图标与模板。',
                       )}
                     </p>
-                    <div className="flex items-center justify-center gap-2 pt-1">
-                      <Button size="xs" variant="outline" onClick={() => openAuthorModal('svg')}>
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                      <Button size="sm" variant="outline" onClick={() => openAuthorModal('svg')}>
                         {tr('New SVG', '新建 SVG')}
                       </Button>
-                      <Button size="xs" variant="subtle" onClick={() => openAuthorModal('jinja')}>
+                      <Button size="sm" variant="subtle" onClick={() => openAuthorModal('jinja')}>
                         {tr('New Template', '新建模板')}
                       </Button>
                     </div>
                   </Card>
                 ) : viewMode === 'grid' ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-1">
                     {filteredItems.map((item) => {
                       const active = selectedResource?.path === item.path;
                       const ext = getFileExtension(item.path);
@@ -812,7 +812,7 @@ export function ResourcesManagerPage() {
                           type="button"
                           onClick={() => setSelectedPath(item.path)}
                           className={cn(
-                            'group flex flex-col rounded-xl border p-2.5 text-left transition-all cursor-pointer gs-card-elevated',
+                            'group flex flex-col rounded-xl border p-3.5 text-left transition-all cursor-pointer gs-card-elevated',
                             active
                               ? 'border-accent bg-accent-soft/40 ring-1 ring-accent/40'
                               : 'border-border-subtle bg-bg-surface hover:border-border-strong hover:bg-bg-hover/50',
@@ -821,7 +821,7 @@ export function ResourcesManagerPage() {
                           {/* Asset Visual Preview Thumbnail */}
                           <div
                             className={cn(
-                              'relative mb-2.5 flex h-24 w-full items-center justify-center overflow-hidden rounded-lg border border-border-subtle',
+                              'relative mb-3 flex h-24 w-full items-center justify-center overflow-hidden rounded-lg border border-border-subtle',
                               item.category === 'templates' || item.category === 'styles'
                                 ? 'gs-code-surface'
                                 : item.category !== 'icons'
@@ -837,25 +837,25 @@ export function ResourcesManagerPage() {
                                 updatedAt={item.updated_at}
                               />
                             ) : item.category === 'fonts' ? (
-                              <div className="flex flex-col items-center justify-center gap-0.5 select-none">
+                              <div className="flex flex-col items-center justify-center gap-1 select-none">
                                 <span className="text-2xl font-semibold tracking-tight text-text-primary">
                                   Aa 字
                                 </span>
-                                <span className="font-mono text-[10px] text-text-subtle">
+                                <span className="font-mono text-xs text-text-muted">
                                   SDF / Offline Glyph
                                 </span>
                               </div>
                             ) : item.category === 'templates' ? (
-                              <div className="flex flex-col items-center justify-center gap-1 px-3 text-center">
+                              <div className="flex flex-col items-center justify-center gap-1.5 px-3 text-center">
                                 <FileCode2 className="h-5 w-5 text-status-ok" />
-                                <code className="font-mono text-[10px] text-text-secondary">
+                                <code className="font-mono text-xs text-text-secondary">
                                   {'{{ feature.properties }}'}
                                 </code>
                               </div>
                             ) : item.category === 'styles' ? (
-                              <div className="flex flex-col items-center justify-center gap-1 px-3 text-center">
+                              <div className="flex flex-col items-center justify-center gap-1.5 px-3 text-center">
                                 <Code2 className="h-5 w-5 text-status-info" />
-                                <code className="font-mono text-[10px] text-text-secondary">
+                                <code className="font-mono text-xs text-text-secondary">
                                   {'<StyleIR />'}
                                 </code>
                               </div>
@@ -864,7 +864,7 @@ export function ResourcesManagerPage() {
                             )}
 
                             {ext && (
-                              <span className="gs-glass-hud absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold text-text-secondary">
+                              <span className="gs-glass-hud absolute right-2 top-2 rounded-full px-2 py-0.5 font-mono text-xs font-semibold text-text-secondary">
                                 {ext}
                               </span>
                             )}
@@ -872,19 +872,19 @@ export function ResourcesManagerPage() {
 
                           {/* Card Metadata */}
                           <div className="min-w-0 space-y-1">
-                            <div className="font-mono text-xs font-semibold text-text-primary truncate">
+                            <div className="font-mono text-[13px] font-semibold text-text-primary truncate">
                               {baseName}
                             </div>
-                            <div className="font-mono text-[10px] text-text-subtle truncate">
+                            <div className="font-mono text-xs text-text-muted truncate">
                               {item.path}
                             </div>
-                            <div className="flex items-center justify-between gap-1.5 pt-1">
-                              <span className="text-[10px] text-text-muted tabular-nums truncate">
+                            <div className="flex items-center justify-between gap-2 pt-1.5">
+                              <span className="text-xs text-text-muted tabular-nums truncate">
                                 {formatBytes(item.size_bytes)} · {formatRelativeTime(item.updated_at)}
                               </span>
                               <Badge
                                 variant={categoryBadgeVariant(item.category)}
-                                className="text-[9px] px-1.5 py-0 uppercase shrink-0"
+                                className="text-xs uppercase shrink-0"
                               >
                                 {item.category}
                               </Badge>
@@ -895,7 +895,7 @@ export function ResourcesManagerPage() {
                     })}
                   </div>
                 ) : (
-                  <div className="space-y-1.5 pb-1">
+                  <div className="space-y-2 pb-1">
                     {filteredItems.map((item) => {
                       const active = selectedResource?.path === item.path;
                       return (
@@ -904,16 +904,16 @@ export function ResourcesManagerPage() {
                           type="button"
                           onClick={() => setSelectedPath(item.path)}
                           className={cn(
-                            'flex w-full items-center justify-between gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer',
+                            'flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer',
                             active
                               ? 'border-accent bg-accent-soft/50 ring-1 ring-accent/30'
                               : 'border-border-subtle bg-bg-surface hover:border-border-default hover:bg-bg-hover/60',
                           )}
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex items-center gap-3 min-w-0">
                             <div
                               className={cn(
-                                'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle overflow-hidden',
+                                'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border-subtle overflow-hidden',
                                 item.category !== 'icons' && 'bg-bg-panel',
                               )}
                               style={item.category === 'icons' ? CHECKERBOARD_STYLE : undefined}
@@ -930,10 +930,10 @@ export function ResourcesManagerPage() {
                               )}
                             </div>
                             <div className="min-w-0">
-                              <div className="font-mono text-xs font-medium text-text-primary truncate">
+                              <div className="font-mono text-[13px] font-medium text-text-primary truncate">
                                 {item.path}
                               </div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-text-muted">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
                                 <span className="truncate">{item.mime_type}</span>
                                 <span>·</span>
                                 <span className="tabular-nums">{formatBytes(item.size_bytes)}</span>
@@ -944,7 +944,7 @@ export function ResourcesManagerPage() {
                           </div>
                           <Badge
                             variant={categoryBadgeVariant(item.category)}
-                            className="text-[9px] py-0 shrink-0 uppercase"
+                            className="text-xs shrink-0 uppercase"
                           >
                             {item.category}
                           </Badge>
@@ -957,37 +957,37 @@ export function ResourcesManagerPage() {
             </div>
           }
           second={
-            <div className="flex h-full flex-col overflow-auto bg-bg-canvas p-4 gap-4">
+            <div className="flex h-full flex-col overflow-auto bg-bg-canvas p-5 gap-5">
               {!selectedResource ? (
                 <div className="flex h-full flex-col items-center justify-center p-6">
-                  <Card elevated className="max-w-md p-6 text-center space-y-3">
-                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
-                      <FolderOpen className="h-5 w-5" />
+                  <Card elevated className="max-w-md p-7 text-center space-y-4">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-accent/25 bg-accent-soft text-accent">
+                      <FolderOpen className="h-6 w-6" />
                     </div>
-                    <div className="space-y-1">
-                      <h2 className="text-sm font-semibold text-text-primary">
+                    <div className="space-y-1.5">
+                      <h2 className="text-base font-semibold text-text-primary">
                         {tr('Offline Asset Inspector', '离线资产预览与编辑器')}
                       </h2>
-                      <p className="text-xs text-text-muted leading-relaxed">
+                      <p className="text-sm text-text-secondary leading-relaxed">
                         {tr(
                           'Select an SVG icon, font stack, or MiniJinja template from the browser on the left to inspect, preview, copy style references, or edit live.',
                           '从左侧卡片浏览器选择任意 SVG 图标、字体库或 MiniJinja 模板，即可进行双主题预览、引用复制或实时源码编辑。',
                         )}
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                       <Button
-                        size="sm"
+                        size="md"
                         variant="outline"
-                        leftIcon={<Plus className="h-3.5 w-3.5" />}
+                        leftIcon={<Plus className="h-4 w-4" />}
                         onClick={() => openAuthorModal('svg')}
                       >
                         {tr('New SVG Icon', '新建 SVG 图标')}
                       </Button>
                       <Button
-                        size="sm"
+                        size="md"
                         variant="primary"
-                        leftIcon={<FileCode2 className="h-3.5 w-3.5" />}
+                        leftIcon={<FileCode2 className="h-4 w-4" />}
                         onClick={() => openAuthorModal('jinja')}
                       >
                         {tr('New MiniJinja Template', '新建 MiniJinja 模板')}
@@ -999,16 +999,16 @@ export function ResourcesManagerPage() {
                 <>
                   {/* Selected Resource Header Card */}
                   <Card elevated>
-                    <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-bg-panel">
+                    <CardContent className="p-5 flex flex-wrap items-center justify-between gap-4">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-bg-panel">
                           {categoryIcon(selectedResource.category, 'h-5 w-5')}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-mono text-sm font-semibold text-text-primary truncate">
+                          <div className="font-mono text-base font-semibold text-text-primary truncate">
                             {selectedResource.path}
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-muted mt-1">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted mt-1">
                             <Badge variant={categoryBadgeVariant(selectedResource.category)}>
                               {selectedResource.category}
                             </Badge>
@@ -1021,20 +1021,20 @@ export function ResourcesManagerPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0">
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="outline"
-                          leftIcon={<Copy className="h-3 w-3" />}
+                          leftIcon={<Copy className="h-3.5 w-3.5" />}
                           onClick={() => void copySnippet('Resource Path', selectedResource.path)}
                         >
                           {tr('Copy Path', '复制路径')}
                         </Button>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="destructive"
                           loading={deleteMutation.isPending}
-                          leftIcon={<Trash2 className="h-3 w-3" />}
+                          leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                           onClick={() => deleteMutation.mutate(selectedResource.path)}
                         >
                           {tr('Delete', '删除')}
@@ -1045,24 +1045,24 @@ export function ResourcesManagerPage() {
 
                   {/* Category-Specific Live Inspector */}
                   {selectedResource.category === 'icons' && (
-                    <div className="space-y-4 flex-1 flex flex-col min-h-0">
+                    <div className="space-y-5 flex-1 flex flex-col min-h-0">
                       {/* Dual-Theme Adaptive Checkerboard Preview Card */}
                       <Card elevated className="overflow-hidden">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-panel/75 px-4 py-2">
-                          <div className="flex items-center gap-2 text-xs font-semibold text-text-primary">
-                            <Sparkles className="h-3.5 w-3.5 text-accent" />
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border-subtle bg-bg-panel/75 px-5 py-3">
+                          <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+                            <Sparkles className="h-4 w-4 text-accent" />
                             <span>{tr('Dual-Theme Icon Stage', '矢量图标双主题棋盘格预览')}</span>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             {/* Backdrop switcher */}
-                            <div className="inline-flex items-center rounded-full border border-border-subtle bg-bg-surface p-0.5 text-[10px]">
+                            <div className="inline-flex items-center rounded-full border border-border-subtle bg-bg-surface p-0.5 text-xs">
                               {(['checker', 'canvas', 'surface'] as const).map((mode) => (
                                 <button
                                   key={mode}
                                   type="button"
                                   onClick={() => setIconStageBackdrop(mode)}
                                   className={cn(
-                                    'rounded-full px-2 py-0.5 font-medium transition-colors cursor-pointer',
+                                    'rounded-full px-2.5 py-0.5 font-medium transition-colors cursor-pointer',
                                     iconStageBackdrop === mode
                                       ? 'bg-accent text-text-inverse'
                                       : 'text-text-muted hover:text-text-primary',
@@ -1077,14 +1077,14 @@ export function ResourcesManagerPage() {
                               ))}
                             </div>
                             {/* Zoom switcher */}
-                            <div className="inline-flex items-center rounded-full border border-border-subtle bg-bg-surface p-0.5 font-mono text-[10px]">
+                            <div className="inline-flex items-center rounded-full border border-border-subtle bg-bg-surface p-0.5 font-mono text-xs">
                               {([1, 2, 3] as const).map((scale) => (
                                 <button
                                   key={scale}
                                   type="button"
                                   onClick={() => setIconZoom(scale)}
                                   className={cn(
-                                    'rounded-full px-2 py-0.5 font-medium transition-colors cursor-pointer',
+                                    'rounded-full px-2.5 py-0.5 font-medium transition-colors cursor-pointer',
                                     iconZoom === scale
                                       ? 'bg-accent-soft text-accent'
                                       : 'text-text-muted hover:text-text-primary',
@@ -1106,7 +1106,7 @@ export function ResourcesManagerPage() {
                           style={iconStageBackdrop === 'checker' ? CHECKERBOARD_STYLE : undefined}
                         >
                           {previewLoading ? (
-                            <span className="gs-glass-hud rounded-full px-3 py-1 text-xs text-text-muted">
+                            <span className="gs-glass-hud rounded-full px-3.5 py-1.5 text-xs text-text-muted">
                               {tr('Loading icon preview...', '正在加载图标预览...')}
                             </span>
                           ) : previewBlobUrl ? (
@@ -1121,15 +1121,15 @@ export function ResourcesManagerPage() {
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-bg-panel/60 px-4 py-2.5">
-                          <span className="text-[11px] text-text-muted">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border-subtle bg-bg-panel/60 px-5 py-3">
+                          <span className="text-xs text-text-secondary">
                             {tr('Quick style snippets:', '样式引用快捷复制：')}
                           </span>
                           <div className="flex flex-wrap items-center gap-2">
                             <Button
-                              size="xs"
+                              size="sm"
                               variant="secondary"
-                              leftIcon={<Copy className="h-3 w-3" />}
+                              leftIcon={<Copy className="h-3.5 w-3.5" />}
                               onClick={() =>
                                 void copySnippet(
                                   'SLD ExternalGraphic',
@@ -1140,9 +1140,9 @@ export function ResourcesManagerPage() {
                               {tr('Copy SLD Reference', '复制 SLD 引用')}
                             </Button>
                             <Button
-                              size="xs"
+                              size="sm"
                               variant="secondary"
-                              leftIcon={<Copy className="h-3 w-3" />}
+                              leftIcon={<Copy className="h-3.5 w-3.5" />}
                               onClick={() =>
                                 void copySnippet(
                                   'MapLibre icon-image',
@@ -1158,26 +1158,26 @@ export function ResourcesManagerPage() {
 
                       {previewText && (
                         <div className="gs-code-surface flex flex-1 min-h-[260px] flex-col rounded-xl overflow-hidden">
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-3.5 py-2 font-sans">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-4 py-2.5 font-sans">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-semibold text-text-primary">
+                              <span className="text-sm font-semibold text-text-primary">
                                 {tr('SVG Source Editor', 'SVG 源码编辑器')}
                               </span>
-                              <Badge variant="outline" className="font-mono text-[10px]">
+                              <Badge variant="outline" className="font-mono text-xs">
                                 XML / SVG
                               </Badge>
                               {templateDirty && (
-                                <Badge variant="warning" dot className="text-[10px]">
+                                <Badge variant="warning" dot className="text-xs">
                                   {tr('Unsaved', '未保存')}
                                 </Badge>
                               )}
                             </div>
                             <Button
-                              size="xs"
+                              size="sm"
                               variant="primary"
                               disabled={!templateDirty}
                               loading={uploadMutation.isPending}
-                              leftIcon={<Save className="h-3 w-3" />}
+                              leftIcon={<Save className="h-3.5 w-3.5" />}
                               onClick={() => saveSelectedTextResource(previewText, 'image/svg+xml')}
                             >
                               {tr('Save SVG', '保存 SVG')}
@@ -1207,18 +1207,18 @@ export function ResourcesManagerPage() {
 
                   {selectedResource.category === 'fonts' && (
                     <Card elevated>
-                      <CardContent className="p-4 space-y-4">
+                      <CardContent className="p-5 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <Type className="h-4 w-4 text-status-warn" />
-                            <span className="text-xs font-semibold text-text-primary">
+                            <span className="text-sm font-semibold text-text-primary">
                               {tr('Offline Font Specimen & Map Styling Reference', '离线字体样本预览与样式引用')}
                             </span>
                           </div>
                           <Button
-                            size="xs"
+                            size="sm"
                             variant="secondary"
-                            leftIcon={<Copy className="h-3 w-3" />}
+                            leftIcon={<Copy className="h-3.5 w-3.5" />}
                             onClick={() =>
                               void copySnippet(
                                 'Font Family',
@@ -1230,7 +1230,7 @@ export function ResourcesManagerPage() {
                           </Button>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                           <Input
                             inputSize="sm"
                             value={fontSampleText}
@@ -1254,15 +1254,15 @@ export function ResourcesManagerPage() {
                           >
                             {fontSampleText}
                           </div>
-                          <div className="flex flex-wrap items-center gap-3 border-t border-border-subtle pt-3 text-[11px] text-text-muted">
+                          <div className="flex flex-wrap items-center gap-3 border-t border-border-subtle pt-3 text-xs text-text-muted">
                             <span className="font-mono">ABCDEFGHIJKLMNOPQRSTUVWXYZ</span>
                             <span className="font-mono">0123456789</span>
                             <span>东经 116°23′ · 北纬 39°54′</span>
                           </div>
                         </div>
 
-                        <div className="gs-code-surface flex flex-wrap items-center justify-between gap-2 rounded-lg p-3 text-[11px]">
-                          <div className="min-w-0 space-y-0.5">
+                        <div className="gs-code-surface flex flex-wrap items-center justify-between gap-3 rounded-lg p-3.5 text-xs">
+                          <div className="min-w-0 space-y-1">
                             <div className="text-text-muted">
                               # Local SDF Glyph URL (Zero External CDN):
                             </div>
@@ -1271,9 +1271,9 @@ export function ResourcesManagerPage() {
                             </div>
                           </div>
                           <Button
-                            size="xs"
+                            size="sm"
                             variant="outline"
-                            leftIcon={<Copy className="h-3 w-3" />}
+                            leftIcon={<Copy className="h-3.5 w-3.5" />}
                             onClick={() =>
                               void copySnippet('SDF Glyph URL', apiClient.ogc.fontsGlyphsUrl())
                             }
@@ -1289,13 +1289,13 @@ export function ResourcesManagerPage() {
                     selectedResource.category === 'styles' ||
                     selectedResource.category === 'other') && (
                     <div className="gs-code-surface flex flex-1 flex-col rounded-xl overflow-hidden min-h-[380px]">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-3.5 py-2.5 font-sans">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-4 py-3 font-sans">
                         <div className="flex flex-wrap items-center gap-2">
                           <FileCode2 className="h-4 w-4 text-status-ok" />
-                          <span className="text-xs font-semibold text-text-primary">
+                          <span className="text-sm font-semibold text-text-primary">
                             {tr('MiniJinja Template & Source Editor', 'MiniJinja 模板与源码编辑器')}
                           </span>
-                          <Badge variant="outline" className="font-mono text-[10px]">
+                          <Badge variant="outline" className="font-mono text-xs">
                             {selectedResource.path.endsWith('.json')
                               ? 'JSON'
                               : selectedResource.path.endsWith('.xml') ||
@@ -1304,17 +1304,17 @@ export function ResourcesManagerPage() {
                                 : 'MINIJINJA'}
                           </Badge>
                           {templateDirty && (
-                            <Badge variant="warning" dot className="text-[10px]">
+                            <Badge variant="warning" dot className="text-xs">
                               {tr('Unsaved', '未保存')}
                             </Badge>
                           )}
                         </div>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="primary"
                           disabled={!templateDirty}
                           loading={uploadMutation.isPending}
-                          leftIcon={<Save className="h-3 w-3" />}
+                          leftIcon={<Save className="h-3.5 w-3.5" />}
                           onClick={() => saveSelectedTextResource(previewText, 'text/plain')}
                         >
                           {tr('Save Changes', '保存更新')}
@@ -1322,8 +1322,8 @@ export function ResourcesManagerPage() {
                       </div>
 
                       {selectedResource.category === 'templates' && (
-                        <div className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle bg-bg-panel/75 px-3.5 py-2 font-sans">
-                          <span className="text-[10px] font-medium text-text-muted mr-1">
+                        <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-bg-panel/75 px-4 py-2.5 font-sans">
+                          <span className="text-xs font-medium text-text-muted mr-1">
                             {tr('Click to copy template token:', '点击复制模板变量：')}
                           </span>
                           {MINIJINJA_SNIPPETS.map((token) => (
@@ -1331,7 +1331,7 @@ export function ResourcesManagerPage() {
                               key={token}
                               type="button"
                               onClick={() => void copySnippet('MiniJinja Token', token)}
-                              className="inline-flex items-center gap-1 rounded-full border border-border-default bg-bg-surface px-2 py-0.5 font-mono text-[10px] text-text-secondary hover:border-accent/50 hover:text-accent transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-full border border-border-default bg-bg-surface px-2.5 py-1 font-mono text-xs text-text-secondary hover:border-accent/50 hover:text-accent transition-colors cursor-pointer"
                             >
                               <span>{token}</span>
                             </button>
@@ -1341,7 +1341,7 @@ export function ResourcesManagerPage() {
 
                       <div className="flex-1 min-h-[280px]">
                         {previewLoading ? (
-                          <div className="flex h-full items-center justify-center text-xs text-text-muted">
+                          <div className="flex h-full items-center justify-center text-sm text-text-muted">
                             {tr('Loading resource content...', '正在加载资源内容...')}
                           </div>
                         ) : (
@@ -1398,10 +1398,10 @@ export function ResourcesManagerPage() {
               )}
             </DialogDescription>
           </DialogHeader>
-          <DialogBody className="space-y-3.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-text-secondary">
+          <DialogBody className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-medium text-text-secondary">
                   {tr('Resource Kind', '资源类型')}
                 </label>
                 <Select
@@ -1418,8 +1418,8 @@ export function ResourcesManagerPage() {
                   ]}
                 />
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-text-secondary">
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-medium text-text-secondary">
                   {tr('Filename', '文件名')}
                 </label>
                 <Input
@@ -1431,7 +1431,7 @@ export function ResourcesManagerPage() {
             </div>
 
             {authorKind === 'svg' && (
-              <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-bg-panel p-3">
+              <div className="flex items-center gap-3.5 rounded-xl border border-border-subtle bg-bg-panel p-4">
                 <div
                   className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-border-default overflow-hidden"
                   style={CHECKERBOARD_STYLE}
@@ -1447,10 +1447,10 @@ export function ResourcesManagerPage() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-text-primary">
+                  <div className="text-sm font-semibold text-text-primary">
                     {tr('Live Checkerboard Preview', '实时棋盘格矢量预览')}
                   </div>
-                  <div className="text-[11px] text-text-muted">
+                  <div className="text-xs text-text-secondary mt-0.5">
                     {tr(
                       'Updates instantaneously as you edit the SVG markup below.',
                       '编辑下方 SVG 源码时将实时渲染双主题棋盘格预览效果。',
@@ -1479,7 +1479,7 @@ export function ResourcesManagerPage() {
             <Button
               variant="primary"
               loading={uploadMutation.isPending}
-              leftIcon={<Upload className="h-3.5 w-3.5" />}
+              leftIcon={<Upload className="h-4 w-4" />}
               onClick={() => {
                 const name = authorFileName.trim();
                 if (!name) return;

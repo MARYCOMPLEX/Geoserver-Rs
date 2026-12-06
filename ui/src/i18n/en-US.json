@@ -73,9 +73,17 @@
     "signOut": "Sign Out",
     "versionSubtitle": "Studio 2.0",
     "searchPlaceholder": "Search layers, styles, cache, commands...",
+    "searchShortPlaceholder": "Search layers, styles, or actions...",
     "activeBadge": "Active",
     "roleLabel": "Roles",
-    "authMethodLabel": "Auth"
+    "authMethodLabel": "Auth",
+    "localAutoAuth": "Local Auto",
+    "localAutoAuthDesc": "Running with an automatic local session; manual sign-in is not required.",
+    "switchAccount": "Sign In / Switch Account",
+    "panelsMenu": "Panels",
+    "panelsGroupLabel": "Map Workbench Panels",
+    "panelShown": "Shown",
+    "panelHidden": "Hidden"
   },
   "sidebar": {
     "catalogTitle": "Spatial Catalog",
@@ -206,6 +214,45 @@
     "hintNavigate": "Navigate",
     "hintRun": "Run",
     "hintClose": "Close"
+  },
+  "shell": {
+    "groups": {
+      "workbench": "Workbench",
+      "spatialData": "Spatial Data",
+      "servicesOps": "Services & Ops",
+      "governance": "Governance"
+    },
+    "nav": {
+      "home": "Home Guide",
+      "import": "Import & Publish",
+      "map": "Map Workbench",
+      "styles": "Map Styles",
+      "workspaces": "Workspaces",
+      "stores": "Data Stores",
+      "layers": "Layers",
+      "layerGroups": "Layer Groups",
+      "resources": "Icons & Fonts",
+      "tileCache": "Tile Cache",
+      "tasks": "Background Tasks",
+      "sync": "Cluster Sync",
+      "migration": "Migration",
+      "snapshots": "Snapshots",
+      "demo": "Protocol Demo",
+      "acl": "Spatial ACL",
+      "security": "Users & Keys",
+      "servicesSettings": "Services",
+      "settingsShort": "Settings",
+      "observabilityAbout": "Monitor",
+      "aboutShort": "About"
+    },
+    "collapseNav": "Collapse",
+    "expandNav": "Expand Navigation",
+    "engineCardRunning": "Local Engine Running · Offline",
+    "engineCardRemote": "Remote Connected · Offline",
+    "engineCardSafeMode": "Safe Mode · Read-Only",
+    "engineCardConnecting": "Connecting to Engine...",
+    "engineCardAuthRequired": "Sign In Required",
+    "engineCardDisconnected": "Engine Disconnected"
   },
   "common": {
     "save": "Save",

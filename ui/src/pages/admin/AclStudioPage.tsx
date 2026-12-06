@@ -862,9 +862,9 @@ export function AclStudioPage() {
       <AdminPageHeader
         title="GeoFence 空间围栏与行列级权限台"
         subtitle="优先级规则链 · MapLibre 空间围栏裁剪 · CQL2 行级过滤 · 属性列脱敏与实时权限判定模拟"
-        icon={<ShieldCheck className="h-4 w-4" />}
+        icon={<ShieldCheck className="h-5 w-5" />}
         badge={
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="secondary" className="font-mono tabular-nums">
               {sortedRules.length} 条规则
             </Badge>
@@ -888,7 +888,7 @@ export function AclStudioPage() {
             <Button
               size="sm"
               variant="outline"
-              leftIcon={<FlaskConical className="h-3.5 w-3.5" />}
+              leftIcon={<FlaskConical className="h-4 w-4" />}
               onClick={() =>
                 testerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
               }
@@ -898,7 +898,7 @@ export function AclStudioPage() {
             <Button
               size="sm"
               variant="primary"
-              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              leftIcon={<Plus className="h-4 w-4" />}
               onClick={handleCreateRule}
             >
               新建空间权限规则
@@ -911,27 +911,27 @@ export function AclStudioPage() {
       <div className="flex-1 min-h-0 overflow-hidden">
         <SplitPane
           direction="horizontal"
-          defaultSize={308}
-          minSize={260}
+          defaultSize={332}
+          minSize={284}
           maxSize={460}
           first={
             /* ZONE 1: LEFT PRIORITY RULE CHAIN */
             <aside className="flex h-full flex-col border-r border-border-subtle bg-bg-panel">
-              <div className="shrink-0 border-b border-border-subtle px-3 py-2.5 space-y-2 bg-bg-surface/60">
+              <div className="shrink-0 border-b border-border-subtle px-4 py-3.5 space-y-3 bg-bg-surface/60">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-text-primary">优先级规则链</div>
-                    <div className="text-[11px] text-text-muted truncate">
-                      自顶向下首次命中 · 支持拖拽或箭头调整顺序
+                    <div className="text-sm font-semibold text-text-primary">优先级规则链</div>
+                    <div className="text-xs text-text-muted truncate mt-0.5">
+                      自顶向下首次命中 · 支持拖拽或箭头排序
                     </div>
                   </div>
-                  <Badge variant="outline" className="font-mono text-[10px] shrink-0">
+                  <Badge variant="outline" className="font-mono shrink-0">
                     TOP = #01
                   </Badge>
                 </div>
 
                 {/* Quick Access-Mode Filter Pills */}
-                <div className="flex items-center gap-1">
+                <div className="grid grid-cols-4 gap-1">
                   {(['ALL', 'ALLOW', 'LIMIT', 'DENY'] as const).map((mode) => {
                     const active = ruleModeFilter === mode;
                     const count =
@@ -944,25 +944,25 @@ export function AclStudioPage() {
                         type="button"
                         onClick={() => setRuleModeFilter(mode)}
                         className={cn(
-                          'flex-1 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors cursor-pointer tabular-nums',
+                          'rounded-lg px-1 py-1.5 text-xs font-medium transition-colors cursor-pointer tabular-nums truncate',
                           active
                             ? 'bg-accent-soft text-accent border border-accent/40'
                             : 'bg-bg-surface text-text-muted border border-border-subtle hover:bg-bg-hover hover:text-text-primary',
                         )}
                       >
-                        {mode === 'ALL' ? '全部' : mode} ({count})
+                        {mode === 'ALL' ? '全部' : mode}({count})
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="flex-1 overflow-auto p-2.5 space-y-2">
+              <div className="flex-1 overflow-auto p-3.5 space-y-3">
                 {/* Unsaved Draft Indicator Card */}
                 {draft && !draft.id && (
-                  <div className="rounded-xl border border-dashed border-accent bg-accent-soft p-2.5 text-xs space-y-1.5 shadow-xs">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <div className="flex items-center gap-1.5">
+                  <div className="rounded-xl border border-dashed border-accent bg-accent-soft p-3.5 text-sm space-y-2 shadow-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <Badge variant="default" className="font-mono tabular-nums">
                           NEW
                         </Badge>
@@ -971,14 +971,14 @@ export function AclStudioPage() {
                         </Badge>
                         <Badge
                           variant={catalogModeBadgeVariant(draft.catalog_mode)}
-                          className="font-mono text-[10px]"
+                          className="font-mono"
                         >
                           {draft.catalog_mode}
                         </Badge>
                       </div>
-                      <span className="font-mono text-[10px] text-accent">未保存草稿</span>
+                      <span className="font-mono text-xs font-medium text-accent">未保存草稿</span>
                     </div>
-                    <div className="font-mono text-[11px] text-text-primary truncate">
+                    <div className="font-mono text-xs text-text-primary truncate">
                       {draft.role_match || draft.user_match || '*'} →{' '}
                       {draft.service_match || '*'}:{draft.operation_match || '*'} @{' '}
                       {draft.workspace_match || '*'}:{draft.layer_match || '*'}
@@ -987,14 +987,28 @@ export function AclStudioPage() {
                 )}
 
                 {visibleRules.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border-default bg-bg-surface/60 p-6 text-center space-y-2">
-                    <ShieldCheck className="h-6 w-6 mx-auto text-text-muted" />
-                    <div className="text-xs font-medium text-text-primary">
+                  <div className="rounded-xl border border-dashed border-border-default bg-bg-surface/60 px-5 py-10 text-center space-y-3">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent border border-accent/25">
+                      <ShieldCheck className="h-6 w-6" />
+                    </div>
+                    <div className="text-sm font-semibold text-text-primary">
                       {sortedRules.length === 0 ? '尚未配置空间权限规则' : '当前筛选下无匹配规则'}
                     </div>
-                    <p className="text-[11px] text-text-muted">
-                      新建规则以启用空间围栏裁剪、CQL2 行级过滤或属性列脱敏控制。
+                    <p className="text-xs text-text-muted leading-relaxed">
+                      新建规则即可为指定角色启用空间围栏裁剪、CQL2 行级过滤或敏感属性列脱敏。
                     </p>
+                    {sortedRules.length === 0 && (
+                      <div className="pt-1">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          leftIcon={<Plus className="h-4 w-4" />}
+                          onClick={handleCreateRule}
+                        >
+                          创建第一条规则
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   visibleRules.map((rule) => {
@@ -1017,7 +1031,7 @@ export function AclStudioPage() {
                         }}
                         onClick={() => selectRule(rule)}
                         className={cn(
-                          'group rounded-xl border p-2.5 text-xs transition-all cursor-pointer space-y-2',
+                          'group rounded-xl border p-3.5 text-sm transition-all cursor-pointer space-y-2.5',
                           selected
                             ? 'bg-accent-soft border-accent shadow-xs'
                             : matchedByTest
@@ -1026,17 +1040,17 @@ export function AclStudioPage() {
                           !rule.enabled && 'opacity-60',
                         )}
                       >
-                        <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                             <GripVertical
                               className={cn(
-                                'h-3.5 w-3.5 text-text-muted shrink-0',
+                                'h-4 w-4 text-text-muted shrink-0',
                                 canReorder ? 'cursor-grab' : 'opacity-30',
                               )}
                             />
                             <span
                               className={cn(
-                                'inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
+                                'inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums',
                                 selected
                                   ? 'border-accent/40 bg-bg-surface/80 text-accent'
                                   : 'border-border-default bg-bg-panel text-text-primary',
@@ -1050,12 +1064,12 @@ export function AclStudioPage() {
                             </Badge>
                             <Badge
                               variant={catalogModeBadgeVariant(rule.catalog_mode)}
-                              className="font-mono text-[10px]"
+                              className="font-mono"
                             >
                               {rule.catalog_mode}
                             </Badge>
                             {matchedByTest && (
-                              <Badge variant="success" dot className="text-[10px]">
+                              <Badge variant="success" dot>
                                 命中
                               </Badge>
                             )}
@@ -1072,7 +1086,7 @@ export function AclStudioPage() {
                               onClick={() => handleReorder(realIdx, realIdx - 1)}
                               title="上移（提高优先级）"
                             >
-                              <ArrowUp className="h-3 w-3" />
+                              <ArrowUp className="h-3.5 w-3.5" />
                             </Button>
                             <Button
                               size="icon-sm"
@@ -1085,13 +1099,13 @@ export function AclStudioPage() {
                               onClick={() => handleReorder(realIdx, realIdx + 1)}
                               title="下移（降低优先级）"
                             >
-                              <ArrowDown className="h-3 w-3" />
+                              <ArrowDown className="h-3.5 w-3.5" />
                             </Button>
                           </div>
                         </div>
 
                         {/* Principal -> Service:Op @ Workspace:Layer */}
-                        <div className="rounded-md bg-bg-panel/80 border border-border-subtle/80 px-2 py-1 font-mono text-[11px] text-text-primary truncate">
+                        <div className="rounded-lg bg-bg-panel/80 border border-border-subtle/80 px-2.5 py-1.5 font-mono text-xs text-text-primary truncate">
                           <span className="text-accent font-medium">
                             {rule.role_match || rule.user_match || '*'}
                           </span>
@@ -1106,46 +1120,36 @@ export function AclStudioPage() {
                         </div>
 
                         {rule.description && (
-                          <div className="text-[11px] text-text-muted truncate">
+                          <div className="text-xs text-text-muted truncate">
                             {rule.description}
                           </div>
                         )}
 
-                        <div className="flex flex-wrap items-center justify-between gap-1">
-                          <div className="flex flex-wrap items-center gap-1">
-                            {!rule.enabled && (
-                              <Badge variant="secondary" className="text-[10px]">
-                                已停用
-                              </Badge>
-                            )}
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {!rule.enabled && <Badge variant="secondary">已停用</Badge>}
                             {rule.allowed_area_wkt && (
-                              <Badge variant="default" className="text-[10px]">
-                                <Pentagon className="h-2.5 w-2.5" />
+                              <Badge variant="default">
+                                <Pentagon className="h-3 w-3" />
                                 空间围栏
                               </Badge>
                             )}
-                            {rule.cql2_filter && (
-                              <Badge variant="info" className="text-[10px]">
-                                CQL2 行过滤
-                              </Badge>
-                            )}
+                            {rule.cql2_filter && <Badge variant="info">CQL2 行过滤</Badge>}
                             {rule.write_cql2_filter && (
-                              <Badge variant="warning" className="text-[10px]">
-                                WFS-T 写保护
-                              </Badge>
+                              <Badge variant="warning">WFS-T 写保护</Badge>
                             )}
                             {rule.allowed_attributes && rule.allowed_attributes.length > 0 && (
-                              <Badge variant="success" className="text-[10px] tabular-nums">
+                              <Badge variant="success" className="tabular-nums">
                                 {rule.allowed_attributes.length} 列白名单
                               </Badge>
                             )}
                             {rule.ip_cidr && (
-                              <Badge variant="outline" className="font-mono text-[10px]">
+                              <Badge variant="outline" className="font-mono">
                                 {rule.ip_cidr}
                               </Badge>
                             )}
                           </div>
-                          <span className="font-mono text-[10px] text-text-subtle tabular-nums">
+                          <span className="font-mono text-xs text-text-subtle tabular-nums">
                             P{rule.priority}
                           </span>
                         </div>
@@ -1160,16 +1164,16 @@ export function AclStudioPage() {
             /* RIGHT WORKSPACE: RULE BAR + TOP 2-COLUMN (FENCE / CQL2+COLUMNS) + BOTTOM RULE TESTER */
             <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
               {/* Sticky Rule Command Bar */}
-              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-4 py-2.5">
-                <div className="flex items-center gap-2 flex-wrap min-w-0">
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-5 py-3">
+                <div className="flex items-center gap-2.5 flex-wrap min-w-0">
                   {draft ? (
                     <>
-                      <span className="inline-flex items-center rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+                      <span className="inline-flex items-center rounded-md border border-accent/35 bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
                         {draft.id && activeRuleIndex >= 0
                           ? formatRuleRank(activeRuleIndex)
                           : 'NEW'}
                       </span>
-                      <span className="text-xs font-semibold text-text-primary truncate">
+                      <span className="text-sm font-semibold text-text-primary truncate">
                         {draft.id
                           ? `规则编辑 (Priority P${draft.priority})`
                           : `新建空间权限规则 (Priority P${draft.priority})`}
@@ -1183,7 +1187,7 @@ export function AclStudioPage() {
                       >
                         {draft.catalog_mode}
                       </Badge>
-                      <div className="pl-1 border-l border-border-subtle flex items-center">
+                      <div className="pl-2 border-l border-border-subtle flex items-center">
                         <Switch
                           checked={draft.enabled}
                           onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
@@ -1192,37 +1196,37 @@ export function AclStudioPage() {
                       </div>
                     </>
                   ) : (
-                    <span className="text-xs font-medium text-text-muted">
+                    <span className="text-sm font-medium text-text-muted">
                       请从左侧选择一条空间权限规则，或点击「新建空间权限规则」开始配置
                     </span>
                   )}
                 </div>
 
                 {draft && (
-                  <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <Button
-                      size="xs"
+                      size="sm"
                       variant={matchersExpanded ? 'subtle' : 'outline'}
-                      leftIcon={<SlidersHorizontal className="h-3 w-3" />}
+                      leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
                       rightIcon={
                         matchersExpanded ? (
-                          <ChevronUp className="h-3 w-3" />
+                          <ChevronUp className="h-3.5 w-3.5" />
                         ) : (
-                          <ChevronDown className="h-3 w-3" />
+                          <ChevronDown className="h-3.5 w-3.5" />
                         )
                       }
                       onClick={() => setMatchersExpanded((v) => !v)}
                     >
-                      匹配条件
+                      更多匹配条件
                       {activeAdvancedMatcherCount > 0 ? ` (${activeAdvancedMatcherCount})` : ''}
                     </Button>
 
                     {draft.id && (
                       <>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="outline"
-                          leftIcon={<Copy className="h-3 w-3" />}
+                          leftIcon={<Copy className="h-3.5 w-3.5" />}
                           onClick={() =>
                             setDraft({
                               ...draft,
@@ -1235,10 +1239,10 @@ export function AclStudioPage() {
                           复制
                         </Button>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="destructive"
                           loading={deleteRuleMutation.isPending}
-                          leftIcon={<Trash2 className="h-3 w-3" />}
+                          leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                           onClick={() => draft.id && deleteRuleMutation.mutate(draft.id)}
                         >
                           删除
@@ -1250,7 +1254,7 @@ export function AclStudioPage() {
                       size="sm"
                       variant="primary"
                       loading={saveRuleMutation.isPending}
-                      leftIcon={<Save className="h-3.5 w-3.5" />}
+                      leftIcon={<Save className="h-4 w-4" />}
                       onClick={() => saveRuleMutation.mutate(draft)}
                     >
                       保存规则
@@ -1260,16 +1264,15 @@ export function AclStudioPage() {
               </div>
 
               {/* Scrollable Main 3-Zone Studio Body */}
-              <div className="@container flex-1 min-h-0 overflow-auto p-4 space-y-4">
+              <div className="@container flex-1 min-h-0 overflow-auto p-5 space-y-5">
                 {/* Compact Rule Target & Matcher Configuration Strip */}
                 {draft && (
                   <Card className="overflow-hidden">
-                    <CardContent className="p-3 space-y-3">
-                      <div className="grid grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-6 gap-2.5 items-end">
+                    <CardContent className="p-4 space-y-4">
+                      <div className="grid grid-cols-2 md:grid-cols-3 @6xl:grid-cols-6 gap-3.5 items-end">
                         <div className="min-w-0">
                           <FieldLabel>优先级 Priority</FieldLabel>
                           <Input
-                            inputSize="sm"
                             type="number"
                             className="font-mono tabular-nums"
                             value={draft.priority}
@@ -1281,7 +1284,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>访问策略</FieldLabel>
                           <Select
-                            size="sm"
                             value={draft.access_mode}
                             onValueChange={(v) =>
                               setDraft({ ...draft, access_mode: v as AclAccessMode })
@@ -1296,7 +1298,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>目录可见模式</FieldLabel>
                           <Select
-                            size="sm"
                             value={draft.catalog_mode}
                             onValueChange={(v) =>
                               setDraft({ ...draft, catalog_mode: v as CatalogMode })
@@ -1311,7 +1312,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>角色匹配 Role</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             list="acl-role-suggestions"
                             placeholder="* (任意角色)"
@@ -1331,8 +1331,7 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>工作区 Workspace</FieldLabel>
                           <Select
-                            size="sm"
-                            value={draft.workspace_match ?? '__any__'}
+                            value={draft.workspace_match || '__any__'}
                             onValueChange={(v) =>
                               setDraft({
                                 ...draft,
@@ -1348,7 +1347,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>目标图层 Layer</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             list="acl-layer-suggestions"
                             placeholder="* (layer / ws:layer)"
@@ -1366,11 +1364,10 @@ export function AclStudioPage() {
                       </div>
 
                       {matchersExpanded && (
-                        <div className="pt-2.5 border-t border-border-subtle grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-6 gap-2.5 items-end">
+                        <div className="pt-3.5 border-t border-border-subtle grid grid-cols-1 @md:grid-cols-2 md:grid-cols-3 @6xl:grid-cols-6 gap-3.5 items-end">
                           <div className="min-w-0">
                             <FieldLabel>用户匹配 User</FieldLabel>
                             <Input
-                              inputSize="sm"
                               className="font-mono"
                               placeholder="* (精确用户名)"
                               value={draft.user_match ?? ''}
@@ -1382,7 +1379,6 @@ export function AclStudioPage() {
                           <div className="min-w-0">
                             <FieldLabel>客户端 IP / CIDR</FieldLabel>
                             <Input
-                              inputSize="sm"
                               className="font-mono"
                               placeholder="10.0.0.0/8"
                               value={draft.ip_cidr ?? ''}
@@ -1394,8 +1390,7 @@ export function AclStudioPage() {
                           <div className="min-w-0">
                             <FieldLabel>OGC 服务协议</FieldLabel>
                             <Select
-                              size="sm"
-                              value={draft.service_match ?? '__any__'}
+                              value={draft.service_match || '__any__'}
                               onValueChange={(v) =>
                                 setDraft({
                                   ...draft,
@@ -1415,7 +1410,6 @@ export function AclStudioPage() {
                           <div className="min-w-0">
                             <FieldLabel>操作 Operation</FieldLabel>
                             <Input
-                              inputSize="sm"
                               className="font-mono"
                               placeholder="GetMap / GetFeature"
                               value={draft.operation_match ?? ''}
@@ -1427,7 +1421,6 @@ export function AclStudioPage() {
                           <div className="min-w-0 @md:col-span-2">
                             <FieldLabel>规则说明 Description</FieldLabel>
                             <Input
-                              inputSize="sm"
                               placeholder="说明该空间权限规则的业务用途..."
                               value={draft.description ?? ''}
                               onChange={(e) =>
@@ -1443,29 +1436,27 @@ export function AclStudioPage() {
 
                 {/* ZONE 2: TOP DUAL-COLUMN (LEFT: SPATIAL FENCE DRAWER | RIGHT: CQL2 + COLUMNS) */}
                 {draft ? (
-                  <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-4 items-stretch">
+                  <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-5 items-stretch">
                     {/* TOP-LEFT CARD: Interactive MapLibre Spatial Fence Card */}
                     <Card className="@3xl:col-span-7 flex flex-col overflow-hidden gs-card-elevated">
-                      <CardHeader className="py-2.5 px-3.5 flex-wrap gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
-                            <Pentagon className="h-3.5 w-3.5" />
+                      <CardHeader className="flex-wrap gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                            <Pentagon className="h-4 w-4" />
                           </div>
-                          <CardTitle className="text-xs truncate">
+                          <CardTitle className="truncate">
                             空间围栏绘制 (AllowedArea)
                           </CardTitle>
                           {draft.allowed_area_wkt ? (
-                            <Badge variant="default" dot className="font-mono text-[10px]">
+                            <Badge variant="default" dot className="font-mono">
                               已启用 · {fenceVertices.length} 顶点
                             </Badge>
                           ) : (
-                            <Badge variant="secondary" className="text-[10px]">
-                              不限空间范围
-                            </Badge>
+                            <Badge variant="secondary">不限空间范围</Badge>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-2.5 flex-wrap">
                           {/* CLIP / INTERSECT Segmented Toggle */}
                           <div
                             className="inline-flex items-center rounded-lg border border-border-subtle bg-bg-panel p-0.5"
@@ -1476,32 +1467,32 @@ export function AclStudioPage() {
                               type="button"
                               onClick={() => setSpatialMode('CLIP')}
                               className={cn(
-                                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                                 spatialMode === 'CLIP'
                                   ? 'bg-accent-soft text-accent border border-accent/30 shadow-xs'
                                   : 'text-text-muted hover:text-text-primary border border-transparent',
                               )}
                             >
-                              <Scissors className="h-3 w-3" />
+                              <Scissors className="h-3.5 w-3.5" />
                               CLIP
                             </button>
                             <button
                               type="button"
                               onClick={() => setSpatialMode('INTERSECT')}
                               className={cn(
-                                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                                 spatialMode === 'INTERSECT'
                                   ? 'bg-accent-soft text-accent border border-accent/30 shadow-xs'
                                   : 'text-text-muted hover:text-text-primary border border-transparent',
                               )}
                             >
-                              <Crosshair className="h-3 w-3" />
+                              <Crosshair className="h-3.5 w-3.5" />
                               INTERSECT
                             </button>
                           </div>
 
                           {/* CRS Selector */}
-                          <div className="w-28">
+                          <div className="w-32">
                             <Select
                               size="sm"
                               aria-label="空间围栏坐标系"
@@ -1518,7 +1509,7 @@ export function AclStudioPage() {
                       </CardHeader>
 
                       {/* MapLibre Interactive Canvas with Floating Glass HUDs */}
-                      <div className="relative flex-1 min-h-[410px] gs-map-backdrop overflow-hidden">
+                      <div className="relative flex-1 min-h-[430px] gs-map-backdrop overflow-hidden">
                         <MapLibreCanvas
                           styleSpec={offlineMapStyle}
                           initialCenter={[116.4, 39.9]}
@@ -1639,8 +1630,8 @@ export function AclStudioPage() {
                           }}
                           overlayControls={
                             /* Floating Top .gs-glass-hud Drawing Tool Capsule Bar + Contextual Mode Pill */
-                            <div className="flex flex-wrap items-center gap-1.5 max-w-[calc(100%-2.75rem)]">
-                              <div className="gs-glass-hud flex flex-wrap items-center gap-1 rounded-2xl px-1.5 py-1 shadow-md">
+                            <div className="flex flex-wrap items-center gap-1.5 max-w-full">
+                              <div className="gs-glass-hud flex flex-wrap items-center gap-1 rounded-2xl px-1.5 py-1 shadow-md max-w-full">
                                 <Button
                                   size="xs"
                                   variant={fenceTool === 'draw' ? 'primary' : 'ghost'}
@@ -1726,7 +1717,7 @@ export function AclStudioPage() {
                               </div>
 
                               {(fenceTool === 'draw' || (fenceTool === 'edit' && selectedVertex)) && (
-                                <div className="gs-glass-hud flex items-center gap-2 rounded-full px-3 py-1 text-[11px] shadow-md">
+                                <div className="gs-glass-hud flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs shadow-md">
                                   {fenceTool === 'draw' ? (
                                     <>
                                       <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
@@ -1746,9 +1737,9 @@ export function AclStudioPage() {
                                         <button
                                           type="button"
                                           onClick={handleDeleteSelectedVertex}
-                                          className="ml-1 inline-flex items-center gap-0.5 rounded-full bg-status-err-soft px-1.5 py-0.5 text-[10px] font-medium text-status-err hover:opacity-85 cursor-pointer"
+                                          className="ml-1 inline-flex items-center gap-1 rounded-full bg-status-err-soft px-2 py-0.5 text-xs font-medium text-status-err hover:opacity-85 cursor-pointer"
                                         >
-                                          <X className="h-2.5 w-2.5" />
+                                          <X className="h-3 w-3" />
                                           删除顶点
                                         </button>
                                       </>
@@ -1762,15 +1753,15 @@ export function AclStudioPage() {
 
                         {/* Floating Bottom Monospace WKT Preview Capsule */}
                         <div className="pointer-events-auto absolute bottom-3 right-3 left-3 sm:left-[136px] z-20 flex justify-end">
-                          <div className="gs-glass-hud flex w-full max-w-full items-center gap-2 rounded-full px-3 py-1.5 shadow-md">
-                            <Badge variant="default" className="font-mono text-[10px] shrink-0">
+                          <div className="gs-glass-hud flex w-full max-w-full items-center gap-2.5 rounded-full px-3.5 py-1.5 shadow-md">
+                            <Badge variant="default" className="font-mono shrink-0">
                               {spatialMode}
                             </Badge>
-                            <span className="font-mono text-[10px] text-text-muted shrink-0">
+                            <span className="font-mono text-xs text-text-muted shrink-0">
                               {draft.allowed_area_crs ?? 'EPSG:4326'}
                             </span>
                             <code
-                              className="flex-1 min-w-0 truncate font-mono text-[11px] text-text-primary"
+                              className="flex-1 min-w-0 truncate font-mono text-xs text-text-primary"
                               title={draft.allowed_area_wkt ?? '未定义空间围栏 WKT'}
                             >
                               {draft.allowed_area_wkt ??
@@ -1788,7 +1779,7 @@ export function AclStudioPage() {
                                 size="xs"
                                 variant="ghost"
                                 className="rounded-full"
-                                leftIcon={<FileCode2 className="h-3 w-3" />}
+                                leftIcon={<FileCode2 className="h-3.5 w-3.5" />}
                                 onClick={handleOpenFenceImport}
                               >
                                 WKT / GeoJSON
@@ -1799,9 +1790,9 @@ export function AclStudioPage() {
                       </div>
 
                       {/* Quick Region Presets Footer Strip */}
-                      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-bg-panel/80 px-3.5 py-2">
-                        <span className="text-[11px] text-text-muted">快捷示范围栏：</span>
-                        <div className="flex flex-wrap items-center gap-1">
+                      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 border-t border-border-subtle bg-bg-panel/80 px-4 py-3">
+                        <span className="text-xs font-medium text-text-muted">快捷示范围栏：</span>
+                        <div className="flex flex-wrap items-center gap-2">
                           {PRESET_FENCES.map((preset) => (
                             <Button
                               key={preset.label}
@@ -1823,15 +1814,15 @@ export function AclStudioPage() {
                     </Card>
 
                     {/* TOP-RIGHT STACK: CQL2 Row Filter Card + Attribute Columns Visibility Grid */}
-                    <div className="@3xl:col-span-5 flex flex-col gap-4 min-w-0">
+                    <div className="@3xl:col-span-5 flex flex-col gap-5 min-w-0">
                       {/* CQL2 Row-Level Filter Card */}
                       <Card className="flex flex-col gs-card-elevated">
-                        <CardHeader className="py-2.5 px-3.5 flex-wrap gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-status-info-soft text-status-info">
-                              <Filter className="h-3.5 w-3.5" />
+                        <CardHeader className="flex-wrap gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-status-info-soft text-status-info">
+                              <Filter className="h-4 w-4" />
                             </div>
-                            <CardTitle className="text-xs">CQL2 行级过滤表达式</CardTitle>
+                            <CardTitle>CQL2 行级过滤表达式</CardTitle>
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -1840,7 +1831,7 @@ export function AclStudioPage() {
                                 type="button"
                                 onClick={() => setCqlTab('read')}
                                 className={cn(
-                                  'whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                  'whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                                   cqlTab === 'read'
                                     ? 'bg-bg-surface text-text-primary shadow-xs'
                                     : 'text-text-muted hover:text-text-primary',
@@ -1853,7 +1844,7 @@ export function AclStudioPage() {
                                 type="button"
                                 onClick={() => setCqlTab('write')}
                                 className={cn(
-                                  'whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                  'whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                                   cqlTab === 'write'
                                     ? 'bg-bg-surface text-text-primary shadow-xs'
                                     : 'text-text-muted hover:text-text-primary',
@@ -1866,12 +1857,12 @@ export function AclStudioPage() {
                           </div>
                         </CardHeader>
 
-                        <CardContent className="p-3.5 space-y-2.5">
+                        <CardContent className="p-4 space-y-3">
                           <div className="gs-code-surface rounded-lg overflow-hidden border border-border-subtle">
                             {cqlTab === 'read' ? (
                               <MonacoCodeEditor
                                 language="cql2"
-                                height={124}
+                                height={128}
                                 value={draft.cql2_filter ?? ''}
                                 onChange={(val) =>
                                   setDraft({ ...draft, cql2_filter: val || null })
@@ -1881,7 +1872,7 @@ export function AclStudioPage() {
                             ) : (
                               <MonacoCodeEditor
                                 language="cql2"
-                                height={124}
+                                height={128}
                                 value={draft.write_cql2_filter ?? ''}
                                 onChange={(val) =>
                                   setDraft({ ...draft, write_cql2_filter: val || null })
@@ -1892,8 +1883,8 @@ export function AclStudioPage() {
                           </div>
 
                           {/* Quick CQL2 Snippet Chips */}
-                          <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <div className="flex flex-wrap items-center gap-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               {CQL2_SNIPPETS.map((snippet) => (
                                 <button
                                   key={snippet.label}
@@ -1903,7 +1894,7 @@ export function AclStudioPage() {
                                       ? setDraft({ ...draft, cql2_filter: snippet.expr })
                                       : setDraft({ ...draft, write_cql2_filter: snippet.expr })
                                   }
-                                  className="rounded-full border border-border-subtle bg-bg-panel px-2 py-0.5 text-[10px] font-medium text-text-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent transition-colors cursor-pointer"
+                                  className="rounded-full border border-border-subtle bg-bg-panel px-2.5 py-1 text-xs font-medium text-text-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent transition-colors cursor-pointer"
                                   title={snippet.expr}
                                 >
                                   + {snippet.label}
@@ -1926,7 +1917,7 @@ export function AclStudioPage() {
                             )}
                           </div>
 
-                          <p className="text-[11px] text-text-muted leading-relaxed">
+                          <p className="text-xs text-text-muted leading-relaxed">
                             {cqlTab === 'read'
                               ? '自动下推至 WMS、WFS、WCS、WMTS、MVT、GetFeatureInfo 与 OGC API 查询管线。'
                               : '仅允许满足该 CQL2 条件的要素执行 WFS-T Insert / Update / Delete 写入操作。'}
@@ -1936,12 +1927,12 @@ export function AclStudioPage() {
 
                       {/* Attribute Columns Visibility & Masking Capsule Grid Card */}
                       <Card className="flex-1 flex flex-col gs-card-elevated">
-                        <CardHeader className="py-2.5 px-3.5 flex-wrap gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-status-ok-soft text-status-ok">
-                              <Columns3 className="h-3.5 w-3.5" />
+                        <CardHeader className="flex-wrap gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-status-ok-soft text-status-ok">
+                              <Columns3 className="h-4 w-4" />
                             </div>
-                            <CardTitle className="text-xs">属性列可见性与脱敏控制</CardTitle>
+                            <CardTitle>属性列可见性与脱敏控制</CardTitle>
                           </div>
 
                           {/* Whitelist vs Blacklist/Masking Mode Toggle */}
@@ -1950,43 +1941,43 @@ export function AclStudioPage() {
                               type="button"
                               onClick={() => setColumnFilterMode('whitelist')}
                               className={cn(
-                                'whitespace-nowrap inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                'whitespace-nowrap inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                                 columnFilterMode === 'whitelist'
                                   ? 'bg-status-ok-soft text-status-ok border border-status-ok/30'
                                   : 'text-text-muted hover:text-text-primary border border-transparent',
                               )}
                             >
-                              <Eye className="h-3 w-3 shrink-0" />
+                              <Eye className="h-3.5 w-3.5 shrink-0" />
                               白名单
                             </button>
                             <button
                               type="button"
                               onClick={() => setColumnFilterMode('blacklist')}
                               className={cn(
-                                'whitespace-nowrap inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                                'whitespace-nowrap inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                                 columnFilterMode === 'blacklist'
                                   ? 'bg-status-err-soft text-status-err border border-status-err/30'
                                   : 'text-text-muted hover:text-text-primary border border-transparent',
                               )}
                             >
-                              <EyeOff className="h-3 w-3 shrink-0" />
+                              <EyeOff className="h-3.5 w-3.5 shrink-0" />
                               脱敏黑名单
                             </button>
                           </div>
                         </CardHeader>
 
-                        <CardContent className="p-3.5 flex-1 flex flex-col gap-3">
+                        <CardContent className="p-4 flex-1 flex flex-col gap-3.5">
                           {/* Column Status Summary & Reset */}
                           <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <div className="flex items-center gap-1.5 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap">
                               {draft.allowed_attributes && draft.allowed_attributes.length > 0 ? (
                                 <>
                                   <Badge variant="success" className="tabular-nums">
-                                    <Check className="h-3 w-3" />
+                                    <Check className="h-3.5 w-3.5" />
                                     允许 {allowedColCount} 列
                                   </Badge>
                                   <Badge variant="destructive" className="tabular-nums">
-                                    <X className="h-3 w-3" />
+                                    <X className="h-3.5 w-3.5" />
                                     屏蔽 {blockedColCount} 列
                                   </Badge>
                                 </>
@@ -2009,26 +2000,28 @@ export function AclStudioPage() {
                           </div>
 
                           {/* Add Custom Column Input */}
-                          <div className="flex items-center gap-1.5">
-                            <Input
-                              inputSize="sm"
-                              className="font-mono"
-                              placeholder={
-                                columnFilterMode === 'whitelist'
-                                  ? '输入允许返回的属性列名 (如 geom, name)...'
-                                  : '输入需脱敏屏蔽的属性列名 (如 owner_phone)...'
-                              }
-                              value={customAttrInput}
-                              onChange={(e) => setCustomAttrInput(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && customAttrInput.trim()) {
-                                  e.preventDefault();
-                                  handleAddCustomColumn();
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 min-w-0">
+                              <Input
+                                className="font-mono"
+                                placeholder={
+                                  columnFilterMode === 'whitelist'
+                                    ? '输入允许列名 (如 geom, name)'
+                                    : '输入屏蔽列名 (如 owner_phone)'
                                 }
-                              }}
-                            />
+                                value={customAttrInput}
+                                onChange={(e) => setCustomAttrInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && customAttrInput.trim()) {
+                                    e.preventDefault();
+                                    handleAddCustomColumn();
+                                  }
+                                }}
+                              />
+                            </div>
                             <Button
-                              size="sm"
+                              size="md"
+                              className="shrink-0"
                               variant={columnFilterMode === 'whitelist' ? 'secondary' : 'outline'}
                               onClick={handleAddCustomColumn}
                               disabled={!customAttrInput.trim()}
@@ -2039,7 +2032,7 @@ export function AclStudioPage() {
 
                           {/* Schema Source Indicator */}
                           {matchedLayerObj && discoveredFields.length > 0 && (
-                            <div className="text-[11px] text-text-muted">
+                            <div className="text-xs text-text-muted">
                               已从图层{' '}
                               <code className="font-mono text-text-primary">
                                 {matchedLayerObj.qualified_name}
@@ -2050,7 +2043,7 @@ export function AclStudioPage() {
 
                           {/* Clickable Column Visibility Capsule Grid */}
                           {allKnownColumns.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5 rounded-lg border border-border-subtle bg-bg-panel/70 p-2.5">
+                            <div className="flex flex-wrap gap-2 rounded-xl border border-border-subtle bg-bg-panel/70 p-3">
                               {allKnownColumns.map((col) => {
                                 const allowed = isColumnAllowed(col);
                                 return (
@@ -2067,12 +2060,12 @@ export function AclStudioPage() {
                                   >
                                     <Badge
                                       variant={allowed ? 'success' : 'destructive'}
-                                      className="font-mono px-2.5 py-0.5 text-[11px]"
+                                      className="font-mono px-3 py-1 text-xs"
                                     >
                                       {allowed ? (
-                                        <Check className="h-3 w-3 shrink-0" />
+                                        <Check className="h-3.5 w-3.5 shrink-0" />
                                       ) : (
-                                        <X className="h-3 w-3 shrink-0" />
+                                        <X className="h-3.5 w-3.5 shrink-0" />
                                       )}
                                       <span>{col}</span>
                                     </Badge>
@@ -2081,12 +2074,12 @@ export function AclStudioPage() {
                               })}
                             </div>
                           ) : (
-                            <div className="flex-1 flex flex-col items-center justify-center rounded-lg border border-dashed border-border-default bg-bg-panel/40 p-4 text-center gap-2">
-                              <div className="text-[11px] text-text-muted">
+                            <div className="flex-1 flex flex-col items-center justify-center rounded-xl border border-dashed border-border-default bg-bg-panel/40 p-6 text-center gap-3">
+                              <div className="text-xs text-text-muted leading-relaxed max-w-xs">
                                 指定目标图层后将自动加载属性字段，也可手动添加或载入常用字段模板进行列级管控。
                               </div>
                               <Button
-                                size="xs"
+                                size="sm"
                                 variant="outline"
                                 onClick={() => setCustomTrackedColumns(COMMON_SCHEMA_TEMPLATE)}
                               >
@@ -2099,19 +2092,21 @@ export function AclStudioPage() {
                     </div>
                   </div>
                 ) : (
-                  <Card className="p-8 text-center space-y-2 gs-card-elevated">
-                    <ShieldCheck className="h-8 w-8 mx-auto text-accent" />
-                    <div className="text-sm font-semibold text-text-primary">
-                      选择或创建空间权限规则
+                  <Card className="p-12 text-center space-y-4 gs-card-elevated">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-soft text-accent border border-accent/25">
+                      <ShieldCheck className="h-8 w-8" />
                     </div>
-                    <p className="text-xs text-text-muted max-w-md mx-auto">
-                      在左侧规则链中点击任意规则即可编辑其空间围栏、CQL2 行级过滤与属性列脱敏白名单，或直接新建一条权限规则。
+                    <div className="text-lg font-semibold text-text-primary">
+                      开始配置 GeoFence 空间权限规则
+                    </div>
+                    <p className="text-sm text-text-muted max-w-lg mx-auto leading-relaxed">
+                      在左侧规则链中点击任意规则即可编辑其空间围栏裁剪范围、CQL2 行级过滤与属性列脱敏白名单，或点击下方按钮立即新建一条规则。
                     </p>
-                    <div className="pt-1">
+                    <div className="pt-2">
                       <Button
-                        size="sm"
+                        size="lg"
                         variant="primary"
-                        leftIcon={<Plus className="h-3.5 w-3.5" />}
+                        leftIcon={<Plus className="h-4 w-4" />}
                         onClick={handleCreateRule}
                       >
                         新建空间权限规则
@@ -2123,23 +2118,21 @@ export function AclStudioPage() {
                 {/* ZONE 3: BOTTOM FULL-WIDTH LIVE ACL RULE TESTER */}
                 <div ref={testerSectionRef}>
                   <Card className="gs-card-elevated border-border-default overflow-hidden">
-                    <CardHeader className="py-2.5 px-4 flex-wrap gap-2 bg-bg-panel/50">
-                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
-                          <FlaskConical className="h-3.5 w-3.5" />
+                    <CardHeader className="flex-wrap gap-3 bg-bg-panel/50">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                          <FlaskConical className="h-4 w-4" />
                         </div>
-                        <CardTitle className="text-xs">
-                          实时权限判定模拟器 (ACL Rule Tester)
-                        </CardTitle>
-                        <Badge variant="outline" className="font-mono text-[10px]">
+                        <CardTitle>实时权限判定模拟器 (ACL Rule Tester)</CardTitle>
+                        <Badge variant="outline" className="font-mono">
                           POST /api/v1/security/acl/test
                         </Badge>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         {draft && (
                           <Button
-                            size="xs"
+                            size="sm"
                             variant="outline"
                             onClick={handleSyncTesterFromDraft}
                           >
@@ -2150,7 +2143,7 @@ export function AclStudioPage() {
                           size="sm"
                           variant="primary"
                           loading={testAclMutation.isPending}
-                          leftIcon={<Play className="h-3.5 w-3.5" />}
+                          leftIcon={<Play className="h-4 w-4" />}
                           onClick={() => testAclMutation.mutate()}
                         >
                           执行权限判定
@@ -2158,13 +2151,12 @@ export function AclStudioPage() {
                       </div>
                     </CardHeader>
 
-                    <CardContent className="p-4 space-y-3.5">
+                    <CardContent className="p-5 space-y-4">
                       {/* Compact Single-Row Aligned Input Parameters */}
-                      <div className="grid grid-cols-2 @xl:grid-cols-4 @4xl:grid-cols-7 gap-2.5 items-end">
+                      <div className="grid grid-cols-2 @xl:grid-cols-4 @4xl:grid-cols-7 gap-3.5 items-end">
                         <div className="min-w-0">
                           <FieldLabel>用户 Username</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             value={testUser}
                             onChange={(e) => setTestUser(e.target.value)}
@@ -2173,7 +2165,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>角色 Roles</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             placeholder="ROLE_USER,..."
                             value={testRoles}
@@ -2183,7 +2174,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>客户端 IP</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             value={testIp}
                             onChange={(e) => setTestIp(e.target.value)}
@@ -2192,7 +2182,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>协议 Service</FieldLabel>
                           <Select
-                            size="sm"
                             value={testService}
                             onValueChange={setTestService}
                             options={[
@@ -2207,7 +2196,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>操作 Operation</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             value={testOp}
                             onChange={(e) => setTestOp(e.target.value)}
@@ -2216,7 +2204,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>工作区 Workspace</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             placeholder="(可选)"
                             value={testWs}
@@ -2226,7 +2213,6 @@ export function AclStudioPage() {
                         <div className="min-w-0">
                           <FieldLabel>目标图层 Layer</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             list="acl-layer-suggestions"
                             placeholder="e.g. cities"
@@ -2240,17 +2226,17 @@ export function AclStudioPage() {
                       {testResult ? (
                         <div
                           className={cn(
-                            'rounded-xl border p-3.5 space-y-3 transition-colors',
+                            'rounded-xl border p-4 space-y-4 transition-colors',
                             testResultToneClass,
                           )}
                         >
                           {/* Top Summary Highlight Bar */}
                           <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2.5">
                               <Badge
                                 variant={accessBadgeVariant(testResult.decision)}
                                 dot
-                                className="font-mono text-xs px-2.5 py-0.5"
+                                className="font-mono text-xs px-3 py-1"
                               >
                                 DECISION: {testResult.decision}
                               </Badge>
@@ -2260,7 +2246,7 @@ export function AclStudioPage() {
                               >
                                 Catalog: {testResult.catalog_mode}
                               </Badge>
-                              <span className="text-xs font-medium text-text-primary">
+                              <span className="text-sm font-medium text-text-primary">
                                 {testResult.reason}
                               </span>
                             </div>
@@ -2271,13 +2257,13 @@ export function AclStudioPage() {
                                   variant="outline"
                                   className="font-mono tabular-nums bg-bg-surface/80"
                                 >
-                                  <Clock className="h-3 w-3 text-accent" />
+                                  <Clock className="h-3.5 w-3.5 text-accent" />
                                   {testLatencyMs} ms
                                 </Badge>
                               )}
                               {testResult.matched_rule_id && matchedTestRule && (
                                 <Button
-                                  size="xs"
+                                  size="sm"
                                   variant="secondary"
                                   onClick={() => selectRule(matchedTestRule)}
                                 >
@@ -2288,11 +2274,9 @@ export function AclStudioPage() {
                           </div>
 
                           {/* Structured 4-Column Decision Breakdown */}
-                          <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-2.5 text-xs">
-                            <div className="rounded-lg border border-border-subtle bg-bg-surface/85 px-3 py-2">
-                              <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
-                                命中规则
-                              </div>
+                          <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-3.5 text-sm">
+                            <div className="rounded-xl border border-border-subtle bg-bg-surface/85 px-4 py-3">
+                              <div className="text-xs font-medium text-text-muted">命中规则</div>
                               <div className="mt-1 font-mono font-semibold text-text-primary truncate">
                                 {matchedTestRule
                                   ? `${formatRuleRank(matchedTestRuleIdx)} · P${matchedTestRule.priority} (${matchedTestRule.id.slice(0, 8)}…)`
@@ -2302,8 +2286,8 @@ export function AclStudioPage() {
                               </div>
                             </div>
 
-                            <div className="rounded-lg border border-border-subtle bg-bg-surface/85 px-3 py-2">
-                              <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                            <div className="rounded-xl border border-border-subtle bg-bg-surface/85 px-4 py-3">
+                              <div className="text-xs font-medium text-text-muted">
                                 要素与空间过滤
                               </div>
                               <div className="mt-1 font-medium text-text-primary truncate">
@@ -2311,19 +2295,15 @@ export function AclStudioPage() {
                               </div>
                             </div>
 
-                            <div className="rounded-lg border border-border-subtle bg-bg-surface/85 px-3 py-2">
-                              <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
-                                列屏蔽情况
-                              </div>
+                            <div className="rounded-xl border border-border-subtle bg-bg-surface/85 px-4 py-3">
+                              <div className="text-xs font-medium text-text-muted">列屏蔽情况</div>
                               <div className="mt-1 font-medium text-text-primary truncate">
                                 {testColumnMaskSummary}
                               </div>
                             </div>
 
-                            <div className="rounded-lg border border-border-subtle bg-bg-surface/85 px-3 py-2">
-                              <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
-                                判定耗时
-                              </div>
+                            <div className="rounded-xl border border-border-subtle bg-bg-surface/85 px-4 py-3">
+                              <div className="text-xs font-medium text-text-muted">判定耗时</div>
                               <div className="mt-1 font-mono font-semibold text-text-primary tabular-nums">
                                 {testLatencyMs !== null ? `${testLatencyMs} ms` : '—'}
                               </div>
@@ -2335,13 +2315,13 @@ export function AclStudioPage() {
                             (testResult.effective_attributes &&
                               testResult.effective_attributes.length > 0) ||
                             testResult.effective_area_wkt) && (
-                            <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-2.5 text-xs">
+                            <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-3.5 text-sm">
                               {testResult.effective_cql2_filter && (
-                                <div className="rounded-lg border border-border-subtle bg-bg-surface/90 p-2.5 space-y-1">
-                                  <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                <div className="rounded-xl border border-border-subtle bg-bg-surface/90 p-3.5 space-y-2">
+                                  <div className="text-xs font-medium text-text-muted">
                                     注入的 CQL2 过滤条件
                                   </div>
-                                  <pre className="gs-code-surface rounded p-2 font-mono text-[11px] text-accent whitespace-pre-wrap break-all">
+                                  <pre className="gs-code-surface rounded-lg p-2.5 font-mono text-xs text-accent whitespace-pre-wrap break-all">
                                     {testResult.effective_cql2_filter}
                                   </pre>
                                 </div>
@@ -2349,18 +2329,18 @@ export function AclStudioPage() {
 
                               {testResult.effective_attributes &&
                                 testResult.effective_attributes.length > 0 && (
-                                  <div className="rounded-lg border border-border-subtle bg-bg-surface/90 p-2.5 space-y-1.5">
-                                    <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                  <div className="rounded-xl border border-border-subtle bg-bg-surface/90 p-3.5 space-y-2">
+                                    <div className="text-xs font-medium text-text-muted">
                                       生效列可见性（✓ 放行 / ✕ 屏蔽）
                                     </div>
-                                    <div className="flex flex-wrap gap-1">
+                                    <div className="flex flex-wrap gap-1.5">
                                       {testResult.effective_attributes.map((attr) => (
                                         <Badge
                                           key={attr}
                                           variant="success"
-                                          className="font-mono text-[10px]"
+                                          className="font-mono"
                                         >
-                                          <Check className="h-2.5 w-2.5" />
+                                          <Check className="h-3 w-3" />
                                           {attr}
                                         </Badge>
                                       ))}
@@ -2373,9 +2353,9 @@ export function AclStudioPage() {
                                           <Badge
                                             key={blocked}
                                             variant="destructive"
-                                            className="font-mono text-[10px]"
+                                            className="font-mono"
                                           >
-                                            <X className="h-2.5 w-2.5" />
+                                            <X className="h-3 w-3" />
                                             {blocked}
                                           </Badge>
                                         ))}
@@ -2384,11 +2364,11 @@ export function AclStudioPage() {
                                 )}
 
                               {testResult.effective_area_wkt && (
-                                <div className="rounded-lg border border-border-subtle bg-bg-surface/90 p-2.5 space-y-1">
-                                  <div className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                                <div className="rounded-xl border border-border-subtle bg-bg-surface/90 p-3.5 space-y-2">
+                                  <div className="text-xs font-medium text-text-muted">
                                     生效空间围栏几何 (WKT)
                                   </div>
-                                  <pre className="gs-code-surface rounded p-2 font-mono text-[11px] text-text-primary whitespace-pre-wrap break-all max-h-24 overflow-auto">
+                                  <pre className="gs-code-surface rounded-lg p-2.5 font-mono text-xs text-text-primary whitespace-pre-wrap break-all max-h-28 overflow-auto">
                                     {testResult.effective_area_wkt}
                                   </pre>
                                 </div>
@@ -2397,11 +2377,11 @@ export function AclStudioPage() {
                           )}
                         </div>
                       ) : (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border-default bg-bg-panel/60 px-4 py-3 text-xs text-text-muted">
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border-default bg-bg-panel/60 px-4 py-3.5 text-sm text-text-muted">
                           <span>
                             填写上方模拟请求上下文，点击「执行权限判定」即可实时演练命中规则、行级/空间过滤注入、属性列屏蔽与评估耗时。
                           </span>
-                          <Badge variant="outline" className="font-mono text-[10px]">
+                          <Badge variant="outline" className="font-mono">
                             待执行
                           </Badge>
                         </div>
@@ -2428,14 +2408,14 @@ export function AclStudioPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <DialogBody className="space-y-3">
+          <DialogBody className="space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="inline-flex items-center rounded-lg border border-border-subtle bg-bg-panel p-0.5">
                 <button
                   type="button"
                   onClick={() => setFenceFormatTab('wkt')}
                   className={cn(
-                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                    'rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
                     fenceFormatTab === 'wkt'
                       ? 'bg-bg-surface text-text-primary shadow-xs'
                       : 'text-text-muted hover:text-text-primary',
@@ -2452,7 +2432,7 @@ export function AclStudioPage() {
                     }
                   }}
                   className={cn(
-                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                    'rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
                     fenceFormatTab === 'geojson'
                       ? 'bg-bg-surface text-text-primary shadow-xs'
                       : 'text-text-muted hover:text-text-primary',
@@ -2462,7 +2442,7 @@ export function AclStudioPage() {
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 {fenceWktDraft && <CopyInlineButton value={fenceWktDraft} label="复制 WKT" />}
                 {fenceGeoJsonDraft && (
                   <CopyInlineButton value={fenceGeoJsonDraft} label="复制 GeoJSON" />
@@ -2472,26 +2452,26 @@ export function AclStudioPage() {
 
             {fenceFormatTab === 'wkt' ? (
               <Textarea
-                className="font-mono text-xs min-h-[140px] gs-code-surface"
+                className="font-mono text-xs min-h-[148px] gs-code-surface"
                 placeholder="POLYGON ((115.7 39.5, 117.1 39.5, 117.1 40.6, 115.7 40.6, 115.7 39.5))"
                 value={fenceWktDraft}
                 onChange={(e) => setFenceWktDraft(e.target.value)}
               />
             ) : (
               <Textarea
-                className="font-mono text-xs min-h-[140px] gs-code-surface"
+                className="font-mono text-xs min-h-[148px] gs-code-surface"
                 placeholder='{"type":"Polygon","coordinates":[[[115.7,39.5],[117.1,39.5],[117.1,40.6],[115.7,40.6],[115.7,39.5]]]}'
                 value={fenceGeoJsonDraft}
                 onChange={(e) => setFenceGeoJsonDraft(e.target.value)}
               />
             )}
 
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] text-text-muted">快速填充预设：</span>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs text-text-muted">快速填充预设：</span>
               {PRESET_FENCES.map((preset) => (
                 <Button
                   key={preset.label}
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   onClick={() => {
                     const wkt = ringToPolygonWkt(preset.ring);
@@ -2507,10 +2487,10 @@ export function AclStudioPage() {
           </DialogBody>
 
           <DialogFooter>
-            <Button variant="ghost" size="sm" onClick={() => setFenceDialogOpen(false)}>
+            <Button variant="ghost" size="md" onClick={() => setFenceDialogOpen(false)}>
               取消
             </Button>
-            <Button variant="primary" size="sm" onClick={handleApplyFenceText}>
+            <Button variant="primary" size="md" onClick={handleApplyFenceText}>
               应用到地图并同步
             </Button>
           </DialogFooter>

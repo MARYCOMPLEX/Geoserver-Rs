@@ -28,29 +28,31 @@ export function AdminPageHeader({
   return (
     <header
       className={cn(
-        'flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-5 py-3.5 transition-colors',
+        'flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-border-subtle bg-bg-surface px-6 py-4 transition-colors',
         className,
       )}
     >
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-3.5 min-w-0">
         {icon && (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent/20 shadow-xs">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent border border-accent/20 shadow-xs">
             {icon}
           </div>
         )}
         <div className="min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-base font-semibold tracking-tight text-text-primary truncate">
+            <h1 className="text-lg font-semibold tracking-tight text-text-primary truncate leading-snug">
               {title}
             </h1>
             {badge}
           </div>
           {subtitle && (
-            <p className="text-xs text-text-muted truncate mt-0.5 leading-relaxed">{subtitle}</p>
+            <p className="text-[13px] text-text-secondary truncate mt-1 leading-relaxed">
+              {subtitle}
+            </p>
           )}
         </div>
       </div>
-      {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+      {actions && <div className="flex items-center gap-2.5 flex-wrap">{actions}</div>}
     </header>
   );
 }
@@ -67,12 +69,12 @@ export function FieldLabel({
   hint?: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-2 mb-1.5">
-      <label htmlFor={htmlFor} className="text-xs font-medium text-text-secondary">
+    <div className="flex items-baseline justify-between gap-2 mb-2">
+      <label htmlFor={htmlFor} className="text-[13px] font-medium text-text-secondary">
         {children}
         {required && <span className="text-status-err ml-0.5">*</span>}
       </label>
-      {hint && <span className="text-[11px] text-text-muted">{hint}</span>}
+      {hint && <span className="text-xs text-text-muted">{hint}</span>}
     </div>
   );
 }
@@ -106,7 +108,9 @@ export function CopyInlineButton({
       variant="ghost"
       onClick={() => void handleCopy()}
       title={`Copy ${label ?? value}`}
-      leftIcon={copied ? <Check className="h-3 w-3 text-status-ok" /> : <Copy className="h-3 w-3" />}
+      leftIcon={
+        copied ? <Check className="h-3.5 w-3.5 text-status-ok" /> : <Copy className="h-3.5 w-3.5" />
+      }
     >
       {size !== 'icon-sm' && (label ?? (copied ? 'Copied' : 'Copy'))}
     </Button>

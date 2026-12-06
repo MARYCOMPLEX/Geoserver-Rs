@@ -108,7 +108,7 @@ function computePhaseBreakdown(ev: LiveRequestEvent): PhaseBreakdown {
 function renderStatusBadge(status: number) {
   if (status === 409) {
     return (
-      <Badge variant="warning" className="font-mono text-[10px]">
+      <Badge variant="warning" className="font-mono">
         409 R15
       </Badge>
     );
@@ -116,7 +116,7 @@ function renderStatusBadge(status: number) {
   return (
     <Badge
       variant={status < 300 ? 'success' : status < 500 ? 'warning' : 'destructive'}
-      className="font-mono text-[10px]"
+      className="font-mono"
     >
       {status}
     </Badge>
@@ -127,27 +127,27 @@ function renderCacheBadge(cacheStatus?: LiveRequestEvent['cache_status']) {
   if (!cacheStatus) return null;
   if (cacheStatus === 'L1_HIT') {
     return (
-      <Badge variant="success" className="font-mono text-[10px]">
+      <Badge variant="success" className="font-mono">
         HIT L1
       </Badge>
     );
   }
   if (cacheStatus === 'L2_HIT') {
     return (
-      <Badge variant="info" className="font-mono text-[10px]">
+      <Badge variant="info" className="font-mono">
         HIT L2
       </Badge>
     );
   }
   if (cacheStatus === 'MISS') {
     return (
-      <Badge variant="warning" className="font-mono text-[10px]">
+      <Badge variant="warning" className="font-mono">
         MISS
       </Badge>
     );
   }
   return (
-    <Badge variant="secondary" className="font-mono text-[10px]">
+    <Badge variant="secondary" className="font-mono">
       {cacheStatus}
     </Badge>
   );
@@ -155,7 +155,7 @@ function renderCacheBadge(cacheStatus?: LiveRequestEvent['cache_status']) {
 
 function PhaseLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-3 text-[11px] text-text-secondary">
+    <div className="flex flex-wrap items-center gap-3.5 text-xs text-text-secondary">
       <span className="inline-flex items-center gap-1.5">
         <span className="h-2.5 w-2.5 rounded-full bg-status-sync" />
         <span>Auth</span>
@@ -191,7 +191,7 @@ function StackedPhaseBar({
   const titleText = `Auth ${formatDurationMs(b.authMs)} · Query ${formatDurationMs(b.queryMs)} · Render ${formatDurationMs(b.renderMs)} · Encode ${formatDurationMs(b.encodeMs)}`;
 
   return (
-    <div className="flex items-center gap-2 min-w-0" title={titleText}>
+    <div className="flex items-center gap-2.5 min-w-0" title={titleText}>
       <div
         className={cn(
           'flex items-center overflow-hidden rounded-full bg-bg-panel border border-border-subtle shrink-0',
@@ -218,7 +218,7 @@ function StackedPhaseBar({
       </div>
       <span
         className={cn(
-          'font-mono text-[11px] tabular-nums shrink-0 w-16 text-right',
+          'font-mono text-xs tabular-nums shrink-0 w-18 text-right',
           ev.duration_ms >= 300 ? 'text-status-warn font-semibold' : 'text-text-secondary',
         )}
       >
@@ -427,9 +427,9 @@ export function ObservabilityPage() {
       {
         accessorKey: 'timestamp',
         header: '时间',
-        size: 88,
+        size: 96,
         cell: ({ row }) => (
-          <span className="font-mono text-[11px] text-text-muted tabular-nums">
+          <span className="font-mono text-xs text-text-muted tabular-nums">
             {row.original.timestamp.slice(11, 23)}
           </span>
         ),
@@ -437,15 +437,15 @@ export function ObservabilityPage() {
       {
         accessorKey: 'protocol',
         header: '协议',
-        size: 74,
+        size: 80,
         cell: ({ row }) => <Badge variant="default">{row.original.protocol}</Badge>,
       },
       {
         accessorKey: 'method',
         header: '方法',
-        size: 64,
+        size: 68,
         cell: ({ row }) => (
-          <span className="font-mono text-[11px] font-semibold text-text-primary">
+          <span className="font-mono text-xs font-semibold text-text-primary">
             {row.original.method}
           </span>
         ),
@@ -453,17 +453,17 @@ export function ObservabilityPage() {
       {
         accessorKey: 'status',
         header: '状态',
-        size: 82,
+        size: 90,
         cell: ({ row }) => renderStatusBadge(row.original.status),
       },
       {
         accessorKey: 'path',
         header: '端点 / 图层',
         cell: ({ row }) => (
-          <div className="min-w-0 font-mono text-[11px] truncate">
+          <div className="min-w-0 font-mono text-xs truncate">
             <span className="text-text-primary">{row.original.path}</span>
             {row.original.layer && (
-              <Badge variant="outline" className="ml-1.5 text-[9px] py-0">
+              <Badge variant="outline" className="ml-2">
                 {row.original.layer}
               </Badge>
             )}
@@ -474,7 +474,7 @@ export function ObservabilityPage() {
         id: 'breakdown',
         header: '四阶段耗时 (Auth / Query / Render / Encode)',
         enableSorting: false,
-        size: 220,
+        size: 240,
         cell: ({ row }) => (
           <StackedPhaseBar ev={row.original} maxDurationMs={maxVisibleDurationMs} compact />
         ),
@@ -482,7 +482,7 @@ export function ObservabilityPage() {
       {
         accessorKey: 'cache_status',
         header: '缓存',
-        size: 84,
+        size: 90,
         cell: ({ row }) =>
           renderCacheBadge(row.original.cache_status) ?? (
             <span className="text-text-subtle">—</span>
@@ -491,9 +491,9 @@ export function ObservabilityPage() {
       {
         accessorKey: 'response_bytes',
         header: '体积',
-        size: 78,
+        size: 86,
         cell: ({ row }) => (
-          <span className="font-mono text-[11px] text-text-muted tabular-nums">
+          <span className="font-mono text-xs text-text-muted tabular-nums">
             {formatBytes(row.original.response_bytes)}
           </span>
         ),
@@ -508,7 +508,7 @@ export function ObservabilityPage() {
         accessorKey: 'timestamp',
         header: '时间戳',
         cell: ({ row }) => (
-          <span className="font-mono text-[11px] text-text-muted tabular-nums">
+          <span className="font-mono text-xs text-text-muted tabular-nums">
             {formatTimestamp(row.original.timestamp)}
           </span>
         ),
@@ -549,7 +549,7 @@ export function ObservabilityPage() {
         accessorKey: 'client_ip',
         header: '来源 IP',
         cell: ({ row }) => (
-          <span className="font-mono text-[11px] text-text-muted">
+          <span className="font-mono text-xs text-text-muted">
             {row.original.client_ip ?? '—'}
           </span>
         ),
@@ -572,13 +572,13 @@ export function ObservabilityPage() {
       <AdminPageHeader
         title="实时请求瀑布流监控与审计追踪"
         subtitle="实时 SSE 四阶段请求耗时剖析、免重启 Rust tracing 日志热调级与不可篡改操作审计时间线。"
-        icon={<Activity className="h-4 w-4" />}
+        icon={<Activity className="h-5 w-5" />}
         badge={
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Badge variant={reqSseStatus === 'open' ? 'success' : 'warning'} dot>
               SSE {reqSseStatus === 'open' ? '实时流在线' : reqSseStatus}
             </Badge>
-            <Badge variant="outline" className="font-mono text-[10px]">
+            <Badge variant="outline" className="font-mono">
               Prometheus · /metrics
             </Badge>
           </div>
@@ -593,51 +593,53 @@ export function ObservabilityPage() {
       />
 
       {/* Top 4-Column Telemetry KPI StatCard Row (Figma Screen 13) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-b border-border-subtle bg-bg-panel/45 px-4 py-3 shrink-0">
-        <StatCard
-          label="实时 QPS"
-          tone="accent"
-          value={metrics ? `${metrics.requests_per_sec.toFixed(1)} req/s` : '—'}
-          sublabel={
-            metrics
-              ? `L1 ${(metrics.tile_l1_hit_ratio * 100).toFixed(0)}% · L2 ${(metrics.tile_l2_hit_ratio * 100).toFixed(0)}% 瓦片命中`
-              : 'Prometheus 实时吞吐量'
-          }
-          icon={<Activity className="h-4 w-4" />}
-        />
-        <StatCard
-          label="RSS 常驻内存"
-          tone="info"
-          value={rssMemoryBytes !== undefined ? formatBytes(rssMemoryBytes) : '—'}
-          sublabel={
-            metrics
-              ? `渲染配额 ${formatBytes(metrics.memory_budget_used_bytes)} / ${formatBytes(metrics.memory_budget_max_bytes)} · ${metrics.active_db_connections} DB`
-              : '纯 Rust 零 JVM 常驻占用'
-          }
-          icon={<Cpu className="h-4 w-4" />}
-        />
-        <StatCard
-          label="P99 渲染耗时"
-          tone={metrics && metrics.p99_ms >= 300 ? 'warn' : 'ok'}
-          value={metrics ? formatDurationMs(metrics.p99_ms) : '—'}
-          sublabel={
-            metrics
-              ? `P50 ${metrics.p50_ms.toFixed(0)} ms · P95 ${metrics.p95_ms.toFixed(0)} ms`
-              : '全协议端到端分位耗时'
-          }
-          icon={<Gauge className="h-4 w-4" />}
-        />
-        <StatCard
-          label="5xx 错误率"
-          tone={errorRatePct !== undefined && errorRatePct >= 1 ? 'err' : 'ok'}
-          value={errorRatePct !== undefined ? `${errorRatePct.toFixed(2)}%` : '—'}
-          sublabel={
-            sysStatus
-              ? `活跃请求 ${sysStatus.active_requests} · 瓦片缓存 ${formatBytes(metrics?.tile_cache_bytes ?? 0)}`
-              : '异常与背压健康度'
-          }
-          icon={<ShieldAlert className="h-4 w-4" />}
-        />
+      <div className="border-b border-border-subtle bg-bg-panel/45 px-6 py-4 shrink-0">
+        <div className="mx-auto max-w-[1600px] grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            label="实时 QPS"
+            tone="accent"
+            value={metrics ? `${metrics.requests_per_sec.toFixed(1)} req/s` : '—'}
+            sublabel={
+              metrics
+                ? `L1 ${(metrics.tile_l1_hit_ratio * 100).toFixed(0)}% · L2 ${(metrics.tile_l2_hit_ratio * 100).toFixed(0)}% 瓦片命中`
+                : 'Prometheus 实时吞吐量'
+            }
+            icon={<Activity className="h-4 w-4" />}
+          />
+          <StatCard
+            label="RSS 常驻内存"
+            tone="info"
+            value={rssMemoryBytes !== undefined ? formatBytes(rssMemoryBytes) : '—'}
+            sublabel={
+              metrics
+                ? `渲染配额 ${formatBytes(metrics.memory_budget_used_bytes)} / ${formatBytes(metrics.memory_budget_max_bytes)} · ${metrics.active_db_connections} DB`
+                : '纯 Rust 零 JVM 常驻占用'
+            }
+            icon={<Cpu className="h-4 w-4" />}
+          />
+          <StatCard
+            label="P99 渲染耗时"
+            tone={metrics && metrics.p99_ms >= 300 ? 'warn' : 'ok'}
+            value={metrics ? formatDurationMs(metrics.p99_ms) : '—'}
+            sublabel={
+              metrics
+                ? `P50 ${metrics.p50_ms.toFixed(0)} ms · P95 ${metrics.p95_ms.toFixed(0)} ms`
+                : '全协议端到端分位耗时'
+            }
+            icon={<Gauge className="h-4 w-4" />}
+          />
+          <StatCard
+            label="5xx 错误率"
+            tone={errorRatePct !== undefined && errorRatePct >= 1 ? 'err' : 'ok'}
+            value={errorRatePct !== undefined ? `${errorRatePct.toFixed(2)}%` : '—'}
+            sublabel={
+              sysStatus
+                ? `活跃请求 ${sysStatus.active_requests} · 瓦片缓存 ${formatBytes(metrics?.tile_cache_bytes ?? 0)}`
+                : '异常与背压健康度'
+            }
+            icon={<ShieldAlert className="h-4 w-4" />}
+          />
+        </div>
       </div>
 
       <Tabs
@@ -645,38 +647,40 @@ export function ObservabilityPage() {
         onValueChange={setActiveTab}
         className="flex flex-1 flex-col overflow-hidden"
       >
-        <div className="shrink-0 border-b border-border-subtle bg-bg-surface/80 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <TabsList variant="segmented">
-            <TabsTrigger value="overview" variant="segmented">
-              <LayoutDashboard className="h-3.5 w-3.5" />
-              全景监控台
-            </TabsTrigger>
-            <TabsTrigger value="waterfall" variant="segmented">
-              <Flame className="h-3.5 w-3.5" />
-              请求瀑布流明细 ({filteredEvents.length})
-            </TabsTrigger>
-            <TabsTrigger value="logs" variant="segmented">
-              <Terminal className="h-3.5 w-3.5" />
-              全屏实时日志 ({filteredLogs.length})
-            </TabsTrigger>
-            <TabsTrigger value="audit" variant="segmented">
-              <FileSearch className="h-3.5 w-3.5" />
-              操作审计台账 ({auditListQuery.data?.total ?? auditItems.length})
-            </TabsTrigger>
-          </TabsList>
+        <div className="shrink-0 border-b border-border-subtle bg-bg-surface/80 px-6 py-3">
+          <div className="mx-auto max-w-[1600px] flex flex-wrap items-center justify-between gap-3">
+            <TabsList variant="segmented">
+              <TabsTrigger value="overview" variant="segmented">
+                <LayoutDashboard className="h-4 w-4" />
+                全景监控台
+              </TabsTrigger>
+              <TabsTrigger value="waterfall" variant="segmented">
+                <Flame className="h-4 w-4" />
+                请求瀑布流明细 ({filteredEvents.length})
+              </TabsTrigger>
+              <TabsTrigger value="logs" variant="segmented">
+                <Terminal className="h-4 w-4" />
+                全屏实时日志 ({filteredLogs.length})
+              </TabsTrigger>
+              <TabsTrigger value="audit" variant="segmented">
+                <FileSearch className="h-4 w-4" />
+                操作审计台账 ({auditListQuery.data?.total ?? auditItems.length})
+              </TabsTrigger>
+            </TabsList>
 
-          <PhaseLegend />
+            <PhaseLegend />
+          </div>
         </div>
 
         {/* TAB 0: SCREEN 13 COMMAND CENTER (Left: Request Waterfall | Right: Live Logs + Audit Timeline) */}
-        <TabsContent value="overview" className="flex-1 overflow-auto p-4">
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 xl:h-[calc(100vh-295px)] xl:min-h-[540px]">
+        <TabsContent value="overview" className="flex-1 overflow-auto p-6">
+          <div className="mx-auto max-w-[1600px] grid grid-cols-1 xl:grid-cols-12 gap-5 xl:h-[calc(100vh-315px)] xl:min-h-[560px]">
             {/* LEFT COLUMN: Real-Time Request Latency Waterfall Card */}
-            <Card className="gs-card-elevated xl:col-span-7 flex flex-col min-h-[460px] xl:min-h-0 overflow-hidden">
-              <CardHeader className="py-3 flex-wrap gap-2 shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
+            <Card className="gs-card-elevated xl:col-span-7 flex flex-col min-h-[480px] xl:min-h-0 overflow-hidden">
+              <CardHeader className="flex-wrap gap-2.5 shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <Flame className="h-4 w-4 text-status-warn shrink-0" />
-                  <CardTitle className="text-xs">实时请求耗时瀑布流</CardTitle>
+                  <CardTitle>实时请求耗时瀑布流</CardTitle>
                   <Badge variant="default" className="tabular-nums">
                     {filteredEvents.length} 条
                   </Badge>
@@ -684,21 +688,21 @@ export function ObservabilityPage() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <PhaseLegend />
-                  <div className="h-3.5 w-px bg-border-default hidden sm:block" />
+                  <div className="h-4 w-px bg-border-default hidden sm:block" />
                   <Button
-                    size="xs"
+                    size="sm"
                     variant={waterfallPaused ? 'primary' : 'outline'}
                     leftIcon={
-                      waterfallPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />
+                      waterfallPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />
                     }
                     onClick={() => setWaterfallPaused((p) => !p)}
                   >
                     {waterfallPaused ? '恢复' : '暂停'}
                   </Button>
                   <Button
-                    size="xs"
+                    size="sm"
                     variant="ghost"
-                    leftIcon={<Trash2 className="h-3 w-3" />}
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                     onClick={() => {
                       setEvents([]);
                       setSelectedEvent(null);
@@ -710,11 +714,11 @@ export function ObservabilityPage() {
               </CardHeader>
 
               {/* Waterfall Filters */}
-              <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-bg-panel/45 px-3.5 py-2 shrink-0">
-                <div className="w-48 flex-1 min-w-[160px]">
+              <div className="flex flex-wrap items-center gap-2.5 border-b border-border-subtle bg-bg-panel/45 px-4 py-2.5 shrink-0">
+                <div className="w-48 flex-1 min-w-[180px]">
                   <Input
                     inputSize="sm"
-                    leftIcon={<Search className="h-3.5 w-3.5" />}
+                    leftIcon={<Search className="h-4 w-4" />}
                     placeholder="过滤路径、图层、操作或主体..."
                     value={waterfallSearch}
                     clearable
@@ -734,7 +738,7 @@ export function ObservabilityPage() {
                     </Button>
                   ))}
                 </div>
-                <div className="w-32 shrink-0">
+                <div className="w-36 shrink-0">
                   <Select
                     size="sm"
                     value={statusFilter}
@@ -753,12 +757,14 @@ export function ObservabilityPage() {
               {/* Waterfall Rows Stream */}
               <div className="flex-1 overflow-auto divide-y divide-border-subtle/70">
                 {filteredEvents.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-                    <Activity className="h-7 w-7 text-text-subtle" />
-                    <p className="text-xs font-medium text-text-primary">
+                  <div className="flex h-full flex-col items-center justify-center gap-3 p-10 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent border border-accent/25">
+                      <Activity className="h-6 w-6" />
+                    </div>
+                    <p className="text-sm font-semibold text-text-primary">
                       正在监听实时请求瀑布流…
                     </p>
-                    <p className="max-w-md text-[11px] text-text-muted font-mono">
+                    <p className="max-w-md text-xs text-text-muted font-mono">
                       /api/v1/observability/live-stream ({reqSseStatus})
                     </p>
                   </div>
@@ -771,39 +777,39 @@ export function ObservabilityPage() {
                         type="button"
                         onClick={() => setSelectedEvent(ev)}
                         className={cn(
-                          'flex w-full flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition-colors cursor-pointer',
+                          'flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer',
                           isSelected
                             ? 'bg-accent-soft/70'
                             : 'hover:bg-bg-hover/65',
                         )}
                       >
                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span className="font-mono text-[10px] text-text-muted tabular-nums shrink-0">
+                          <span className="font-mono text-xs text-text-muted tabular-nums shrink-0">
                             {ev.timestamp.slice(11, 23)}
                           </span>
-                          <Badge variant="default" className="font-mono text-[10px] shrink-0">
+                          <Badge variant="default" className="font-mono shrink-0">
                             {ev.protocol}
                           </Badge>
-                          <span className="font-mono text-[11px] font-semibold text-text-primary shrink-0">
+                          <span className="font-mono text-xs font-semibold text-text-primary shrink-0">
                             {ev.method}
                           </span>
                           {renderStatusBadge(ev.status)}
                           <div className="min-w-0 flex-1 flex items-center gap-1.5">
-                            <span className="font-mono text-[11px] text-text-primary truncate">
+                            <span className="font-mono text-xs text-text-primary truncate">
                               {ev.path}
                             </span>
                             {ev.layer && (
-                              <Badge variant="outline" className="font-mono text-[9px] shrink-0">
+                              <Badge variant="outline" className="font-mono shrink-0">
                                 {ev.layer}
                               </Badge>
                             )}
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2.5 shrink-0">
                           {renderCacheBadge(ev.cache_status)}
                           <StackedPhaseBar ev={ev} maxDurationMs={maxVisibleDurationMs} />
-                          <span className="hidden sm:inline-block w-14 text-right font-mono text-[10px] text-text-muted tabular-nums">
+                          <span className="hidden sm:inline-block w-16 text-right font-mono text-xs text-text-muted tabular-nums">
                             {formatBytes(ev.response_bytes)}
                           </span>
                         </div>
@@ -815,18 +821,18 @@ export function ObservabilityPage() {
 
               {/* Selected Request Breakdown Footer */}
               {selectedEvent && selectedBreakdown && (
-                <div className="shrink-0 border-t border-border-default bg-bg-panel/70 px-3.5 py-2.5 space-y-2">
+                <div className="shrink-0 border-t border-border-default bg-bg-panel/70 px-4 py-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 min-w-0 font-mono">
                       {renderStatusBadge(selectedEvent.status)}
                       <span className="font-semibold text-text-primary truncate">
                         {selectedEvent.method} {selectedEvent.path}
                       </span>
-                      <span className="text-[10px] text-text-muted">
+                      <span className="text-xs text-text-muted">
                         #{selectedEvent.request_id.slice(0, 8)}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
                       <span className="text-status-sync">
                         Auth {formatDurationMs(selectedBreakdown.authMs)}
                       </span>
@@ -845,7 +851,7 @@ export function ObservabilityPage() {
                     </div>
                   </div>
                   {selectedEvent.query && (
-                    <div className="gs-code-surface rounded-md px-2.5 py-1.5 text-[10px] text-text-secondary break-all">
+                    <div className="gs-code-surface rounded-lg px-3 py-2 text-xs text-text-secondary break-all">
                       ?{selectedEvent.query}
                     </div>
                   )}
@@ -854,19 +860,18 @@ export function ObservabilityPage() {
             </Card>
 
             {/* RIGHT COLUMN: Top = Live Log Stream (Hot Level Switcher) | Bottom = Audit Timeline */}
-            <div className="xl:col-span-5 flex flex-col gap-4 min-h-0">
+            <div className="xl:col-span-5 flex flex-col gap-5 min-h-0">
               {/* Live Log Stream Card */}
-              <Card className="gs-card-elevated flex-1 flex flex-col min-h-[260px] overflow-hidden">
-                <CardHeader className="py-2.5 flex-wrap gap-2 shrink-0">
+              <Card className="gs-card-elevated flex-1 flex flex-col min-h-[270px] overflow-hidden">
+                <CardHeader className="flex-wrap gap-2.5 shrink-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Terminal className="h-3.5 w-3.5 text-accent shrink-0" />
-                    <CardTitle className="text-xs">实时日志流</CardTitle>
+                    <Terminal className="h-4 w-4 text-accent shrink-0" />
+                    <CardTitle>实时日志流</CardTitle>
                     <Badge
                       variant={
                         platform.isDesktop() || logSseStatus === 'open' ? 'success' : 'warning'
                       }
                       dot
-                      className="text-[10px]"
                     >
                       {platform.isDesktop() ? 'Sidecar' : logSseStatus}
                     </Badge>
@@ -889,19 +894,19 @@ export function ObservabilityPage() {
                   </div>
                 </CardHeader>
 
-                <div className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle bg-bg-panel/45 px-3 py-2 shrink-0">
-                  <div className="flex-1 min-w-[140px]">
+                <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-bg-panel/45 px-4 py-2.5 shrink-0">
+                  <div className="flex-1 min-w-[150px]">
                     <Input
                       inputSize="sm"
                       className="font-mono"
-                      leftIcon={<SlidersHorizontal className="h-3 w-3" />}
+                      leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
                       value={serverLogFilter}
                       onChange={(e) => setServerLogFilter(e.target.value)}
                       placeholder="info,gs_render=debug"
                     />
                   </div>
                   <Button
-                    size="xs"
+                    size="sm"
                     variant="secondary"
                     loading={setLogLevelMutation.isPending}
                     onClick={() => setLogLevelMutation.mutate(serverLogFilter.trim())}
@@ -909,31 +914,31 @@ export function ObservabilityPage() {
                     热调级
                   </Button>
                   <Button
-                    size="xs"
+                    size="sm"
                     variant={logsPaused ? 'primary' : 'outline'}
                     onClick={() => setLogsPaused((p) => !p)}
                   >
                     {logsPaused ? '继续' : '暂停'}
                   </Button>
                   <Button
-                    size="xs"
+                    size="sm"
                     variant="outline"
-                    leftIcon={<Download className="h-3 w-3" />}
+                    leftIcon={<Download className="h-3.5 w-3.5" />}
                     onClick={handleExportLogs}
                   >
                     导出
                   </Button>
-                  <Button size="xs" variant="ghost" onClick={() => setLogEntries([])}>
+                  <Button size="sm" variant="ghost" onClick={() => setLogEntries([])}>
                     清空
                   </Button>
                 </div>
 
-                <div className="flex-1 overflow-hidden p-2.5 flex flex-col gap-2">
-                  <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex-1 overflow-hidden p-3.5 flex flex-col gap-2.5">
+                  <div className="flex items-center gap-2 shrink-0">
                     <div className="flex-1">
                       <Input
                         inputSize="sm"
-                        leftIcon={<Search className="h-3 w-3" />}
+                        leftIcon={<Search className="h-3.5 w-3.5" />}
                         placeholder="过滤日志目标或关键字..."
                         value={logSearch}
                         clearable
@@ -941,7 +946,7 @@ export function ObservabilityPage() {
                         onChange={(e) => setLogSearch(e.target.value)}
                       />
                     </div>
-                    <div className="flex items-center gap-0.5">
+                    <div className="flex items-center gap-1">
                       {LOG_LEVELS.map((lvl) => {
                         const active = enabledLevels.has(lvl);
                         return (
@@ -957,11 +962,12 @@ export function ObservabilityPage() {
                               })
                             }
                             className={cn(
-                              'rounded px-1.5 py-0.5 font-mono text-[9px] font-medium cursor-pointer transition-colors border',
+                              'rounded-md px-2 py-1 font-mono text-xs font-medium cursor-pointer transition-colors border',
                               active
                                 ? 'border-accent/40 bg-accent-soft text-accent'
                                 : 'border-transparent bg-bg-panel text-text-subtle hover:text-text-secondary',
                             )}
+                            title={lvl}
                           >
                             {lvl.slice(0, 1)}
                           </button>
@@ -970,20 +976,20 @@ export function ObservabilityPage() {
                     </div>
                   </div>
 
-                  <div className="gs-code-surface flex-1 overflow-auto rounded-lg p-2.5 font-mono text-[11px] space-y-1">
+                  <div className="gs-code-surface flex-1 overflow-auto rounded-xl p-3 font-mono text-xs space-y-1.5">
                     {filteredLogs.length === 0 ? (
-                      <div className="py-8 text-center font-sans text-xs text-text-muted">
+                      <div className="py-10 text-center font-sans text-sm text-text-muted">
                         暂无匹配日志条目（免重启热调级可即时输出 DEBUG / TRACE 诊断）。
                       </div>
                     ) : (
                       filteredLogs.slice(0, 150).map((entry, idx) => (
-                        <div key={idx} className="flex items-start gap-2 leading-relaxed">
+                        <div key={idx} className="flex items-start gap-2.5 leading-relaxed">
                           <span className="text-text-subtle shrink-0 tabular-nums">
                             {entry.timestamp.slice(11, 23)}
                           </span>
                           <span
                             className={cn(
-                              'w-11 shrink-0 font-semibold',
+                              'w-12 shrink-0 font-semibold',
                               entry.level === 'ERROR'
                                 ? 'text-status-err'
                                 : entry.level === 'WARN'
@@ -997,7 +1003,7 @@ export function ObservabilityPage() {
                           >
                             {entry.level}
                           </span>
-                          <span className="text-status-sync shrink-0 max-w-[110px] truncate">
+                          <span className="text-status-sync shrink-0 max-w-[120px] truncate">
                             {entry.target}
                           </span>
                           <span className="text-text-secondary break-all flex-1">
@@ -1011,20 +1017,20 @@ export function ObservabilityPage() {
               </Card>
 
               {/* Audit Log Timeline Card */}
-              <Card className="gs-card-elevated flex-1 flex flex-col min-h-[250px] overflow-hidden">
-                <CardHeader className="py-2.5 shrink-0">
+              <Card className="gs-card-elevated flex-1 flex flex-col min-h-[260px] overflow-hidden">
+                <CardHeader className="shrink-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <FileSearch className="h-3.5 w-3.5 text-status-sync shrink-0" />
-                    <CardTitle className="text-xs">操作审计日志时间线</CardTitle>
+                    <FileSearch className="h-4 w-4 text-status-sync shrink-0" />
+                    <CardTitle>操作审计日志时间线</CardTitle>
                     <Badge variant="sync" className="tabular-nums">
                       {auditListQuery.data?.total ?? auditItems.length}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Button
-                      size="xs"
+                      size="sm"
                       variant="ghost"
-                      rightIcon={<ChevronRight className="h-3 w-3" />}
+                      rightIcon={<ChevronRight className="h-4 w-4" />}
                       onClick={() => setActiveTab('audit')}
                     >
                       完整台账
@@ -1032,15 +1038,15 @@ export function ObservabilityPage() {
                   </div>
                 </CardHeader>
 
-                <div className="flex-1 overflow-auto p-3.5">
+                <div className="flex-1 overflow-auto p-4">
                   {auditListQuery.isLoading && auditItems.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-text-muted">正在加载审计时间线…</div>
+                    <div className="py-10 text-center text-sm text-text-muted">正在加载审计时间线…</div>
                   ) : auditItems.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-text-muted">
+                    <div className="py-10 text-center text-sm text-text-muted">
                       暂无操作审计记录；所有配置修改与权限变更将自动写入防篡改日志。
                     </div>
                   ) : (
-                    <div className="relative ml-1 pl-4 border-l border-border-default space-y-3">
+                    <div className="relative ml-1 pl-4 border-l border-border-default space-y-3.5">
                       {auditItems.slice(0, 20).map((entry) => {
                         const isDestructive =
                           entry.action.includes('DELETE') || entry.action.includes('DENY');
@@ -1050,7 +1056,7 @@ export function ObservabilityPage() {
                           <div key={entry.id} className="relative">
                             <span
                               className={cn(
-                                'absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-bg-surface',
+                                'absolute -left-[21px] top-2 h-2.5 w-2.5 rounded-full ring-4 ring-bg-surface',
                                 isDestructive
                                   ? 'bg-status-err'
                                   : isCreate
@@ -1064,13 +1070,13 @@ export function ObservabilityPage() {
                                 setSelectedAudit(isSelected ? null : entry)
                               }
                               className={cn(
-                                'w-full rounded-lg border p-2.5 text-left transition-colors cursor-pointer space-y-1',
+                                'w-full rounded-xl border p-3 text-left transition-colors cursor-pointer space-y-1.5',
                                 isSelected
                                   ? 'border-accent/50 bg-accent-soft/50'
                                   : 'border-border-subtle bg-bg-panel/45 hover:border-border-default',
                               )}
                             >
-                              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <Badge
                                     variant={
@@ -1080,28 +1086,25 @@ export function ObservabilityPage() {
                                           ? 'success'
                                           : 'info'
                                     }
-                                    className="text-[10px]"
                                   >
                                     {entry.action}
                                   </Badge>
-                                  <Badge variant="outline" className="text-[10px]">
-                                    {entry.actor}
-                                  </Badge>
-                                  <span className="font-mono text-[10px] text-text-muted">
+                                  <Badge variant="outline">{entry.actor}</Badge>
+                                  <span className="font-mono text-xs text-text-muted">
                                     {entry.entity_type}
                                     {entry.entity_id ? `:${entry.entity_id.slice(0, 8)}` : ''}
                                   </span>
                                 </div>
-                                <span className="inline-flex items-center gap-1 font-mono text-[10px] text-text-subtle tabular-nums">
-                                  <Clock className="h-2.5 w-2.5" />
+                                <span className="inline-flex items-center gap-1 font-mono text-xs text-text-subtle tabular-nums">
+                                  <Clock className="h-3 w-3" />
                                   {formatTimestamp(entry.timestamp)}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-text-secondary line-clamp-2">
+                              <p className="text-xs text-text-secondary line-clamp-2 leading-relaxed">
                                 {entry.summary}
                               </p>
                               {isSelected && entry.diff_json && (
-                                <pre className="gs-code-surface mt-2 max-h-28 overflow-auto rounded-md p-2 font-mono text-[10px] text-text-secondary">
+                                <pre className="gs-code-surface mt-2 max-h-32 overflow-auto rounded-lg p-2.5 font-mono text-xs text-text-secondary">
                                   {JSON.stringify(entry.diff_json, null, 2)}
                                 </pre>
                               )}
@@ -1118,362 +1121,361 @@ export function ObservabilityPage() {
         </TabsContent>
 
         {/* TAB 1: FULL-SCREEN LIVE SSE REQUEST WATERFALL TABLE */}
-        <TabsContent value="waterfall" className="flex-1 flex flex-col overflow-hidden p-4 gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-60">
-                <Input
-                  inputSize="sm"
-                  leftIcon={<Search className="h-3.5 w-3.5" />}
-                  placeholder="过滤路径、图层、主体..."
-                  value={waterfallSearch}
-                  clearable
-                  onClear={() => setWaterfallSearch('')}
-                  onChange={(e) => setWaterfallSearch(e.target.value)}
-                />
-              </div>
-              <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
-                {PROTOCOLS.map((p) => (
-                  <Button
-                    key={p}
-                    size="xs"
-                    variant={protocolFilter === p ? 'primary' : 'ghost'}
-                    onClick={() => setProtocolFilter(p)}
-                  >
-                    {p}
-                  </Button>
-                ))}
-              </div>
-              <div className="w-36">
-                <Select
-                  size="sm"
-                  value={statusFilter}
-                  onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
-                  options={[
-                    { value: 'ALL', label: '全部状态' },
-                    { value: '2xx', label: '2xx 成功' },
-                    { value: '4xx', label: '4xx 客户端错误' },
-                    { value: '5xx', label: '5xx 服务端错误' },
-                    { value: 'SLOW', label: '慢请求 (>=300ms)' },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Button
-                size="xs"
-                variant={waterfallPaused ? 'primary' : 'outline'}
-                leftIcon={
-                  waterfallPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />
-                }
-                onClick={() => setWaterfallPaused((p) => !p)}
-              >
-                {waterfallPaused ? '恢复流' : '暂停流'}
-              </Button>
-              <Button
-                size="xs"
-                variant="ghost"
-                leftIcon={<Trash2 className="h-3 w-3" />}
-                onClick={() => {
-                  setEvents([]);
-                  setSelectedEvent(null);
-                }}
-              >
-                清空
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-hidden">
-            <DataTable
-              data={filteredEvents}
-              columns={waterfallColumns}
-              virtualized
-              selectedRowId={selectedEvent?.request_id}
-              getRowId={(r) => r.request_id}
-              onRowClick={(ev) => setSelectedEvent(ev)}
-              emptyMessage="等待来自 /api/v1/observability/live-stream 的实时 OGC / REST 请求事件..."
-            />
-          </div>
-
-          {selectedEvent && selectedBreakdown && (
-            <Card className="gs-card-elevated shrink-0">
-              <CardHeader className="py-2.5 flex-wrap gap-2">
-                <div className="flex items-center gap-2 font-mono text-xs min-w-0">
-                  {renderStatusBadge(selectedEvent.status)}
-                  {renderCacheBadge(selectedEvent.cache_status)}
-                  <CardTitle className="font-mono text-xs truncate">
-                    Request {selectedEvent.request_id} — {selectedEvent.method} {selectedEvent.path}
-                  </CardTitle>
+        <TabsContent value="waterfall" className="flex-1 flex flex-col overflow-hidden p-6">
+          <div className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-4 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="w-64">
+                  <Input
+                    leftIcon={<Search className="h-4 w-4" />}
+                    placeholder="过滤路径、图层、主体..."
+                    value={waterfallSearch}
+                    clearable
+                    onClear={() => setWaterfallSearch('')}
+                    onChange={(e) => setWaterfallSearch(e.target.value)}
+                  />
                 </div>
-                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums">
-                  <span className="text-status-sync">
-                    Auth: {formatDurationMs(selectedBreakdown.authMs)}
-                  </span>
-                  <span className="text-accent">
-                    Query: {formatDurationMs(selectedBreakdown.queryMs)}
-                  </span>
-                  <span className="text-status-warn">
-                    Render: {formatDurationMs(selectedBreakdown.renderMs)}
-                  </span>
-                  <span className="text-status-ok">
-                    Encode: {formatDurationMs(selectedBreakdown.encodeMs)}
-                  </span>
-                  <span className="font-semibold text-text-primary">
-                    Total: {formatDurationMs(selectedEvent.duration_ms)}
-                  </span>
-                </div>
-              </CardHeader>
-              {selectedEvent.query && (
-                <CardContent className="py-2.5 px-4">
-                  <div className="gs-code-surface rounded-lg px-3 py-1.5 font-mono text-[11px] text-text-secondary break-all">
-                    ?{selectedEvent.query}
-                  </div>
-                </CardContent>
-              )}
-            </Card>
-          )}
-        </TabsContent>
-
-        {/* TAB 2: FULL-SCREEN LIVE STREAMING LOGS */}
-        <TabsContent value="logs" className="flex-1 flex flex-col overflow-hidden p-4 gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-60">
-                <Input
-                  inputSize="sm"
-                  leftIcon={<Search className="h-3.5 w-3.5" />}
-                  placeholder="搜索目标模块或日志内容..."
-                  value={logSearch}
-                  clearable
-                  onClear={() => setLogSearch('')}
-                  onChange={(e) => setLogSearch(e.target.value)}
-                />
-              </div>
-              <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
-                {LOG_LEVELS.map((lvl) => {
-                  const active = enabledLevels.has(lvl);
-                  return (
+                <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                  {PROTOCOLS.map((p) => (
                     <Button
-                      key={lvl}
-                      size="xs"
-                      variant={active ? 'subtle' : 'ghost'}
-                      onClick={() =>
-                        setEnabledLevels((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(lvl)) next.delete(lvl);
-                          else next.add(lvl);
-                          return next;
-                        })
-                      }
+                      key={p}
+                      size="sm"
+                      variant={protocolFilter === p ? 'primary' : 'ghost'}
+                      onClick={() => setProtocolFilter(p)}
                     >
-                      {lvl}
+                      {p}
                     </Button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
-                {LOG_LEVELS.map((lvl) => (
-                  <Button
-                    key={`hot-${lvl}`}
-                    size="xs"
-                    variant={activeServerLevel === lvl ? 'primary' : 'ghost'}
-                    disabled={setLogLevelMutation.isPending}
-                    onClick={() => handleHotLevelSelect(lvl)}
-                  >
-                    {lvl}
-                  </Button>
-                ))}
-              </div>
-              <Input
-                inputSize="sm"
-                className="w-52 font-mono"
-                leftIcon={<SlidersHorizontal className="h-3 w-3" />}
-                value={serverLogFilter}
-                onChange={(e) => setServerLogFilter(e.target.value)}
-                placeholder="info,gs_render=debug"
-              />
-              <Button
-                size="xs"
-                variant="secondary"
-                loading={setLogLevelMutation.isPending}
-                onClick={() => setLogLevelMutation.mutate(serverLogFilter.trim())}
-              >
-                应用热调级
-              </Button>
-              <Button
-                size="xs"
-                variant={logsPaused ? 'primary' : 'outline'}
-                onClick={() => setLogsPaused((p) => !p)}
-              >
-                {logsPaused ? '继续' : '暂停'}
-              </Button>
-              <Button
-                size="xs"
-                variant="outline"
-                leftIcon={<Download className="h-3 w-3" />}
-                onClick={handleExportLogs}
-              >
-                导出日志
-              </Button>
-              <Button size="xs" variant="ghost" onClick={() => setLogEntries([])}>
-                清空
-              </Button>
-            </div>
-          </div>
-
-          <div className="gs-code-surface flex-1 overflow-auto rounded-xl p-3.5 font-mono text-[11px] space-y-1">
-            {filteredLogs.length === 0 ? (
-              <div className="py-10 text-center font-sans text-xs text-text-muted">
-                暂无匹配当前过滤条件的日志（流状态：{platform.isDesktop() ? 'desktop sidecar' : logSseStatus}）。
-              </div>
-            ) : (
-              filteredLogs.map((entry, idx) => (
-                <div key={idx} className="flex items-start gap-2.5 leading-relaxed">
-                  <span className="text-text-subtle shrink-0 tabular-nums">
-                    {entry.timestamp.slice(11, 23)}
-                  </span>
-                  <span
-                    className={cn(
-                      'w-12 shrink-0 font-semibold',
-                      entry.level === 'ERROR'
-                        ? 'text-status-err'
-                        : entry.level === 'WARN'
-                          ? 'text-status-warn'
-                          : entry.level === 'INFO'
-                            ? 'text-status-info'
-                            : entry.level === 'DEBUG'
-                              ? 'text-accent'
-                              : 'text-text-muted',
-                    )}
-                  >
-                    {entry.level}
-                  </span>
-                  <span className="text-status-sync shrink-0 max-w-[170px] truncate">
-                    {entry.target}
-                  </span>
-                  <span className="text-text-secondary break-all flex-1">{entry.message}</span>
+                  ))}
                 </div>
-              ))
+                <div className="w-40">
+                  <Select
+                    value={statusFilter}
+                    onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
+                    options={[
+                      { value: 'ALL', label: '全部状态' },
+                      { value: '2xx', label: '2xx 成功' },
+                      { value: '4xx', label: '4xx 客户端错误' },
+                      { value: '5xx', label: '5xx 服务端错误' },
+                      { value: 'SLOW', label: '慢请求 (>=300ms)' },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant={waterfallPaused ? 'primary' : 'outline'}
+                  leftIcon={
+                    waterfallPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />
+                  }
+                  onClick={() => setWaterfallPaused((p) => !p)}
+                >
+                  {waterfallPaused ? '恢复流' : '暂停流'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  leftIcon={<Trash2 className="h-4 w-4" />}
+                  onClick={() => {
+                    setEvents([]);
+                    setSelectedEvent(null);
+                  }}
+                >
+                  清空
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-hidden">
+              <DataTable
+                data={filteredEvents}
+                columns={waterfallColumns}
+                virtualized
+                selectedRowId={selectedEvent?.request_id}
+                getRowId={(r) => r.request_id}
+                onRowClick={(ev) => setSelectedEvent(ev)}
+                emptyMessage="等待来自 /api/v1/observability/live-stream 的实时 OGC / REST 请求事件..."
+              />
+            </div>
+
+            {selectedEvent && selectedBreakdown && (
+              <Card className="gs-card-elevated shrink-0">
+                <CardHeader className="flex-wrap gap-2.5">
+                  <div className="flex items-center gap-2.5 font-mono text-sm min-w-0">
+                    {renderStatusBadge(selectedEvent.status)}
+                    {renderCacheBadge(selectedEvent.cache_status)}
+                    <CardTitle className="font-mono truncate">
+                      Request {selectedEvent.request_id} — {selectedEvent.method} {selectedEvent.path}
+                    </CardTitle>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3.5 font-mono text-xs tabular-nums">
+                    <span className="text-status-sync">
+                      Auth: {formatDurationMs(selectedBreakdown.authMs)}
+                    </span>
+                    <span className="text-accent">
+                      Query: {formatDurationMs(selectedBreakdown.queryMs)}
+                    </span>
+                    <span className="text-status-warn">
+                      Render: {formatDurationMs(selectedBreakdown.renderMs)}
+                    </span>
+                    <span className="text-status-ok">
+                      Encode: {formatDurationMs(selectedBreakdown.encodeMs)}
+                    </span>
+                    <span className="font-semibold text-text-primary">
+                      Total: {formatDurationMs(selectedEvent.duration_ms)}
+                    </span>
+                  </div>
+                </CardHeader>
+                {selectedEvent.query && (
+                  <CardContent className="py-3 px-5">
+                    <div className="gs-code-surface rounded-lg px-3.5 py-2 font-mono text-xs text-text-secondary break-all">
+                      ?{selectedEvent.query}
+                    </div>
+                  </CardContent>
+                )}
+              </Card>
             )}
           </div>
         </TabsContent>
 
+        {/* TAB 2: FULL-SCREEN LIVE STREAMING LOGS */}
+        <TabsContent value="logs" className="flex-1 flex flex-col overflow-hidden p-6">
+          <div className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-4 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="w-64">
+                  <Input
+                    leftIcon={<Search className="h-4 w-4" />}
+                    placeholder="搜索目标模块或日志内容..."
+                    value={logSearch}
+                    clearable
+                    onClear={() => setLogSearch('')}
+                    onChange={(e) => setLogSearch(e.target.value)}
+                  />
+                </div>
+                <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                  {LOG_LEVELS.map((lvl) => {
+                    const active = enabledLevels.has(lvl);
+                    return (
+                      <Button
+                        key={lvl}
+                        size="sm"
+                        variant={active ? 'subtle' : 'ghost'}
+                        onClick={() =>
+                          setEnabledLevels((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(lvl)) next.delete(lvl);
+                            else next.add(lvl);
+                            return next;
+                          })
+                        }
+                      >
+                        {lvl}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                  {LOG_LEVELS.map((lvl) => (
+                    <Button
+                      key={`hot-${lvl}`}
+                      size="sm"
+                      variant={activeServerLevel === lvl ? 'primary' : 'ghost'}
+                      disabled={setLogLevelMutation.isPending}
+                      onClick={() => handleHotLevelSelect(lvl)}
+                    >
+                      {lvl}
+                    </Button>
+                  ))}
+                </div>
+                <Input
+                  className="w-56 font-mono"
+                  leftIcon={<SlidersHorizontal className="h-4 w-4" />}
+                  value={serverLogFilter}
+                  onChange={(e) => setServerLogFilter(e.target.value)}
+                  placeholder="info,gs_render=debug"
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={setLogLevelMutation.isPending}
+                  onClick={() => setLogLevelMutation.mutate(serverLogFilter.trim())}
+                >
+                  应用热调级
+                </Button>
+                <Button
+                  size="sm"
+                  variant={logsPaused ? 'primary' : 'outline'}
+                  onClick={() => setLogsPaused((p) => !p)}
+                >
+                  {logsPaused ? '继续' : '暂停'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<Download className="h-4 w-4" />}
+                  onClick={handleExportLogs}
+                >
+                  导出日志
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setLogEntries([])}>
+                  清空
+                </Button>
+              </div>
+            </div>
+
+            <div className="gs-code-surface flex-1 overflow-auto rounded-xl p-4 font-mono text-xs space-y-1.5">
+              {filteredLogs.length === 0 ? (
+                <div className="py-12 text-center font-sans text-sm text-text-muted">
+                  暂无匹配当前过滤条件的日志（流状态：{platform.isDesktop() ? 'desktop sidecar' : logSseStatus}）。
+                </div>
+              ) : (
+                filteredLogs.map((entry, idx) => (
+                  <div key={idx} className="flex items-start gap-3 leading-relaxed">
+                    <span className="text-text-subtle shrink-0 tabular-nums">
+                      {entry.timestamp.slice(11, 23)}
+                    </span>
+                    <span
+                      className={cn(
+                        'w-14 shrink-0 font-semibold',
+                        entry.level === 'ERROR'
+                          ? 'text-status-err'
+                          : entry.level === 'WARN'
+                            ? 'text-status-warn'
+                            : entry.level === 'INFO'
+                              ? 'text-status-info'
+                              : entry.level === 'DEBUG'
+                                ? 'text-accent'
+                                : 'text-text-muted',
+                      )}
+                    >
+                      {entry.level}
+                    </span>
+                    <span className="text-status-sync shrink-0 max-w-[180px] truncate">
+                      {entry.target}
+                    </span>
+                    <span className="text-text-secondary break-all flex-1">{entry.message}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
         {/* TAB 3: FULL AUDIT LOG LEDGER */}
-        <TabsContent value="audit" className="flex-1 flex flex-col overflow-hidden p-4 gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-44">
-                <Input
-                  inputSize="sm"
-                  placeholder="过滤操作者..."
-                  value={auditActor}
-                  onChange={(e) => {
-                    setAuditActor(e.target.value);
-                    setAuditPage(1);
-                  }}
-                />
+        <TabsContent value="audit" className="flex-1 flex flex-col overflow-hidden p-6">
+          <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-4 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="w-48">
+                  <Input
+                    placeholder="过滤操作者..."
+                    value={auditActor}
+                    onChange={(e) => {
+                      setAuditActor(e.target.value);
+                      setAuditPage(1);
+                    }}
+                  />
+                </div>
+                <div className="w-52">
+                  <Input
+                    placeholder="过滤动作 (例如 UPDATE)..."
+                    value={auditAction}
+                    onChange={(e) => {
+                      setAuditAction(e.target.value);
+                      setAuditPage(1);
+                    }}
+                  />
+                </div>
+                <div className="w-64">
+                  <Input
+                    leftIcon={<Search className="h-4 w-4" />}
+                    placeholder="搜索实体或变更摘要..."
+                    value={auditQuery}
+                    clearable
+                    onClear={() => setAuditQuery('')}
+                    onChange={(e) => {
+                      setAuditQuery(e.target.value);
+                      setAuditPage(1);
+                    }}
+                  />
+                </div>
               </div>
-              <div className="w-48">
-                <Input
-                  inputSize="sm"
-                  placeholder="过滤动作 (例如 UPDATE)..."
-                  value={auditAction}
-                  onChange={(e) => {
-                    setAuditAction(e.target.value);
-                    setAuditPage(1);
-                  }}
-                />
-              </div>
-              <div className="w-56">
-                <Input
-                  inputSize="sm"
-                  leftIcon={<Search className="h-3.5 w-3.5" />}
-                  placeholder="搜索实体或变更摘要..."
-                  value={auditQuery}
-                  clearable
-                  onClear={() => setAuditQuery('')}
-                  onChange={(e) => {
-                    setAuditQuery(e.target.value);
-                    setAuditPage(1);
-                  }}
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<Download className="h-4 w-4" />}
+                  onClick={handleExportAudit}
+                >
+                  导出 JSON
+                </Button>
+                <RefreshButton
+                  loading={auditListQuery.isFetching}
+                  onClick={() => void auditListQuery.refetch()}
+                  label="刷新"
                 />
               </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Button
-                size="xs"
-                variant="outline"
-                leftIcon={<Download className="h-3 w-3" />}
-                onClick={handleExportAudit}
-              >
-                导出 JSON
-              </Button>
-              <RefreshButton
-                loading={auditListQuery.isFetching}
-                onClick={() => void auditListQuery.refetch()}
-                label="刷新"
+
+            <div className="flex-1 overflow-hidden">
+              <DataTable
+                data={auditItems}
+                columns={auditColumns}
+                loading={auditListQuery.isLoading}
+                selectedRowId={selectedAudit?.id}
+                getRowId={(r) => r.id}
+                onRowClick={(entry) => setSelectedAudit(entry)}
+                emptyMessage="暂无操作审计日志记录。"
               />
             </div>
-          </div>
 
-          <div className="flex-1 overflow-hidden">
-            <DataTable
-              data={auditItems}
-              columns={auditColumns}
-              loading={auditListQuery.isLoading}
-              selectedRowId={selectedAudit?.id}
-              getRowId={(r) => r.id}
-              onRowClick={(entry) => setSelectedAudit(entry)}
-              emptyMessage="暂无操作审计日志记录。"
-            />
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-text-muted shrink-0">
-            <span className="tabular-nums">
-              共 {auditListQuery.data?.total ?? 0} 条记录 · 第 {auditPage} 页
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={auditPage <= 1}
-                onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
-              >
-                上一页
-              </Button>
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={
-                  !auditListQuery.data ||
-                  auditPage * auditListQuery.data.page_size >= auditListQuery.data.total
-                }
-                onClick={() => setAuditPage((p) => p + 1)}
-              >
-                下一页
-              </Button>
+            <div className="flex items-center justify-between text-sm text-text-muted shrink-0">
+              <span className="tabular-nums">
+                共 {auditListQuery.data?.total ?? 0} 条记录 · 第 {auditPage} 页
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={auditPage <= 1}
+                  onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
+                >
+                  上一页
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={
+                    !auditListQuery.data ||
+                    auditPage * auditListQuery.data.page_size >= auditListQuery.data.total
+                  }
+                  onClick={() => setAuditPage((p) => p + 1)}
+                >
+                  下一页
+                </Button>
+              </div>
             </div>
-          </div>
 
-          {selectedAudit?.diff_json && (
-            <Card className="gs-card-elevated shrink-0">
-              <CardHeader className="py-2.5">
-                <CardTitle className="text-xs">
-                  变更差异明细 — {selectedAudit.action} · {selectedAudit.entity_type}（操作者：{selectedAudit.actor}）
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-3">
-                <pre className="gs-code-surface max-h-36 overflow-auto rounded-lg p-2.5 font-mono text-[11px] text-text-secondary">
-                  {JSON.stringify(selectedAudit.diff_json, null, 2)}
-                </pre>
-              </CardContent>
-            </Card>
-          )}
+            {selectedAudit?.diff_json && (
+              <Card className="gs-card-elevated shrink-0">
+                <CardHeader>
+                  <CardTitle>
+                    变更差异明细 — {selectedAudit.action} · {selectedAudit.entity_type}（操作者：{selectedAudit.actor}）
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4">
+                  <pre className="gs-code-surface max-h-40 overflow-auto rounded-xl p-3 font-mono text-xs text-text-secondary">
+                    {JSON.stringify(selectedAudit.diff_json, null, 2)}
+                  </pre>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
     </div>

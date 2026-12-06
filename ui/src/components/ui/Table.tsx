@@ -35,7 +35,7 @@ export function DataTable<TData>({
   data,
   columns,
   virtualized = true,
-  rowHeight = 30,
+  rowHeight,
   maxHeight = '100%',
   loading = false,
   emptyMessage = 'No records',
@@ -44,10 +44,11 @@ export function DataTable<TData>({
   onRowClick,
   onRowDoubleClick,
   className,
-  compact = true,
+  compact = false,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const resolvedRowHeight = rowHeight ?? (compact ? 40 : 48);
 
   const table = useReactTable({
     data,
@@ -64,7 +65,7 @@ export function DataTable<TData>({
   const rowVirtualizer = useVirtualizer({
     count: virtualized ? rows.length : 0,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => rowHeight,
+    estimateSize: () => resolvedRowHeight,
     overscan: 12,
     enabled: virtualized,
   });
@@ -83,7 +84,7 @@ export function DataTable<TData>({
         key={row.id}
         onClick={() => onRowClick?.(row.original, index)}
         onDoubleClick={() => onRowDoubleClick?.(row.original, index)}
-        style={virtualized ? { height: rowHeight } : undefined}
+        style={virtualized ? { height: resolvedRowHeight } : undefined}
         className={cn(
           'border-b border-border-subtle/70 last:border-b-0 transition-colors',
           onRowClick && 'cursor-pointer',
@@ -94,9 +95,9 @@ export function DataTable<TData>({
           <td
             key={cell.id}
             className={cn(
-              'truncate max-w-[320px] tabular-nums',
+              'truncate max-w-[360px] align-middle tabular-nums',
               isSelected ? 'text-text-primary font-medium' : 'text-text-secondary',
-              compact ? 'px-3 py-1.5 text-xs' : 'px-3.5 py-2.5 text-[13px]',
+              compact ? 'px-3.5 py-2 text-[13px]' : 'px-4 py-3 text-[13px]',
             )}
           >
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -116,7 +117,7 @@ export function DataTable<TData>({
       )}
     >
       <table className="w-full border-collapse text-left">
-        <thead className="sticky top-0 z-10 bg-bg-panel/90 backdrop-blur-sm border-b border-border-default">
+        <thead className="sticky top-0 z-10 bg-bg-panel/95 backdrop-blur-sm border-b border-border-default">
           {table.getHeaderGroups().map((headerGroup) => (
             <tr key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
@@ -128,23 +129,23 @@ export function DataTable<TData>({
                     style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
                     onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
                     className={cn(
-                      'select-none whitespace-nowrap text-[11px] font-semibold text-text-muted uppercase tracking-wider transition-colors',
-                      compact ? 'px-3 py-2' : 'px-3.5 py-2.5',
+                      'select-none whitespace-nowrap text-xs font-semibold text-text-secondary transition-colors',
+                      compact ? 'px-3.5 py-2.5' : 'px-4 py-3',
                       canSort && 'cursor-pointer hover:text-text-primary',
                     )}
                   >
-                    <div className="inline-flex items-center gap-1">
+                    <div className="inline-flex items-center gap-1.5">
                       {header.isPlaceholder
                         ? null
                         : flexRender(header.column.columnDef.header, header.getContext())}
                       {canSort && (
                         <span className="text-text-muted/70">
                           {sorted === 'asc' ? (
-                            <ArrowUp className="h-3 w-3 text-accent" />
+                            <ArrowUp className="h-3.5 w-3.5 text-accent" />
                           ) : sorted === 'desc' ? (
-                            <ArrowDown className="h-3 w-3 text-accent" />
+                            <ArrowDown className="h-3.5 w-3.5 text-accent" />
                           ) : (
-                            <ArrowUpDown className="h-3 w-3 opacity-40" />
+                            <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />
                           )}
                         </span>
                       )}
@@ -159,8 +160,8 @@ export function DataTable<TData>({
         <tbody>
           {loading && rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="py-10 text-center text-text-muted">
-                <div className="inline-flex items-center gap-2 text-xs">
+              <td colSpan={columns.length} className="py-12 text-center text-text-muted">
+                <div className="inline-flex items-center gap-2 text-sm">
                   <Loader2 className="h-4 w-4 animate-spin text-accent" />
                   <span>Loading...</span>
                 </div>
@@ -168,7 +169,7 @@ export function DataTable<TData>({
             </tr>
           ) : rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="py-10 text-center text-xs text-text-muted">
+              <td colSpan={columns.length} className="py-12 text-center text-sm text-text-muted">
                 {emptyMessage}
               </td>
             </tr>

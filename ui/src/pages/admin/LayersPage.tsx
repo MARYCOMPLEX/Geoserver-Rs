@@ -334,30 +334,30 @@ function LayerWmsThumbnail({
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="py-2.5 flex-wrap gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-          <Eye className="h-3.5 w-3.5 text-accent shrink-0" />
-          <CardTitle className="text-xs truncate">实时 WMS 预览缩略图</CardTitle>
+      <CardHeader className="flex-wrap gap-2">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <Eye className="h-4 w-4 text-accent shrink-0" />
+          <CardTitle className="truncate">实时 WMS 预览缩略图</CardTitle>
           <Badge
             variant="outline"
-            className="text-[10px] font-mono shrink-0 whitespace-nowrap"
+            className="font-mono shrink-0 whitespace-nowrap"
           >
             WMS 1.1.1
           </Badge>
         </div>
-        <div className="flex items-center gap-1 shrink-0 ml-auto">
+        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
           <Button
             size="icon-sm"
             variant="ghost"
             title="刷新 WMS 渲染预览"
             onClick={() => setNonce((n) => n + 1)}
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', imgState === 'loading' && 'animate-spin')} />
+            <RefreshCw className={cn('h-4 w-4', imgState === 'loading' && 'animate-spin')} />
           </Button>
           <Button
-            size="xs"
+            size="sm"
             variant="subtle"
-            rightIcon={<ExternalLink className="h-3 w-3" />}
+            rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
             onClick={onOpenFullMap}
           >
             全屏预览
@@ -365,10 +365,10 @@ function LayerWmsThumbnail({
         </div>
       </CardHeader>
 
-      <CardContent className="p-3 space-y-2.5">
+      <CardContent className="p-5 space-y-3.5">
         <div
           className={cn(
-            'gs-map-backdrop relative w-full overflow-hidden rounded-lg border border-border-subtle flex items-center justify-center',
+            'gs-map-backdrop relative w-full overflow-hidden rounded-xl border border-border-subtle flex items-center justify-center',
             compact ? 'aspect-[16/9]' : 'aspect-[16/10]',
           )}
         >
@@ -386,33 +386,33 @@ function LayerWmsThumbnail({
           )}
 
           {imgState === 'loading' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-text-muted">
-              <RefreshCw className="h-4 w-4 animate-spin text-accent" />
-              <span className="text-[11px]">正在向服务端请求 GetMap 渲染...</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-muted">
+              <RefreshCw className="h-5 w-5 animate-spin text-accent" />
+              <span className="text-xs">正在向服务端请求 GetMap 渲染...</span>
             </div>
           )}
 
           {imgState === 'error' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-bg-elevated/90 border border-border-default text-text-muted shadow-xs">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-5 text-center">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-bg-elevated/90 border border-border-default text-text-muted shadow-xs">
                 {layer.kind === 'RASTER' ? (
-                  <ImageIcon className="h-4 w-4" />
+                  <ImageIcon className="h-5 w-5" />
                 ) : (
-                  <MapIcon className="h-4 w-4" />
+                  <MapIcon className="h-5 w-5" />
                 )}
               </div>
-              <div className="space-y-0.5">
-                <div className="text-xs font-medium text-text-primary">
+              <div className="space-y-1">
+                <div className="text-sm font-medium text-text-primary">
                   暂未获取到实时 WMS 出图
                 </div>
-                <div className="text-[11px] text-text-muted max-w-[260px]">
+                <div className="text-xs text-text-secondary max-w-[280px] leading-relaxed">
                   请确认图层已启用、边界范围已计算且后端引擎处于连接状态。
                 </div>
               </div>
               <Button
-                size="xs"
+                size="sm"
                 variant="secondary"
-                leftIcon={<RefreshCw className="h-3 w-3" />}
+                leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
                 onClick={() => setNonce((n) => n + 1)}
               >
                 重试渲染
@@ -421,10 +421,10 @@ function LayerWmsThumbnail({
           )}
 
           {/* Floating Glass HUD: Layer & SRS */}
-          <div className="gs-glass-hud pointer-events-none absolute top-2 left-2 max-w-[calc(100%-1rem)] flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px]">
+          <div className="gs-glass-hud pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] flex items-center gap-1.5 rounded-full px-3 py-1 text-xs">
             <span
               className={cn(
-                'h-1.5 w-1.5 rounded-full shrink-0',
+                'h-2 w-2 rounded-full shrink-0',
                 imgState === 'loaded'
                   ? 'bg-status-ok'
                   : imgState === 'error'
@@ -440,7 +440,7 @@ function LayerWmsThumbnail({
           </div>
 
           {/* Floating Glass HUD: Extent & Style */}
-          <div className="gs-glass-hud pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-[10px]">
+          <div className="gs-glass-hud pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs">
             <span className="font-mono tabular-nums text-text-secondary truncate min-w-0">
               [{formatCoord(latlonBbox.min_x)}, {formatCoord(latlonBbox.min_y)},{' '}
               {formatCoord(latlonBbox.max_x)}, {formatCoord(latlonBbox.max_y)}]
@@ -451,18 +451,16 @@ function LayerWmsThumbnail({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-muted">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <Badge variant={geomMeta.variant} className="text-[10px]">
-              {geomMeta.label}
-            </Badge>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Badge variant={geomMeta.variant}>{geomMeta.label}</Badge>
             {layer.store_name && (
-              <Badge variant="secondary" className="font-mono text-[10px]">
-                Store: {layer.store_name}
+              <Badge variant="secondary" className="font-mono">
+                存储: {layer.store_name}
               </Badge>
             )}
           </div>
-          <span className="font-mono text-[10px] text-text-subtle">520 × 325 PNG</span>
+          <span className="font-mono text-xs text-text-subtle">520 × 325 PNG</span>
         </div>
       </CardContent>
     </Card>
@@ -784,16 +782,16 @@ export function LayersPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="图层全维配置中心"
-        subtitle="管理数据属性、CGCS2000/EPSG 坐标系与范围、样式发布、多维切片、R16 参数化 SQL 视图、GWC 缓存、有效 ACL 与 ISO 元数据。"
-        icon={<Layers className="h-4 w-4" />}
+        title="图层配置管理"
+        subtitle="管理图层基础属性、CGCS2000/EPSG 坐标系与范围、默认样式绑定、多维切片、参数化 SQL 视图、切片缓存与访问权限。"
+        icon={<Layers className="h-5 w-5" />}
         badge={
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Badge variant="secondary" className="tabular-nums">
-              {layers.length} 图层
+              {layers.length} 个图层
             </Badge>
             <Badge variant="success" dot className="tabular-nums">
-              {enabledCount} 已启用
+              {enabledCount} 个已启用
             </Badge>
           </div>
         }
@@ -801,9 +799,16 @@ export function LayersPage() {
           <>
             <RefreshButton loading={layersQuery.isFetching} onClick={invalidate} label="刷新" />
             <Button
-              size="sm"
+              size="md"
+              variant="outline"
+              onClick={() => navigate('/import')}
+            >
+              导入空间数据
+            </Button>
+            <Button
+              size="md"
               variant="primary"
-              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              leftIcon={<Plus className="h-4 w-4" />}
               onClick={() => navigate('/stores')}
             >
               从数据源发布图层
@@ -815,16 +820,15 @@ export function LayersPage() {
       <div className="flex-1 overflow-hidden">
         <SplitPane
           direction="horizontal"
-          defaultSize={268}
-          minSize={220}
+          defaultSize={296}
+          minSize={248}
           maxSize={440}
           first={
             <div className="flex h-full flex-col border-r border-border-subtle bg-bg-panel/60">
               {/* Left Search & Multi-Facet Filter Bar */}
-              <div className="p-3 space-y-2.5 border-b border-border-subtle bg-bg-surface/60">
+              <div className="p-4 space-y-3 border-b border-border-subtle bg-bg-surface/60">
                 <Input
-                  inputSize="sm"
-                  leftIcon={<Search className="h-3.5 w-3.5" />}
+                  leftIcon={<Search className="h-4 w-4" />}
                   placeholder="搜索工作区、图层名或 EPSG..."
                   value={search}
                   clearable
@@ -832,7 +836,6 @@ export function LayersPage() {
                   onChange={(e) => setSearch(e.target.value)}
                 />
                 <Select
-                  size="sm"
                   value={workspaceFilter}
                   onValueChange={setWorkspaceFilter}
                   options={[
@@ -840,7 +843,7 @@ export function LayersPage() {
                     ...workspaces.map((w) => ({ value: w.id, label: w.name })),
                   ]}
                 />
-                <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
                   {(
                     [
                       { value: 'ALL', label: '全部' },
@@ -854,7 +857,7 @@ export function LayersPage() {
                       type="button"
                       onClick={() => setKindFilter(opt.value)}
                       className={cn(
-                        'flex-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer',
+                        'flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors cursor-pointer',
                         kindFilter === opt.value
                           ? 'bg-bg-surface text-text-primary shadow-xs'
                           : 'text-text-muted hover:text-text-primary',
@@ -867,19 +870,36 @@ export function LayersPage() {
               </div>
 
               {/* Left Layer Catalog List */}
-              <div className="flex items-center justify-between px-3 py-1.5 text-[11px] text-text-muted border-b border-border-subtle bg-bg-panel/40">
+              <div className="flex items-center justify-between px-4 py-2 text-xs text-text-muted border-b border-border-subtle bg-bg-panel/40">
                 <span className="tabular-nums">匹配 {filteredLayers.length} 项</span>
-                <span className="text-[10px] text-text-subtle">点击编辑配置</span>
+                <span className="text-text-subtle">点击编辑配置</span>
               </div>
 
-              <div className="flex-1 overflow-auto p-2 space-y-1.5">
+              <div className="flex-1 overflow-auto p-3 space-y-2">
                 {filteredLayers.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center gap-2 p-8 text-center">
-                    <Layers className="h-6 w-6 text-text-subtle" />
-                    <div className="text-xs text-text-muted">没有匹配的图层</div>
-                    {(search || workspaceFilter !== 'ALL' || kindFilter !== 'ALL') && (
+                  <div className="flex flex-col items-center justify-center gap-3 p-8 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent border border-accent/25">
+                      <Layers className="h-6 w-6" />
+                    </div>
+                    <div className="text-sm font-semibold text-text-primary">
+                      {layers.length === 0 ? '暂无已发布图层' : '没有匹配的图层'}
+                    </div>
+                    <p className="text-xs text-text-secondary leading-relaxed">
+                      {layers.length === 0
+                        ? '导入本地空间文件即可一键自动发布图层。'
+                        : '试试清空搜索词或切换工作区筛选。'}
+                    </p>
+                    {layers.length === 0 ? (
                       <Button
-                        size="xs"
+                        size="sm"
+                        variant="primary"
+                        onClick={() => navigate('/import')}
+                      >
+                        导入第一个图层
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
                         variant="outline"
                         onClick={() => {
                           setSearch('');
@@ -911,10 +931,10 @@ export function LayersPage() {
                           });
                         }}
                         className={cn(
-                          'group w-full rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
+                          'group w-full rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer',
                           active
                             ? 'border-accent/60 bg-accent-soft/60 shadow-xs'
-                            : 'border-transparent bg-bg-surface/40 hover:bg-bg-hover/80 hover:border-border-subtle',
+                            : 'border-transparent bg-bg-surface/60 hover:bg-bg-hover/80 hover:border-border-subtle',
                         )}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -928,7 +948,7 @@ export function LayersPage() {
                                   : 'bg-text-subtle/70',
                               )}
                             />
-                            <div className="flex items-baseline gap-0.5 min-w-0 font-mono text-xs truncate">
+                            <div className="flex items-baseline gap-0.5 min-w-0 font-mono text-[13px] truncate">
                               <span className="text-text-muted shrink-0">
                                 {layer.workspace_name}:
                               </span>
@@ -944,23 +964,23 @@ export function LayersPage() {
                           </div>
                           <Badge
                             variant={layer.enabled ? geomMeta.variant : 'secondary'}
-                            className="text-[9px] px-1.5 py-0 shrink-0"
+                            className="shrink-0"
                           >
                             {geomMeta.shortLabel}
                           </Badge>
                         </div>
 
-                        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-text-muted">
+                        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-text-muted">
                           <span className="truncate">
                             {layer.title || layer.store_name || layer.name}
                           </span>
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div className="flex items-center gap-1.5 shrink-0">
                             {layer.tile_cache_enabled && (
-                              <span className="rounded-full bg-status-ok-soft px-1.5 py-0 text-[9px] font-medium text-status-ok">
+                              <span className="rounded-full bg-status-ok-soft px-2 py-0.5 text-xs font-medium text-status-ok">
                                 GWC
                               </span>
                             )}
-                            <span className="font-mono text-[10px] text-text-subtle">
+                            <span className="font-mono text-xs text-text-subtle">
                               {layer.declared_srs}
                             </span>
                           </div>
@@ -976,14 +996,14 @@ export function LayersPage() {
             activeLayer && draft ? (
               <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
                 {/* Right Editor Top Action Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-5 py-3">
-                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                    <div className="flex items-center gap-1 font-mono text-sm min-w-0">
-                      <span className="rounded-md bg-bg-panel px-1.5 py-0.5 text-xs text-text-muted border border-border-subtle">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-6 py-3.5">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                    <div className="flex items-center gap-1.5 font-mono text-sm min-w-0">
+                      <span className="rounded-md bg-bg-panel px-2 py-0.5 text-xs text-text-muted border border-border-subtle">
                         {activeLayer.workspace_name}
                       </span>
                       <span className="text-text-subtle">/</span>
-                      <span className="font-semibold text-text-primary truncate">
+                      <span className="font-semibold text-base text-text-primary truncate">
                         {activeLayer.name}
                       </span>
                     </div>
@@ -1013,9 +1033,9 @@ export function LayersPage() {
 
                   <div className="flex items-center gap-2 shrink-0">
                     <Button
-                      size="sm"
+                      size="md"
                       variant="outline"
-                      leftIcon={<MapIcon className="h-3.5 w-3.5" />}
+                      leftIcon={<MapIcon className="h-4 w-4" />}
                       onClick={() =>
                         navigate(`/map?layer=${encodeURIComponent(activeLayer.qualified_name)}`)
                       }
@@ -1023,19 +1043,19 @@ export function LayersPage() {
                       地图预览
                     </Button>
                     <Button
-                      size="sm"
+                      size="md"
                       variant="destructive"
                       loading={deleteMutation.isPending}
-                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                      leftIcon={<Trash2 className="h-4 w-4" />}
                       onClick={() => deleteMutation.mutate(activeLayer.id)}
                     >
                       删除
                     </Button>
                     <Button
-                      size="sm"
+                      size="md"
                       variant="primary"
                       loading={saveMutation.isPending}
-                      leftIcon={<Save className="h-3.5 w-3.5" />}
+                      leftIcon={<Save className="h-4 w-4" />}
                       onClick={() => saveMutation.mutate()}
                     >
                       保存配置
@@ -1043,85 +1063,81 @@ export function LayersPage() {
                   </div>
                 </div>
 
-                {/* 8-Tab Segmented Navigation (Figma Screen 06) */}
+                {/* 8-Tab Segmented Navigation */}
                 <Tabs
                   value={activeTab}
                   onValueChange={setActiveTab}
                   className="flex flex-1 flex-col overflow-hidden"
                 >
-                  <div className="shrink-0 border-b border-border-subtle bg-bg-panel/60 px-5 py-2 overflow-x-auto">
+                  <div className="shrink-0 border-b border-border-subtle bg-bg-panel/60 px-6 py-2.5 overflow-x-auto">
                     <TabsList variant="segmented" className="w-max min-w-full justify-start">
                       <TabsTrigger value="data" variant="segmented">
-                        <Database className="h-3.5 w-3.5" />
+                        <Database className="h-4 w-4" />
                         数据
                         {draft.fields.length > 0 && (
-                          <Badge variant="secondary" className="text-[9px] px-1.5 py-0">
-                            {draft.fields.length}
-                          </Badge>
+                          <Badge variant="secondary">{draft.fields.length}</Badge>
                         )}
                       </TabsTrigger>
                       <TabsTrigger value="crs" variant="segmented">
-                        <Compass className="h-3.5 w-3.5" />
+                        <Compass className="h-4 w-4" />
                         坐标系与范围
                       </TabsTrigger>
                       <TabsTrigger value="publishing" variant="segmented">
-                        <Palette className="h-3.5 w-3.5" />
+                        <Palette className="h-4 w-4" />
                         发布与样式
                       </TabsTrigger>
                       <TabsTrigger value="dimensions" variant="segmented">
-                        <Clock className="h-3.5 w-3.5" />
+                        <Clock className="h-4 w-4" />
                         维度
                         {draft.dimensions.length > 0 && (
-                          <Badge variant="secondary" className="text-[9px] px-1.5 py-0">
-                            {draft.dimensions.length}
-                          </Badge>
+                          <Badge variant="secondary">{draft.dimensions.length}</Badge>
                         )}
                       </TabsTrigger>
                       <TabsTrigger value="sqlview" variant="segmented">
-                        <Code2 className="h-3.5 w-3.5" />
+                        <Code2 className="h-4 w-4" />
                         SQL视图
                         {r16Summary.status !== 'idle' && (
                           <span
                             className={cn(
-                              'h-1.5 w-1.5 rounded-full',
+                              'h-2 w-2 rounded-full',
                               r16Summary.status === 'pass' ? 'bg-status-ok' : 'bg-status-err',
                             )}
                           />
                         )}
                       </TabsTrigger>
                       <TabsTrigger value="tilecache" variant="segmented">
-                        <Grid2x2 className="h-3.5 w-3.5" />
+                        <Grid2x2 className="h-4 w-4" />
                         切片缓存
                         {draft.tile_cache_enabled && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-status-ok" />
+                          <span className="h-2 w-2 rounded-full bg-status-ok" />
                         )}
                       </TabsTrigger>
                       <TabsTrigger value="acl" variant="segmented">
-                        <ShieldCheck className="h-3.5 w-3.5" />
+                        <ShieldCheck className="h-4 w-4" />
                         权限摘要
                       </TabsTrigger>
                       <TabsTrigger value="metadata" variant="segmented">
-                        <FileText className="h-3.5 w-3.5" />
+                        <FileText className="h-4 w-4" />
                         元数据
                       </TabsTrigger>
                     </TabsList>
                   </div>
 
                   {/* TAB 1: 数据 (Identity + Live WMS Thumbnail + Attribute Schema) */}
-                  <TabsContent value="data" className="flex-1 overflow-auto p-5 space-y-4">
-                    <div className="grid grid-cols-1 2xl:grid-cols-12 gap-4">
+                  <TabsContent value="data" className="flex-1 overflow-auto p-6 space-y-6">
+                    <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6">
                       <Card className="2xl:col-span-7">
-                        <CardHeader className="py-2.5">
-                          <CardTitle className="flex items-center gap-1.5 text-xs">
-                            <Database className="h-3.5 w-3.5 text-accent" />
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2">
+                            <Database className="h-4 w-4 text-accent" />
                             图层基础标识与服务开关
                           </CardTitle>
-                          <Badge variant="outline" className="font-mono text-[10px]">
+                          <Badge variant="outline" className="font-mono">
                             ID: {activeLayer.id.slice(0, 8)}
                           </Badge>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <CardContent className="p-5 space-y-5">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                               <FieldLabel required>发布图层名 (Published Name)</FieldLabel>
                               <Input
@@ -1151,8 +1167,8 @@ export function LayersPage() {
                             />
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div className="rounded-lg border border-border-subtle bg-bg-panel/50 p-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                               <Switch
                                 checked={draft.enabled}
                                 onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
@@ -1160,7 +1176,7 @@ export function LayersPage() {
                                 description="允许通过 OGC 与 REST 接口对外提供服务。"
                               />
                             </div>
-                            <div className="rounded-lg border border-border-subtle bg-bg-panel/50 p-3">
+                            <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                               <Switch
                                 checked={draft.advertised}
                                 onCheckedChange={(v) => setDraft({ ...draft, advertised: v })}
@@ -1168,7 +1184,7 @@ export function LayersPage() {
                                 description="在 GetCapabilities 与 Collections 清单中可见。"
                               />
                             </div>
-                            <div className="rounded-lg border border-border-subtle bg-bg-panel/50 p-3">
+                            <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                               <Switch
                                 checked={draft.queryable}
                                 onCheckedChange={(v) => setDraft({ ...draft, queryable: v })}
@@ -1176,7 +1192,7 @@ export function LayersPage() {
                                 description="支持 WMS GetFeatureInfo 与要素属性探查。"
                               />
                             </div>
-                            <div className="rounded-lg border border-border-subtle bg-bg-panel/50 p-3">
+                            <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                               <Switch
                                 checked={draft.opaque}
                                 onCheckedChange={(v) => setDraft({ ...draft, opaque: v })}
@@ -1203,14 +1219,14 @@ export function LayersPage() {
 
                     {/* Feature Type Schema & Field Overrides */}
                     <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="flex items-center gap-1.5 text-xs">
-                          <Table2 className="h-3.5 w-3.5 text-accent" />
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <Table2 className="h-4 w-4 text-accent" />
                           要素属性结构与字段别名覆盖
                         </CardTitle>
                         <div className="flex items-center gap-2">
                           {activeLayer.resource?.schema?.geometry_column && (
-                            <Badge variant="default" className="font-mono text-[10px]">
+                            <Badge variant="default" className="font-mono">
                               geom: {activeLayer.resource.schema.geometry_column}
                             </Badge>
                           )}
@@ -1220,20 +1236,20 @@ export function LayersPage() {
                         </div>
                       </CardHeader>
                       <CardContent className="p-0 overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
-                          <thead className="bg-bg-panel/90 border-b border-border-subtle text-[11px] uppercase tracking-wider text-text-muted">
+                        <table className="w-full text-left text-sm border-collapse">
+                          <thead className="bg-bg-panel/90 border-b border-border-subtle text-xs font-semibold text-text-muted">
                             <tr>
-                              <th className="px-4 py-2.5 font-medium">原始列名</th>
-                              <th className="px-4 py-2.5 font-medium">对外公开别名</th>
-                              <th className="px-4 py-2.5 font-medium">数据类型</th>
-                              <th className="px-4 py-2.5 font-medium">约束 / 主键</th>
-                              <th className="px-4 py-2.5 font-medium text-center">隐藏字段</th>
+                              <th className="px-4 py-3 font-semibold">原始列名</th>
+                              <th className="px-4 py-3 font-semibold">对外公开别名</th>
+                              <th className="px-4 py-3 font-semibold">数据类型</th>
+                              <th className="px-4 py-3 font-semibold">约束 / 主键</th>
+                              <th className="px-4 py-3 font-semibold text-center">隐藏字段</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border-subtle">
                             {draft.fields.length === 0 ? (
                               <tr>
-                                <td colSpan={5} className="p-6 text-center text-text-muted">
+                                <td colSpan={5} className="p-8 text-center text-sm text-text-muted">
                                   当前图层未挂载要素属性结构（可能为栅格/瓦片图层，或数据源 Schema 尚未载入）。
                                 </td>
                               </tr>
@@ -1243,10 +1259,10 @@ export function LayersPage() {
                                   key={f.name}
                                   className="hover:bg-bg-hover/60 transition-colors"
                                 >
-                                  <td className="px-4 py-2 font-mono font-medium text-text-primary">
+                                  <td className="px-4 py-3 font-mono font-medium text-text-primary">
                                     {f.name}
                                   </td>
-                                  <td className="px-4 py-2 w-52">
+                                  <td className="px-4 py-3 w-56">
                                     <Input
                                       inputSize="sm"
                                       placeholder={f.name}
@@ -1258,7 +1274,7 @@ export function LayersPage() {
                                       }}
                                     />
                                   </td>
-                                  <td className="px-4 py-2">
+                                  <td className="px-4 py-3">
                                     <Badge
                                       variant={f.field_type === 'geometry' ? 'default' : 'outline'}
                                       className="font-mono"
@@ -1268,13 +1284,13 @@ export function LayersPage() {
                                       {f.srid ? ` · ${f.srid}` : ''}
                                     </Badge>
                                   </td>
-                                  <td className="px-4 py-2 space-x-1">
+                                  <td className="px-4 py-3 space-x-1.5">
                                     {f.is_primary_key && <Badge variant="success">PK</Badge>}
                                     <Badge variant="secondary">
                                       {f.nullable ? 'NULL' : 'NOT NULL'}
                                     </Badge>
                                   </td>
-                                  <td className="px-4 py-2 text-center">
+                                  <td className="px-4 py-3 text-center">
                                     <input
                                       type="checkbox"
                                       aria-label={`隐藏字段 ${f.name}`}
@@ -1284,7 +1300,7 @@ export function LayersPage() {
                                         next[idx] = { ...f, hidden: e.target.checked };
                                         setDraft({ ...draft, fields: next });
                                       }}
-                                      className="accent-accent h-3.5 w-3.5 cursor-pointer"
+                                      className="accent-accent h-4 w-4 cursor-pointer"
                                     />
                                   </td>
                                 </tr>
@@ -1297,19 +1313,17 @@ export function LayersPage() {
                   </TabsContent>
 
                   {/* TAB 2: 坐标系与范围 (CRS, CGCS2000 Search & Auto-Compute BBox) */}
-                  <TabsContent value="crs" className="flex-1 overflow-auto p-5 space-y-4">
+                  <TabsContent value="crs" className="flex-1 overflow-auto p-6 space-y-6">
                     <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="flex items-center gap-1.5 text-xs">
-                          <Compass className="h-3.5 w-3.5 text-accent" />
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <Compass className="h-4 w-4 text-accent" />
                           空间参考系统 (SRS) 与投影处理策略
                         </CardTitle>
-                        <Badge variant="info" className="text-[10px]">
-                          内置离线 EPSG / CGCS2000 词典
-                        </Badge>
+                        <Badge variant="info">内置离线 EPSG / CGCS2000 词典</Badge>
                       </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <CardContent className="p-5 space-y-5">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                           <div>
                             <FieldLabel>原生坐标系 (Native SRS)</FieldLabel>
                             <Input
@@ -1348,11 +1362,11 @@ export function LayersPage() {
                         </div>
 
                         {/* Quick Presets including CGCS2000 */}
-                        <div className="space-y-1.5">
-                          <div className="text-[11px] font-medium text-text-muted">
+                        <div className="space-y-2">
+                          <div className="text-xs font-medium text-text-secondary">
                             常用坐标系预设（含 CGCS2000 国家大地坐标系）：
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             {COMMON_CRS.map((preset) => {
                               const selected = draft.declared_srs === preset.code;
                               return (
@@ -1363,14 +1377,14 @@ export function LayersPage() {
                                     setDraft({ ...draft, declared_srs: preset.code })
                                   }
                                   className={cn(
-                                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer',
+                                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors cursor-pointer',
                                     selected
                                       ? 'border-accent bg-accent-soft text-accent font-semibold'
                                       : 'border-border-default bg-bg-surface text-text-secondary hover:bg-bg-hover',
                                   )}
                                 >
                                   <span className="font-mono">{preset.code}</span>
-                                  <span className="text-[10px] opacity-80">{preset.label}</span>
+                                  <span className="opacity-80">{preset.label}</span>
                                 </button>
                               );
                             })}
@@ -1378,11 +1392,10 @@ export function LayersPage() {
                         </div>
 
                         {/* Live Embedded EPSG / CGCS2000 Search */}
-                        <div className="rounded-xl border border-border-subtle bg-bg-panel/60 p-3.5 space-y-2.5">
-                          <div className="flex items-center gap-2">
+                        <div className="rounded-xl border border-border-subtle bg-bg-panel/60 p-4 space-y-3">
+                          <div className="flex items-center gap-2.5">
                             <Input
-                              inputSize="sm"
-                              leftIcon={<Search className="h-3.5 w-3.5" />}
+                              leftIcon={<Search className="h-4 w-4" />}
                               placeholder="检索离线 EPSG 注册表（例如：CGCS2000、4490、4547、UTM 50N）..."
                               value={crsQuery}
                               clearable
@@ -1394,7 +1407,7 @@ export function LayersPage() {
                               onKeyDown={(e) => e.key === 'Enter' && void runCrsSearch()}
                             />
                             <Button
-                              size="sm"
+                              size="md"
                               variant="secondary"
                               loading={crsSearching}
                               onClick={() => void runCrsSearch()}
@@ -1403,7 +1416,7 @@ export function LayersPage() {
                             </Button>
                           </div>
                           {crsResults.length > 0 && (
-                            <div className="max-h-44 overflow-auto divide-y divide-border-subtle rounded-lg border border-border-subtle bg-bg-surface">
+                            <div className="max-h-48 overflow-auto divide-y divide-border-subtle rounded-lg border border-border-subtle bg-bg-surface">
                               {crsResults.map((c) => (
                                 <button
                                   key={c.code}
@@ -1412,7 +1425,7 @@ export function LayersPage() {
                                     setDraft({ ...draft, declared_srs: c.code });
                                     toast.info('已选定声明坐标系', `${c.code} — ${c.name}`);
                                   }}
-                                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-bg-hover cursor-pointer transition-colors"
+                                  className="flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-sm hover:bg-bg-hover cursor-pointer transition-colors"
                                 >
                                   <span className="font-mono font-semibold text-accent shrink-0">
                                     {c.code}
@@ -1420,7 +1433,7 @@ export function LayersPage() {
                                   <span className="truncate flex-1 text-text-secondary">
                                     {c.name}
                                   </span>
-                                  <Badge variant="outline" className="text-[10px] shrink-0">
+                                  <Badge variant="outline" className="shrink-0">
                                     {c.axis_order} · {c.unit}
                                   </Badge>
                                 </button>
@@ -1433,10 +1446,10 @@ export function LayersPage() {
 
                     {/* Native & Lat/Lon Bounding Boxes */}
                     <Card>
-                      <CardHeader className="py-2.5">
-                        <div className="flex items-center gap-2">
-                          <Globe className="h-3.5 w-3.5 text-accent" />
-                          <CardTitle className="text-xs">原生与经纬度空间边界范围 (BBox)</CardTitle>
+                      <CardHeader>
+                        <div className="flex items-center gap-2.5">
+                          <Globe className="h-4 w-4 text-accent" />
+                          <CardTitle>原生与经纬度空间边界范围 (BBox)</CardTitle>
                           <Badge
                             variant={isValidBbox(draft.latlon_bbox) ? 'success' : 'warning'}
                             dot
@@ -1445,32 +1458,31 @@ export function LayersPage() {
                           </Badge>
                         </div>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="primary"
                           loading={computeBoundsMutation.isPending}
-                          leftIcon={<Calculator className="h-3 w-3" />}
+                          leftIcon={<Calculator className="h-3.5 w-3.5" />}
                           onClick={() => computeBoundsMutation.mutate(activeLayer.id)}
                         >
                           从数据源自动计算边界
                         </Button>
                       </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-3.5 space-y-2.5">
+                      <CardContent className="p-5 space-y-5">
+                        <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-4 space-y-3">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-text-primary">
+                            <span className="text-sm font-semibold text-text-primary">
                               原生边界范围 ({draft.declared_srs})
                             </span>
-                            <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                            <span className="font-mono text-xs text-text-muted tabular-nums">
                               ΔX: {formatCoord(draft.native_bbox.max_x - draft.native_bbox.min_x)} ·
                               ΔY: {formatCoord(draft.native_bbox.max_y - draft.native_bbox.min_y)}
                             </span>
                           </div>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
                             {(['min_x', 'min_y', 'max_x', 'max_y'] as const).map((k) => (
                               <div key={k}>
                                 <FieldLabel>{k.toUpperCase()}</FieldLabel>
                                 <Input
-                                  inputSize="sm"
                                   type="number"
                                   step="any"
                                   className="font-mono tabular-nums"
@@ -1490,24 +1502,23 @@ export function LayersPage() {
                           </div>
                         </div>
 
-                        <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-3.5 space-y-2.5">
+                        <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-4 space-y-3">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-text-primary">
+                            <span className="text-sm font-semibold text-text-primary">
                               经纬度地理范围 (EPSG:4326)
                             </span>
-                            <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                            <span className="font-mono text-xs text-text-muted tabular-nums">
                               中心:{' '}
                               {formatCoord((draft.latlon_bbox.min_x + draft.latlon_bbox.max_x) / 2)}
                               ,{' '}
                               {formatCoord((draft.latlon_bbox.min_y + draft.latlon_bbox.max_y) / 2)}
                             </span>
                           </div>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
                             {(['min_x', 'min_y', 'max_x', 'max_y'] as const).map((k) => (
                               <div key={k}>
                                 <FieldLabel>{k.toUpperCase()}</FieldLabel>
                                 <Input
-                                  inputSize="sm"
                                   type="number"
                                   step="any"
                                   className="font-mono tabular-nums"
@@ -1531,25 +1542,25 @@ export function LayersPage() {
                   </TabsContent>
 
                   {/* TAB 3: 发布与样式 (Style Bindings + Live WMS Preview + Legend + OGC Endpoints) */}
-                  <TabsContent value="publishing" className="flex-1 overflow-auto p-5 space-y-4">
-                    <div className="grid grid-cols-1 2xl:grid-cols-12 gap-4">
-                      <div className="2xl:col-span-7 space-y-4">
+                  <TabsContent value="publishing" className="flex-1 overflow-auto p-6 space-y-6">
+                    <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6">
+                      <div className="2xl:col-span-7 space-y-6">
                         <Card>
-                          <CardHeader className="py-2.5">
-                            <CardTitle className="flex items-center gap-1.5 text-xs">
-                              <Palette className="h-3.5 w-3.5 text-accent" />
+                          <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                              <Palette className="h-4 w-4 text-accent" />
                               样式绑定与备选渲染方案
                             </CardTitle>
                             <Button
-                              size="xs"
+                              size="sm"
                               variant="subtle"
-                              rightIcon={<ExternalLink className="h-3 w-3" />}
+                              rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
                               onClick={() => navigate('/styles')}
                             >
                               打开配图工作台
                             </Button>
                           </CardHeader>
-                          <CardContent className="space-y-4">
+                          <CardContent className="p-5 space-y-5">
                             <div>
                               <FieldLabel>默认渲染样式 (Default Style)</FieldLabel>
                               <Select
@@ -1575,9 +1586,9 @@ export function LayersPage() {
                               <FieldLabel hint="点击胶囊开关允许客户端通过 STYLES 参数切换的备选样式">
                                 备选样式集合 ({draft.alternate_style_ids.length})
                               </FieldLabel>
-                              <div className="flex flex-wrap gap-1.5 rounded-xl border border-border-subtle bg-bg-panel/50 p-3">
+                              <div className="flex flex-wrap gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 p-3.5">
                                 {styles.length === 0 ? (
-                                  <span className="text-xs text-text-muted">暂无可选样式。</span>
+                                  <span className="text-sm text-text-muted">暂无可选样式。</span>
                                 ) : (
                                   styles.map((st) => {
                                     const checked = draft.alternate_style_ids.includes(st.id);
@@ -1602,7 +1613,7 @@ export function LayersPage() {
                                           <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                                         )}
                                         <span>{st.name}</span>
-                                        <span className="text-[10px] opacity-65 font-mono">
+                                        <span className="text-xs opacity-65 font-mono">
                                           {st.source_format === 'MAPLIBRE_JSON' ? 'MB' : 'SLD'}
                                         </span>
                                       </button>
@@ -1616,28 +1627,26 @@ export function LayersPage() {
 
                         {/* OGC Service Endpoints */}
                         <Card>
-                          <CardHeader className="py-2.5">
-                            <CardTitle className="flex items-center gap-1.5 text-xs">
-                              <Sparkles className="h-3.5 w-3.5 text-accent" />
+                          <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                              <Sparkles className="h-4 w-4 text-accent" />
                               OGC 协议服务端点（一键复制）
                             </CardTitle>
-                            <Badge variant="outline" className="text-[10px]">
-                              支持虚拟服务工作区隔离
-                            </Badge>
+                            <Badge variant="outline">支持虚拟服务工作区隔离</Badge>
                           </CardHeader>
-                          <CardContent className="p-3 space-y-2 text-xs">
+                          <CardContent className="p-5 space-y-2.5 text-sm">
                             {ogcEndpoints.map((ep) => (
                               <div
                                 key={ep.label}
-                                className="gs-code-surface flex items-center gap-2 rounded-lg border border-border-subtle px-2.5 py-1.5"
+                                className="gs-code-surface flex items-center gap-2.5 rounded-lg border border-border-subtle px-3 py-2"
                               >
                                 <Badge
                                   variant="default"
-                                  className="w-24 justify-center shrink-0 text-[10px]"
+                                  className="w-28 justify-center shrink-0"
                                 >
                                   {ep.label}
                                 </Badge>
-                                <code className="font-mono text-[11px] text-text-secondary truncate flex-1">
+                                <code className="font-mono text-xs text-text-secondary truncate flex-1">
                                   {ep.url}
                                 </code>
                                 <CopyInlineButton value={ep.url} size="icon-sm" />
@@ -1647,7 +1656,7 @@ export function LayersPage() {
                         </Card>
                       </div>
 
-                      <div className="2xl:col-span-5 space-y-4">
+                      <div className="2xl:col-span-5 space-y-6">
                         <LayerWmsThumbnail
                           layer={activeLayer}
                           latlonBbox={draft.latlon_bbox}
@@ -1660,20 +1669,20 @@ export function LayersPage() {
                         />
 
                         <Card>
-                          <CardHeader className="py-2.5">
-                            <CardTitle className="text-xs">服务端权威图例预览</CardTitle>
-                            <Badge variant="outline" className="font-mono text-[10px]">
+                          <CardHeader>
+                            <CardTitle>服务端权威图例预览</CardTitle>
+                            <Badge variant="outline" className="font-mono">
                               GetLegendGraphic
                             </Badge>
                           </CardHeader>
-                          <CardContent className="flex flex-col items-center justify-center min-h-[168px] gap-2.5 bg-bg-panel/40">
+                          <CardContent className="flex flex-col items-center justify-center min-h-[180px] gap-3 bg-bg-panel/40 p-5">
                             {legendError ? (
-                              <div className="text-center space-y-1.5 py-4">
-                                <div className="text-xs text-text-muted">
+                              <div className="text-center space-y-2 py-4">
+                                <div className="text-sm text-text-muted">
                                   当前样式暂无可渲染图例图像
                                 </div>
                                 <Button
-                                  size="xs"
+                                  size="sm"
                                   variant="outline"
                                   onClick={() => setLegendError(false)}
                                 >
@@ -1694,7 +1703,7 @@ export function LayersPage() {
                                 />
                               </div>
                             )}
-                            <span className="font-mono text-[10px] text-text-muted">
+                            <span className="font-mono text-xs text-text-muted">
                               当前绑定样式: {defaultStyleName ?? '(default)'}
                             </span>
                           </CardContent>
@@ -1704,21 +1713,21 @@ export function LayersPage() {
                   </TabsContent>
 
                   {/* TAB 4: 维度 (Time / Elevation Multidimensional Slices) */}
-                  <TabsContent value="dimensions" className="flex-1 overflow-auto p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-surface px-4 py-3">
-                      <div className="space-y-0.5">
-                        <div className="text-xs font-semibold text-text-primary">
+                  <TabsContent value="dimensions" className="flex-1 overflow-auto p-6 space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-surface px-5 py-4">
+                      <div className="space-y-1">
+                        <div className="text-sm font-semibold text-text-primary">
                           时空与多维切片配置 (TIME / ELEVATION / CUSTOM)
                         </div>
-                        <p className="text-[11px] text-text-muted">
+                        <p className="text-xs text-text-secondary">
                           配置 WMS / WCS / OGC API 的时间轴、高程分层及最近邻匹配策略。
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="secondary"
-                          leftIcon={<Plus className="h-3 w-3" />}
+                          leftIcon={<Plus className="h-3.5 w-3.5" />}
                           onClick={() =>
                             setDraft({
                               ...draft,
@@ -1740,9 +1749,9 @@ export function LayersPage() {
                           添加时间维度
                         </Button>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="outline"
-                          leftIcon={<Plus className="h-3 w-3" />}
+                          leftIcon={<Plus className="h-3.5 w-3.5" />}
                           onClick={() =>
                             setDraft({
                               ...draft,
@@ -1767,19 +1776,19 @@ export function LayersPage() {
                     </div>
 
                     {draft.dimensions.length === 0 ? (
-                      <Card className="p-10 text-center space-y-2">
-                        <Clock className="h-7 w-7 text-text-subtle mx-auto" />
-                        <div className="text-xs font-medium text-text-primary">
+                      <Card className="p-12 text-center space-y-3">
+                        <Clock className="h-8 w-8 text-text-subtle mx-auto" />
+                        <div className="text-base font-semibold text-text-primary">
                           当前图层未启用多维切片
                         </div>
-                        <p className="text-[11px] text-text-muted max-w-md mx-auto">
+                        <p className="text-sm text-text-secondary max-w-md mx-auto leading-relaxed">
                           点击上方按钮可快速挂载 ISO8601 时间维度或垂向高程维度，用于时序影像与气象/水文切片查询。
                         </p>
                       </Card>
                     ) : (
                       draft.dimensions.map((dim, idx) => (
                         <Card key={`${dim.name}-${idx}`}>
-                          <CardHeader className="py-2.5">
+                          <CardHeader>
                             <div className="flex items-center gap-3">
                               <Badge
                                 variant={
@@ -1945,11 +1954,11 @@ export function LayersPage() {
                   </TabsContent>
 
                   {/* TAB 5: SQL视图 (Parameterized SQL View & R16 Regex Validation Guard) */}
-                  <TabsContent value="sqlview" className="flex-1 overflow-auto p-5 space-y-4">
+                  <TabsContent value="sqlview" className="flex-1 overflow-auto p-6 space-y-6">
                     {/* R16 Security Guard Status Banner */}
                     <div
                       className={cn(
-                        'flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3',
+                        'flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4',
                         r16Summary.status === 'pass'
                           ? 'border-status-ok/35 bg-status-ok-soft'
                           : r16Summary.status === 'fail'
@@ -1957,17 +1966,17 @@ export function LayersPage() {
                             : 'border-accent/30 bg-accent-soft',
                       )}
                     >
-                      <div className="flex items-start gap-2.5 min-w-0">
+                      <div className="flex items-start gap-3 min-w-0">
                         {r16Summary.status === 'pass' ? (
-                          <CheckCircle2 className="h-4 w-4 text-status-ok shrink-0 mt-0.5" />
+                          <CheckCircle2 className="h-5 w-5 text-status-ok shrink-0 mt-0.5" />
                         ) : r16Summary.status === 'fail' ? (
-                          <AlertTriangle className="h-4 w-4 text-status-err shrink-0 mt-0.5" />
+                          <AlertTriangle className="h-5 w-5 text-status-err shrink-0 mt-0.5" />
                         ) : (
-                          <ShieldCheck className="h-4 w-4 text-accent shrink-0 mt-0.5" />
+                          <ShieldCheck className="h-5 w-5 text-accent shrink-0 mt-0.5" />
                         )}
-                        <div className="min-w-0 space-y-0.5">
+                        <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-semibold text-text-primary">
+                            <span className="text-sm font-semibold text-text-primary">
                               R16 SQL 视图参数正则校验守卫 (SEC-10)
                             </span>
                             <Badge
@@ -1987,13 +1996,13 @@ export function LayersPage() {
                                   : 'R16 守卫就绪 · 暂无参数'}
                             </Badge>
                           </div>
-                          <p className="text-[11px] text-text-secondary">
+                          <p className="text-xs text-text-secondary leading-relaxed">
                             SQL 中的 <code className="font-mono">%param%</code>{' '}
                             占位符均须声明白名单正则表达式，运行时先通过 R16 正则校验再安全绑定，杜绝 SQL 注入。
                           </p>
                           {r16Summary.undeclaredPlaceholders.length > 0 && (
                             <div className="flex items-center gap-1.5 pt-1 flex-wrap">
-                              <span className="text-[11px] font-medium text-status-err">
+                              <span className="text-xs font-medium text-status-err">
                                 未声明正则守卫的占位符：
                               </span>
                               {r16Summary.undeclaredPlaceholders.map((ph) => (
@@ -2007,9 +2016,9 @@ export function LayersPage() {
                       </div>
 
                       <Button
-                        size="xs"
+                        size="sm"
                         variant="secondary"
-                        leftIcon={<Plus className="h-3 w-3" />}
+                        leftIcon={<Plus className="h-3.5 w-3.5" />}
                         onClick={() =>
                           setDraft({
                             ...draft,
@@ -2034,25 +2043,24 @@ export function LayersPage() {
 
                     {/* SQL Definition & Geometry Metadata */}
                     <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="flex items-center gap-1.5 text-xs">
-                          <Code2 className="h-3.5 w-3.5 text-accent" />
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <Code2 className="h-4 w-4 text-accent" />
                           参数化 SQL 查询与空间几何定义
                         </CardTitle>
                         <div className="flex items-center gap-1.5">
                           {r16Summary.placeholders.map((ph) => (
-                            <Badge key={ph} variant="outline" className="font-mono text-[10px]">
+                            <Badge key={ph} variant="outline" className="font-mono">
                               %{ph}%
                             </Badge>
                           ))}
                         </div>
                       </CardHeader>
-                      <CardContent className="space-y-3.5">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <CardContent className="p-5 space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                           <div>
                             <FieldLabel>几何列 (Geometry Column)</FieldLabel>
                             <Input
-                              inputSize="sm"
                               className="font-mono"
                               value={draft.sql_view.geometry_column ?? ''}
                               onChange={(e) =>
@@ -2069,7 +2077,6 @@ export function LayersPage() {
                           <div>
                             <FieldLabel>几何类型 (Geometry Type)</FieldLabel>
                             <Select
-                              size="sm"
                               value={draft.sql_view.geometry_type ?? 'Geometry'}
                               onValueChange={(v) =>
                                 setDraft({
@@ -2091,7 +2098,6 @@ export function LayersPage() {
                           <div>
                             <FieldLabel>SRID</FieldLabel>
                             <Input
-                              inputSize="sm"
                               type="number"
                               className="font-mono tabular-nums"
                               value={draft.sql_view.srid ?? 4326}
@@ -2114,7 +2120,7 @@ export function LayersPage() {
                           </FieldLabel>
                           <MonacoCodeEditor
                             language="sql"
-                            height={185}
+                            height={200}
                             value={draft.sql_view.sql}
                             onChange={(sql) =>
                               setDraft({ ...draft, sql_view: { ...draft.sql_view, sql } })
@@ -2126,18 +2132,18 @@ export function LayersPage() {
 
                     {/* View Params & Real-Time R16 Regex Tester */}
                     <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="flex items-center gap-1.5 text-xs">
-                          <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <ShieldCheck className="h-4 w-4 text-accent" />
                           视图参数白名单与实时正则校验测试仪 (R16)
                         </CardTitle>
                         <Badge variant="secondary" className="tabular-nums">
                           {draft.sql_view.params.length} 个参数
                         </Badge>
                       </CardHeader>
-                      <CardContent className="space-y-2.5">
+                      <CardContent className="p-5 space-y-3">
                         {draft.sql_view.params.length === 0 ? (
-                          <div className="rounded-lg border border-dashed border-border-default bg-bg-panel/40 p-6 text-center text-xs text-text-muted">
+                          <div className="rounded-xl border border-dashed border-border-default bg-bg-panel/40 p-8 text-center text-sm text-text-muted">
                             暂未定义 SQL 视图参数。点击上方「添加视图参数」即可声明白名单正则并在线测试匹配。
                           </div>
                         ) : (
@@ -2152,13 +2158,13 @@ export function LayersPage() {
                               <div
                                 key={idx}
                                 className={cn(
-                                  'rounded-xl border p-3 space-y-2 transition-colors',
+                                  'rounded-xl border p-4 space-y-3 transition-colors',
                                   check.regexOk
                                     ? 'border-border-subtle bg-bg-panel/40'
                                     : 'border-status-err/40 bg-status-err-soft/50',
                                 )}
                               >
-                                <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                                   <div className="md:col-span-2">
                                     <FieldLabel>参数名</FieldLabel>
                                     <Input
@@ -2213,7 +2219,7 @@ export function LayersPage() {
                                   </div>
                                   <div className="md:col-span-3">
                                     <FieldLabel>模拟入参测试</FieldLabel>
-                                    <div className="flex items-center gap-1.5">
+                                    <div className="flex items-center gap-2">
                                       <Input
                                         inputSize="sm"
                                         className="font-mono"
@@ -2257,13 +2263,13 @@ export function LayersPage() {
                                         })
                                       }
                                     >
-                                      <Trash2 className="h-3.5 w-3.5" />
+                                      <Trash2 className="h-4 w-4" />
                                     </Button>
                                   </div>
                                 </div>
                                 {check.regexErr && (
-                                  <div className="flex items-center gap-1.5 text-[11px] text-status-err">
-                                    <XCircle className="h-3.5 w-3.5 shrink-0" />
+                                  <div className="flex items-center gap-2 text-xs text-status-err">
+                                    <XCircle className="h-4 w-4 shrink-0" />
                                     <span>{check.regexErr}</span>
                                   </div>
                                 )}
@@ -2276,9 +2282,9 @@ export function LayersPage() {
                   </TabsContent>
 
                   {/* TAB 6: 切片缓存 (Rust GWC L1/L2) */}
-                  <TabsContent value="tilecache" className="flex-1 overflow-auto p-5 space-y-4">
+                  <TabsContent value="tilecache" className="flex-1 overflow-auto p-6 space-y-6">
                     <Card>
-                      <CardContent className="p-4 flex flex-wrap items-center justify-between gap-4">
+                      <CardContent className="p-5 flex flex-wrap items-center justify-between gap-4">
                         <div className="flex-1 min-w-[260px]">
                           <Switch
                             checked={draft.tile_cache_enabled}
@@ -2293,16 +2299,16 @@ export function LayersPage() {
                             description="通过内置切片缓存直接加速 WMTS、XYZ、TMS、MVT 与瓦片化 WMS 请求。"
                           />
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2.5 shrink-0">
                           {tileConfigDraft && (
                             <Badge variant="outline" className="font-mono tabular-nums">
                               磁盘占用: {formatBytes(tileConfigDraft.disk_usage_bytes)}
                             </Badge>
                           )}
                           <Button
-                            size="xs"
+                            size="sm"
                             variant="subtle"
-                            rightIcon={<ExternalLink className="h-3 w-3" />}
+                            rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
                             onClick={() => navigate('/tile-cache')}
                           >
                             切图预热 / 清理
@@ -2313,9 +2319,9 @@ export function LayersPage() {
 
                     {tileConfigDraft && (
                       <Card>
-                        <CardHeader className="py-2.5">
-                          <CardTitle className="flex items-center gap-1.5 text-xs">
-                            <Grid2x2 className="h-3.5 w-3.5 text-accent" />
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2">
+                            <Grid2x2 className="h-4 w-4 text-accent" />
                             图层切片网格与缓存参数
                           </CardTitle>
                           {tileConfigDirty && (
@@ -2324,7 +2330,7 @@ export function LayersPage() {
                             </Badge>
                           )}
                         </CardHeader>
-                        <CardContent className="space-y-4">
+                        <CardContent className="p-5 space-y-5">
                           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                             <div>
                               <FieldLabel>元切片 (Meta-Tiling X × Y)</FieldLabel>
@@ -2416,12 +2422,12 @@ export function LayersPage() {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-3 space-y-1.5">
-                              <div className="text-[11px] font-medium text-text-muted">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-4 space-y-2">
+                              <div className="text-xs font-medium text-text-secondary">
                                 已绑定网格集 (GridSets)
                               </div>
-                              <div className="flex flex-wrap gap-1.5">
+                              <div className="flex flex-wrap gap-2">
                                 {tileConfigDraft.gridsets.map((gs) => (
                                   <Badge key={gs} variant="default" className="font-mono">
                                     {gs}
@@ -2429,11 +2435,11 @@ export function LayersPage() {
                                 ))}
                               </div>
                             </div>
-                            <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-3 space-y-1.5">
-                              <div className="text-[11px] font-medium text-text-muted">
+                            <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-4 space-y-2">
+                              <div className="text-xs font-medium text-text-secondary">
                                 缓存输出格式 (Formats)
                               </div>
-                              <div className="flex flex-wrap gap-1.5">
+                              <div className="flex flex-wrap gap-2">
                                 {tileConfigDraft.formats.map((fmt) => (
                                   <Badge key={fmt} variant="secondary" className="font-mono">
                                     {fmt}
@@ -2448,7 +2454,6 @@ export function LayersPage() {
                               参数过滤器 (Parameter Filters)
                             </FieldLabel>
                             <Input
-                              inputSize="sm"
                               className="font-mono"
                               value={tileConfigDraft.parameter_filters.join(', ')}
                               onChange={(e) => {
@@ -2469,28 +2474,27 @@ export function LayersPage() {
                   </TabsContent>
 
                   {/* TAB 7: 权限摘要 (Effective ACL Simulator) */}
-                  <TabsContent value="acl" className="flex-1 overflow-auto p-5 space-y-4">
+                  <TabsContent value="acl" className="flex-1 overflow-auto p-6 space-y-6">
                     <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="flex items-center gap-1.5 text-xs">
-                          <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <ShieldCheck className="h-4 w-4 text-accent" />
                           图层有效权限 (Effective ACL) 实时推演 — {activeLayer.qualified_name}
                         </CardTitle>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="subtle"
-                          rightIcon={<ExternalLink className="h-3 w-3" />}
+                          rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
                           onClick={() => navigate('/acl')}
                         >
                           打开空间 ACL 规则中心
                         </Button>
                       </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                      <CardContent className="p-5 space-y-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                           <div>
                             <FieldLabel>模拟用户名</FieldLabel>
                             <Input
-                              inputSize="sm"
                               value={aclTestUser}
                               onChange={(e) => setAclTestUser(e.target.value)}
                             />
@@ -2498,7 +2502,6 @@ export function LayersPage() {
                           <div>
                             <FieldLabel>所属角色（逗号分隔）</FieldLabel>
                             <Input
-                              inputSize="sm"
                               value={aclTestRoles}
                               onChange={(e) => setAclTestRoles(e.target.value)}
                             />
@@ -2506,7 +2509,6 @@ export function LayersPage() {
                           <div>
                             <FieldLabel>来源客户端 IP</FieldLabel>
                             <Input
-                              inputSize="sm"
                               className="font-mono"
                               value={aclTestIp}
                               onChange={(e) => setAclTestIp(e.target.value)}
@@ -2515,7 +2517,6 @@ export function LayersPage() {
                           <div>
                             <FieldLabel>协议服务</FieldLabel>
                             <Select
-                              size="sm"
                               value={aclTestService}
                               onValueChange={setAclTestService}
                               options={[
@@ -2530,30 +2531,29 @@ export function LayersPage() {
                           <div>
                             <FieldLabel>操作 (Operation)</FieldLabel>
                             <Input
-                              inputSize="sm"
                               value={aclTestOp}
                               onChange={(e) => setAclTestOp(e.target.value)}
                             />
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-3">
                           <Button
-                            size="sm"
+                            size="md"
                             variant="primary"
                             loading={aclTestMutation.isPending}
-                            leftIcon={<Play className="h-3.5 w-3.5" />}
+                            leftIcon={<Play className="h-4 w-4" />}
                             onClick={() => aclTestMutation.mutate()}
                           >
                             执行有效 ACL 模拟评估
                           </Button>
-                          <span className="text-[11px] text-text-muted">
+                          <span className="text-xs text-text-secondary">
                             基于当前优先级规则链实时评估行级 CQL2、列裁剪与空间电子围栏 (WKT)。
                           </span>
                         </div>
 
                         {aclTestResult && (
-                          <div className="rounded-xl border border-border-default bg-bg-panel/60 p-4 space-y-3 text-xs">
+                          <div className="rounded-xl border border-border-default bg-bg-panel/60 p-5 space-y-4 text-sm">
                             <div className="flex flex-wrap items-center gap-2">
                               <Badge
                                 variant={
@@ -2582,11 +2582,11 @@ export function LayersPage() {
                             </div>
 
                             {aclTestResult.effective_cql2_filter && (
-                              <div className="space-y-1">
-                                <span className="text-[11px] font-medium text-text-muted">
+                              <div className="space-y-1.5">
+                                <span className="text-xs font-medium text-text-muted">
                                   生效行级过滤 (Effective CQL2 Filter):
                                 </span>
-                                <pre className="gs-code-surface rounded-lg border border-border-subtle p-2.5 font-mono text-[11px] text-text-primary overflow-x-auto">
+                                <pre className="gs-code-surface rounded-lg border border-border-subtle p-3 font-mono text-xs text-text-primary overflow-x-auto">
                                   {aclTestResult.effective_cql2_filter}
                                 </pre>
                               </div>
@@ -2594,8 +2594,8 @@ export function LayersPage() {
 
                             {aclTestResult.effective_attributes &&
                               aclTestResult.effective_attributes.length > 0 && (
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="text-[11px] font-medium text-text-muted mr-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-xs font-medium text-text-muted mr-1">
                                     允许返回属性列:
                                   </span>
                                   {aclTestResult.effective_attributes.map((attr) => (
@@ -2607,11 +2607,11 @@ export function LayersPage() {
                               )}
 
                             {aclTestResult.effective_area_wkt && (
-                              <div className="space-y-1">
-                                <span className="text-[11px] font-medium text-text-muted">
+                              <div className="space-y-1.5">
+                                <span className="text-xs font-medium text-text-muted">
                                   生效空间围栏 (Effective Spatial Fence WKT):
                                 </span>
-                                <pre className="gs-code-surface rounded-lg border border-border-subtle p-2.5 font-mono text-[11px] text-text-primary break-all whitespace-pre-wrap">
+                                <pre className="gs-code-surface rounded-lg border border-border-subtle p-3 font-mono text-xs text-text-primary break-all whitespace-pre-wrap">
                                   {aclTestResult.effective_area_wkt}
                                 </pre>
                               </div>
@@ -2623,20 +2623,19 @@ export function LayersPage() {
                   </TabsContent>
 
                   {/* TAB 8: 元数据 (i18n + Keywords + ISO 19115 Links + Attribution) */}
-                  <TabsContent value="metadata" className="flex-1 overflow-auto p-5 space-y-4">
+                  <TabsContent value="metadata" className="flex-1 overflow-auto p-6 space-y-6">
                     <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="flex items-center gap-1.5 text-xs">
-                          <FileText className="h-3.5 w-3.5 text-accent" />
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-accent" />
                           关键词与多语言 Capabilities (i18n)
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <CardContent className="p-5 space-y-5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
                             <FieldLabel>中文标题 (zh-CN)</FieldLabel>
                             <Input
-                              inputSize="sm"
                               value={draft.i18n_zh_title}
                               onChange={(e) =>
                                 setDraft({ ...draft, i18n_zh_title: e.target.value })
@@ -2646,7 +2645,6 @@ export function LayersPage() {
                           <div>
                             <FieldLabel>英文标题 (en-US)</FieldLabel>
                             <Input
-                              inputSize="sm"
                               value={draft.i18n_en_title}
                               onChange={(e) =>
                                 setDraft({ ...draft, i18n_en_title: e.target.value })
@@ -2655,11 +2653,10 @@ export function LayersPage() {
                           </div>
                         </div>
 
-                        <div className="space-y-2">
+                        <div className="space-y-2.5">
                           <FieldLabel>检索关键词 (Keywords)</FieldLabel>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2.5">
                             <Input
-                              inputSize="sm"
                               placeholder="输入关键词后按 Enter 添加..."
                               value={keywordInput}
                               onChange={(e) => setKeywordInput(e.target.value)}
@@ -2678,7 +2675,7 @@ export function LayersPage() {
                               }}
                             />
                             <Button
-                              size="sm"
+                              size="md"
                               variant="secondary"
                               onClick={() => {
                                 const kw = keywordInput.trim();
@@ -2691,9 +2688,9 @@ export function LayersPage() {
                               添加
                             </Button>
                           </div>
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap gap-2">
                             {draft.keywords.length === 0 ? (
-                              <span className="text-[11px] text-text-muted">暂无关键词标签</span>
+                              <span className="text-xs text-text-muted">暂无关键词标签</span>
                             ) : (
                               draft.keywords.map((kw) => (
                                 <Badge key={kw} variant="secondary" className="gap-1">
@@ -2719,12 +2716,12 @@ export function LayersPage() {
                     </Card>
 
                     <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="text-xs">元数据链接 (ISO 19115 / TC211)</CardTitle>
+                      <CardHeader>
+                        <CardTitle>元数据链接 (ISO 19115 / TC211)</CardTitle>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="outline"
-                          leftIcon={<Plus className="h-3 w-3" />}
+                          leftIcon={<Plus className="h-3.5 w-3.5" />}
                           onClick={() =>
                             setDraft({
                               ...draft,
@@ -2742,14 +2739,14 @@ export function LayersPage() {
                           新增元数据链接
                         </Button>
                       </CardHeader>
-                      <CardContent className="space-y-2.5">
+                      <CardContent className="p-5 space-y-3">
                         {draft.metadata_links.length === 0 ? (
-                          <div className="text-xs text-text-muted">
+                          <div className="text-sm text-text-muted">
                             暂未配置 ISO 19115 / TC211 外部元数据文档链接。
                           </div>
                         ) : (
                           draft.metadata_links.map((ml, idx) => (
-                            <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                            <div key={idx} className="grid grid-cols-12 gap-2.5 items-center">
                               <div className="col-span-3">
                                 <Input
                                   inputSize="sm"
@@ -2801,7 +2798,7 @@ export function LayersPage() {
                                     })
                                   }
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <Trash2 className="h-4 w-4" />
                                 </Button>
                               </div>
                             </div>
@@ -2811,14 +2808,13 @@ export function LayersPage() {
                     </Card>
 
                     <Card>
-                      <CardHeader className="py-2.5">
-                        <CardTitle className="text-xs">版权署名与徽标 (Attribution)</CardTitle>
+                      <CardHeader>
+                        <CardTitle>版权署名与徽标 (Attribution)</CardTitle>
                       </CardHeader>
-                      <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <CardContent className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <FieldLabel>署名名称 (Attribution Title)</FieldLabel>
                           <Input
-                            inputSize="sm"
                             value={draft.attribution_title}
                             onChange={(e) =>
                               setDraft({ ...draft, attribution_title: e.target.value })
@@ -2828,7 +2824,6 @@ export function LayersPage() {
                         <div>
                           <FieldLabel>署名链接 (Attribution URL)</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             placeholder="https://gis.internal.example/attribution"
                             value={draft.attribution_href}
@@ -2840,7 +2835,6 @@ export function LayersPage() {
                         <div>
                           <FieldLabel>徽标路径 (本地静态资源)</FieldLabel>
                           <Input
-                            inputSize="sm"
                             className="font-mono"
                             placeholder="/resources/icons/org-logo.svg"
                             value={draft.attribution_logo_url}
@@ -2849,11 +2843,10 @@ export function LayersPage() {
                             }
                           />
                         </div>
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-2 gap-3">
                           <div>
                             <FieldLabel>徽标宽度 (px)</FieldLabel>
                             <Input
-                              inputSize="sm"
                               type="number"
                               className="font-mono tabular-nums"
                               value={draft.attribution_logo_width}
@@ -2868,7 +2861,6 @@ export function LayersPage() {
                           <div>
                             <FieldLabel>徽标高度 (px)</FieldLabel>
                             <Input
-                              inputSize="sm"
                               type="number"
                               className="font-mono tabular-nums"
                               value={draft.attribution_logo_height}
@@ -2887,22 +2879,38 @@ export function LayersPage() {
                 </Tabs>
               </div>
             ) : (
-              <div className="flex h-full flex-col items-center justify-center p-8 text-center gap-3 bg-bg-canvas">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-bg-surface border border-border-subtle text-text-muted shadow-xs">
-                  <Layers className="h-6 w-6" />
+              <div className="flex h-full flex-col items-center justify-center p-10 text-center gap-4 bg-bg-canvas">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-soft border border-accent/25 text-accent shadow-xs">
+                  <Layers className="h-8 w-8" />
                 </div>
-                <div className="text-sm font-semibold text-text-primary">尚未选择图层</div>
-                <p className="max-w-sm text-xs text-text-muted">
-                  从左侧列表选择一个已发布图层进行全维配置，或前往数据源中心批量发布新的矢量/栅格数据集。
-                </p>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  leftIcon={<Plus className="h-3.5 w-3.5" />}
-                  onClick={() => navigate('/stores')}
-                >
-                  前往数据源发布图层
-                </Button>
+                <div className="space-y-1.5">
+                  <div className="text-lg font-semibold text-text-primary">
+                    {layers.length === 0 ? '还没有已发布的地图图层' : '请从左侧选择一个图层'}
+                  </div>
+                  <p className="max-w-md text-sm text-text-secondary leading-relaxed">
+                    {layers.length === 0
+                      ? '直接拖入本地 Shapefile / GeoPackage / GeoTIFF 文件即可一键自动建层，或前往数据存储中心连接数据库批量发布。'
+                      : '点击左侧目录中的任意图层即可查看实时 WMS 缩略图、调整坐标系、样式、切片缓存与访问权限。'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                  <Button
+                    size="md"
+                    variant="primary"
+                    leftIcon={<Plus className="h-4 w-4" />}
+                    onClick={() => navigate('/import')}
+                  >
+                    导入空间数据并自动建层
+                  </Button>
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    leftIcon={<Database className="h-4 w-4" />}
+                    onClick={() => navigate('/stores')}
+                  >
+                    前往数据源批量发布
+                  </Button>
+                </div>
               </div>
             )
           }

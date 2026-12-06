@@ -404,16 +404,12 @@ export function SecurityPage() {
         accessorKey: 'username',
         header: '用户名',
         cell: ({ row }) => (
-          <div className="flex items-center gap-2 font-medium text-text-primary">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent uppercase">
+          <div className="flex items-center gap-2.5 font-medium text-text-primary">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent uppercase">
               {row.original.username.slice(0, 1)}
             </span>
             <span className="truncate">{row.original.username}</span>
-            {row.original.totp_enabled && (
-              <Badge variant="info" className="text-[10px]">
-                2FA TOTP
-              </Badge>
-            )}
+            {row.original.totp_enabled && <Badge variant="info">2FA TOTP</Badge>}
           </div>
         ),
       },
@@ -427,9 +423,9 @@ export function SecurityPage() {
         header: '绑定角色',
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {row.original.roles.map((r) => (
-              <Badge key={r} variant={r === 'ROLE_ADMIN' ? 'default' : 'outline'} className="font-mono text-[10px]">
+              <Badge key={r} variant={r === 'ROLE_ADMIN' ? 'default' : 'outline'} className="font-mono">
                 {r}
               </Badge>
             ))}
@@ -440,7 +436,7 @@ export function SecurityPage() {
         accessorKey: 'last_login_at',
         header: '最近登录',
         cell: ({ row }) => (
-          <span className="font-mono text-[11px] text-text-muted tabular-nums">
+          <span className="font-mono text-xs text-text-muted tabular-nums">
             {formatTimestamp(row.original.last_login_at)}
           </span>
         ),
@@ -588,7 +584,7 @@ export function SecurityPage() {
       <AdminPageHeader
         title="零信任认证与安全治理"
         subtitle="Argon2id 本地账户、OIDC SSO (PKCE) 认证链、角色继承矩阵与 B3 请求头优先 API Keys 管控。"
-        icon={<Shield className="h-4 w-4" />}
+        icon={<Shield className="h-5 w-5" />}
         badge={
           <Badge variant="default" dot>
             Zero-Trust · B3
@@ -600,7 +596,7 @@ export function SecurityPage() {
             <Button
               size="sm"
               variant="primary"
-              leftIcon={<KeyRound className="h-3.5 w-3.5" />}
+              leftIcon={<KeyRound className="h-4 w-4" />}
               onClick={openCreateKeyModal}
             >
               签发 API Key
@@ -610,21 +606,25 @@ export function SecurityPage() {
       />
 
       {/* B3 Prominent Header-Only Security Policy Banner */}
-      <div className="shrink-0 border-b border-border-subtle bg-bg-panel/50 px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/35 bg-accent-soft px-4 py-2.5 text-accent">
-          <div className="flex items-start gap-2.5 min-w-0 flex-1">
-            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-bg-surface/80 text-accent">
-              <ShieldCheck className="h-4 w-4" />
+      <div className="shrink-0 border-b border-border-subtle bg-bg-panel/50 px-6 py-4">
+        <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4 rounded-xl border border-accent/35 bg-accent-soft px-5 py-3.5 text-accent">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent/30 bg-bg-surface/80 text-accent">
+              <ShieldCheck className="h-5 w-5" />
             </div>
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-accent">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-accent">
                 <span>B3 默认 X-API-Key 请求头安全策略已强制生效 (AUTH-07)</span>
-                <Badge variant="default" className="font-mono text-[10px]">
+                <Badge variant="default" className="font-mono">
                   Header-First
                 </Badge>
               </div>
-              <p className="text-[11px] leading-relaxed text-text-secondary">
-                所有新签发密钥默认禁用 URL <code className="rounded bg-bg-surface/80 px-1 py-0.5 font-mono text-[10px] text-accent">?authkey=</code> 查询参数，严防凭据泄露至反向代理日志与 Referer；仅针对老旧 GIS 客户端支持按单密钥显式开启遗留兼容。
+              <p className="text-xs leading-relaxed text-text-secondary">
+                所有新签发密钥默认禁用 URL{' '}
+                <code className="rounded bg-bg-surface/80 px-1.5 py-0.5 font-mono text-xs text-accent">
+                  ?authkey=
+                </code>{' '}
+                查询参数，严防凭据泄露至反向代理日志与 Referer；仅针对老旧 GIS 客户端支持按单密钥显式开启遗留兼容。
               </p>
             </div>
           </div>
@@ -645,595 +645,619 @@ export function SecurityPage() {
         onValueChange={setActiveTab}
         className="flex flex-1 flex-col overflow-hidden"
       >
-        <div className="shrink-0 border-b border-border-subtle bg-bg-surface/80 px-4 py-2">
-          <TabsList variant="segmented" className="flex-wrap">
-            <TabsTrigger value="api-keys" variant="segmented">
-              <KeyRound className="h-3.5 w-3.5" />
-              API Keys 治理 ({apiKeys.length})
-            </TabsTrigger>
-            <TabsTrigger value="users" variant="segmented">
-              <Users className="h-3.5 w-3.5" />
-              本地账户 ({users.length})
-            </TabsTrigger>
-            <TabsTrigger value="providers" variant="segmented">
-              <Lock className="h-3.5 w-3.5" />
-              OIDC SSO &amp; 认证链 ({providers.length})
-            </TabsTrigger>
-            <TabsTrigger value="roles" variant="segmented">
-              <GitBranch className="h-3.5 w-3.5" />
-              角色继承矩阵 ({roles.length})
-            </TabsTrigger>
-            <TabsTrigger value="groups" variant="segmented">
-              <UsersRound className="h-3.5 w-3.5" />
-              用户组映射 ({groups.length})
-            </TabsTrigger>
-          </TabsList>
+        <div className="shrink-0 border-b border-border-subtle bg-bg-surface/80 px-6 py-3">
+          <div className="mx-auto max-w-7xl">
+            <TabsList variant="segmented" className="flex-wrap">
+              <TabsTrigger value="api-keys" variant="segmented">
+                <KeyRound className="h-4 w-4" />
+                API Keys 治理 ({apiKeys.length})
+              </TabsTrigger>
+              <TabsTrigger value="users" variant="segmented">
+                <Users className="h-4 w-4" />
+                本地账户 ({users.length})
+              </TabsTrigger>
+              <TabsTrigger value="providers" variant="segmented">
+                <Lock className="h-4 w-4" />
+                OIDC SSO &amp; 认证链 ({providers.length})
+              </TabsTrigger>
+              <TabsTrigger value="roles" variant="segmented">
+                <GitBranch className="h-4 w-4" />
+                角色继承矩阵 ({roles.length})
+              </TabsTrigger>
+              <TabsTrigger value="groups" variant="segmented">
+                <UsersRound className="h-4 w-4" />
+                用户组映射 ({groups.length})
+              </TabsTrigger>
+            </TabsList>
+          </div>
         </div>
 
         {/* TAB 1: API KEYS GOVERNANCE + BOTTOM GOVERNANCE MATRIX (Figma Screen 12 Left) */}
-        <TabsContent value="api-keys" className="flex-1 overflow-auto p-4 space-y-4">
-          {createdKeySecret?.plaintext_key && (
-            <div className="rounded-xl border border-status-ok/40 bg-status-ok-soft p-3.5 text-xs space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-semibold text-status-ok">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  新 API Key 已签发 — 请立即复制保存（明文仅展示一次）
-                </span>
-                <Button size="xs" variant="ghost" onClick={() => setCreatedKeySecret(null)}>
-                  关闭提示
-                </Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <code className="gs-code-surface flex-1 rounded-lg border border-border-subtle px-3 py-2 font-mono text-xs text-text-primary break-all select-all">
-                  {createdKeySecret.plaintext_key}
-                </code>
-                <CopyInlineButton value={createdKeySecret.plaintext_key} label="复制密钥" />
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
-                <span>推荐使用请求头调用：</span>
-                <code className="gs-code-surface rounded px-1.5 py-0.5 font-mono text-[10px] text-accent">
-                  X-API-Key: {createdKeySecret.prefix}…
-                </code>
-              </div>
-            </div>
-          )}
-
-          {/* API Keys Filter Toolbar */}
-          <Card className="gs-card-elevated">
-            <CardHeader className="py-3 flex-wrap gap-3">
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-accent" />
-                <div>
-                  <CardTitle className="text-xs">受控 API Keys 密钥列表</CardTitle>
-                  <p className="text-[11px] text-text-muted mt-0.5">
-                    按密钥细粒度控制传输方式与最小权限作用域，支持即时吊销与安全策略轮换。
-                  </p>
+        <TabsContent value="api-keys" className="flex-1 overflow-auto p-6">
+          <div className="mx-auto max-w-7xl space-y-6">
+            {createdKeySecret?.plaintext_key && (
+              <div className="rounded-xl border border-status-ok/40 bg-status-ok-soft p-4 text-sm space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 font-semibold text-status-ok">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    新 API Key 已签发 — 请立即复制保存（明文仅展示一次）
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={() => setCreatedKeySecret(null)}>
+                    关闭提示
+                  </Button>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <code className="gs-code-surface flex-1 rounded-lg border border-border-subtle px-3.5 py-2.5 font-mono text-sm text-text-primary break-all select-all">
+                    {createdKeySecret.plaintext_key}
+                  </code>
+                  <CopyInlineButton value={createdKeySecret.plaintext_key} label="复制密钥" />
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                  <span>推荐使用请求头调用：</span>
+                  <code className="gs-code-surface rounded px-2 py-0.5 font-mono text-xs text-accent">
+                    X-API-Key: {createdKeySecret.prefix}…
+                  </code>
                 </div>
               </div>
+            )}
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="w-56">
-                  <Input
-                    inputSize="sm"
-                    leftIcon={<Search className="h-3.5 w-3.5" />}
-                    placeholder="搜索密钥名称、前缀或权限..."
-                    value={keySearch}
-                    clearable
-                    onClear={() => setKeySearch('')}
-                    onChange={(e) => setKeySearch(e.target.value)}
-                  />
-                </div>
-                <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
-                  {(
-                    [
-                      { id: 'ALL', label: `全部 (${apiKeys.length})` },
-                      { id: 'HEADER_ONLY', label: `仅请求头 (${headerOnlyKeyCount})` },
-                      { id: 'LEGACY_URL', label: `遗留 URL (${legacyUrlKeyCount})` },
-                    ] as const
-                  ).map((item) => (
-                    <Button
-                      key={item.id}
-                      size="xs"
-                      variant={keyPolicyFilter === item.id ? 'primary' : 'ghost'}
-                      onClick={() => setKeyPolicyFilter(item.id)}
-                    >
-                      {item.label}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            </CardHeader>
-
-            <CardContent className="p-3.5 space-y-2.5">
-              {apiKeysQuery.isLoading && apiKeys.length === 0 ? (
-                <div className="py-10 text-center text-xs text-text-muted">正在加载 API Keys…</div>
-              ) : filteredApiKeys.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-border-default bg-bg-panel/40 py-10 text-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
-                    <KeyRound className="h-5 w-5" />
+            {/* API Keys Filter Toolbar */}
+            <Card className="gs-card-elevated">
+              <CardHeader className="flex-wrap gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <KeyRound className="h-4 w-4" />
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-xs font-medium text-text-primary">
-                      {apiKeys.length === 0 ? '尚未签发任何 API Key' : '无匹配筛选条件的 API Key'}
-                    </p>
-                    <p className="text-[11px] text-text-muted">
-                      签发默认仅支持 X-API-Key 请求头的最小权限密钥供 QGIS、批处理脚本与瓦片客户端调用。
+                  <div>
+                    <CardTitle>受控 API Keys 密钥列表</CardTitle>
+                    <p className="text-xs text-text-muted mt-1">
+                      按密钥细粒度控制传输方式与最小权限作用域，支持即时吊销与安全策略轮换。
                     </p>
                   </div>
-                  {apiKeys.length === 0 && (
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      leftIcon={<Plus className="h-3.5 w-3.5" />}
-                      onClick={openCreateKeyModal}
-                    >
-                      立即签发首枚 API Key
-                    </Button>
-                  )}
                 </div>
-              ) : (
-                filteredApiKeys.map((key) => {
-                  const isHeaderOnly = !key.allow_url_param;
-                  return (
-                    <div
-                      key={key.id}
-                      className={cn(
-                        'rounded-xl border p-3.5 transition-colors',
-                        isHeaderOnly
-                          ? 'border-border-subtle bg-bg-panel/45 hover:border-border-default'
-                          : 'border-status-warn/40 bg-status-warn-soft/50 hover:border-status-warn/60',
-                      )}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        {/* Left: Name, Prefix, Policy Badge, Scopes */}
-                        <div className="min-w-0 flex-1 space-y-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[13px] font-semibold text-text-primary">
-                              {key.name}
-                            </span>
-                            <code className="gs-code-surface rounded-md border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-accent">
-                              {key.prefix}…
-                            </code>
-                            {isHeaderOnly ? (
-                              <Badge variant="success" dot>
-                                仅请求头 (安全)
-                              </Badge>
-                            ) : (
-                              <Badge variant="warning" dot>
-                                允许 ?authkey= (遗留)
-                              </Badge>
-                            )}
-                          </div>
 
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {key.scopes.map((scope) => (
-                              <Badge key={scope} variant="outline" className="font-mono text-[10px]">
-                                {scope}
-                              </Badge>
-                            ))}
-                          </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="w-64">
+                    <Input
+                      leftIcon={<Search className="h-4 w-4" />}
+                      placeholder="搜索密钥名称、前缀或权限..."
+                      value={keySearch}
+                      clearable
+                      onClear={() => setKeySearch('')}
+                      onChange={(e) => setKeySearch(e.target.value)}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                    {(
+                      [
+                        { id: 'ALL', label: `全部 (${apiKeys.length})` },
+                        { id: 'HEADER_ONLY', label: `仅请求头 (${headerOnlyKeyCount})` },
+                        { id: 'LEGACY_URL', label: `遗留 URL (${legacyUrlKeyCount})` },
+                      ] as const
+                    ).map((item) => (
+                      <Button
+                        key={item.id}
+                        size="sm"
+                        variant={keyPolicyFilter === item.id ? 'primary' : 'ghost'}
+                        onClick={() => setKeyPolicyFilter(item.id)}
+                      >
+                        {item.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </CardHeader>
 
-                          <div className="flex flex-wrap items-center gap-4 text-[11px] text-text-muted">
-                            <span className="inline-flex items-center gap-1 tabular-nums">
-                              <Clock className="h-3 w-3 text-text-subtle" />
-                              过期时间：{key.expires_at ? formatTimestamp(key.expires_at) : '永不过期'}
-                            </span>
-                            <span className="tabular-nums">
-                              最近使用：{formatTimestamp(key.last_used_at)}
-                            </span>
-                            <span className="tabular-nums">
-                              签发于：{formatTimestamp(key.created_at)}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Right: Header-Only Toggle Switch + Revoke */}
-                        <div className="flex shrink-0 flex-wrap items-center gap-3 self-center">
-                          <div className="flex items-center gap-2.5 rounded-lg border border-border-subtle bg-bg-surface px-3 py-2">
-                            <div className="text-right">
-                              <div className="text-[11px] font-medium text-text-primary">
-                                {isHeaderOnly ? 'Header-Only 护栏开启' : '遗留 ?authkey= 已放行'}
-                              </div>
-                              <div className="text-[10px] text-text-muted">
-                                切换将引导安全轮换签发
-                              </div>
+              <CardContent className="p-5 space-y-3.5">
+                {apiKeysQuery.isLoading && apiKeys.length === 0 ? (
+                  <div className="py-12 text-center text-sm text-text-muted">正在加载 API Keys…</div>
+                ) : filteredApiKeys.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center gap-3.5 rounded-xl border border-dashed border-border-default bg-bg-panel/40 px-6 py-12 text-center">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent border border-accent/25">
+                      <KeyRound className="h-7 w-7" />
+                    </div>
+                    <div className="space-y-1.5 max-w-md">
+                      <p className="text-base font-semibold text-text-primary">
+                        {apiKeys.length === 0 ? '尚未签发任何 API Key' : '无匹配筛选条件的 API Key'}
+                      </p>
+                      <p className="text-sm text-text-muted leading-relaxed">
+                        签发默认仅支持 X-API-Key 请求头的最小权限密钥，安全接入 QGIS、批处理脚本与瓦片客户端。
+                      </p>
+                    </div>
+                    {apiKeys.length === 0 && (
+                      <Button
+                        size="md"
+                        variant="primary"
+                        leftIcon={<Plus className="h-4 w-4" />}
+                        onClick={openCreateKeyModal}
+                      >
+                        立即签发首枚 API Key
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  filteredApiKeys.map((key) => {
+                    const isHeaderOnly = !key.allow_url_param;
+                    return (
+                      <div
+                        key={key.id}
+                        className={cn(
+                          'rounded-xl border p-4 transition-colors',
+                          isHeaderOnly
+                            ? 'border-border-subtle bg-bg-panel/45 hover:border-border-default'
+                            : 'border-status-warn/40 bg-status-warn-soft/50 hover:border-status-warn/60',
+                        )}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          {/* Left: Name, Prefix, Policy Badge, Scopes */}
+                          <div className="min-w-0 flex-1 space-y-2.5">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <span className="text-sm font-semibold text-text-primary">
+                                {key.name}
+                              </span>
+                              <code className="gs-code-surface rounded-md border border-border-subtle px-2 py-0.5 font-mono text-xs text-accent">
+                                {key.prefix}…
+                              </code>
+                              {isHeaderOnly ? (
+                                <Badge variant="success" dot>
+                                  仅请求头 (安全)
+                                </Badge>
+                              ) : (
+                                <Badge variant="warning" dot>
+                                  允许 ?authkey= (遗留)
+                                </Badge>
+                              )}
                             </div>
-                            <Switch
-                              aria-label={`Toggle Header-Only policy for ${key.name}`}
-                              checked={isHeaderOnly}
-                              onCheckedChange={(checked) => openRotatePolicyModal(key, checked)}
-                            />
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {key.scopes.map((scope) => (
+                                <Badge key={scope} variant="outline" className="font-mono">
+                                  {scope}
+                                </Badge>
+                              ))}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-5 text-xs text-text-muted">
+                              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                                <Clock className="h-3.5 w-3.5 text-text-subtle" />
+                                过期时间：{key.expires_at ? formatTimestamp(key.expires_at) : '永不过期'}
+                              </span>
+                              <span className="tabular-nums">
+                                最近使用：{formatTimestamp(key.last_used_at)}
+                              </span>
+                              <span className="tabular-nums">
+                                签发于：{formatTimestamp(key.created_at)}
+                              </span>
+                            </div>
                           </div>
 
-                          <Button
-                            size="xs"
-                            variant="destructive"
-                            loading={revokeApiKeyMutation.isPending}
-                            leftIcon={<Trash2 className="h-3 w-3" />}
-                            onClick={() => revokeApiKeyMutation.mutate(key.id)}
-                          >
-                            吊销
-                          </Button>
+                          {/* Right: Header-Only Toggle Switch + Revoke */}
+                          <div className="flex shrink-0 flex-wrap items-center gap-3 self-center">
+                            <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2.5">
+                              <div className="text-right">
+                                <div className="text-xs font-medium text-text-primary">
+                                  {isHeaderOnly ? 'Header-Only 护栏开启' : '遗留 ?authkey= 已放行'}
+                                </div>
+                                <div className="text-xs text-text-muted">
+                                  切换将引导安全轮换签发
+                                </div>
+                              </div>
+                              <Switch
+                                aria-label={`Toggle Header-Only policy for ${key.name}`}
+                                checked={isHeaderOnly}
+                                onCheckedChange={(checked) => openRotatePolicyModal(key, checked)}
+                              />
+                            </div>
+
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              loading={revokeApiKeyMutation.isPending}
+                              leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                              onClick={() => revokeApiKeyMutation.mutate(key.id)}
+                            >
+                              吊销
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Bottom 3-Column Identity & Role Governance Matrix Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* Card 1: Local Accounts (Argon2id) */}
-            <Card className="gs-card-elevated flex flex-col">
-              <CardHeader className="py-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                    <Users className="h-3.5 w-3.5" />
-                  </div>
-                  <div className="min-w-0">
-                    <CardTitle className="text-xs truncate">本地账户 · Argon2id</CardTitle>
-                    <p className="text-[10px] text-text-muted">防暴力破解锁定 (AUTH-02 / AUTH-14)</p>
-                  </div>
-                </div>
-                <Badge variant="default" className="tabular-nums">
-                  {enabledUsersCount}/{users.length} 启用
-                </Badge>
-              </CardHeader>
-              <CardContent className="p-3.5 flex-1 flex flex-col justify-between gap-3">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-panel/50 px-2.5 py-1.5 text-[11px]">
-                    <span className="text-text-muted">密码哈希与二步验证</span>
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="success">Argon2id</Badge>
-                      <Badge variant="info">2FA: {totpUsersCount}</Badge>
-                    </div>
-                  </div>
-
-                  {users.length === 0 ? (
-                    <p className="py-3 text-center text-[11px] text-text-muted">暂无本地账户记录</p>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {users.slice(0, 4).map((u) => (
-                        <div
-                          key={u.id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle/80 bg-bg-panel/35 px-2.5 py-1.5 text-xs"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className={cn(
-                                'h-1.5 w-1.5 rounded-full shrink-0',
-                                u.enabled ? 'bg-status-ok' : 'bg-text-subtle',
-                              )}
-                            />
-                            <span className="font-medium text-text-primary truncate">{u.username}</span>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {u.roles.slice(0, 1).map((r) => (
-                              <Badge key={r} variant="outline" className="font-mono text-[10px]">
-                                {r}
-                              </Badge>
-                            ))}
-                            {u.roles.length > 1 && (
-                              <span className="text-[10px] text-text-muted">+{u.roles.length - 1}</span>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle">
-                  <Button size="xs" variant="outline" onClick={() => setActiveTab('users')}>
-                    管理全部账户
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="subtle"
-                    leftIcon={<UserPlus className="h-3 w-3" />}
-                    onClick={openCreateUserModal}
-                  >
-                    新建账户
-                  </Button>
-                </div>
+                    );
+                  })
+                )}
               </CardContent>
             </Card>
 
-            {/* Card 2: OIDC SSO (PKCE) & Auth Chain */}
-            <Card className="gs-card-elevated flex flex-col">
-              <CardHeader className="py-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-status-sync-soft text-status-sync">
-                    <Fingerprint className="h-3.5 w-3.5" />
-                  </div>
-                  <div className="min-w-0">
-                    <CardTitle className="text-xs truncate">OIDC SSO (PKCE) &amp; 认证链</CardTitle>
-                    <p className="text-[10px] text-text-muted">按优先级串联校验 JWT / OIDC / Local</p>
-                  </div>
-                </div>
-                <Badge variant={oidcProvider?.enabled ? 'success' : 'sync'} dot>
-                  {oidcProvider?.enabled ? 'PKCE 已激活' : `${sortedProviders.filter((p) => p.enabled).length} 启用`}
-                </Badge>
-              </CardHeader>
-              <CardContent className="p-3.5 flex-1 flex flex-col justify-between gap-3">
-                <div className="space-y-1.5">
-                  {sortedProviders.length === 0 ? (
-                    <p className="py-3 text-center text-[11px] text-text-muted">服务端未返回认证提供程序</p>
-                  ) : (
-                    sortedProviders.slice(0, 4).map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => openProviderEditor(p)}
-                        className="flex w-full items-center justify-between gap-2 rounded-lg border border-border-subtle/80 bg-bg-panel/35 px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-bg-hover cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Badge variant="outline" className="font-mono text-[10px]">
-                            #{p.priority}
-                          </Badge>
-                          <div className="min-w-0">
-                            <div className="font-medium text-text-primary truncate">{p.name}</div>
-                            <div className="text-[10px] text-text-muted">{providerKindLabel(p.kind)}</div>
-                          </div>
-                        </div>
-                        <StatusPill enabled={p.enabled} trueLabel="启用" falseLabel="停用" />
-                      </button>
-                    ))
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle">
-                  <Button size="xs" variant="outline" onClick={() => setActiveTab('providers')}>
-                    配置全部认证链
-                  </Button>
-                  {oidcProvider && (
-                    <Button size="xs" variant="subtle" onClick={() => openProviderEditor(oidcProvider)}>
-                      编辑 OIDC PKCE
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Card 3: Role Inheritance Matrix */}
-            <Card className="gs-card-elevated flex flex-col">
-              <CardHeader className="py-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-status-info-soft text-status-info">
-                    <GitBranch className="h-3.5 w-3.5" />
-                  </div>
-                  <div className="min-w-0">
-                    <CardTitle className="text-xs truncate">角色继承矩阵 (RBAC)</CardTitle>
-                    <p className="text-[10px] text-text-muted">层级权限向上继承，配合空间围栏生效</p>
-                  </div>
-                </div>
-                <Badge variant="info" className="tabular-nums">
-                  {roles.length} 角色
-                </Badge>
-              </CardHeader>
-              <CardContent className="p-3.5 flex-1 flex flex-col justify-between gap-3">
-                <div className="space-y-1.5">
-                  {roles.length === 0 ? (
-                    <div className="rounded-lg border border-border-subtle bg-bg-panel/40 p-2.5 text-[11px] text-text-muted">
-                      默认继承链：<code className="font-mono text-accent">ROLE_WORKSPACE_ADMIN → ROLE_EDITOR → ROLE_USER</code>
+            {/* Bottom 3-Column Identity & Role Governance Matrix Cards */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {/* Card 1: Local Accounts (Argon2id) */}
+              <Card className="gs-card-elevated flex flex-col">
+                <CardHeader>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                      <Users className="h-4 w-4" />
                     </div>
-                  ) : (
-                    roles.slice(0, 4).map((role) => {
-                      const chain = buildRoleInheritanceChain(role, roles);
-                      return (
-                        <div
-                          key={role.id}
-                          className="rounded-lg border border-border-subtle/80 bg-bg-panel/35 px-2.5 py-1.5 space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] font-semibold text-text-primary truncate">
-                              {role.name}
-                            </span>
-                            {role.system_role && <Badge variant="default">内置</Badge>}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1 text-[10px] text-text-muted font-mono">
-                            {chain.map((node, i) => (
-                              <span key={node} className="inline-flex items-center gap-1">
-                                <span
-                                  className={cn(
-                                    'rounded px-1.5 py-0.5',
-                                    i === 0 ? 'bg-accent-soft text-accent' : 'bg-bg-elevated text-text-secondary',
-                                  )}
-                                >
-                                  {node}
-                                </span>
-                                {i < chain.length - 1 && (
-                                  <ArrowRight className="h-2.5 w-2.5 text-text-subtle" />
+                    <div className="min-w-0">
+                      <CardTitle className="truncate">本地账户 · Argon2id</CardTitle>
+                      <p className="text-xs text-text-muted mt-0.5">防暴力破解锁定 (AUTH-02 / AUTH-14)</p>
+                    </div>
+                  </div>
+                  <Badge variant="default" className="tabular-nums shrink-0">
+                    {enabledUsersCount}/{users.length} 启用
+                  </Badge>
+                </CardHeader>
+                <CardContent className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-panel/50 px-3 py-2 text-xs">
+                      <span className="text-text-muted">密码哈希与二步验证</span>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="success">Argon2id</Badge>
+                        <Badge variant="info">2FA: {totpUsersCount}</Badge>
+                      </div>
+                    </div>
+
+                    {users.length === 0 ? (
+                      <p className="py-4 text-center text-xs text-text-muted">暂无本地账户记录</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {users.slice(0, 4).map((u) => (
+                          <div
+                            key={u.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle/80 bg-bg-panel/35 px-3 py-2 text-sm"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={cn(
+                                  'h-2 w-2 rounded-full shrink-0',
+                                  u.enabled ? 'bg-status-ok' : 'bg-text-subtle',
                                 )}
-                              </span>
-                            ))}
+                              />
+                              <span className="font-medium text-text-primary truncate">{u.username}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {u.roles.slice(0, 1).map((r) => (
+                                <Badge key={r} variant="outline" className="font-mono">
+                                  {r}
+                                </Badge>
+                              ))}
+                              {u.roles.length > 1 && (
+                                <span className="text-xs text-text-muted">+{u.roles.length - 1}</span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle">
-                  <Button size="xs" variant="outline" onClick={() => setActiveTab('roles')}>
-                    完整角色矩阵
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="subtle"
-                    leftIcon={<Plus className="h-3 w-3" />}
-                    onClick={openCreateRoleModal}
-                  >
-                    新建角色
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle">
+                    <Button size="sm" variant="outline" onClick={() => setActiveTab('users')}>
+                      管理全部账户
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="subtle"
+                      leftIcon={<UserPlus className="h-3.5 w-3.5" />}
+                      onClick={openCreateUserModal}
+                    >
+                      新建账户
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Card 2: OIDC SSO (PKCE) & Auth Chain */}
+              <Card className="gs-card-elevated flex flex-col">
+                <CardHeader>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-status-sync-soft text-status-sync">
+                      <Fingerprint className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <CardTitle className="truncate">OIDC SSO (PKCE) &amp; 认证链</CardTitle>
+                      <p className="text-xs text-text-muted mt-0.5">按优先级串联校验 JWT / OIDC / Local</p>
+                    </div>
+                  </div>
+                  <Badge variant={oidcProvider?.enabled ? 'success' : 'sync'} dot className="shrink-0">
+                    {oidcProvider?.enabled ? 'PKCE 已激活' : `${sortedProviders.filter((p) => p.enabled).length} 启用`}
+                  </Badge>
+                </CardHeader>
+                <CardContent className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    {sortedProviders.length === 0 ? (
+                      <p className="py-4 text-center text-xs text-text-muted">服务端未返回认证提供程序</p>
+                    ) : (
+                      sortedProviders.slice(0, 4).map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => openProviderEditor(p)}
+                          className="flex w-full items-center justify-between gap-2 rounded-xl border border-border-subtle/80 bg-bg-panel/35 px-3 py-2 text-left text-sm transition-colors hover:bg-bg-hover cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Badge variant="outline" className="font-mono">
+                              #{p.priority}
+                            </Badge>
+                            <div className="min-w-0">
+                              <div className="font-medium text-text-primary truncate">{p.name}</div>
+                              <div className="text-xs text-text-muted">{providerKindLabel(p.kind)}</div>
+                            </div>
+                          </div>
+                          <StatusPill enabled={p.enabled} trueLabel="启用" falseLabel="停用" />
+                        </button>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle">
+                    <Button size="sm" variant="outline" onClick={() => setActiveTab('providers')}>
+                      配置全部认证链
+                    </Button>
+                    {oidcProvider && (
+                      <Button size="sm" variant="subtle" onClick={() => openProviderEditor(oidcProvider)}>
+                        编辑 OIDC PKCE
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Card 3: Role Inheritance Matrix */}
+              <Card className="gs-card-elevated flex flex-col">
+                <CardHeader>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-status-info-soft text-status-info">
+                      <GitBranch className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <CardTitle className="truncate">角色继承矩阵 (RBAC)</CardTitle>
+                      <p className="text-xs text-text-muted mt-0.5">层级权限向上继承，配合空间围栏生效</p>
+                    </div>
+                  </div>
+                  <Badge variant="info" className="tabular-nums shrink-0">
+                    {roles.length} 角色
+                  </Badge>
+                </CardHeader>
+                <CardContent className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    {roles.length === 0 ? (
+                      <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-3.5 text-xs text-text-muted leading-relaxed">
+                        默认继承链：
+                        <code className="font-mono text-accent">
+                          ROLE_WORKSPACE_ADMIN → ROLE_EDITOR → ROLE_USER
+                        </code>
+                      </div>
+                    ) : (
+                      roles.slice(0, 4).map((role) => {
+                        const chain = buildRoleInheritanceChain(role, roles);
+                        return (
+                          <div
+                            key={role.id}
+                            className="rounded-xl border border-border-subtle/80 bg-bg-panel/35 px-3 py-2 space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-xs font-semibold text-text-primary truncate">
+                                {role.name}
+                              </span>
+                              {role.system_role && <Badge variant="default">内置</Badge>}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted font-mono">
+                              {chain.map((node, i) => (
+                                <span key={node} className="inline-flex items-center gap-1">
+                                  <span
+                                    className={cn(
+                                      'rounded px-1.5 py-0.5',
+                                      i === 0
+                                        ? 'bg-accent-soft text-accent'
+                                        : 'bg-bg-elevated text-text-secondary',
+                                    )}
+                                  >
+                                    {node}
+                                  </span>
+                                  {i < chain.length - 1 && (
+                                    <ArrowRight className="h-3 w-3 text-text-subtle" />
+                                  )}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle">
+                    <Button size="sm" variant="outline" onClick={() => setActiveTab('roles')}>
+                      完整角色矩阵
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="subtle"
+                      leftIcon={<Plus className="h-3.5 w-3.5" />}
+                      onClick={openCreateRoleModal}
+                    >
+                      新建角色
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </TabsContent>
 
         {/* TAB 2: USERS */}
-        <TabsContent value="users" className="flex-1 flex flex-col overflow-hidden p-4 gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 text-xs text-text-muted">
-              <Badge variant="success">Argon2id</Badge>
-              <span>本地账户密码采用高强度 Argon2id 哈希存储，并启用连续失败锁定保护 (AUTH-02 / AUTH-14)。</span>
+        <TabsContent value="users" className="flex-1 flex flex-col overflow-hidden p-6">
+          <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-4 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 text-sm text-text-muted">
+                <Badge variant="success">Argon2id</Badge>
+                <span>本地账户密码采用高强度 Argon2id 哈希存储，并启用连续失败锁定保护 (AUTH-02 / AUTH-14)。</span>
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                leftIcon={<UserPlus className="h-4 w-4" />}
+                onClick={openCreateUserModal}
+              >
+                新建本地账户
+              </Button>
             </div>
-            <Button
-              size="sm"
-              variant="primary"
-              leftIcon={<UserPlus className="h-3.5 w-3.5" />}
-              onClick={openCreateUserModal}
-            >
-              新建本地账户
-            </Button>
-          </div>
-          <div className="flex-1 overflow-hidden">
-            <DataTable
-              data={users}
-              columns={userColumns}
-              loading={usersQuery.isLoading}
-              getRowId={(r) => r.id}
-              emptyMessage="暂无本地账户。"
-            />
+            <div className="flex-1 overflow-hidden">
+              <DataTable
+                data={users}
+                columns={userColumns}
+                loading={usersQuery.isLoading}
+                getRowId={(r) => r.id}
+                emptyMessage="暂无本地账户，请点击右上角「新建本地账户」创建。"
+              />
+            </div>
           </div>
         </TabsContent>
 
         {/* TAB 3: AUTH PROVIDERS & OIDC SSO (PKCE) */}
-        <TabsContent value="providers" className="flex-1 overflow-auto p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-surface px-4 py-2.5 text-xs">
-            <div className="flex items-center gap-2 text-text-secondary">
-              <Fingerprint className="h-4 w-4 text-status-sync" />
-              <span>
-                认证提供程序按 <code className="font-mono text-accent">priority</code> 升序执行。支持本地 Argon2id、JWT Bearer、OIDC SSO (PKCE)、X-API-Key 与可信代理头。
-              </span>
+        <TabsContent value="providers" className="flex-1 overflow-auto p-6">
+          <div className="mx-auto max-w-7xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-surface px-5 py-3.5 text-sm">
+              <div className="flex items-center gap-2.5 text-text-secondary">
+                <Fingerprint className="h-4 w-4 text-status-sync shrink-0" />
+                <span>
+                  认证提供程序按 <code className="font-mono text-accent">priority</code> 升序执行。支持本地 Argon2id、JWT Bearer、OIDC SSO (PKCE)、X-API-Key 与可信代理头。
+                </span>
+              </div>
+              <Badge variant="sync">
+                {sortedProviders.filter((p) => p.enabled).length} / {sortedProviders.length} 激活
+              </Badge>
             </div>
-            <Badge variant="sync">{sortedProviders.filter((p) => p.enabled).length} / {sortedProviders.length} 激活</Badge>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sortedProviders.length === 0 ? (
-              <Card className="p-8 text-xs text-text-muted md:col-span-3 text-center">
-                服务端尚未返回任何认证提供程序。
-              </Card>
-            ) : (
-              sortedProviders.map((p) => (
-                <Card key={p.id} className="gs-card-elevated flex flex-col">
-                  <CardHeader className="py-3">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Badge variant="outline" className="font-mono text-[10px]">
-                        #{p.priority}
-                      </Badge>
-                      <CardTitle className="truncate">{p.name}</CardTitle>
-                    </div>
-                    <StatusPill enabled={p.enabled} trueLabel="启用" falseLabel="停用" />
-                  </CardHeader>
-                  <CardContent className="p-3.5 flex-1 flex flex-col justify-between gap-3 text-xs">
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant={p.kind === 'OIDC' ? 'sync' : 'secondary'}>
-                            {providerKindLabel(p.kind)}
-                          </Badge>
-                          {p.kind === 'OIDC' && <Badge variant="info">PKCE S256</Badge>}
-                        </div>
-                        <Button size="xs" variant="outline" onClick={() => openProviderEditor(p)}>
-                          配置参数
-                        </Button>
-                      </div>
-                      <pre className="gs-code-surface max-h-28 overflow-auto rounded-lg border border-border-subtle p-2.5 font-mono text-[10px] leading-relaxed text-text-secondary">
-                        {JSON.stringify(p.config ?? {}, null, 2)}
-                      </pre>
-                    </div>
-                  </CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {sortedProviders.length === 0 ? (
+                <Card className="p-10 text-sm text-text-muted md:col-span-3 text-center">
+                  服务端尚未返回任何认证提供程序。
                 </Card>
-              ))
-            )}
+              ) : (
+                sortedProviders.map((p) => (
+                  <Card key={p.id} className="gs-card-elevated flex flex-col">
+                    <CardHeader>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Badge variant="outline" className="font-mono">
+                          #{p.priority}
+                        </Badge>
+                        <CardTitle className="truncate">{p.name}</CardTitle>
+                      </div>
+                      <StatusPill enabled={p.enabled} trueLabel="启用" falseLabel="停用" />
+                    </CardHeader>
+                    <CardContent className="p-5 flex-1 flex flex-col justify-between gap-4 text-sm">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Badge variant={p.kind === 'OIDC' ? 'sync' : 'secondary'}>
+                              {providerKindLabel(p.kind)}
+                            </Badge>
+                            {p.kind === 'OIDC' && <Badge variant="info">PKCE S256</Badge>}
+                          </div>
+                          <Button size="sm" variant="outline" onClick={() => openProviderEditor(p)}>
+                            配置参数
+                          </Button>
+                        </div>
+                        <pre className="gs-code-surface max-h-32 overflow-auto rounded-xl border border-border-subtle p-3 font-mono text-xs leading-relaxed text-text-secondary">
+                          {JSON.stringify(p.config ?? {}, null, 2)}
+                        </pre>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
           </div>
         </TabsContent>
 
         {/* TAB 4: ROLES & INHERITANCE MATRIX */}
-        <TabsContent value="roles" className="flex-1 flex flex-col overflow-hidden p-4 gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <span className="text-xs text-text-muted">
-              角色支持父级继承链（例如 <code className="font-mono text-accent">ROLE_WORKSPACE_ADMIN → ROLE_EDITOR → ROLE_USER</code>），便于最小权限分层授权。
-            </span>
-            <Button
-              size="sm"
-              variant="primary"
-              leftIcon={<Plus className="h-3.5 w-3.5" />}
-              onClick={openCreateRoleModal}
-            >
-              新建角色
-            </Button>
-          </div>
-
-          {roles.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-              {roles.slice(0, 8).map((role) => {
-                const chain = buildRoleInheritanceChain(role, roles);
-                return (
-                  <Card key={role.id} className="p-3 space-y-1.5">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="font-mono text-xs font-semibold text-text-primary truncate">
-                        {role.name}
-                      </span>
-                      {role.system_role && <Badge variant="default">系统</Badge>}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1 font-mono text-[10px] text-text-muted">
-                      {chain.map((step, idx) => (
-                        <span key={step} className="inline-flex items-center gap-1">
-                          <span
-                            className={cn(
-                              'rounded px-1.5 py-0.5',
-                              idx === 0
-                                ? 'bg-accent-soft text-accent font-medium'
-                                : 'bg-bg-panel text-text-secondary',
-                            )}
-                          >
-                            {step}
-                          </span>
-                          {idx < chain.length - 1 && (
-                            <ArrowRight className="h-2.5 w-2.5 text-text-subtle" />
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                    {role.description && (
-                      <p className="text-[11px] text-text-muted line-clamp-1">{role.description}</p>
-                    )}
-                  </Card>
-                );
-              })}
+        <TabsContent value="roles" className="flex-1 flex flex-col overflow-hidden p-6">
+          <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-5 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <span className="text-sm text-text-muted">
+                角色支持父级继承链（例如{' '}
+                <code className="font-mono text-accent">
+                  ROLE_WORKSPACE_ADMIN → ROLE_EDITOR → ROLE_USER
+                </code>
+                ），便于最小权限分层授权。
+              </span>
+              <Button
+                size="sm"
+                variant="primary"
+                leftIcon={<Plus className="h-4 w-4" />}
+                onClick={openCreateRoleModal}
+              >
+                新建角色
+              </Button>
             </div>
-          )}
 
-          <div className="flex-1 overflow-hidden">
-            <DataTable
-              data={roles}
-              columns={roleColumns}
-              loading={rolesQuery.isLoading}
-              getRowId={(r) => r.id}
-              emptyMessage="暂无角色记录。"
-            />
+            {roles.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 shrink-0">
+                {roles.slice(0, 8).map((role) => {
+                  const chain = buildRoleInheritanceChain(role, roles);
+                  return (
+                    <Card key={role.id} className="p-4 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-sm font-semibold text-text-primary truncate">
+                          {role.name}
+                        </span>
+                        {role.system_role && <Badge variant="default">系统</Badge>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-text-muted">
+                        {chain.map((step, idx) => (
+                          <span key={step} className="inline-flex items-center gap-1">
+                            <span
+                              className={cn(
+                                'rounded px-1.5 py-0.5',
+                                idx === 0
+                                  ? 'bg-accent-soft text-accent font-medium'
+                                  : 'bg-bg-panel text-text-secondary',
+                              )}
+                            >
+                              {step}
+                            </span>
+                            {idx < chain.length - 1 && (
+                              <ArrowRight className="h-3 w-3 text-text-subtle" />
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                      {role.description && (
+                        <p className="text-xs text-text-muted line-clamp-1">{role.description}</p>
+                      )}
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex-1 overflow-hidden">
+              <DataTable
+                data={roles}
+                columns={roleColumns}
+                loading={rolesQuery.isLoading}
+                getRowId={(r) => r.id}
+                emptyMessage="暂无角色记录，请点击右上角「新建角色」创建。"
+              />
+            </div>
           </div>
         </TabsContent>
 
         {/* TAB 5: GROUPS */}
-        <TabsContent value="groups" className="flex-1 flex flex-col overflow-hidden p-4 gap-3">
-          <span className="text-xs text-text-muted shrink-0">
-            用户组将多个用户批量绑定至共享角色集合，并支持与外部 LDAP / OIDC Claims 组自动映射。
-          </span>
-          <div className="flex-1 overflow-hidden">
-            <DataTable
-              data={groups}
-              columns={groupColumns}
-              loading={groupsQuery.isLoading}
-              getRowId={(r) => r.id}
-              emptyMessage="尚未配置用户组映射。"
-            />
+        <TabsContent value="groups" className="flex-1 flex flex-col overflow-hidden p-6">
+          <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-4 overflow-hidden">
+            <span className="text-sm text-text-muted shrink-0">
+              用户组将多个用户批量绑定至共享角色集合，并支持与外部 LDAP / OIDC Claims 组自动映射。
+            </span>
+            <div className="flex-1 overflow-hidden">
+              <DataTable
+                data={groups}
+                columns={groupColumns}
+                loading={groupsQuery.isLoading}
+                getRowId={(r) => r.id}
+                emptyMessage="尚未配置用户组映射。"
+              />
+            </div>
           </div>
         </TabsContent>
       </Tabs>
@@ -1245,7 +1269,7 @@ export function SecurityPage() {
             <DialogTitle>{editingUser ? `编辑账户：${editingUser.username}` : '新建本地账户 (Argon2id)'}</DialogTitle>
             <DialogDescription>配置账户启用状态、高强度密码与 RBAC 角色归属。</DialogDescription>
           </DialogHeader>
-          <DialogBody className="space-y-3.5">
+          <DialogBody className="space-y-4">
             <div>
               <FieldLabel required>用户名</FieldLabel>
               <Input
@@ -1262,21 +1286,21 @@ export function SecurityPage() {
               >
                 登录密码
               </FieldLabel>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <Input
                   type="text"
                   className="font-mono"
                   value={uPassword}
                   onChange={(e) => setUPassword(e.target.value)}
                 />
-                <Button size="sm" variant="outline" onClick={() => setUPassword(generateStrongPassword())}>
+                <Button size="md" variant="outline" onClick={() => setUPassword(generateStrongPassword())}>
                   随机生成
                 </Button>
               </div>
             </div>
             <div>
               <FieldLabel>分配角色</FieldLabel>
-              <div className="flex flex-wrap gap-1.5 rounded-lg border border-border-subtle bg-bg-panel/50 p-2.5">
+              <div className="flex flex-wrap gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 p-3">
                 {availableRoleNames.map((role) => {
                   const active = uRoles.includes(role);
                   return (
@@ -1287,7 +1311,7 @@ export function SecurityPage() {
                         setURoles(active ? uRoles.filter((r) => r !== role) : [...uRoles, role])
                       }
                       className={cn(
-                        'rounded-full border px-2.5 py-0.5 font-mono text-[11px] cursor-pointer transition-colors',
+                        'rounded-full border px-3 py-1 font-mono text-xs cursor-pointer transition-colors',
                         active
                           ? 'border-accent bg-accent-soft text-accent font-semibold'
                           : 'border-border-default bg-bg-surface text-text-secondary hover:bg-bg-hover',
@@ -1299,7 +1323,7 @@ export function SecurityPage() {
                 })}
               </div>
             </div>
-            <div className="rounded-lg border border-border-subtle bg-bg-panel/45 p-3">
+            <div className="rounded-xl border border-border-subtle bg-bg-panel/45 p-3.5">
               <Switch checked={uEnabled} onCheckedChange={setUEnabled} label="启用该本地账户" />
             </div>
           </DialogBody>
@@ -1326,7 +1350,7 @@ export function SecurityPage() {
             <DialogTitle>新建角色</DialogTitle>
             <DialogDescription>创建自定义 RBAC 角色并可选继承自现有父角色。</DialogDescription>
           </DialogHeader>
-          <DialogBody className="space-y-3">
+          <DialogBody className="space-y-4">
             <div>
               <FieldLabel required>角色名称</FieldLabel>
               <Input
@@ -1388,14 +1412,14 @@ export function SecurityPage() {
               默认启用 B3 仅请求头安全策略，通过 <code className="font-mono text-accent">X-API-Key</code> 请求头鉴权。
             </DialogDescription>
           </DialogHeader>
-          <DialogBody className="space-y-3.5">
+          <DialogBody className="space-y-4">
             {rotatingFromKey && (
-              <div className="rounded-lg border border-accent/35 bg-accent-soft p-3 text-[11px] text-text-secondary space-y-2">
+              <div className="rounded-xl border border-accent/35 bg-accent-soft p-3.5 text-xs text-text-secondary space-y-2.5">
                 <div className="flex items-center gap-1.5 font-semibold text-accent">
                   <RefreshCw className="h-3.5 w-3.5 shrink-0" />
                   已预填原密钥（前缀 {rotatingFromKey.prefix}…）的权限作用域并切换传输策略
                 </div>
-                <p>
+                <p className="leading-relaxed">
                   基于零信任不可变审计原则，已签发密钥不可就地修改鉴权策略；请签发新密钥并在确认替换后吊销旧密钥。
                 </p>
                 <Switch
@@ -1417,7 +1441,7 @@ export function SecurityPage() {
 
             <div>
               <FieldLabel required>最小权限作用域 (Scopes)</FieldLabel>
-              <div className="flex flex-wrap gap-1.5 rounded-lg border border-border-subtle bg-bg-panel/50 p-2.5">
+              <div className="flex flex-wrap gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 p-3">
                 {ALL_API_KEY_SCOPES.map((scope) => {
                   const active = kScopes.includes(scope);
                   return (
@@ -1428,7 +1452,7 @@ export function SecurityPage() {
                         setKScopes(active ? kScopes.filter((s) => s !== scope) : [...kScopes, scope])
                       }
                       className={cn(
-                        'rounded-full border px-2.5 py-0.5 font-mono text-[11px] cursor-pointer transition-colors',
+                        'rounded-full border px-3 py-1 font-mono text-xs cursor-pointer transition-colors',
                         active
                           ? 'border-accent bg-accent-soft text-accent font-semibold'
                           : 'border-border-default bg-bg-surface text-text-secondary hover:bg-bg-hover',
@@ -1452,7 +1476,7 @@ export function SecurityPage() {
 
             <div
               className={cn(
-                'rounded-xl border p-3.5 space-y-2.5 transition-colors',
+                'rounded-xl border p-4 space-y-3 transition-colors',
                 kAllowUrlParam
                   ? 'border-status-warn/50 bg-status-warn-soft'
                   : 'border-status-ok/35 bg-status-ok-soft',
@@ -1462,7 +1486,7 @@ export function SecurityPage() {
                 <Badge variant={kAllowUrlParam ? 'warning' : 'success'} dot>
                   {kAllowUrlParam ? '允许 ?authkey= (遗留)' : '仅请求头 (安全)'}
                 </Badge>
-                <span className="font-mono text-[10px] text-text-muted">AUTH-07 / B3</span>
+                <span className="font-mono text-xs text-text-muted">AUTH-07 / B3</span>
               </div>
               <Switch
                 checked={!kAllowUrlParam}
@@ -1471,8 +1495,8 @@ export function SecurityPage() {
                 description="开启后仅接受 X-API-Key 请求头，任何携带 ?authkey= 的请求将被立即拒绝。"
               />
               {kAllowUrlParam && (
-                <div className="flex items-start gap-2 rounded-lg border border-status-warn/40 bg-bg-surface/80 p-2.5 text-[11px] text-status-warn">
-                  <ShieldAlert className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2 rounded-lg border border-status-warn/40 bg-bg-surface/80 p-3 text-xs text-status-warn leading-relaxed">
+                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>
                     安全风险警示：允许 URL 参数传输密钥可能导致凭据残留在网关访问日志、浏览器历史记录或第三方 Referer 头中。
                   </span>
@@ -1505,8 +1529,8 @@ export function SecurityPage() {
               类型：{selectedProvider ? providerKindLabel(selectedProvider.kind) : '—'}。优先级数值越小，越先在认证链中执行。
             </DialogDescription>
           </DialogHeader>
-          <DialogBody className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
+          <DialogBody className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
                 <FieldLabel>认证链优先级 (Priority)</FieldLabel>
                 <Input
@@ -1540,7 +1564,7 @@ export function SecurityPage() {
             <Button
               variant="primary"
               loading={saveProviderMutation.isPending}
-              leftIcon={<Save className="h-3.5 w-3.5" />}
+              leftIcon={<Save className="h-4 w-4" />}
               onClick={() => saveProviderMutation.mutate()}
             >
               保存配置

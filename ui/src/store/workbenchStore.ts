@@ -37,6 +37,7 @@ interface WorkbenchState {
   locale: LocaleCode;
 
   /** Layout panel sizes and visibility */
+  navCollapsed: boolean;
   sidebarOpen: boolean;
   sidebarWidth: number;
   inspectorOpen: boolean;
@@ -63,6 +64,7 @@ interface WorkbenchState {
   setThemePreference: (preference: ThemePreference) => void;
   toggleTheme: () => void;
   setLocale: (locale: LocaleCode) => void;
+  setNavCollapsed: (collapsed: boolean) => void;
   setSidebarOpen: (open: boolean) => void;
   setSidebarWidth: (width: number) => void;
   setInspectorOpen: (open: boolean) => void;
@@ -134,9 +136,10 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   themePreference: initialThemePreference,
   locale: readInitialLocale(),
 
-  sidebarOpen: true,
+  navCollapsed: false,
+  sidebarOpen: false,
   sidebarWidth: 268,
-  inspectorOpen: true,
+  inspectorOpen: false,
   inspectorWidth: 320,
   inspectorTab: 'layer',
   bottomDrawerOpen: false,
@@ -198,6 +201,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
     set({ locale });
   },
 
+  setNavCollapsed: (navCollapsed) => set({ navCollapsed }),
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
   setSidebarWidth: (sidebarWidth) => set({ sidebarWidth: Math.max(200, Math.min(480, sidebarWidth)) }),
   setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),

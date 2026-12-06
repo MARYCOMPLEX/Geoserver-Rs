@@ -17,9 +17,15 @@ export interface SelectProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
   'aria-label'?: string;
 }
+
+const selectSizeClasses: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'h-8 px-3 text-[13px]',
+  md: 'h-9 px-3.5 text-sm',
+  lg: 'h-10 px-4 text-sm',
+};
 
 export function Select({
   value,
@@ -48,13 +54,13 @@ export function Select({
           'focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20',
           'data-[state=open]:border-accent data-[state=open]:ring-2 data-[state=open]:ring-accent/20',
           'disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-text-muted',
-          size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-[13px]',
+          selectSizeClasses[size],
           className,
         )}
       >
         <SelectPrimitive.Value placeholder={placeholder} />
         <SelectPrimitive.Icon asChild>
-          <ChevronDown className="h-3.5 w-3.5 text-text-muted shrink-0 transition-transform duration-150 group-data-[state=open]:rotate-180" />
+          <ChevronDown className="h-4 w-4 text-text-muted shrink-0 transition-transform duration-150 group-data-[state=open]:rotate-180" />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
@@ -73,7 +79,7 @@ export function Select({
                 value={opt.value}
                 disabled={opt.disabled}
                 className={cn(
-                  'relative flex w-full cursor-pointer select-none items-center rounded-lg px-2.5 py-1.5 pr-8 text-[13px] outline-none transition-colors',
+                  'relative flex w-full cursor-pointer select-none items-center rounded-lg px-3 py-2 pr-8 text-sm outline-none transition-colors',
                   'text-text-secondary focus:bg-bg-hover focus:text-text-primary',
                   'data-[state=checked]:bg-accent-soft/60 data-[state=checked]:text-accent data-[state=checked]:font-medium',
                   'data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
@@ -82,13 +88,13 @@ export function Select({
                 <div className="min-w-0">
                   <SelectPrimitive.ItemText>{opt.label}</SelectPrimitive.ItemText>
                   {opt.description && (
-                    <div className="text-[11px] text-text-muted font-normal truncate">
+                    <div className="text-xs text-text-muted font-normal truncate mt-0.5">
                       {opt.description}
                     </div>
                   )}
                 </div>
                 <SelectPrimitive.ItemIndicator className="absolute right-2.5 flex items-center text-accent">
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="h-4 w-4" />
                 </SelectPrimitive.ItemIndicator>
               </SelectPrimitive.Item>
             ))}

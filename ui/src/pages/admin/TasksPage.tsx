@@ -363,12 +363,12 @@ export function TasksPage() {
     () => [
       {
         accessorKey: 'title',
-        header: 'Task',
+        header: '任务名称',
         cell: ({ row }) => (
           <div className="min-w-0 py-0.5">
-            <div className="font-medium text-text-primary truncate">{row.original.title}</div>
-            <div className="flex items-center gap-1.5 text-[10px] text-text-muted mt-0.5">
-              <Badge variant="outline" className="text-[10px] py-0 font-mono">
+            <div className="font-medium text-sm text-text-primary truncate">{row.original.title}</div>
+            <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
+              <Badge variant="outline" className="font-mono">
                 {row.original.kind}
               </Badge>
               <span className="font-mono text-text-secondary">#{row.original.id.slice(0, 8)}</span>
@@ -378,17 +378,17 @@ export function TasksPage() {
       },
       {
         accessorKey: 'status',
-        header: 'Status',
+        header: '状态',
         cell: ({ row }) => taskStatusBadge(row.original.status),
       },
       {
         accessorKey: 'progress',
-        header: 'Progress & Rate',
+        header: '进度与速率',
         cell: ({ row }) => {
           const pct = Math.max(0, Math.min(100, Math.round(row.original.progress)));
           const telemetry = computeTaskTelemetry(row.original, nowMs);
           return (
-            <div className="min-w-[165px] space-y-1">
+            <div className="min-w-[180px] space-y-1.5">
               <div className="flex items-center gap-2">
                 <div className="h-2 flex-1 rounded-full bg-bg-active overflow-hidden">
                   <div
@@ -399,11 +399,11 @@ export function TasksPage() {
                     )}
                   />
                 </div>
-                <span className="font-mono text-[11px] font-semibold text-text-primary tabular-nums w-9 text-right">
+                <span className="font-mono text-xs font-semibold text-text-primary tabular-nums w-10 text-right">
                   {pct}%
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[10px] text-text-muted font-mono tabular-nums">
+              <div className="flex items-center justify-between text-xs text-text-muted font-mono tabular-nums">
                 <span>{telemetry.rateLabel}</span>
                 <span>{telemetry.etaLabel}</span>
               </div>
@@ -413,16 +413,16 @@ export function TasksPage() {
       },
       {
         accessorKey: 'created_at',
-        header: 'Created',
+        header: '创建时间',
         cell: ({ row }) => (
-          <span className="text-[11px] text-text-muted font-mono tabular-nums">
+          <span className="text-xs text-text-muted font-mono tabular-nums">
             {formatTimestamp(row.original.created_at)}
           </span>
         ),
       },
       {
         id: 'actions',
-        header: 'Control',
+        header: '控制',
         enableSorting: false,
         cell: ({ row }) => {
           const canCancel = row.original.status === 'RUNNING' || row.original.status === 'PENDING';
@@ -431,16 +431,16 @@ export function TasksPage() {
               size="xs"
               variant="destructive"
               loading={cancelMutation.isPending && cancellingId === row.original.id}
-              leftIcon={<StopCircle className="h-3 w-3" />}
+              leftIcon={<StopCircle className="h-3.5 w-3.5" />}
               onClick={(e) => {
                 e.stopPropagation();
                 cancelMutation.mutate(row.original.id);
               }}
             >
-              Cancel
+              取消任务
             </Button>
           ) : (
-            <span className="text-[11px] text-text-muted">Archived</span>
+            <span className="text-xs text-text-muted">已归档</span>
           );
         },
       },
@@ -460,21 +460,21 @@ export function TasksPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="Background Task Queue"
-        subtitle="Monitor real-time tile seeding/truncating, spatial imports, OGC API Processes, and migration jobs with streaming logs."
-        icon={<ListChecks className="h-4 w-4" />}
+        title="后台任务队列与实时日志"
+        subtitle="实时监控瓦片切图/清理、空间数据导入、OGC 异步处理与数据迁移任务进度，支持随时终止与在线查看流式日志。"
+        icon={<ListChecks className="h-5 w-5" />}
         badge={
           <div className="flex items-center gap-1.5 flex-wrap">
             <Badge variant="info" dot>
-              {counts.running} running
+              运行中 {counts.running}
             </Badge>
             <Badge variant="warning" dot>
-              {counts.pending} pending
+              排队 {counts.pending}
             </Badge>
-            <Badge variant="success">{counts.succeeded} ok</Badge>
+            <Badge variant="success">成功 {counts.succeeded}</Badge>
             {counts.failed > 0 && (
               <Badge variant="destructive" dot>
-                {counts.failed} failed
+                失败 {counts.failed}
               </Badge>
             )}
           </div>
@@ -482,74 +482,75 @@ export function TasksPage() {
         actions={
           <>
             <Button
-              size="sm"
+              size="md"
               variant="outline"
-              leftIcon={<Grid2x2 className="h-3.5 w-3.5" />}
+              leftIcon={<Grid2x2 className="h-4 w-4" />}
               onClick={() => navigate('/tile-cache')}
             >
-              Tile Cache
+              瓦片切图中心
             </Button>
             <Button
-              size="sm"
+              size="md"
               variant={pollingPaused ? 'warning' : 'subtle'}
               leftIcon={
                 pollingPaused ? (
-                  <Play className="h-3.5 w-3.5" />
+                  <Play className="h-4 w-4" />
                 ) : (
-                  <Pause className="h-3.5 w-3.5" />
+                  <Pause className="h-4 w-4" />
                 )
               }
               onClick={() => setPollingPaused((p) => !p)}
             >
-              {pollingPaused ? 'Paused' : 'Live Sync'}
+              {pollingPaused ? '已暂停刷新' : '实时轮询中'}
             </Button>
             <RefreshButton
               loading={tasksQuery.isFetching}
               onClick={() => void tasksQuery.refetch()}
+              label="刷新"
             />
           </>
         }
       />
 
       {/* Top 4-Column Queue KPI Bar */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-b border-border-subtle bg-bg-panel/40 px-4 py-3 shrink-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 border-b border-border-subtle bg-bg-panel/40 px-6 py-4 shrink-0">
         <StatCard
           tone="accent"
-          label="Running Workers"
+          label="执行中任务"
           value={counts.running}
           sublabel={
             counts.avgRunningProgress !== null
-              ? `Avg progress ${counts.avgRunningProgress}% · 2.5s live poll`
-              : 'No active jobs in progress'
+              ? `平均进度 ${counts.avgRunningProgress}% · 每 2.5 秒刷新`
+              : '当前无执行中的后台任务'
           }
-          icon={<Activity className="h-4 w-4" />}
+          icon={<Activity className="h-5 w-5" />}
         />
         <StatCard
           tone="warn"
-          label="Queued / Pending"
+          label="排队等待中"
           value={counts.pending}
           sublabel={
-            counts.pending > 0 ? 'Waiting for available worker slots' : 'Queue backlog clear'
+            counts.pending > 0 ? '等待空闲工作线程调度执行' : '任务队列畅通无积压'
           }
-          icon={<Clock className="h-4 w-4" />}
+          icon={<Clock className="h-5 w-5" />}
         />
         <StatCard
           tone="ok"
-          label="Succeeded Jobs"
+          label="成功完成"
           value={counts.succeeded}
           sublabel={
             tasks.length > 0
-              ? `${Math.round((counts.succeeded / tasks.length) * 100)}% completion rate`
-              : 'Historical executions'
+              ? `总成功率 ${Math.round((counts.succeeded / tasks.length) * 100)}%`
+              : '历史成功任务统计'
           }
-          icon={<CheckCircle2 className="h-4 w-4" />}
+          icon={<CheckCircle2 className="h-5 w-5" />}
         />
         <StatCard
           tone={counts.failed > 0 ? 'err' : 'sync'}
-          label="Failed / Cancelled"
+          label="失败 / 已取消"
           value={`${counts.failed} / ${counts.cancelled}`}
-          sublabel={`${tasks.length} total tasks tracked`}
-          icon={<Gauge className="h-4 w-4" />}
+          sublabel={`共记录 ${tasks.length} 条任务`}
+          icon={<Gauge className="h-5 w-5" />}
         />
       </div>
 
@@ -557,26 +558,25 @@ export function TasksPage() {
         <SplitPane
           direction="vertical"
           primary="second"
-          defaultSize={285}
-          minSize={180}
+          defaultSize={300}
+          minSize={190}
           maxSize={520}
           first={
-            <div className="flex h-full flex-col gap-3 p-4 overflow-hidden">
+            <div className="flex h-full flex-col gap-4 p-6 overflow-hidden">
               {/* Filter & View Switcher Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <div className="w-64 sm:w-72">
+              <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <div className="w-72">
                     <Input
-                      inputSize="sm"
-                      leftIcon={<Search className="h-3.5 w-3.5" />}
-                      placeholder="Search tasks by title, kind, or ID..."
+                      leftIcon={<Search className="h-4 w-4" />}
+                      placeholder="搜索任务标题、类型或 ID..."
                       value={search}
                       clearable
                       onClear={() => setSearch('')}
                       onChange={(e) => setSearch(e.target.value)}
                     />
                   </div>
-                  <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5 flex-wrap">
+                  <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1 flex-wrap">
                     {STATUS_FILTERS.map((st) => (
                       <Button
                         key={st}
@@ -587,7 +587,7 @@ export function TasksPage() {
                         <span>{st}</span>
                         <span
                           className={cn(
-                            'font-mono text-[10px] tabular-nums',
+                            'font-mono text-xs tabular-nums',
                             statusFilter === st ? 'opacity-90' : 'text-text-muted',
                           )}
                         >
@@ -598,22 +598,22 @@ export function TasksPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
+                <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
                   <Button
                     size="xs"
                     variant={viewMode === 'cards' ? 'primary' : 'ghost'}
-                    leftIcon={<LayoutGrid className="h-3 w-3" />}
+                    leftIcon={<LayoutGrid className="h-3.5 w-3.5" />}
                     onClick={() => setViewMode('cards')}
                   >
-                    Cards
+                    卡片
                   </Button>
                   <Button
                     size="xs"
                     variant={viewMode === 'table' ? 'primary' : 'ghost'}
-                    leftIcon={<List className="h-3 w-3" />}
+                    leftIcon={<List className="h-3.5 w-3.5" />}
                     onClick={() => setViewMode('table')}
                   >
-                    Table
+                    表格
                   </Button>
                 </div>
               </div>
@@ -622,31 +622,34 @@ export function TasksPage() {
               {viewMode === 'cards' ? (
                 <div className="flex-1 overflow-auto pr-0.5">
                   {tasksQuery.isLoading && tasks.length === 0 ? (
-                    <div className="flex h-40 items-center justify-center gap-2 text-xs text-text-muted">
-                      <Loader2 className="h-4 w-4 animate-spin text-accent" />
-                      <span>Loading background tasks...</span>
+                    <div className="flex h-44 items-center justify-center gap-2.5 text-sm text-text-muted">
+                      <Loader2 className="h-5 w-5 animate-spin text-accent" />
+                      <span>正在加载后台任务...</span>
                     </div>
                   ) : filteredTasks.length === 0 ? (
-                    <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-default bg-bg-surface/60 text-center p-6">
-                      <ListChecks className="h-7 w-7 text-text-muted" />
-                      <div className="text-xs font-medium text-text-primary">
-                        No matching background tasks
+                    <div className="flex min-h-[220px] flex-col items-center justify-center gap-3.5 rounded-2xl border border-dashed border-border-default bg-bg-surface/60 text-center p-8">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent border border-accent/25">
+                        <ListChecks className="h-7 w-7" />
                       </div>
-                      <p className="text-[11px] text-text-muted max-w-sm">
-                        Launch a Tile Cache seed/truncate job or adjust your status filter to inspect
-                        executions here.
-                      </p>
+                      <div className="space-y-1">
+                        <div className="text-base font-semibold text-text-primary">
+                          暂无符合条件的后台任务
+                        </div>
+                        <p className="text-sm text-text-secondary max-w-md leading-relaxed">
+                          在瓦片切图中心发起预热或清理任务，或在数据导入页批量处理大文件时，都会在这里实时追踪进度与日志。
+                        </p>
+                      </div>
                       <Button
-                        size="xs"
-                        variant="subtle"
-                        leftIcon={<Grid2x2 className="h-3 w-3" />}
+                        size="md"
+                        variant="primary"
+                        leftIcon={<Grid2x2 className="h-4 w-4" />}
                         onClick={() => navigate('/tile-cache')}
                       >
-                        Go to Tile Cache Seeder
+                        前往瓦片切图中心
                       </Button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 pb-1">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4 pb-1">
                       {filteredTasks.map((task) => {
                         const isSelected = selectedTask?.id === task.id;
                         const pct = Math.max(0, Math.min(100, Math.round(task.progress)));
@@ -666,7 +669,7 @@ export function TasksPage() {
                               }
                             }}
                             className={cn(
-                              'rounded-xl border p-3.5 transition-all cursor-pointer flex flex-col gap-2.5 text-left',
+                              'rounded-xl border p-5 transition-all cursor-pointer flex flex-col gap-3.5 text-left',
                               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
                               isSelected
                                 ? 'border-accent bg-accent-soft/15 ring-1 ring-accent/25 shadow-xs'
@@ -675,64 +678,64 @@ export function TasksPage() {
                           >
                             {/* Top Row: Status Pill + Kind + Mono ID + Cancel */}
                             <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                              <div className="flex items-center gap-2 min-w-0 flex-wrap">
                                 {taskStatusBadge(task.status)}
-                                <Badge variant="outline" className="font-mono text-[10px]">
+                                <Badge variant="outline" className="font-mono">
                                   {task.kind}
                                 </Badge>
                               </div>
 
                               <div
-                                className="flex items-center gap-1 shrink-0"
+                                className="flex items-center gap-1.5 shrink-0"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <span
                                   title={task.id}
-                                  className="inline-flex items-center rounded-md border border-border-subtle bg-bg-panel px-1.5 py-0.5 font-mono text-[10px] text-text-secondary tabular-nums"
+                                  className="inline-flex items-center rounded-md border border-border-subtle bg-bg-panel px-2 py-0.5 font-mono text-xs text-text-secondary tabular-nums"
                                 >
                                   #{task.id.slice(0, 8)}
                                 </span>
-                                <CopyInlineButton value={task.id} size="icon-sm" label="Task ID" />
+                                <CopyInlineButton value={task.id} size="icon-sm" label="任务 ID" />
                                 {canCancel && (
                                   <Button
                                     size="xs"
                                     variant="destructive"
                                     loading={cancelMutation.isPending && cancellingId === task.id}
-                                    leftIcon={<StopCircle className="h-3 w-3" />}
+                                    leftIcon={<StopCircle className="h-3.5 w-3.5" />}
                                     onClick={() => cancelMutation.mutate(task.id)}
                                   >
-                                    Cancel
+                                    取消
                                   </Button>
                                 )}
                               </div>
                             </div>
 
                             {/* Title & Live Status Message */}
-                            <div className="min-w-0 space-y-1">
-                              <div className="text-[13px] font-semibold text-text-primary truncate">
+                            <div className="min-w-0 space-y-1.5">
+                              <div className="text-sm font-semibold text-text-primary truncate">
                                 {task.title}
                               </div>
                               {task.error ? (
-                                <div className="rounded-md border border-status-err/35 bg-status-err-soft px-2 py-1 font-mono text-[11px] text-status-err truncate">
+                                <div className="rounded-lg border border-status-err/35 bg-status-err-soft px-3 py-1.5 font-mono text-xs text-status-err truncate">
                                   {task.error}
                                 </div>
                               ) : (
-                                <p className="text-[11px] text-text-muted truncate">
-                                  {task.message || 'Streaming execution state from worker pool'}
+                                <p className="text-xs text-text-secondary truncate">
+                                  {task.message || '正在接收工作池执行状态...'}
                                 </p>
                               )}
                             </div>
 
                             {/* Refined Gradient / Solid Progress Bar & Rate/ETA */}
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between text-[11px]">
-                                <span className="inline-flex items-center gap-1 text-text-secondary font-mono tabular-nums">
-                                  <Gauge className="h-3 w-3 text-accent" />
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="inline-flex items-center gap-1.5 text-text-secondary font-mono tabular-nums">
+                                  <Gauge className="h-3.5 w-3.5 text-accent" />
                                   {telemetry.rateLabel}
                                 </span>
                                 <span className="inline-flex items-center gap-2 font-mono tabular-nums">
                                   <span className="text-text-muted inline-flex items-center gap-1">
-                                    <Timer className="h-3 w-3" />
+                                    <Timer className="h-3.5 w-3.5" />
                                     {telemetry.etaLabel}
                                   </span>
                                   <strong className="text-text-primary font-semibold">
@@ -740,7 +743,7 @@ export function TasksPage() {
                                   </strong>
                                 </span>
                               </div>
-                              <div className="h-2 w-full rounded-full bg-bg-active overflow-hidden">
+                              <div className="h-2.5 w-full rounded-full bg-bg-active overflow-hidden">
                                 <div
                                   style={{ width: `${pct}%` }}
                                   className={cn(
@@ -752,12 +755,12 @@ export function TasksPage() {
                             </div>
 
                             {/* Card Footer */}
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-border-subtle/70 text-[10px] text-text-muted">
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle/70 text-xs text-text-muted">
                               <span className="font-mono tabular-nums">
                                 {formatTimestamp(task.created_at)}
                               </span>
                               <span className="truncate">
-                                {task.created_by ? `by ${task.created_by}` : 'Click to inspect logs'}
+                                {task.created_by ? `发起人：${task.created_by}` : '点击查看下方实时日志'}
                               </span>
                             </div>
                           </div>
@@ -772,11 +775,11 @@ export function TasksPage() {
                     data={filteredTasks}
                     columns={columns}
                     loading={tasksQuery.isLoading}
-                    rowHeight={46}
+                    rowHeight={52}
                     selectedRowId={selectedTask?.id}
                     getRowId={(r) => r.id}
                     onRowClick={(t) => setSelectedTaskId(t.id)}
-                    emptyMessage="No background tasks recorded."
+                    emptyMessage="暂无后台任务记录。"
                   />
                 </div>
               )}
@@ -785,35 +788,35 @@ export function TasksPage() {
           second={
             <div className="flex h-full flex-col bg-bg-panel border-t border-border-subtle overflow-hidden">
               {/* Log Console Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-4 py-2 shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="h-6 w-6 rounded-md bg-accent-soft text-accent flex items-center justify-center shrink-0">
-                    <Terminal className="h-3.5 w-3.5" />
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-6 py-3 shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-7 w-7 rounded-lg bg-accent-soft text-accent flex items-center justify-center shrink-0">
+                    <Terminal className="h-4 w-4" />
                   </div>
-                  <span className="text-xs font-semibold text-text-primary truncate">
+                  <span className="text-sm font-semibold text-text-primary truncate">
                     {selectedTask
-                      ? `Streaming Console · ${selectedTask.title}`
-                      : 'Select a Task to Stream Logs'}
+                      ? `实时控制台 · ${selectedTask.title}`
+                      : '点击上方任意任务以查看实时日志'}
                   </span>
                   {selectedTask && taskStatusBadge(selectedTask.status)}
                   {selectedTask && (
                     <Badge
                       variant={isSelectedActive && !pollingPaused ? 'sync' : 'outline'}
                       dot={isSelectedActive && !pollingPaused}
-                      className="font-mono text-[10px]"
+                      className="font-mono"
                     >
-                      {isSelectedActive && !pollingPaused ? 'LIVE 2s' : `${logs.length} lines`}
+                      {isSelectedActive && !pollingPaused ? '实时流 2s' : `${logs.length} 行日志`}
                     </Badge>
                   )}
                 </div>
 
                 {selectedTask && (
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <div className="w-44">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="w-52">
                       <Input
                         inputSize="sm"
-                        leftIcon={<Search className="h-3 w-3" />}
-                        placeholder="Filter logs..."
+                        leftIcon={<Search className="h-3.5 w-3.5" />}
+                        placeholder="过滤日志关键词..."
                         value={logFilter}
                         clearable
                         onClear={() => setLogFilter('')}
@@ -821,28 +824,28 @@ export function TasksPage() {
                       />
                     </div>
                     <Button
-                      size="xs"
+                      size="sm"
                       variant={autoScrollLogs ? 'subtle' : 'ghost'}
-                      leftIcon={<ArrowDownToLine className="h-3 w-3" />}
+                      leftIcon={<ArrowDownToLine className="h-3.5 w-3.5" />}
                       onClick={() => setAutoScrollLogs((v) => !v)}
                     >
-                      Follow
+                      自动滚屏
                     </Button>
-                    <CopyInlineButton value={logs.join('\n')} label="Copy Logs" />
+                    <CopyInlineButton value={logs.join('\n')} label="复制日志" />
                     <RefreshButton
                       loading={taskLogsQuery.isFetching}
-                      label="Refresh"
+                      label="刷新"
                       onClick={() => void taskLogsQuery.refetch()}
                     />
                     {isSelectedActive && (
                       <Button
-                        size="xs"
+                        size="sm"
                         variant="destructive"
                         loading={cancelMutation.isPending && cancellingId === selectedTask.id}
-                        leftIcon={<StopCircle className="h-3 w-3" />}
+                        leftIcon={<StopCircle className="h-3.5 w-3.5" />}
                         onClick={() => cancelMutation.mutate(selectedTask.id)}
                       >
-                        Cancel
+                        终止任务
                       </Button>
                     )}
                   </div>
@@ -850,31 +853,31 @@ export function TasksPage() {
               </div>
 
               {/* Adaptive .gs-code-surface Log Viewport + Metadata Card */}
-              <div className="flex-1 overflow-hidden p-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <div className="flex-1 overflow-hidden p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div
                   ref={logViewportRef}
-                  className="lg:col-span-8 xl:col-span-9 gs-code-surface flex flex-col rounded-xl border border-border-subtle p-3 font-mono text-[11px] overflow-auto"
+                  className="lg:col-span-8 xl:col-span-9 gs-code-surface flex flex-col rounded-xl border border-border-subtle p-4 font-mono text-xs overflow-auto"
                 >
                   {!selectedTask ? (
-                    <span className="text-text-muted font-sans text-xs">
-                      Click any task card or row above to inspect its streaming execution logs.
+                    <span className="text-text-muted font-sans text-sm">
+                      点击上方任意任务卡片或表格行，即可在这里实时追踪执行输出日志。
                     </span>
                   ) : filteredLogs.length === 0 ? (
                     <span className="text-text-muted">
                       {logFilter.trim()
-                        ? `No log lines match "${logFilter}".`
-                        : selectedTask.message || 'No log lines emitted yet.'}
+                        ? `没有匹配「${logFilter}」的日志行。`
+                        : selectedTask.message || '该任务暂未产生日志输出。'}
                     </span>
                   ) : (
                     filteredLogs.map(({ line, lineNo }) => (
                       <div
                         key={lineNo}
                         className={cn(
-                          'flex items-start gap-2.5 leading-relaxed py-0.5 rounded px-1 hover:bg-bg-hover/40 break-all',
+                          'flex items-start gap-3 leading-relaxed py-0.5 rounded px-1.5 hover:bg-bg-hover/40 break-all',
                           classifyLogLineClass(line),
                         )}
                       >
-                        <span className="text-text-subtle select-none w-8 text-right shrink-0 tabular-nums">
+                        <span className="text-text-subtle select-none w-9 text-right shrink-0 tabular-nums">
                           {String(lineNo).padStart(3, '0')}
                         </span>
                         <span className="flex-1">{line}</span>
@@ -884,20 +887,20 @@ export function TasksPage() {
                 </div>
 
                 <Card className="lg:col-span-4 xl:col-span-3 flex flex-col overflow-hidden">
-                  <CardHeader className="py-2 shrink-0">
-                    <CardTitle className="text-xs">Task Metadata &amp; Result</CardTitle>
+                  <CardHeader className="shrink-0">
+                    <CardTitle>任务详情与结果</CardTitle>
                     {selectedTask && (
-                      <span className="font-mono text-[10px] text-accent">
+                      <span className="font-mono text-xs font-semibold text-accent">
                         {Math.round(selectedTask.progress)}%
                       </span>
                     )}
                   </CardHeader>
-                  <CardContent className="p-3 text-xs space-y-2.5 overflow-auto flex-1">
+                  <CardContent className="p-4 text-xs space-y-3 overflow-auto flex-1">
                     {selectedTask ? (
                       <>
-                        <div className="space-y-1.5 text-[11px]">
+                        <div className="space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-text-muted shrink-0">Task ID</span>
+                            <span className="text-text-muted shrink-0">任务 ID</span>
                             <div className="flex items-center gap-1 min-w-0">
                               <code className="font-mono text-text-primary truncate">
                                 {selectedTask.id}
@@ -905,12 +908,12 @@ export function TasksPage() {
                               <CopyInlineButton
                                 value={selectedTask.id}
                                 size="icon-sm"
-                                label="Task ID"
+                                label="任务 ID"
                               />
                             </div>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-text-muted">Rate / ETA</span>
+                            <span className="text-text-muted">速率 / 预计</span>
                             <span className="font-mono text-text-primary tabular-nums truncate">
                               {selectedTelemetry
                                 ? `${selectedTelemetry.rateLabel} · ${selectedTelemetry.etaLabel}`
@@ -918,13 +921,13 @@ export function TasksPage() {
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-text-muted">Started</span>
+                            <span className="text-text-muted">开始时间</span>
                             <span className="font-mono text-text-secondary tabular-nums">
                               {formatTimestamp(selectedTask.started_at)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-text-muted">Finished</span>
+                            <span className="text-text-muted">结束时间</span>
                             <span className="font-mono text-text-secondary tabular-nums">
                               {formatTimestamp(selectedTask.finished_at)}
                             </span>
@@ -932,13 +935,13 @@ export function TasksPage() {
                         </div>
 
                         {selectedTask.error && (
-                          <div className="rounded-lg border border-status-err/35 bg-status-err-soft p-2.5 font-mono text-[11px] text-status-err break-words">
+                          <div className="rounded-lg border border-status-err/35 bg-status-err-soft p-3 font-mono text-xs text-status-err break-words">
                             {selectedTask.error}
                           </div>
                         )}
 
                         {selectedTask.result && (
-                          <pre className="gs-code-surface rounded-lg border border-border-subtle p-2.5 font-mono text-[10px] text-text-secondary overflow-auto max-h-36">
+                          <pre className="gs-code-surface rounded-lg border border-border-subtle p-3 font-mono text-xs text-text-secondary overflow-auto max-h-40">
                             {JSON.stringify(selectedTask.result, null, 2)}
                           </pre>
                         )}

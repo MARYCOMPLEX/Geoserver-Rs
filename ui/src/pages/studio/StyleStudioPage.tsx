@@ -26,6 +26,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  Upload,
   Wand2,
   X,
 } from 'lucide-react';
@@ -845,25 +846,36 @@ export function StyleStudioPage() {
   const versionsCount = versionsQuery.data?.length ?? 0;
   const effectivePattern = visualConfig.fillPattern ?? 'none';
 
+  const handleCreateSampleStyle = () => {
+    const sampleName = 'studio_sample_style';
+    const starter = generateSldXml(DEFAULT_VISUAL_STYLE, 'SLD_11', sampleName);
+    createStyleMutation.mutate({
+      name: sampleName,
+      workspace_id: null,
+      source_format: 'SLD_11',
+      raw_content: starter,
+    });
+  };
+
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-bg-canvas">
       {/* Top Studio 2.0 Workbench Header */}
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-3.5 py-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent/25 shrink-0">
-              <Palette className="h-4 w-4" />
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-5 py-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-accent border border-accent/25 shrink-0">
+              <Palette className="h-4.5 w-4.5" />
             </div>
             <div className="leading-tight">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[13px] font-semibold tracking-tight text-text-primary">
+              <div className="flex items-center gap-2">
+                <span className="text-base font-semibold tracking-tight text-text-primary">
                   {tr('Style Studio', '样式配图工作台')}
                 </span>
-                <Badge variant="sync" className="text-[10px] py-0">
+                <Badge variant="sync" className="text-xs">
                   StyleIR
                 </Badge>
               </div>
-              <div className="text-[10px] text-text-muted hidden sm:block">
+              <div className="text-xs text-text-secondary hidden sm:block mt-0.5">
                 {tr(
                   'Dual-Core Cartography · SLD 1.0/1.1 ↔ MapLibre v8',
                   '双核配图工作台 · SLD 1.0/1.1 ↔ MapLibre v8 互转',
@@ -872,11 +884,11 @@ export function StyleStudioPage() {
             </div>
           </div>
 
-          <div className="h-5 w-px bg-border-subtle hidden sm:block" />
+          <div className="h-6 w-px bg-border-subtle hidden sm:block" />
 
           <Select
             size="sm"
-            className="w-48"
+            className="w-52"
             value={activeStyle?.id ?? ''}
             placeholder={tr('Select style...', '选择样式...')}
             onValueChange={(id) => {
@@ -909,42 +921,42 @@ export function StyleStudioPage() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            size="xs"
+            size="sm"
             variant={leftMode === 'versions' ? 'subtle' : 'outline'}
-            leftIcon={<History className="h-3 w-3" />}
+            leftIcon={<History className="h-3.5 w-3.5" />}
             onClick={() => setLeftMode((m) => (m === 'versions' ? 'editor' : 'versions'))}
           >
             <span>{tr('Versions', '版本历史')}</span>
             {versionsCount > 0 && (
-              <span className="ml-0.5 rounded-full bg-bg-hover px-1.5 text-[10px] font-mono text-text-secondary">
+              <span className="ml-0.5 rounded-full bg-bg-hover px-1.5 text-xs font-mono text-text-secondary">
                 {versionsCount}
               </span>
             )}
           </Button>
           <Button
-            size="xs"
+            size="sm"
             variant="outline"
-            leftIcon={<Plus className="h-3 w-3" />}
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
             onClick={() => setNewDialogOpen(true)}
           >
             {tr('New Style', '新建样式')}
           </Button>
           <Button
-            size="xs"
+            size="sm"
             variant="secondary"
             loading={validateMutation.isPending}
-            leftIcon={<CheckCircle2 className="h-3 w-3" />}
+            leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
             onClick={() => validateMutation.mutate()}
           >
             {tr('Validate', '校验')}
           </Button>
           <Button
-            size="xs"
+            size="sm"
             variant="primary"
             loading={saveMutation.isPending}
-            leftIcon={<Save className="h-3 w-3" />}
+            leftIcon={<Save className="h-3.5 w-3.5" />}
             onClick={handleSaveAndCompile}
           >
             {tr('Save', '保存发布')}
@@ -956,19 +968,70 @@ export function StyleStudioPage() {
               title={tr('Delete style', '删除样式')}
               onClick={() => deleteStyleMutation.mutate(activeStyle.id)}
             >
-              <Trash2 className="h-3.5 w-3.5 text-status-err" />
+              <Trash2 className="h-4 w-4 text-status-err" />
             </Button>
           )}
         </div>
       </header>
 
-      {/* Main 3-Column High-Density Cartography Workbench (Figma Screen 03) */}
+      {/* Friendly Empty-State Onboarding Strip when Style Library has 0 styles */}
+      {styleList.length === 0 && !stylesQuery.isLoading && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent/25 bg-accent-soft/45 px-5 py-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent/25 shrink-0">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-text-primary">
+                {tr('No Saved Styles in Catalog Yet', '当前样式库还没有已保存的样式')}
+              </div>
+              <p className="text-xs text-text-secondary mt-0.5">
+                {tr(
+                  'Create a ready-to-use sample SLD style with one click, author a custom style, or import spatial data to preview live.',
+                  '您可以一键创建示例样式快速体验配图，或先导入空间数据以开启实时服务端出图预览。',
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              size="sm"
+              variant="primary"
+              loading={createStyleMutation.isPending}
+              leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+              onClick={handleCreateSampleStyle}
+            >
+              {tr('Create Sample Style', '一键创建示例样式')}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              onClick={() => setNewDialogOpen(true)}
+            >
+              {tr('Custom Style', '新建样式')}
+            </Button>
+            {layerList.length === 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<Upload className="h-3.5 w-3.5" />}
+                onClick={() => navigate('/import')}
+              >
+                {tr('Import Data', '导入空间数据')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Main 3-Column Cartography Workbench */}
       <div className="@container flex-1 min-h-0 overflow-hidden">
         <div
           className={cn(
             'grid h-full min-h-0 grid-cols-1 overflow-y-auto @[780px]:overflow-hidden',
             expandedPane === null &&
-              '@[780px]:grid-cols-[minmax(240px,315px)_minmax(270px,1.15fr)_minmax(260px,1fr)] @[1120px]:grid-cols-[minmax(305px,360px)_minmax(340px,1.22fr)_minmax(325px,1.05fr)]',
+              '@[780px]:grid-cols-[minmax(280px,340px)_minmax(290px,1.15fr)_minmax(280px,1fr)] @[1120px]:grid-cols-[minmax(325px,375px)_minmax(340px,1.18fr)_minmax(325px,1.05fr)]',
           )}
         >
           {/* ================================================================ */}
@@ -981,13 +1044,13 @@ export function StyleStudioPage() {
             )}
           >
             {/* Left Column Mode Switcher (Editor vs Version History) */}
-            <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface/80 px-3 py-2 shrink-0">
-              <div className="inline-flex w-full rounded-lg bg-bg-panel p-0.5 border border-border-subtle">
+            <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface/80 px-4 py-2.5 shrink-0">
+              <div className="inline-flex w-full rounded-lg bg-bg-panel p-1 border border-border-subtle">
                 <button
                   type="button"
                   onClick={() => setLeftMode('editor')}
                   className={cn(
-                    'flex-1 inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all cursor-pointer',
+                    'flex-1 inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-all cursor-pointer',
                     leftMode === 'editor'
                       ? 'bg-bg-surface text-text-primary shadow-xs'
                       : 'text-text-muted hover:text-text-primary',
@@ -1000,7 +1063,7 @@ export function StyleStudioPage() {
                   type="button"
                   onClick={() => setLeftMode('versions')}
                   className={cn(
-                    'flex-1 inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all cursor-pointer',
+                    'flex-1 inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-all cursor-pointer',
                     leftMode === 'versions'
                       ? 'bg-bg-surface text-text-primary shadow-xs'
                       : 'text-text-muted hover:text-text-primary',
@@ -1009,7 +1072,7 @@ export function StyleStudioPage() {
                   <History className="h-3.5 w-3.5 text-status-sync" />
                   <span>{tr('Versions', '版本回滚')}</span>
                   {versionsCount > 0 && (
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                    <Badge variant="secondary" className="text-xs px-1.5 py-0">
                       {versionsCount}
                     </Badge>
                   )}
@@ -1019,23 +1082,23 @@ export function StyleStudioPage() {
 
             {leftMode === 'editor' ? (
               <>
-                <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+                <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
                   {/* CARD 1: Thematic Classification Wizard (专题分级设色向导) */}
                   <div className="rounded-xl border border-border-subtle bg-bg-surface shadow-xs overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setThematicExpanded((v) => !v)}
-                      className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-bg-hover/50 transition-colors cursor-pointer"
+                      className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-bg-hover/50 transition-colors cursor-pointer"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
-                          <Wand2 className="h-3.5 w-3.5" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
+                          <Wand2 className="h-4 w-4" />
                         </span>
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-text-primary truncate">
+                          <div className="text-sm font-semibold text-text-primary truncate">
                             {tr('Thematic Classification Wizard', '专题分级设色向导')}
                           </div>
-                          <div className="text-[10px] text-text-muted truncate">
+                          <div className="text-xs text-text-muted truncate">
                             {tr(
                               'Jenks / Equal / Quantile / Unique',
                               '自然断点 / 等距 / 分位数 / 唯一值',
@@ -1044,22 +1107,22 @@ export function StyleStudioPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <Badge variant="info" className="font-mono tabular-nums text-[10px]">
+                        <Badge variant="info" className="font-mono tabular-nums text-xs">
                           n={activeFieldValues.length}
                         </Badge>
                         {thematicExpanded ? (
-                          <ChevronDown className="h-3.5 w-3.5 text-text-muted" />
+                          <ChevronDown className="h-4 w-4 text-text-muted" />
                         ) : (
-                          <ChevronRight className="h-3.5 w-3.5 text-text-muted" />
+                          <ChevronRight className="h-4 w-4 text-text-muted" />
                         )}
                       </div>
                     </button>
 
                     {thematicExpanded && (
-                      <div className="border-t border-border-subtle p-3 space-y-3">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-muted">
+                      <div className="border-t border-border-subtle p-4 space-y-4">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">
                               {tr('Field', '分级字段')}
                             </label>
                             <Input
@@ -1077,8 +1140,8 @@ export function StyleStudioPage() {
                             </datalist>
                           </div>
 
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-text-muted">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-text-secondary">
                               {tr('Method', '分级算法')}
                             </label>
                             <Select
@@ -1109,9 +1172,9 @@ export function StyleStudioPage() {
                         />
 
                         {/* Offline Cartographic Color Ramps */}
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-medium text-text-muted">
+                            <span className="text-xs font-medium text-text-secondary">
                               {tr('Offline Color Ramp', '内置色带')}
                             </span>
                             <div className="flex items-center gap-2">
@@ -1122,7 +1185,7 @@ export function StyleStudioPage() {
                               />
                             </div>
                           </div>
-                          <div className="grid grid-cols-2 gap-1.5">
+                          <div className="grid grid-cols-2 gap-2">
                             {visibleRamps.map((ramp) => {
                               const colors = reverseRamp
                                 ? [...ramp.colors].reverse()
@@ -1134,17 +1197,17 @@ export function StyleStudioPage() {
                                   type="button"
                                   onClick={() => setSelectedRampId(ramp.id)}
                                   className={cn(
-                                    'rounded-lg border p-1.5 text-left transition-all cursor-pointer',
+                                    'rounded-lg border p-2 text-left transition-all cursor-pointer',
                                     selected
                                       ? 'border-accent bg-accent-soft/60 shadow-2xs'
                                       : 'border-border-subtle bg-bg-panel/70 hover:bg-bg-hover',
                                   )}
                                 >
-                                  <div className="flex items-center justify-between text-[10px] text-text-secondary mb-1">
+                                  <div className="flex items-center justify-between text-xs text-text-secondary mb-1.5">
                                     <span className="font-medium truncate">{ramp.name}</span>
                                   </div>
                                   <div
-                                    className="h-2 w-full rounded-full"
+                                    className="h-2.5 w-full rounded-full"
                                     style={{
                                       background: `linear-gradient(90deg, ${colors.join(', ')})`,
                                     }}
@@ -1157,7 +1220,7 @@ export function StyleStudioPage() {
                             <button
                               type="button"
                               onClick={() => setShowAllRamps((v) => !v)}
-                              className="w-full text-center text-[10px] font-medium text-accent hover:text-accent-hover cursor-pointer pt-0.5"
+                              className="w-full text-center text-xs font-medium text-accent hover:text-accent-hover cursor-pointer pt-1"
                             >
                               {showAllRamps
                                 ? tr('Show fewer ramps', '收起部分色带')
@@ -1170,15 +1233,15 @@ export function StyleStudioPage() {
                         </div>
 
                         {/* Color Class Breakdown Cards (圆角色块 + 等宽范围表达式) */}
-                        <div className="space-y-1.5 pt-1 border-t border-border-subtle">
+                        <div className="space-y-2 pt-2 border-t border-border-subtle">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold text-text-secondary">
+                            <span className="text-xs font-semibold text-text-secondary">
                               {tr('Color Stops & Rules', '色阶分段规则')} ({thematicRules.length})
                             </span>
                             <Button
                               size="xs"
                               variant="subtle"
-                              leftIcon={<Sparkles className="h-3 w-3" />}
+                              leftIcon={<Sparkles className="h-3.5 w-3.5" />}
                               onClick={() => {
                                 if (!thematicField.trim()) {
                                   toast.warning(
@@ -1197,7 +1260,7 @@ export function StyleStudioPage() {
                             </Button>
                           </div>
 
-                          <div className="space-y-1.5">
+                          <div className="space-y-2">
                             {thematicRules.map((cls, idx) => {
                               const expr = formatThematicRuleExpression(
                                 thematicField,
@@ -1207,7 +1270,7 @@ export function StyleStudioPage() {
                               return (
                                 <div
                                   key={cls.id}
-                                  className="rounded-lg border border-border-subtle bg-bg-panel/75 hover:border-border-default p-2 space-y-1.5 transition-colors"
+                                  className="rounded-lg border border-border-subtle bg-bg-panel/75 hover:border-border-default p-2.5 space-y-2 transition-colors"
                                 >
                                   <div className="flex items-center gap-2">
                                     <ColorSwatchPicker
@@ -1222,7 +1285,7 @@ export function StyleStudioPage() {
                                     />
                                     <Input
                                       inputSize="sm"
-                                      className="h-6 text-xs"
+                                      className="h-7 text-xs"
                                       value={cls.label}
                                       onChange={(e) => {
                                         const next = [...thematicRules];
@@ -1231,16 +1294,16 @@ export function StyleStudioPage() {
                                       }}
                                     />
                                     {cls.count !== undefined && (
-                                      <span className="rounded-full bg-bg-surface border border-border-subtle px-1.5 py-0.5 font-mono text-[10px] text-text-muted tabular-nums shrink-0">
+                                      <span className="rounded-full bg-bg-surface border border-border-subtle px-2 py-0.5 font-mono text-xs text-text-muted tabular-nums shrink-0">
                                         {cls.count}
                                       </span>
                                     )}
                                   </div>
                                   <div className="flex items-center justify-between gap-2">
-                                    <code className="block flex-1 truncate rounded-md border border-border-subtle bg-bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
+                                    <code className="block flex-1 truncate rounded-md border border-border-subtle bg-bg-surface px-2 py-1 font-mono text-xs text-text-secondary">
                                       {expr}
                                     </code>
-                                    <span className="font-mono text-[10px] text-text-subtle shrink-0 uppercase">
+                                    <span className="font-mono text-xs text-text-muted shrink-0 uppercase">
                                       {cls.color}
                                     </span>
                                   </div>
@@ -1255,20 +1318,20 @@ export function StyleStudioPage() {
 
                   {/* CARD 2: Symbol, Texture & Label Controls (符号、纹理与注记控制) */}
                   <div className="rounded-xl border border-border-subtle bg-bg-surface shadow-xs overflow-hidden">
-                    <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                    <div className="flex items-center justify-between gap-2 px-4 py-3">
                       <button
                         type="button"
                         onClick={() => setSymbolExpanded((v) => !v)}
-                        className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                        className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
                       >
-                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-status-sync-soft text-status-sync shrink-0">
-                          <SlidersHorizontal className="h-3.5 w-3.5" />
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-status-sync-soft text-status-sync shrink-0">
+                          <SlidersHorizontal className="h-4 w-4" />
                         </span>
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-text-primary truncate">
+                          <div className="text-sm font-semibold text-text-primary truncate">
                             {tr('Symbol, Texture & Labels', '符号、纹理与注记控制')}
                           </div>
-                          <div className="text-[10px] text-text-muted truncate">
+                          <div className="text-xs text-text-muted truncate">
                             {tr(
                               'Fill · GraphicFill · Stroke · Halo · Scale',
                               '填充 · 阴影纹理 · 描边 · 注记光晕 · 比例尺',
@@ -1276,11 +1339,11 @@ export function StyleStudioPage() {
                           </div>
                         </div>
                       </button>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <Button
                           size="xs"
                           variant="subtle"
-                          leftIcon={<Sparkles className="h-3 w-3" />}
+                          leftIcon={<Sparkles className="h-3.5 w-3.5" />}
                           onClick={() => {
                             applyVisualToCode(visualConfig, false);
                             toast.info(
@@ -1300,18 +1363,18 @@ export function StyleStudioPage() {
                           aria-label={tr('Toggle section', '展开或收起')}
                         >
                           {symbolExpanded ? (
-                            <ChevronDown className="h-3.5 w-3.5" />
+                            <ChevronDown className="h-4 w-4" />
                           ) : (
-                            <ChevronRight className="h-3.5 w-3.5" />
+                            <ChevronRight className="h-4 w-4" />
                           )}
                         </button>
                       </div>
                     </div>
 
                     {symbolExpanded && (
-                      <div className="border-t border-border-subtle p-3 space-y-3">
+                      <div className="border-t border-border-subtle p-4 space-y-4">
                         {/* Symbolizer Kind Segmented Control */}
-                        <div className="grid grid-cols-4 gap-1 rounded-lg bg-bg-panel p-0.5 border border-border-subtle">
+                        <div className="grid grid-cols-4 gap-1 rounded-lg bg-bg-panel p-1 border border-border-subtle">
                           {(
                             [
                               { id: 'polygon', label: tr('Polygon', '面状') },
@@ -1325,7 +1388,7 @@ export function StyleStudioPage() {
                               type="button"
                               onClick={() => updateVisual({ symbolizerKind: opt.id })}
                               className={cn(
-                                'rounded-md py-1 text-[11px] font-medium transition-all cursor-pointer',
+                                'rounded-md py-1.5 text-xs font-medium transition-all cursor-pointer',
                                 visualConfig.symbolizerKind === opt.id
                                   ? 'bg-bg-surface text-accent shadow-xs'
                                   : 'text-text-muted hover:text-text-primary',
@@ -1338,15 +1401,15 @@ export function StyleStudioPage() {
 
                         {/* Polygon Fill & GraphicFill Texture */}
                         {visualConfig.symbolizerKind === 'polygon' && (
-                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-2.5 space-y-2.5">
+                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-3.5 space-y-3">
                             <Switch
                               checked={visualConfig.fillEnabled}
                               onCheckedChange={(v) => updateVisual({ fillEnabled: v })}
                               label={tr('Polygon Fill & Texture', '面填充与阴影纹理')}
                             />
                             {visualConfig.fillEnabled && (
-                              <div className="space-y-2.5 pt-1">
-                                <div className="grid grid-cols-1 gap-2.5">
+                              <div className="space-y-3 pt-1">
+                                <div className="grid grid-cols-1 gap-3">
                                   <div className="flex items-center gap-2">
                                     <ColorSwatchPicker
                                       value={visualConfig.fillColor}
@@ -1374,18 +1437,18 @@ export function StyleStudioPage() {
                                 </div>
 
                                 {/* Texture / GraphicFill Pattern Selector */}
-                                <div className="space-y-1.5 pt-1 border-t border-border-subtle/70">
+                                <div className="space-y-2 pt-2 border-t border-border-subtle/70">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-medium text-text-muted">
+                                    <span className="text-xs font-medium text-text-secondary">
                                       {tr('Texture Pattern (GraphicFill)', '叠加纹理 (GraphicFill)')}
                                     </span>
                                     {effectivePattern !== 'none' && (
-                                      <Badge variant="warning" className="text-[9px] py-0">
+                                      <Badge variant="warning" className="text-xs">
                                         SLD Only
                                       </Badge>
                                     )}
                                   </div>
-                                  <div className="grid grid-cols-5 gap-1">
+                                  <div className="grid grid-cols-5 gap-1.5">
                                     {(
                                       [
                                         { id: 'none', label: tr('Solid', '纯色') },
@@ -1400,7 +1463,7 @@ export function StyleStudioPage() {
                                         type="button"
                                         onClick={() => updateVisual({ fillPattern: pat.id })}
                                         className={cn(
-                                          'flex flex-col items-center justify-center gap-0.5 rounded-lg border py-1.5 px-1 text-[10px] transition-all cursor-pointer',
+                                          'flex flex-col items-center justify-center gap-1 rounded-lg border py-2 px-1 text-xs transition-all cursor-pointer',
                                           effectivePattern === pat.id
                                             ? 'border-accent bg-accent-soft text-accent font-medium'
                                             : 'border-border-subtle bg-bg-surface text-text-muted hover:text-text-primary hover:bg-bg-hover',
@@ -1413,7 +1476,7 @@ export function StyleStudioPage() {
                                   </div>
 
                                   {effectivePattern !== 'none' && (
-                                    <div className="grid grid-cols-2 gap-2 pt-1">
+                                    <div className="grid grid-cols-2 gap-2.5 pt-1">
                                       <div className="flex items-center gap-1.5">
                                         <ColorSwatchPicker
                                           size="sm"
@@ -1459,14 +1522,14 @@ export function StyleStudioPage() {
                         {/* Stroke Section (Polygon & Line) */}
                         {(visualConfig.symbolizerKind === 'polygon' ||
                           visualConfig.symbolizerKind === 'line') && (
-                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-2.5 space-y-2.5">
+                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-3.5 space-y-3">
                             <Switch
                               checked={visualConfig.strokeEnabled}
                               onCheckedChange={(v) => updateVisual({ strokeEnabled: v })}
                               label={tr('Stroke / Outline', '描边与线型 (Stroke)')}
                             />
                             {visualConfig.strokeEnabled && (
-                              <div className="space-y-2.5 pt-1">
+                              <div className="space-y-3 pt-1">
                                 <div className="flex items-center gap-2">
                                   <ColorSwatchPicker
                                     value={visualConfig.strokeColor}
@@ -1480,7 +1543,7 @@ export function StyleStudioPage() {
                                     onChange={(e) => updateVisual({ strokeColor: e.target.value })}
                                   />
                                 </div>
-                                <div className="grid grid-cols-2 gap-2.5">
+                                <div className="grid grid-cols-2 gap-3">
                                   <Slider
                                     label={tr('Width', '线宽')}
                                     min={0.5}
@@ -1504,9 +1567,9 @@ export function StyleStudioPage() {
                                     }
                                   />
                                 </div>
-                                <div className="grid grid-cols-2 gap-2">
-                                  <div className="space-y-1">
-                                    <label className="text-[11px] text-text-muted">
+                                <div className="grid grid-cols-2 gap-2.5">
+                                  <div className="space-y-1.5">
+                                    <label className="text-xs text-text-secondary">
                                       {tr('Dash', '虚线样式')}
                                     </label>
                                     <Select
@@ -1523,8 +1586,8 @@ export function StyleStudioPage() {
                                       ]}
                                     />
                                   </div>
-                                  <div className="space-y-1">
-                                    <label className="text-[11px] text-text-muted">
+                                  <div className="space-y-1.5">
+                                    <label className="text-xs text-text-secondary">
                                       {tr('Line Cap', '端点样式')}
                                     </label>
                                     <Select
@@ -1550,13 +1613,13 @@ export function StyleStudioPage() {
 
                         {/* Point Mark Section */}
                         {visualConfig.symbolizerKind === 'point' && (
-                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-2.5 space-y-2.5">
-                            <div className="text-xs font-semibold text-text-primary">
+                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-3.5 space-y-3">
+                            <div className="text-[13px] font-semibold text-text-primary">
                               {tr('Point Mark Symbolizer', '点状符号 (Mark)')}
                             </div>
-                            <div className="grid grid-cols-2 gap-2">
-                              <div className="space-y-1">
-                                <label className="text-[11px] text-text-muted">
+                            <div className="grid grid-cols-2 gap-2.5">
+                              <div className="space-y-1.5">
+                                <label className="text-xs text-text-secondary">
                                   {tr('Shape', '符号形状')}
                                 </label>
                                 <Select
@@ -1585,8 +1648,8 @@ export function StyleStudioPage() {
                                   v !== undefined && updateVisual({ markSize: v })
                                 }
                               />
-                              <div className="space-y-1">
-                                <label className="text-[11px] text-text-muted">
+                              <div className="space-y-1.5">
+                                <label className="text-xs text-text-secondary">
                                   {tr('Fill', '填充色')}
                                 </label>
                                 <div className="flex items-center gap-1.5">
@@ -1605,8 +1668,8 @@ export function StyleStudioPage() {
                                   />
                                 </div>
                               </div>
-                              <div className="space-y-1">
-                                <label className="text-[11px] text-text-muted">
+                              <div className="space-y-1.5">
+                                <label className="text-xs text-text-secondary">
                                   {tr('Stroke', '轮廓色')}
                                 </label>
                                 <div className="flex items-center gap-1.5">
@@ -1653,9 +1716,9 @@ export function StyleStudioPage() {
 
                         {/* Raster ColorMap Section */}
                         {visualConfig.symbolizerKind === 'raster' && (
-                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-2.5 space-y-2.5">
-                            <div className="flex flex-wrap items-center justify-between gap-1.5">
-                              <span className="text-xs font-semibold text-text-primary">
+                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-3.5 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[13px] font-semibold text-text-primary">
                                 {tr('Raster ColorMap', '栅格伪彩色带')}
                               </span>
                               <div className="flex items-center gap-1">
@@ -1672,9 +1735,9 @@ export function StyleStudioPage() {
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2">
-                              <div className="space-y-1">
-                                <label className="text-[11px] text-text-muted">
+                            <div className="grid grid-cols-2 gap-2.5">
+                              <div className="space-y-1.5">
+                                <label className="text-xs text-text-secondary">
                                   {tr('Mode', '插值模式')}
                                 </label>
                                 <Select
@@ -1704,7 +1767,7 @@ export function StyleStudioPage() {
                             </div>
 
                             <div
-                              className="h-2.5 w-full rounded-full border border-border-default"
+                              className="h-3 w-full rounded-full border border-border-default"
                               style={{
                                 background: `linear-gradient(90deg, ${visualConfig.rasterStops
                                   .map((s) => s.color)
@@ -1712,9 +1775,9 @@ export function StyleStudioPage() {
                               }}
                             />
 
-                            <div className="space-y-1.5">
+                            <div className="space-y-2">
                               {visualConfig.rasterStops.map((stop, idx) => (
-                                <div key={stop.id} className="flex items-center gap-1.5">
+                                <div key={stop.id} className="flex items-center gap-2">
                                   <ColorSwatchPicker
                                     size="sm"
                                     value={stop.color}
@@ -1761,14 +1824,14 @@ export function StyleStudioPage() {
                                       })
                                     }
                                   >
-                                    <Trash2 className="h-3 w-3 text-text-muted" />
+                                    <Trash2 className="h-3.5 w-3.5 text-text-muted" />
                                   </Button>
                                 </div>
                               ))}
                               <Button
                                 size="xs"
                                 variant="outline"
-                                leftIcon={<Plus className="h-3 w-3" />}
+                                leftIcon={<Plus className="h-3.5 w-3.5" />}
                                 onClick={() => {
                                   const last =
                                     visualConfig.rasterStops[visualConfig.rasterStops.length - 1];
@@ -1794,17 +1857,17 @@ export function StyleStudioPage() {
 
                         {/* Text Labels & Halo Section (Vector) */}
                         {visualConfig.symbolizerKind !== 'raster' && (
-                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-2.5 space-y-2.5">
+                          <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-3.5 space-y-3">
                             <Switch
                               checked={visualConfig.labelEnabled}
                               onCheckedChange={(v) => updateVisual({ labelEnabled: v })}
                               label={tr('Text Labels & Halo', '注记标注与光晕 (Halo)')}
                             />
                             {visualConfig.labelEnabled && (
-                              <div className="space-y-2.5 pt-1">
-                                <div className="grid grid-cols-2 gap-2">
-                                  <div className="space-y-1">
-                                    <label className="text-[11px] text-text-muted">
+                              <div className="space-y-3 pt-1">
+                                <div className="grid grid-cols-2 gap-2.5">
+                                  <div className="space-y-1.5">
+                                    <label className="text-xs text-text-secondary">
                                       {tr('Field', '标注字段')}
                                     </label>
                                     <Input
@@ -1821,8 +1884,8 @@ export function StyleStudioPage() {
                                     </datalist>
                                   </div>
 
-                                  <div className="space-y-1">
-                                    <label className="text-[11px] text-text-muted">
+                                  <div className="space-y-1.5">
+                                    <label className="text-xs text-text-secondary">
                                       {tr('Font', '离线字体')}
                                     </label>
                                     <Select
@@ -1839,7 +1902,7 @@ export function StyleStudioPage() {
                                   </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-2 gap-2.5">
                                   <Slider
                                     label={tr('Font Size', '字号')}
                                     min={8}
@@ -1851,8 +1914,8 @@ export function StyleStudioPage() {
                                       v !== undefined && updateVisual({ labelFontSize: v })
                                     }
                                   />
-                                  <div className="space-y-1">
-                                    <label className="text-[11px] text-text-muted">
+                                  <div className="space-y-1.5">
+                                    <label className="text-xs text-text-secondary">
                                       {tr('Text Color', '文字色')}
                                     </label>
                                     <div className="flex items-center gap-1.5">
@@ -1873,14 +1936,14 @@ export function StyleStudioPage() {
                                   </div>
                                 </div>
 
-                                <div className="border-t border-border-subtle/70 pt-2 space-y-2">
+                                <div className="border-t border-border-subtle/70 pt-2.5 space-y-2.5">
                                   <Switch
                                     checked={visualConfig.haloEnabled}
                                     onCheckedChange={(v) => updateVisual({ haloEnabled: v })}
                                     label={tr('Text Halo', '描边光晕 (Halo)')}
                                   />
                                   {visualConfig.haloEnabled && (
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="grid grid-cols-2 gap-2.5">
                                       <div className="flex items-center gap-1.5">
                                         <ColorSwatchPicker
                                           size="sm"
@@ -1916,9 +1979,9 @@ export function StyleStudioPage() {
                         )}
 
                         {/* OGC 0.28 mm Scale Denominator Visibility */}
-                        <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-2.5 space-y-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="text-xs font-semibold text-text-primary">
+                        <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-3.5 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[13px] font-semibold text-text-primary">
                               {tr('Scale Visibility', '比例尺可见范围')}
                             </span>
                             <div className="flex items-center gap-1">
@@ -1985,9 +2048,9 @@ export function StyleStudioPage() {
                             }}
                           />
 
-                          <div className="grid grid-cols-2 gap-2">
-                            <div className="space-y-0.5">
-                              <label className="text-[10px] font-mono text-text-muted">
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div className="space-y-1">
+                              <label className="text-xs font-mono text-text-secondary">
                                 MinScale
                               </label>
                               <Input
@@ -2002,8 +2065,8 @@ export function StyleStudioPage() {
                                 }
                               />
                             </div>
-                            <div className="space-y-0.5">
-                              <label className="text-[10px] font-mono text-text-muted">
+                            <div className="space-y-1">
+                              <label className="text-xs font-mono text-text-secondary">
                                 MaxScale
                               </label>
                               <Input
@@ -2026,18 +2089,18 @@ export function StyleStudioPage() {
                 </div>
 
                 {/* Sticky Bottom Primary CTA: 保存并编译至 StyleIR */}
-                <div className="shrink-0 border-t border-border-subtle bg-bg-surface p-3 space-y-1.5">
+                <div className="shrink-0 border-t border-border-subtle bg-bg-surface p-4 space-y-2">
                   <Button
                     size="md"
                     variant="primary"
                     className="w-full gs-glow-accent font-semibold"
                     loading={saveMutation.isPending}
-                    leftIcon={<Save className="h-3.5 w-3.5" />}
+                    leftIcon={<Save className="h-4 w-4" />}
                     onClick={handleSaveAndCompile}
                   >
                     {tr('Save & Compile to StyleIR', '保存并编译至 StyleIR')}
                   </Button>
-                  <div className="flex items-center justify-between text-[10px] text-text-muted px-0.5">
+                  <div className="flex items-center justify-between text-xs text-text-muted px-0.5">
                     <span className="font-mono truncate">
                       {styleName} · {styleFormat}
                     </span>
@@ -2051,16 +2114,26 @@ export function StyleStudioPage() {
               </>
             ) : (
               /* Version History & One-Click Rollback inside Left Column */
-              <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5">
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
                 {!activeStyle ? (
-                  <div className="rounded-xl border border-dashed border-border-default bg-bg-surface p-6 text-center text-xs text-text-muted">
-                    {tr(
-                      'Save or select a style to view its version history and rollback points.',
-                      '请先保存或选择一个已有样式以查看历史版本与回滚记录。',
-                    )}
+                  <div className="rounded-xl border border-dashed border-border-default bg-bg-surface p-6 text-center space-y-3">
+                    <p className="text-sm text-text-secondary leading-relaxed">
+                      {tr(
+                        'Save or select a style to view its version history and rollback points.',
+                        '请先保存或选择一个已有样式以查看历史版本与回滚记录。',
+                      )}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+                      onClick={handleCreateSampleStyle}
+                    >
+                      {tr('Create Sample Style', '一键创建示例样式')}
+                    </Button>
                   </div>
                 ) : versionsCount === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border-default bg-bg-surface p-6 text-center text-xs text-text-muted">
+                  <div className="rounded-xl border border-dashed border-border-default bg-bg-surface p-6 text-center text-sm text-text-secondary">
                     {tr(
                       'No historical snapshots recorded yet. Saving edits automatically creates a version entry.',
                       '暂无历史版本快照，每次保存样式都会自动生成可回滚版本。',
@@ -2071,37 +2144,37 @@ export function StyleStudioPage() {
                     <div
                       key={ver.version}
                       className={cn(
-                        'rounded-xl border p-3 space-y-2 transition-colors',
+                        'rounded-xl border p-4 space-y-2.5 transition-colors',
                         inspectedVersion?.version === ver.version
                           ? 'border-accent bg-accent-soft/45'
                           : 'border-border-subtle bg-bg-surface hover:border-border-default',
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <Badge variant="default" className="font-mono">
                             v{ver.version}
                           </Badge>
-                          <Badge variant="secondary" className="text-[10px] font-mono">
+                          <Badge variant="secondary" className="text-xs font-mono">
                             {ver.source_format}
                           </Badge>
                         </div>
-                        <span className="text-[10px] text-text-muted tabular-nums shrink-0">
+                        <span className="text-xs text-text-muted tabular-nums shrink-0">
                           {formatRelativeTime(ver.created_at)}
                         </span>
                       </div>
 
                       {ver.author && (
-                        <div className="text-[11px] text-text-muted truncate">
+                        <div className="text-xs text-text-muted truncate">
                           {tr('Author:', '作者:')} {ver.author}
                         </div>
                       )}
 
                       {ver.comment && (
-                        <p className="text-xs text-text-secondary leading-snug">{ver.comment}</p>
+                        <p className="text-[13px] text-text-secondary leading-relaxed">{ver.comment}</p>
                       )}
 
-                      <div className="flex items-center justify-end gap-1.5 pt-1">
+                      <div className="flex items-center justify-end gap-2 pt-1">
                         <Button
                           size="xs"
                           variant="ghost"
@@ -2119,7 +2192,7 @@ export function StyleStudioPage() {
                           size="xs"
                           variant="secondary"
                           loading={rollbackMutation.isPending}
-                          leftIcon={<RotateCcw className="h-3 w-3" />}
+                          leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
                           onClick={() =>
                             rollbackMutation.mutate({
                               id: activeStyle.id,
@@ -2133,7 +2206,7 @@ export function StyleStudioPage() {
                       </div>
 
                       {inspectedVersion?.version === ver.version && (
-                        <pre className="max-h-52 overflow-auto rounded-lg gs-code-surface p-2 text-[11px] leading-relaxed">
+                        <pre className="max-h-56 overflow-auto rounded-lg gs-code-surface p-3 text-xs leading-relaxed">
                           {ver.raw_content}
                         </pre>
                       )}
@@ -2155,14 +2228,14 @@ export function StyleStudioPage() {
             )}
           >
             {/* Center Top Segmented Tab Bar + SLD ↔ MapLibre Conversion Shortcut */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-3 py-2 shrink-0">
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                <div className="inline-flex items-center rounded-lg bg-bg-panel p-0.5 border border-border-subtle">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface px-4 py-2.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <div className="inline-flex items-center rounded-lg bg-bg-panel p-1 border border-border-subtle">
                   <button
                     type="button"
                     onClick={() => handleFormatTabClick('SLD')}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all cursor-pointer',
+                      'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[13px] font-medium transition-all cursor-pointer',
                       isSldMode
                         ? 'bg-bg-surface text-text-primary shadow-xs'
                         : 'text-text-muted hover:text-text-primary',
@@ -2175,7 +2248,7 @@ export function StyleStudioPage() {
                     type="button"
                     onClick={() => handleFormatTabClick('MAPLIBRE_JSON')}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all cursor-pointer',
+                      'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[13px] font-medium transition-all cursor-pointer',
                       !isSldMode
                         ? 'bg-bg-surface text-text-primary shadow-xs'
                         : 'text-text-muted hover:text-text-primary',
@@ -2188,14 +2261,14 @@ export function StyleStudioPage() {
 
                 {/* Inline SLD 1.1 / 1.0 Version Pill */}
                 {isSldMode && (
-                  <div className="inline-flex items-center rounded-md border border-border-subtle bg-bg-panel p-0.5 text-[10px] font-mono">
+                  <div className="inline-flex items-center rounded-md border border-border-subtle bg-bg-panel p-0.5 text-xs font-mono">
                     {(['SLD_11', 'SLD_10'] as const).map((ver) => (
                       <button
                         key={ver}
                         type="button"
                         onClick={() => handleSldVersionToggle(ver)}
                         className={cn(
-                          'rounded px-1.5 py-0.5 transition-colors cursor-pointer',
+                          'rounded px-2 py-0.5 transition-colors cursor-pointer',
                           styleFormat === ver
                             ? 'bg-accent-soft text-accent font-semibold'
                             : 'text-text-muted hover:text-text-primary',
@@ -2210,10 +2283,10 @@ export function StyleStudioPage() {
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="subtle"
                   loading={convertMutation.isPending}
-                  leftIcon={<ArrowRightLeft className="h-3 w-3" />}
+                  leftIcon={<ArrowRightLeft className="h-3.5 w-3.5" />}
                   onClick={() => {
                     const target: StyleFormat = isSldMode ? 'MAPLIBRE_JSON' : lastSldVersion;
                     setConvertTarget(target);
@@ -2233,30 +2306,30 @@ export function StyleStudioPage() {
                   onClick={() => setExpandedPane((p) => (p === 'code' ? null : 'code'))}
                 >
                   {expandedPane === 'code' ? (
-                    <Minimize2 className="h-3.5 w-3.5" />
+                    <Minimize2 className="h-4 w-4" />
                   ) : (
-                    <Maximize2 className="h-3.5 w-3.5" />
+                    <Maximize2 className="h-4 w-4" />
                   )}
                 </Button>
               </div>
             </div>
 
             {/* Editor Sub-status Strip */}
-            <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-bg-panel/60 px-3 py-1 text-[11px] shrink-0">
+            <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-bg-panel/60 px-4 py-1.5 text-xs shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-mono text-text-secondary truncate">
                   {styleFormat === 'MAPLIBRE_JSON' ? 'JSON · MapLibre v8' : `XML · ${styleFormat}`}
                 </span>
                 <span className="text-text-subtle">·</span>
-                <span className="font-mono text-[10px] text-text-muted">
+                <span className="font-mono text-xs text-text-muted">
                   {globalTheme === 'dark' ? 'geoserver-dark' : 'geoserver-light'}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Badge variant={errorCount > 0 ? 'destructive' : 'success'} className="text-[10px] py-0">
+              <div className="flex items-center gap-2 shrink-0">
+                <Badge variant={errorCount > 0 ? 'destructive' : 'success'} className="text-xs">
                   {errorCount} err
                 </Badge>
-                <Badge variant={warnCount > 0 ? 'warning' : 'secondary'} className="text-[10px] py-0">
+                <Badge variant={warnCount > 0 ? 'warning' : 'secondary'} className="text-xs">
                   {warnCount} warn
                 </Badge>
                 <button
@@ -2268,9 +2341,9 @@ export function StyleStudioPage() {
                   className="rounded p-1 text-text-muted hover:bg-bg-hover hover:text-text-primary transition-colors cursor-pointer"
                 >
                   {copiedUrlKey === 'code' ? (
-                    <Check className="h-3 w-3 text-status-ok" />
+                    <Check className="h-3.5 w-3.5 text-status-ok" />
                   ) : (
-                    <Copy className="h-3 w-3" />
+                    <Copy className="h-3.5 w-3.5" />
                   )}
                 </button>
               </div>
@@ -2280,7 +2353,7 @@ export function StyleStudioPage() {
             <div className="flex-1 min-h-[240px] relative overflow-hidden bg-bg-surface">
               <Suspense
                 fallback={
-                  <div className="flex h-full items-center justify-center text-xs text-text-muted">
+                  <div className="flex h-full items-center justify-center text-sm text-text-muted">
                     {tr('Loading offline Monaco Editor...', '正在加载离线 Monaco 编辑器...')}
                   </div>
                 }
@@ -2303,11 +2376,11 @@ export function StyleStudioPage() {
 
             {/* Compact Live Diagnostics Strip */}
             {diagnostics.length > 0 && (
-              <div className="shrink-0 max-h-24 overflow-y-auto border-t border-border-subtle bg-bg-surface px-3 py-1.5 space-y-1">
+              <div className="shrink-0 max-h-28 overflow-y-auto border-t border-border-subtle bg-bg-surface px-4 py-2 space-y-1.5">
                 {diagnostics.map((d, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start gap-2 text-[11px] font-mono leading-snug"
+                    className="flex items-start gap-2 text-xs font-mono leading-snug"
                   >
                     <Badge
                       variant={
@@ -2317,7 +2390,7 @@ export function StyleStudioPage() {
                             ? 'warning'
                             : 'info'
                       }
-                      className="text-[9px] py-0 shrink-0"
+                      className="text-xs shrink-0"
                     >
                       L{d.line ?? 1}:{d.column ?? 1}
                     </Badge>
@@ -2328,26 +2401,26 @@ export function StyleStudioPage() {
             )}
 
             {/* Bottom StyleIR Conversion Loss Report (B5) */}
-            <div className="shrink-0 border-t border-border-subtle bg-bg-panel/80 p-2.5">
+            <div className="shrink-0 border-t border-border-subtle bg-bg-panel/80 p-3.5">
               {conversionReport ? (
                 conversionReport.lossy ? (
                   /* Prominent Amber StyleIR Conversion Loss Card (B5) */
-                  <div className="rounded-xl border border-status-warn/45 bg-status-warn-soft p-3 space-y-2 shadow-xs">
+                  <div className="rounded-xl border border-status-warn/45 bg-status-warn-soft p-4 space-y-2.5 shadow-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <FileWarning className="h-4 w-4 text-status-warn shrink-0" />
-                        <span className="text-xs font-semibold text-text-primary truncate">
+                        <span className="text-sm font-semibold text-text-primary truncate">
                           {tr(
                             'StyleIR Conversion Loss Report (B5)',
                             'StyleIR 转换损失报告（B5）',
                           )}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Badge variant="destructive" className="font-mono text-[10px]">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Badge variant="destructive" className="font-mono text-xs">
                           {lostCount} lost
                         </Badge>
-                        <Badge variant="warning" className="font-mono text-[10px]">
+                        <Badge variant="warning" className="font-mono text-xs">
                           {approxCount} approx
                         </Badge>
                         <Button
@@ -2389,7 +2462,7 @@ export function StyleStudioPage() {
                             )
                           }
                         >
-                          <Copy className="h-3 w-3" />
+                          <Copy className="h-3.5 w-3.5" />
                         </Button>
                         <Button
                           size="icon-sm"
@@ -2397,17 +2470,17 @@ export function StyleStudioPage() {
                           title={tr('Dismiss', '关闭提示')}
                           onClick={() => setConversionReport(null)}
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-[10px] font-mono text-text-secondary">
-                      <Badge variant="secondary" className="font-mono text-[10px] py-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-text-secondary">
+                      <Badge variant="secondary" className="font-mono text-xs">
                         {conversionReport.source_format}
                       </Badge>
                       <span>→</span>
-                      <Badge variant="default" className="font-mono text-[10px] py-0">
+                      <Badge variant="default" className="font-mono text-xs">
                         {conversionReport.target_format}
                       </Badge>
                       <span className="text-text-muted ml-1">
@@ -2418,11 +2491,11 @@ export function StyleStudioPage() {
                       </span>
                     </div>
 
-                    <div className="max-h-32 overflow-y-auto space-y-1.5 pr-0.5">
+                    <div className="max-h-36 overflow-y-auto space-y-2 pr-0.5">
                       {conversionReport.issues.map((issue, idx) => (
                         <div
                           key={idx}
-                          className="flex items-start gap-2 rounded-lg border border-status-warn/25 bg-bg-surface/90 p-2 text-xs"
+                          className="flex items-start gap-2.5 rounded-lg border border-status-warn/25 bg-bg-surface/90 p-2.5 text-xs"
                         >
                           <Badge
                             variant={
@@ -2432,19 +2505,19 @@ export function StyleStudioPage() {
                                   ? 'warning'
                                   : 'info'
                             }
-                            className="text-[9px] py-0 uppercase shrink-0"
+                            className="text-xs uppercase shrink-0"
                           >
                             {issue.severity}
                           </Badge>
-                          <div className="min-w-0 flex-1">
-                            <div className="font-mono text-[11px] font-semibold text-text-primary">
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="font-mono text-xs font-semibold text-text-primary">
                               {issue.element}
                             </div>
-                            <div className="text-[11px] text-text-secondary leading-snug">
+                            <div className="text-xs text-text-secondary leading-relaxed">
                               {issue.message}
                             </div>
                             {issue.suggestion && (
-                              <div className="text-[10px] text-accent mt-0.5">
+                              <div className="text-xs text-accent">
                                 {tr('Tip: ', '建议: ')}
                                 {issue.suggestion}
                               </div>
@@ -2456,19 +2529,19 @@ export function StyleStudioPage() {
                   </div>
                 ) : (
                   /* Lossless Exact Conversion Confirmation Card */
-                  <div className="rounded-xl border border-status-ok/35 bg-status-ok-soft px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <CheckCircle2 className="h-4 w-4 text-status-ok shrink-0" />
+                  <div className="rounded-xl border border-status-ok/35 bg-status-ok-soft px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <CheckCircle2 className="h-4.5 w-4.5 text-status-ok shrink-0" />
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-text-primary">
+                        <div className="text-sm font-semibold text-text-primary">
                           {tr('Exact Lossless StyleIR Conversion', 'StyleIR 100% 等价无损转换')}
                         </div>
-                        <div className="text-[10px] font-mono text-text-secondary">
+                        <div className="text-xs font-mono text-text-secondary">
                           {conversionReport.source_format} → {conversionReport.target_format}
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       <Button
                         size="xs"
                         variant="subtle"
@@ -2495,16 +2568,16 @@ export function StyleStudioPage() {
                         variant="ghost"
                         onClick={() => setConversionReport(null)}
                       >
-                        <X className="h-3 w-3" />
+                        <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   </div>
                 )
               ) : (
                 /* Idle B5 StyleIR Audit Strip */
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border-default bg-bg-surface/80 px-3 py-1.5">
-                  <div className="flex items-center gap-1.5 text-[11px] text-text-muted min-w-0">
-                    <FileWarning className="h-3.5 w-3.5 text-status-warn shrink-0" />
+                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-dashed border-border-default bg-bg-surface/80 px-3.5 py-2.5">
+                  <div className="flex items-center gap-2 text-xs text-text-secondary min-w-0">
+                    <FileWarning className="h-4 w-4 text-status-warn shrink-0" />
                     <span className="truncate">
                       {tr(
                         'Audit SLD ↔ MapLibre StyleIR conversion fidelity (B5).',
@@ -2512,10 +2585,10 @@ export function StyleStudioPage() {
                       )}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     <Select
                       size="sm"
-                      className="w-32 h-6 text-[11px]"
+                      className="w-40"
                       value={convertTarget}
                       onValueChange={(v) => setConvertTarget(v as StyleFormat)}
                       options={[
@@ -2525,10 +2598,10 @@ export function StyleStudioPage() {
                       ]}
                     />
                     <Button
-                      size="xs"
+                      size="sm"
                       variant="outline"
                       loading={convertMutation.isPending}
-                      leftIcon={<ArrowRightLeft className="h-3 w-3" />}
+                      leftIcon={<ArrowRightLeft className="h-3.5 w-3.5" />}
                       onClick={() =>
                         convertMutation.mutate({ target: convertTarget, applyOnSuccess: false })
                       }
@@ -2546,20 +2619,20 @@ export function StyleStudioPage() {
           {/* ================================================================ */}
           <section
             className={cn(
-              '@container flex flex-col bg-bg-canvas p-3 gap-3 @[780px]:h-full @[780px]:min-h-0 @[780px]:overflow-y-auto',
+              '@container flex flex-col bg-bg-canvas p-4 gap-4 @[780px]:h-full @[780px]:min-h-0 @[780px]:overflow-y-auto',
               expandedPane === 'preview' && 'h-full min-h-0 overflow-y-auto',
               expandedPane === 'code' && 'hidden',
             )}
           >
             {/* TOP CARD: Authoritative Server Real-Time Render Preview */}
             <div className="rounded-xl border border-border-subtle bg-bg-surface shadow-xs overflow-hidden flex flex-col shrink-0">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 py-2">
-                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-semibold text-text-primary">
+              <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className="text-sm font-semibold text-text-primary truncate">
                     {tr('Authoritative Server Preview', '权威服务端实时渲染预览')}
                   </span>
                   {previewEngine === 'server-wms' ? (
-                    <Badge variant="success" dot className="font-mono tabular-nums text-[10px]">
+                    <Badge variant="success" dot className="font-mono tabular-nums text-xs shrink-0">
                       tiny-skia WMS
                       {wmsLoading
                         ? ' · ...'
@@ -2568,7 +2641,7 @@ export function StyleStudioPage() {
                           : ' · live'}
                     </Badge>
                   ) : (
-                    <Badge variant="warning" dot className="text-[10px]">
+                    <Badge variant="warning" dot className="text-xs shrink-0">
                       {tr('Vector Approx', '矢量近似预览')}
                     </Badge>
                   )}
@@ -2586,19 +2659,19 @@ export function StyleStudioPage() {
                     onClick={() => setExpandedPane((p) => (p === 'preview' ? null : 'preview'))}
                   >
                     {expandedPane === 'preview' ? (
-                      <Minimize2 className="h-3.5 w-3.5" />
+                      <Minimize2 className="h-4 w-4" />
                     ) : (
-                      <Maximize2 className="h-3.5 w-3.5" />
+                      <Maximize2 className="h-4 w-4" />
                     )}
                   </Button>
                 </div>
               </div>
 
               {/* Layer & Engine Mode Sub-bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-panel/60 px-3 py-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border-subtle bg-bg-panel/60 px-4 py-2">
                 <Select
                   size="sm"
-                  className="w-40 flex-1 min-w-[130px]"
+                  className="w-44 flex-1 min-w-[140px]"
                   value={effectivePreviewLayer}
                   placeholder={tr('Preview layer...', '选择预览图层...')}
                   onValueChange={setPreviewLayerName}
@@ -2614,26 +2687,26 @@ export function StyleStudioPage() {
                     type="button"
                     onClick={() => setPreviewEngine('server-wms')}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                      'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                       previewEngine === 'server-wms'
                         ? 'bg-accent text-text-inverse shadow-2xs'
                         : 'text-text-muted hover:text-text-primary',
                     )}
                   >
-                    <Server className="h-3 w-3" />
+                    <Server className="h-3.5 w-3.5" />
                     <span>{tr('WMS', '权威 WMS')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewEngine('vector-approx')}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                      'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                       previewEngine === 'vector-approx'
                         ? 'bg-accent text-text-inverse shadow-2xs'
                         : 'text-text-muted hover:text-text-primary',
                     )}
                   >
-                    <Layers className="h-3 w-3" />
+                    <Layers className="h-3.5 w-3.5" />
                     <span>{tr('Vector', '矢量')}</span>
                   </button>
                 </div>
@@ -2643,28 +2716,28 @@ export function StyleStudioPage() {
               <div
                 className={cn(
                   'relative w-full gs-map-backdrop flex items-center justify-center overflow-hidden',
-                  expandedPane === 'preview' ? 'h-[440px]' : 'h-[260px] @[420px]:h-[290px]',
+                  expandedPane === 'preview' ? 'h-[440px]' : 'h-[280px] @[420px]:h-[310px]',
                 )}
               >
                 {/* Floating Top-Left HUD Status */}
-                <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex flex-wrap items-center gap-1.5">
+                <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
                   {previewEngine === 'vector-approx' && (
-                    <div className="gs-glass-hud rounded-full px-2.5 py-0.5 text-[10px] font-medium text-status-warn flex items-center gap-1">
-                      <AlertTriangle className="h-3 w-3 shrink-0" />
+                    <div className="gs-glass-hud rounded-full px-3 py-1 text-xs font-medium text-status-warn flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                       <span>
                         {tr('Client approx — Server WMS is authoritative', '客户端近似 — 以服务端 WMS 为准')}
                       </span>
                     </div>
                   )}
                   {(dirty || visualDirty) && (
-                    <div className="gs-glass-hud rounded-full px-2.5 py-0.5 text-[10px] font-medium text-status-warn">
+                    <div className="gs-glass-hud rounded-full px-3 py-1 text-xs font-medium text-status-warn">
                       {tr('Save to refresh server render', '保存后刷新权威出图')}
                     </div>
                   )}
                 </div>
 
                 {/* Floating Top-Right Glass HUD Map Controls */}
-                <div className="absolute top-2.5 right-2.5 z-10 gs-glass-hud rounded-lg p-0.5 flex items-center gap-0.5">
+                <div className="absolute top-3 right-3 z-10 gs-glass-hud rounded-lg p-1 flex items-center gap-0.5">
                   {previewEngine === 'server-wms' && (
                     <>
                       <Button
@@ -2732,36 +2805,47 @@ export function StyleStudioPage() {
                       className="max-h-full max-w-full object-contain drop-shadow-sm"
                     />
                   ) : (
-                    <div className="gs-glass-hud rounded-xl px-4 py-3 text-center max-w-xs space-y-2">
-                      <div className="text-xs font-medium text-text-primary">
+                    <div className="gs-glass-hud rounded-2xl px-6 py-5 text-center max-w-sm space-y-3">
+                      <div className="text-sm font-semibold text-text-primary">
                         {wmsImgError
                           ? tr('WMS Preview Unavailable', 'WMS 预览暂不可达')
-                          : tr('No Preview Layer Selected', '尚未选择预览图层')}
+                          : tr('No Layers to Preview Yet', '还没有可供预览的图层')}
                       </div>
-                      <p className="text-[11px] text-text-muted leading-snug">
+                      <p className="text-xs text-text-secondary leading-relaxed">
                         {wmsImgError
                           ? tr(
                               'Ensure the layer & style are published on the active server, then retry.',
                               '请确认图层与样式已发布至当前实例，或点击重试刷新。',
                             )
                           : tr(
-                              'Select a published layer above to render an authoritative tiny-skia WMS preview.',
-                              '请在上方选择一个已发布图层以实时预览服务端 tiny-skia WMS 权威出图。',
+                              'Import local spatial data first, then select a layer above to preview real-time server WMS rendering.',
+                              '请先导入空间数据并发布图层，即可在此实时预览服务端 tiny-skia WMS 权威出图。',
                             )}
                       </p>
-                      {wmsImgError && (
-                        <Button
-                          size="xs"
-                          variant="subtle"
-                          leftIcon={<RefreshCw className="h-3 w-3" />}
-                          onClick={() => {
-                            setWmsImgError(false);
-                            setPreviewNonce((n) => n + 1);
-                          }}
-                        >
-                          {tr('Retry WMS', '重试出图')}
-                        </Button>
-                      )}
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        {wmsImgError ? (
+                          <Button
+                            size="sm"
+                            variant="subtle"
+                            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+                            onClick={() => {
+                              setWmsImgError(false);
+                              setPreviewNonce((n) => n + 1);
+                            }}
+                          >
+                            {tr('Retry WMS', '重试出图')}
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            leftIcon={<Upload className="h-3.5 w-3.5" />}
+                            onClick={() => navigate('/import')}
+                          >
+                            {tr('Import Spatial Data', '导入空间数据')}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   )
                 ) : (
@@ -2772,22 +2856,22 @@ export function StyleStudioPage() {
                 )}
 
                 {/* Floating Bottom-Right BBOX Glass Pill */}
-                <div className="pointer-events-none absolute bottom-2 right-2 z-10 gs-glass-hud rounded-md px-2 py-0.5 font-mono text-[10px] text-text-secondary tabular-nums">
+                <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-10 gs-glass-hud rounded-md px-2.5 py-1 font-mono text-xs text-text-secondary tabular-nums">
                   BBOX: {previewBbox.map((v) => v.toFixed(2)).join(', ')}
                 </div>
               </div>
             </div>
 
             {/* MIDDLE SIDE-BY-SIDE CARDS: Real GetLegendGraphic Card + Aux Render Params Card */}
-            <div className="grid grid-cols-1 @[340px]:grid-cols-2 gap-3 shrink-0">
+            <div className="grid grid-cols-1 @[520px]:grid-cols-2 gap-4 shrink-0">
               {/* Real GetLegendGraphic Legend Card (with soft light backing for dark mode readability!) */}
-              <div className="rounded-xl border border-border-subtle bg-bg-surface p-3 shadow-xs flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-xs font-semibold text-text-primary truncate">
+              <div className="rounded-xl border border-border-subtle bg-bg-surface p-4 shadow-xs flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-text-primary truncate">
                     {tr('GetLegendGraphic', '真实图例预览')}
                   </span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Badge variant="outline" className="font-mono text-[9px] py-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Badge variant="outline" className="font-mono text-xs">
                       WMS 1.3.0
                     </Badge>
                     <button
@@ -2795,7 +2879,7 @@ export function StyleStudioPage() {
                       onClick={() =>
                         setLegendViewMode((m) => (m === 'server' ? 'draft' : 'server'))
                       }
-                      className="rounded px-1.5 py-0.5 text-[10px] font-medium text-accent hover:bg-accent-soft transition-colors cursor-pointer"
+                      className="rounded px-2 py-0.5 text-xs font-medium text-accent hover:bg-accent-soft transition-colors cursor-pointer"
                       title={tr('Toggle server legend / draft swatches', '切换服务端图例 / 草稿色标')}
                     >
                       {legendViewMode === 'server' ? tr('Draft', '草稿') : tr('WMS', '真实')}
@@ -2805,7 +2889,7 @@ export function StyleStudioPage() {
 
                 {legendViewMode === 'server' && serverLegendUrl && !legendError ? (
                   /* CRITICAL: Light inner surface ensures transparent black-text legend PNGs remain crystal clear in Dark Mode */
-                  <div className="bg-white/95 dark:bg-slate-50 rounded-lg p-2 border border-border-subtle flex items-center justify-center min-h-[96px] flex-1">
+                  <div className="bg-white/95 dark:bg-slate-50 rounded-lg p-3 border border-border-subtle flex items-center justify-center min-h-[104px] flex-1">
                     <img
                       src={serverLegendUrl}
                       alt="Server GetLegendGraphic Legend"
@@ -2814,9 +2898,9 @@ export function StyleStudioPage() {
                     />
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-border-subtle bg-bg-panel/70 p-2.5 space-y-1.5 flex-1">
+                  <div className="rounded-lg border border-border-subtle bg-bg-panel/70 p-3 space-y-2 flex-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                      <span className="text-xs font-medium text-text-muted">
                         {tr('Draft Swatches', '草稿色标')}
                       </span>
                       {legendError && (
@@ -2827,18 +2911,18 @@ export function StyleStudioPage() {
                             setLegendViewMode('server');
                             setPreviewNonce((n) => n + 1);
                           }}
-                          className="text-[10px] text-accent hover:underline cursor-pointer"
+                          className="text-xs text-accent hover:underline cursor-pointer"
                         >
                           {tr('Retry WMS', '重试图例')}
                         </button>
                       )}
                     </div>
                     {thematicRules.length > 0 && visualConfig.symbolizerKind !== 'raster' ? (
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         {thematicRules.slice(0, 5).map((r) => (
-                          <div key={r.id} className="flex items-center gap-2 text-[11px]">
+                          <div key={r.id} className="flex items-center gap-2 text-xs">
                             <span
-                              className="h-3 w-4 rounded-sm border border-border-strong shrink-0"
+                              className="h-3.5 w-4.5 rounded-sm border border-border-strong shrink-0"
                               style={{ backgroundColor: r.color }}
                             />
                             <span className="text-text-secondary truncate">{r.label}</span>
@@ -2846,11 +2930,11 @@ export function StyleStudioPage() {
                         ))}
                       </div>
                     ) : visualConfig.symbolizerKind === 'raster' ? (
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         {visualConfig.rasterStops.slice(0, 5).map((s) => (
-                          <div key={s.id} className="flex items-center gap-2 text-[11px]">
+                          <div key={s.id} className="flex items-center gap-2 text-xs">
                             <span
-                              className="h-3 w-4 rounded-sm border border-border-strong shrink-0"
+                              className="h-3.5 w-4.5 rounded-sm border border-border-strong shrink-0"
                               style={{ backgroundColor: s.color }}
                             />
                             <span className="text-text-secondary truncate">
@@ -2883,39 +2967,47 @@ export function StyleStudioPage() {
               </div>
 
               {/* Auxiliary Preview & StyleIR Parameter Card */}
-              <div className="rounded-xl border border-border-subtle bg-bg-surface p-3 shadow-xs flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-xs font-semibold text-text-primary truncate">
+              <div className="rounded-xl border border-border-subtle bg-bg-surface p-4 shadow-xs flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-text-primary truncate">
                     {tr('Render Parameters', '渲染与 StyleIR 参数')}
                   </span>
-                  <Badge variant="sync" className="text-[9px] py-0 font-mono">
+                  <Badge variant="sync" className="text-xs font-mono shrink-0">
                     IR v1
                   </Badge>
                 </div>
 
-                <div className="space-y-1.5 text-[11px] flex-1">
-                  <div className="flex items-center justify-between gap-2 rounded-md bg-bg-panel/70 px-2 py-1">
-                    <span className="text-text-muted">{tr('Engine', '引擎')}</span>
-                    <span className="font-mono text-text-primary truncate">
+                <div className="space-y-2 text-xs flex-1">
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-bg-panel/70 px-3 py-1.5">
+                    <span className="text-text-muted shrink-0 whitespace-nowrap">
+                      {tr('Engine', '引擎')}
+                    </span>
+                    <span className="font-mono text-text-primary truncate text-right">
                       {previewEngine === 'server-wms' ? 'tiny-skia (AA)' : 'MapLibre GL'}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 rounded-md bg-bg-panel/70 px-2 py-1">
-                    <span className="text-text-muted">{tr('Symbolizer', '符号')}</span>
-                    <span className="font-mono text-text-primary truncate">
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-bg-panel/70 px-3 py-1.5">
+                    <span className="text-text-muted shrink-0 whitespace-nowrap">
+                      {tr('Symbolizer', '符号')}
+                    </span>
+                    <span className="font-mono text-text-primary truncate text-right">
                       {visualConfig.symbolizerKind}
                       {effectivePattern !== 'none' ? ` + ${effectivePattern}` : ''}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 rounded-md bg-bg-panel/70 px-2 py-1">
-                    <span className="text-text-muted">{tr('Thematic', '分级')}</span>
-                    <span className="font-mono text-text-primary truncate tabular-nums">
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-bg-panel/70 px-3 py-1.5">
+                    <span className="text-text-muted shrink-0 whitespace-nowrap">
+                      {tr('Thematic', '分级')}
+                    </span>
+                    <span className="font-mono text-text-primary truncate tabular-nums text-right">
                       {thematicMethod} · {thematicRules.length}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 rounded-md bg-bg-panel/70 px-2 py-1">
-                    <span className="text-text-muted">{tr('Scale', '比例尺')}</span>
-                    <span className="font-mono text-[10px] text-text-secondary truncate tabular-nums">
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-bg-panel/70 px-3 py-1.5">
+                    <span className="text-text-muted shrink-0 whitespace-nowrap">
+                      {tr('Scale', '比例尺')}
+                    </span>
+                    <span className="font-mono text-xs text-text-secondary truncate tabular-nums text-right">
                       {formatScaleDenominator(visualConfig.minScaleDenominator).replace(
                         ' (Unbounded)',
                         '',
@@ -2923,9 +3015,11 @@ export function StyleStudioPage() {
                       – {formatScaleDenominator(visualConfig.maxScaleDenominator)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 rounded-md bg-bg-panel/70 px-2 py-1">
-                    <span className="text-text-muted">{tr('Output', '输出')}</span>
-                    <span className="font-mono text-[10px] text-text-secondary tabular-nums">
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-bg-panel/70 px-3 py-1.5">
+                    <span className="text-text-muted shrink-0 whitespace-nowrap">
+                      {tr('Output', '输出')}
+                    </span>
+                    <span className="font-mono text-xs text-text-secondary tabular-nums text-right">
                       EPSG:4326 · 768×480
                     </span>
                   </div>
@@ -2934,13 +3028,13 @@ export function StyleStudioPage() {
             </div>
 
             {/* BOTTOM BAR: Protocol URL One-Click Copy Strip */}
-            <div className="rounded-xl border border-border-subtle bg-bg-surface p-2.5 shadow-xs space-y-2 shrink-0">
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary">
+            <div className="rounded-xl border border-border-subtle bg-bg-surface p-3.5 shadow-xs space-y-2.5 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-text-secondary">
                   <Link2 className="h-3.5 w-3.5 text-accent shrink-0" />
                   <span>{tr('Protocol URLs', 'OGC 协议端点')}</span>
                 </div>
-                <div className="inline-flex items-center rounded-md bg-bg-panel p-0.5 border border-border-subtle">
+                <div className="inline-flex items-center rounded-lg bg-bg-panel p-0.5 border border-border-subtle">
                   {(
                     [
                       { id: 'getmap', label: 'GetMap' },
@@ -2954,7 +3048,7 @@ export function StyleStudioPage() {
                       type="button"
                       onClick={() => setProtocolTab(t.id)}
                       className={cn(
-                        'rounded px-1.5 py-0.5 text-[10px] font-mono transition-colors cursor-pointer',
+                        'rounded-md px-2 py-1 text-xs font-mono transition-colors cursor-pointer',
                         protocolTab === t.id
                           ? 'bg-bg-surface text-accent font-semibold shadow-2xs'
                           : 'text-text-muted hover:text-text-primary',
@@ -2966,18 +3060,18 @@ export function StyleStudioPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-input px-2.5 py-1.5">
-                <code className="flex-1 min-w-0 truncate font-mono text-[11px] text-text-secondary select-all">
+              <div className="flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-input px-3 py-2">
+                <code className="flex-1 min-w-0 truncate font-mono text-xs text-text-secondary select-all">
                   {activeProtocolUrl}
                 </code>
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="subtle"
                   leftIcon={
                     copiedUrlKey === protocolTab ? (
-                      <Check className="h-3 w-3 text-status-ok" />
+                      <Check className="h-3.5 w-3.5 text-status-ok" />
                     ) : (
-                      <Copy className="h-3 w-3" />
+                      <Copy className="h-3.5 w-3.5" />
                     )
                   }
                   onClick={() =>
@@ -3032,9 +3126,9 @@ export function StyleStudioPage() {
               });
             }}
           >
-            <DialogBody className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-text-secondary">
+            <DialogBody className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-medium text-text-secondary">
                   {tr('Style Name', '样式名称')} *
                 </label>
                 <Input
@@ -3044,8 +3138,8 @@ export function StyleStudioPage() {
                   onChange={(e) => setNewStyleName(e.target.value)}
                 />
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-text-secondary">
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-medium text-text-secondary">
                   {tr('Format', '样式格式')}
                 </label>
                 <Select
@@ -3058,8 +3152,8 @@ export function StyleStudioPage() {
                   ]}
                 />
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-text-secondary">
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-medium text-text-secondary">
                   {tr('Workspace Scope', '所属工作区')}
                 </label>
                 <Select

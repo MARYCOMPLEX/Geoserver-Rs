@@ -76,10 +76,10 @@ interface PathRemapRow {
 }
 
 const MIGRATION_STEPS = [
-  { num: 1, title: 'Select Directory', subtitle: 'Legacy data_dir' },
-  { num: 2, title: 'Paths & Keystore', subtitle: 'MIG-12 / MIG-04' },
-  { num: 3, title: 'Dry-Run Inspection', subtitle: 'Zero-Mutation Check' },
-  { num: 4, title: 'Atomic Commit', subtitle: 'Catalog Persist' },
+  { num: 1, title: '选择旧版目录', subtitle: 'Legacy data_dir' },
+  { num: 2, title: '路径映射与密钥', subtitle: 'MIG-12 / MIG-04' },
+  { num: 3, title: '预检试运行', subtitle: '只读零写入核验' },
+  { num: 4, title: '正式原子提交', subtitle: '写入目录持久化' },
 ] as const;
 
 function resolveCanonicalCount(
@@ -170,11 +170,11 @@ export function MigrationPage() {
 
     return {
       core: [
-        { key: 'workspaces', label: 'Workspaces', count: ws.value, icon: Folder },
-        { key: 'stores', label: 'Stores', count: st.value, icon: Database },
-        { key: 'layers', label: 'Layers', count: ly.value, icon: Layers },
-        { key: 'styles', label: 'Styles', count: sy.value, icon: Palette },
-        { key: 'acl', label: 'ACL', count: ac.value, icon: ShieldCheck },
+        { key: 'workspaces', label: '工作区 Workspaces', count: ws.value, icon: Folder },
+        { key: 'stores', label: '数据源 Stores', count: st.value, icon: Database },
+        { key: 'layers', label: '图层 Layers', count: ly.value, icon: Layers },
+        { key: 'styles', label: '样式 Styles', count: sy.value, icon: Palette },
+        { key: 'acl', label: '权限规则 ACL', count: ac.value, icon: ShieldCheck },
       ],
       extras,
       total: Object.values(counts).reduce((sum, n) => sum + n, 0),
@@ -184,19 +184,19 @@ export function MigrationPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="Legacy GeoServer data_dir Migration Wizard"
-        subtitle="Clean-room parser for legacy XML catalogs, SLD styles, GWC gridsets, security properties, and keystore credentials with dry-run diagnostics (MIG-01..14)."
-        icon={<ArrowRightLeft className="h-4 w-4" />}
+        title="旧版 GeoServer 数据目录迁移向导"
+        subtitle="净室只读解析旧版 XML 目录、SLD 样式、切片网格、安全配置与密钥库，先预检诊断再原子提交（MIG-01..14）。"
+        icon={<ArrowRightLeft className="h-5 w-5" />}
         badge={
           <Badge variant={dryRun ? 'success' : 'warning'} dot>
-            {dryRun ? 'Dry-Run Pre-Flight' : 'Live Atomic Commit'}
+            {dryRun ? '预检模式（零写入）' : '正式原子提交'}
           </Badge>
         }
       />
 
       {/* 4-Step Wizard Progress Bar */}
-      <div className="shrink-0 border-b border-border-subtle bg-bg-surface/90 px-4 py-3">
-        <div className="mx-auto max-w-5xl grid grid-cols-2 md:grid-cols-4 gap-2.5">
+      <div className="shrink-0 border-b border-border-subtle bg-bg-surface/90 px-6 py-4">
+        <div className="mx-auto max-w-6xl grid grid-cols-2 md:grid-cols-4 gap-4">
           {MIGRATION_STEPS.map((st) => {
             const isCompleted = activeStep > st.num;
             const isCurrent = activeStep === st.num;
@@ -204,7 +204,7 @@ export function MigrationPage() {
               <div
                 key={st.num}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-xl border px-3 py-2 transition-colors',
+                  'flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors',
                   isCompleted
                     ? 'border-status-ok/35 bg-status-ok-soft/40'
                     : isCurrent
@@ -214,7 +214,7 @@ export function MigrationPage() {
               >
                 <div
                   className={cn(
-                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-mono font-bold',
+                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-mono font-bold',
                     isCompleted
                       ? 'bg-status-ok text-text-inverse'
                       : isCurrent
@@ -222,12 +222,12 @@ export function MigrationPage() {
                         : 'bg-bg-elevated text-text-muted border border-border-default',
                   )}
                 >
-                  {isCompleted ? <Check className="h-3.5 w-3.5" /> : st.num}
+                  {isCompleted ? <Check className="h-4 w-4" /> : st.num}
                 </div>
                 <div className="min-w-0">
                   <div
                     className={cn(
-                      'text-xs font-semibold truncate',
+                      'text-sm font-semibold truncate',
                       isCompleted
                         ? 'text-status-ok'
                         : isCurrent
@@ -237,7 +237,7 @@ export function MigrationPage() {
                   >
                     {st.title}
                   </div>
-                  <div className="text-[10px] text-text-muted truncate">{st.subtitle}</div>
+                  <div className="text-xs text-text-muted truncate mt-0.5">{st.subtitle}</div>
                 </div>
               </div>
             );
@@ -245,35 +245,33 @@ export function MigrationPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-4 md:p-5">
-        <div className="mx-auto max-w-5xl space-y-4">
+      <div className="flex-1 overflow-auto p-6">
+        <div className="mx-auto max-w-6xl space-y-6">
           <Card elevated>
-            <CardHeader className="py-3">
-              <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent/25">
-                  <FolderOpen className="h-3.5 w-3.5" />
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent border border-accent/25">
+                  <FolderOpen className="h-4 w-4" />
                 </div>
                 <div>
-                  <CardTitle className="text-xs">
-                    Source Legacy Data Directory, Path Remappings &amp; Keystore
-                  </CardTitle>
-                  <p className="text-[11px] text-text-muted mt-0.5">
-                    Non-destructive read-only scan of XML descriptors, styles, ACL rules, and encrypted datastore credentials.
+                  <CardTitle>旧版数据目录、路径重映射与密钥配置</CardTitle>
+                  <p className="text-xs text-text-muted mt-1">
+                    非破坏性只读扫描 XML 描述符、SLD/CSS 样式、空间权限规则与加密数据存储凭据。
                   </p>
                 </div>
               </div>
-              <Badge variant="outline" className="font-mono text-[10px]">
+              <Badge variant="outline" className="font-mono">
                 MIG-01..14
               </Badge>
             </CardHeader>
 
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <CardContent className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <FieldLabel required>Source data_dir Path</FieldLabel>
-                  <div className="flex items-center gap-1.5">
+                  <FieldLabel required>旧版 data_dir 目录路径</FieldLabel>
+                  <div className="flex items-center gap-2">
                     <Input
-                      className="font-mono text-xs"
+                      className="font-mono"
                       placeholder="/var/lib/geoserver/data_dir"
                       value={sourceDir}
                       onChange={(e) => setSourceDir(e.target.value)}
@@ -282,7 +280,7 @@ export function MigrationPage() {
                       <Button
                         size="icon"
                         variant="secondary"
-                        title="Select data_dir folder"
+                        title="选择旧版 data_dir 文件夹"
                         onClick={async () => {
                           const res = await platform.openFileDialog({
                             title: 'Select Legacy GeoServer data_dir',
@@ -294,20 +292,20 @@ export function MigrationPage() {
                           }
                         }}
                       >
-                        <FolderOpen className="h-3.5 w-3.5" />
+                        <FolderOpen className="h-4 w-4" />
                       </Button>
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <FieldLabel hint="Optional — decrypts keystore passwords (MIG-04)">
-                    Legacy Keystore Master Password
+                  <FieldLabel hint="选填 — 用于解密旧版密钥库密码 (MIG-04)">
+                    旧版密钥库主密码
                   </FieldLabel>
                   <Input
                     type="password"
-                    leftIcon={<KeyRound className="h-3.5 w-3.5" />}
-                    placeholder="Write-only (never logged or persisted)"
+                    leftIcon={<KeyRound className="h-4 w-4" />}
+                    placeholder="仅用于内存解密，绝不记录日志或落盘"
                     value={masterPassword}
                     onChange={(e) => setMasterPassword(e.target.value)}
                   />
@@ -315,26 +313,25 @@ export function MigrationPage() {
               </div>
 
               {/* Path Remappings (MIG-12) */}
-              <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-3.5 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <FieldLabel hint="Rewrite absolute shapefile / GeoTIFF paths for the new host">
-                    Data File Path Remappings (MIG-12)
+              <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <FieldLabel hint="将旧主机上的 Shapefile / GeoTIFF 绝对路径映射至新主机路径">
+                    数据文件路径重映射 (MIG-12)
                   </FieldLabel>
                   <Button
-                    size="xs"
+                    size="sm"
                     variant="outline"
-                    leftIcon={<Plus className="h-3 w-3" />}
+                    leftIcon={<Plus className="h-3.5 w-3.5" />}
                     onClick={() => setRemappings([...remappings, { from: '', to: '' }])}
                   >
-                    Add Remap
+                    添加路径映射
                   </Button>
                 </div>
                 {remappings.map((row, idx) => (
-                  <div key={idx} className="grid grid-cols-11 gap-2 items-center">
+                  <div key={idx} className="grid grid-cols-11 gap-2.5 items-center">
                     <Input
-                      inputSize="sm"
                       className="col-span-5 font-mono"
-                      placeholder="Legacy path prefix"
+                      placeholder="旧服务器路径前缀"
                       value={row.from}
                       onChange={(e) => {
                         const next = [...remappings];
@@ -342,11 +339,10 @@ export function MigrationPage() {
                         setRemappings(next);
                       }}
                     />
-                    <span className="col-span-1 text-center font-mono text-text-muted">→</span>
+                    <span className="col-span-1 text-center font-mono text-sm text-text-muted">→</span>
                     <Input
-                      inputSize="sm"
                       className="col-span-4 font-mono"
-                      placeholder="New GeoServer-RS path prefix"
+                      placeholder="GeoServer-RS 新路径前缀"
                       value={row.to}
                       onChange={(e) => {
                         const next = [...remappings];
@@ -355,38 +351,39 @@ export function MigrationPage() {
                       }}
                     />
                     <Button
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
                       className="col-span-1 text-status-err hover:bg-status-err-soft"
                       onClick={() => setRemappings(remappings.filter((_, i) => i !== idx))}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 ))}
               </div>
 
-              <div className="rounded-xl border border-border-subtle bg-bg-panel/60 p-3.5">
+              <div className="rounded-xl border border-border-subtle bg-bg-panel/60 p-4">
                 <Switch
                   checked={dryRun}
                   onCheckedChange={setDryRun}
-                  label="Dry-Run Diagnostics Only (Recommended First)"
-                  description="Parses all XML descriptors, SLD/CSS styles, ACL properties, and GWC config without mutating the target catalog."
+                  label="仅执行预检诊断（推荐首次勾选）"
+                  description="完整解析所有 XML 描述符、SLD/CSS 样式、权限属性与切片配置，零写入检查潜在兼容性问题。"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3 text-[11px] text-text-muted">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-4 text-xs text-text-muted">
                 <span>
-                  Note: Legacy <code className="font-mono text-text-secondary">/geoserver/rest/*</code> endpoints are replaced by GeoServer-RS <code className="font-mono text-text-secondary">/api/v1/*</code> OpenAPI 3.1 control plane (LIC-18).
+                  提示：旧版 <code className="font-mono text-text-secondary">/geoserver/rest/*</code> 接口已升级为 GeoServer-RS <code className="font-mono text-text-secondary">/api/v1/*</code> OpenAPI 3.1 控制平面（LIC-18）。
                 </span>
                 <Button
+                  size="md"
                   variant="primary"
                   loading={migrationMutation.isPending}
                   disabled={!sourceDir.trim()}
-                  leftIcon={<Play className="h-3.5 w-3.5" />}
+                  leftIcon={<Play className="h-4 w-4" />}
                   onClick={() => migrationMutation.mutate(dryRun)}
                 >
-                  {dryRun ? 'Run Dry-Run Inspection' : 'Execute Atomic Migration'}
+                  {dryRun ? '开始预检扫描' : '执行正式原子迁移'}
                 </Button>
               </div>
             </CardContent>
@@ -403,86 +400,85 @@ export function MigrationPage() {
             >
               <CardHeader
                 className={cn(
-                  'py-3',
                   report.errors.length === 0
                     ? 'bg-status-ok-soft/65 border-b border-status-ok/25'
                     : 'bg-status-warn-soft/65 border-b border-status-warn/25',
                 )}
               >
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-3">
                   <span
                     className={cn(
-                      'flex h-7 w-7 items-center justify-center rounded-lg border',
+                      'flex h-9 w-9 items-center justify-center rounded-xl border',
                       report.errors.length === 0
                         ? 'bg-status-ok text-text-inverse border-status-ok'
                         : 'bg-status-warn text-text-inverse border-status-warn',
                     )}
                   >
                     {report.errors.length === 0 ? (
-                      <CheckCircle2 className="h-4 w-4" />
+                      <CheckCircle2 className="h-5 w-5" />
                     ) : (
-                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTriangle className="h-5 w-5" />
                     )}
                   </span>
                   <div>
-                    <CardTitle className="flex flex-wrap items-center gap-2 text-xs">
+                    <CardTitle className="flex flex-wrap items-center gap-2">
                       <span>
                         {report.dry_run
-                          ? 'Dry-Run Pre-Flight Inspection Report'
-                          : 'Atomic Migration Committed Report'}
+                          ? '预检诊断报告（零写入）'
+                          : '正式原子迁移完成报告'}
                       </span>
                       <Badge variant={report.dry_run ? 'success' : 'info'} dot>
-                        {report.dry_run ? 'DRY-RUN READY' : 'COMMITTED'}
+                        {report.dry_run ? '预检通过' : '已正式提交'}
                       </Badge>
                       <Badge variant="outline" className="font-mono tabular-nums">
-                        {fiveEntityStats.total} total objects
+                        共 {fiveEntityStats.total} 个对象
                       </Badge>
                     </CardTitle>
-                    <p className="text-[11px] text-text-secondary mt-0.5">
+                    <p className="text-xs text-text-secondary mt-1">
                       {report.errors.length === 0
-                        ? 'Zero blocking schema errors detected. Ready for atomic catalog promotion.'
-                        : `${report.errors.length} error(s) require attention before live commit.`}
+                        ? '未检测到阻塞性结构错误，可随时一键转为正式提交并写入目录。'
+                        : `发现 ${report.errors.length} 项错误，建议在正式提交前先核对处理。`}
                     </p>
                   </div>
                 </div>
 
                 {report.dry_run && report.errors.length === 0 && (
                   <Button
-                    size="sm"
+                    size="md"
                     variant="primary"
                     loading={migrationMutation.isPending}
-                    leftIcon={<Play className="h-3.5 w-3.5" />}
+                    leftIcon={<Play className="h-4 w-4" />}
                     onClick={() => {
                       setDryRun(false);
                       migrationMutation.mutate(false);
                     }}
                   >
-                    Promote Dry-Run to Live Commit
+                    确认并正式提交迁移
                   </Button>
                 )}
               </CardHeader>
 
-              <CardContent className="space-y-4 text-xs">
+              <CardContent className="space-y-5 text-sm">
                 {/* 5-Item Green Summary Grid (Workspaces / Stores / Layers / Styles / ACL) */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
                   {fiveEntityStats.core.map((metric) => {
                     const MetricIcon = metric.icon;
                     return (
                       <div
                         key={metric.key}
-                        className="rounded-xl border border-status-ok/35 bg-status-ok-soft/45 p-3.5 transition-colors hover:border-status-ok/60"
+                        className="rounded-xl border border-status-ok/35 bg-status-ok-soft/45 p-4 transition-colors hover:border-status-ok/60"
                       >
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-status-ok">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-status-ok truncate">
                             {metric.label}
                           </span>
-                          <MetricIcon className="h-3.5 w-3.5 text-status-ok/85 shrink-0" />
+                          <MetricIcon className="h-4 w-4 text-status-ok/85 shrink-0" />
                         </div>
-                        <div className="mt-2 text-2xl font-mono font-bold tracking-tight text-text-primary tabular-nums">
+                        <div className="mt-2.5 text-2xl font-mono font-bold tracking-tight text-text-primary tabular-nums">
                           {metric.count}
                         </div>
-                        <div className="mt-0.5 text-[10px] text-text-muted">
-                          {report.dry_run ? 'verified' : 'migrated'}
+                        <div className="mt-1 text-xs text-text-muted">
+                          {report.dry_run ? '已核验' : '已迁移'}
                         </div>
                       </div>
                     );
@@ -491,8 +487,8 @@ export function MigrationPage() {
 
                 {/* Additional backend entity counters if any */}
                 {fiveEntityStats.extras.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border-subtle bg-bg-panel/50 px-3 py-2">
-                    <span className="text-[11px] font-medium text-text-muted">Additional Entities:</span>
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 px-4 py-3">
+                    <span className="text-xs font-medium text-text-muted">其他解析对象：</span>
                     {fiveEntityStats.extras.map(([k, count]) => (
                       <Badge key={k} variant="secondary" className="font-mono tabular-nums">
                         {k}: {count}
@@ -502,14 +498,14 @@ export function MigrationPage() {
                 )}
 
                 {report.warnings.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-semibold text-status-warn">
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                      Warnings ({report.warnings.length})
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-status-warn">
+                      <AlertTriangle className="h-4 w-4" />
+                      告警信息 ({report.warnings.length})
                     </div>
-                    <div className="max-h-44 overflow-auto rounded-xl border border-status-warn/35 bg-status-warn-soft/50 divide-y divide-border-subtle">
+                    <div className="max-h-48 overflow-auto rounded-xl border border-status-warn/35 bg-status-warn-soft/50 divide-y divide-border-subtle text-sm">
                       {report.warnings.map((w, i) => (
-                        <div key={i} className="px-3.5 py-2">
+                        <div key={i} className="px-4 py-2.5">
                           <span className="font-mono font-semibold text-text-primary">{w.item}: </span>
                           <span className="text-text-secondary">{w.message}</span>
                         </div>
@@ -519,13 +515,13 @@ export function MigrationPage() {
                 )}
 
                 {report.unsupported.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="font-semibold text-text-secondary">
-                      Unsupported / Manual Review Items ({report.unsupported.length})
+                  <div className="space-y-2">
+                    <div className="text-sm font-semibold text-text-secondary">
+                      待人工复核 / 不支持项 ({report.unsupported.length})
                     </div>
-                    <div className="max-h-44 overflow-auto rounded-xl border border-border-subtle bg-bg-panel/50 divide-y divide-border-subtle">
+                    <div className="max-h-48 overflow-auto rounded-xl border border-border-subtle bg-bg-panel/50 divide-y divide-border-subtle text-sm">
                       {report.unsupported.map((u, i) => (
-                        <div key={i} className="px-3.5 py-2">
+                        <div key={i} className="px-4 py-2.5">
                           <span className="font-mono font-semibold text-text-primary">{u.item}: </span>
                           <span className="text-text-muted">{u.reason}</span>
                         </div>
@@ -535,14 +531,14 @@ export function MigrationPage() {
                 )}
 
                 {report.errors.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-semibold text-status-err">
-                      <XCircle className="h-3.5 w-3.5" />
-                      Errors ({report.errors.length})
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-status-err">
+                      <XCircle className="h-4 w-4" />
+                      错误详情 ({report.errors.length})
                     </div>
-                    <div className="max-h-44 overflow-auto rounded-xl border border-status-err/35 bg-status-err-soft/60 divide-y divide-border-subtle">
+                    <div className="max-h-48 overflow-auto rounded-xl border border-status-err/35 bg-status-err-soft/60 divide-y divide-border-subtle text-sm">
                       {report.errors.map((e, i) => (
-                        <div key={i} className="px-3.5 py-2 text-status-err">
+                        <div key={i} className="px-4 py-2.5 text-status-err">
                           <span className="font-mono font-semibold">{e.item}: </span>
                           <span>{e.message}</span>
                         </div>
@@ -622,7 +618,7 @@ function renderRedactedLine(line: string) {
       return (
         <span
           key={idx}
-          className="inline-flex items-center rounded border border-status-ok/40 bg-status-ok-soft px-1 py-0 text-[11px] font-semibold text-status-ok"
+          className="inline-flex items-center rounded border border-status-ok/40 bg-status-ok-soft px-1.5 py-0 text-xs font-semibold text-status-ok"
         >
           {segment}
         </span>
@@ -776,24 +772,24 @@ export function SnapshotsPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="Declarative Catalog Snapshots (YAML / JSON)"
-        subtitle="GitOps-ready export, dry-run validation, rollback, and ${ENV} secret-redacted declarative catalog snapshots (PER-13 / PER-14)."
-        icon={<FileCode2 className="h-4 w-4" />}
+        title="声明式目录快照 (YAML / JSON)"
+        subtitle="支持 GitOps 一键导出、变更预检、历史回滚与 ${ENV} 环境变量自动脱敏，安全备份整套空间目录（PER-13 / PER-14）。"
+        icon={<FileCode2 className="h-5 w-5" />}
         badge={
           <Badge variant="success" dot>
-            Secret Redacted · {'${ENV}'}
+            密钥自动脱敏 · {'${ENV}'}
           </Badge>
         }
         actions={
           <>
-            <div className="w-48">
+            <div className="w-52">
               <Select
                 size="sm"
                 value={workspaceFilter}
                 onValueChange={setWorkspaceFilter}
                 options={[
-                  { value: '__all__', label: 'Entire Catalog' },
-                  ...workspaces.map((w) => ({ value: w.id, label: `Workspace: ${w.name}` })),
+                  { value: '__all__', label: '全部目录（整库导出）' },
+                  ...workspaces.map((w) => ({ value: w.id, label: `工作区: ${w.name}` })),
                 ]}
               />
             </div>
@@ -801,10 +797,10 @@ export function SnapshotsPage() {
               size="sm"
               variant="secondary"
               loading={exportMutation.isPending}
-              leftIcon={<Download className="h-3.5 w-3.5" />}
+              leftIcon={<Download className="h-4 w-4" />}
               onClick={() => exportMutation.mutate()}
             >
-              Export From Server
+              从服务端导出
             </Button>
             <Button
               size="sm"
@@ -817,7 +813,7 @@ export function SnapshotsPage() {
                 })
               }
             >
-              Save File
+              保存文件
             </Button>
             <input
               ref={snapshotFileInputRef}
@@ -837,7 +833,7 @@ export function SnapshotsPage() {
                   appendHistory({
                     label: file.name,
                     source: 'file',
-                    scopeLabel: 'Local File',
+                    scopeLabel: '本地文件',
                     format: detectedFormat,
                     content: text,
                   });
@@ -848,28 +844,28 @@ export function SnapshotsPage() {
             <Button
               size="sm"
               variant="outline"
-              leftIcon={<Upload className="h-3.5 w-3.5" />}
+              leftIcon={<Upload className="h-4 w-4" />}
               onClick={() => snapshotFileInputRef.current?.click()}
             >
-              Load File
+              加载本地文件
             </Button>
           </>
         }
       />
 
       {/* Left Snapshot History + Right .gs-code-surface Preview/Editor Split */}
-      <div className="flex-1 overflow-hidden p-4">
-        <div className="flex h-full flex-col lg:flex-row gap-4 overflow-hidden">
+      <div className="flex-1 overflow-hidden p-5 md:p-6">
+        <div className="mx-auto flex h-full max-w-[1600px] flex-col lg:flex-row gap-5 overflow-hidden">
           {/* LEFT: Snapshot History List */}
-          <Card elevated className="flex flex-col lg:w-80 xl:w-96 shrink-0 overflow-hidden max-h-64 lg:max-h-none">
-            <CardHeader className="py-2.5 shrink-0 bg-bg-panel/60">
-              <CardTitle className="flex items-center gap-2 text-xs">
-                <History className="h-3.5 w-3.5 text-accent" />
-                Snapshot History
+          <Card elevated className="flex flex-col lg:w-[340px] xl:w-[380px] shrink-0 overflow-hidden max-h-72 lg:max-h-none">
+            <CardHeader className="shrink-0 bg-bg-panel/60">
+              <CardTitle className="flex items-center gap-2">
+                <History className="h-4 w-4 text-accent" />
+                快照历史记录
               </CardTitle>
               <div className="flex items-center gap-1.5">
                 {statusQuery.data && (
-                  <Badge variant="outline" className="font-mono text-[10px]">
+                  <Badge variant="outline" className="font-mono">
                     rev #{statusQuery.data.catalog_revision}
                   </Badge>
                 )}
@@ -879,26 +875,26 @@ export function SnapshotsPage() {
               </div>
             </CardHeader>
 
-            <div className="flex-1 overflow-auto p-2.5 space-y-2">
+            <div className="flex-1 overflow-auto p-3.5 space-y-3">
               {history.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border-default bg-bg-panel/50 p-5 text-center space-y-2.5">
-                  <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-accent border border-accent/25">
-                    <Clock className="h-4 w-4" />
+                <div className="rounded-xl border border-dashed border-border-default bg-bg-panel/50 px-5 py-10 text-center space-y-3.5">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent border border-accent/25">
+                    <Clock className="h-6 w-6" />
                   </div>
-                  <div className="text-xs font-semibold text-text-primary">
-                    No snapshots captured yet
+                  <div className="text-sm font-semibold text-text-primary">
+                    尚未捕获任何目录快照
                   </div>
-                  <p className="text-[11px] text-text-muted leading-relaxed">
-                    Export the live catalog or load a local YAML/JSON file to build a rollback-ready snapshot timeline.
+                  <p className="text-xs text-text-muted leading-relaxed">
+                    从当前服务器导出实时目录，或载入本地 YAML/JSON 文件，即可随时安全预检与一键回滚。
                   </p>
                   <Button
-                    size="xs"
-                    variant="subtle"
+                    size="md"
+                    variant="primary"
                     loading={exportMutation.isPending}
-                    leftIcon={<Download className="h-3 w-3" />}
+                    leftIcon={<Download className="h-4 w-4" />}
                     onClick={() => exportMutation.mutate()}
                   >
-                    Capture Live Snapshot
+                    立即导出当前快照
                   </Button>
                 </div>
               ) : (
@@ -910,7 +906,7 @@ export function SnapshotsPage() {
                       key={rec.id}
                       onClick={() => selectSnapshot(rec)}
                       className={cn(
-                        'group rounded-xl border p-3 transition-all cursor-pointer space-y-2',
+                        'group rounded-xl border p-3.5 transition-all cursor-pointer space-y-2.5',
                         selected
                           ? 'border-accent/55 bg-accent-soft/35 shadow-xs'
                           : 'border-border-subtle bg-bg-panel/45 hover:border-border-default hover:bg-bg-hover/50',
@@ -918,8 +914,8 @@ export function SnapshotsPage() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs font-semibold text-text-primary truncate">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-semibold text-text-primary truncate">
                               {rec.label}
                             </span>
                             <Badge
@@ -930,12 +926,11 @@ export function SnapshotsPage() {
                                     ? 'info'
                                     : 'sync'
                               }
-                              className="text-[10px] py-0"
                             >
                               {rec.format.toUpperCase()}
                             </Badge>
                           </div>
-                          <div className="mt-0.5 text-[11px] text-text-muted truncate">
+                          <div className="mt-1 text-xs text-text-muted truncate">
                             {rec.scopeLabel}
                             {rec.revision !== undefined ? ` · rev #${rec.revision}` : ''}
                           </div>
@@ -944,7 +939,7 @@ export function SnapshotsPage() {
                         <Button
                           size="icon-sm"
                           variant="ghost"
-                          title="Delete local snapshot entry"
+                          title="删除本地快照记录"
                           className="text-text-muted hover:text-status-err hover:bg-status-err-soft shrink-0"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -956,31 +951,31 @@ export function SnapshotsPage() {
                             if (selectedHistoryId === rec.id) setSelectedHistoryId(null);
                           }}
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-border-subtle/70 text-[10px] font-mono text-text-muted">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-subtle/70 text-xs font-mono text-text-muted">
                         <span>{formatTimestamp(rec.createdAt)}</span>
                         <span className="tabular-nums">{formatBytes(rec.content.length)}</span>
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
-                        <Badge variant="success" className="text-[10px] py-0">
-                          <Lock className="h-2.5 w-2.5" />
-                          {secretCount > 0 ? `${secretCount} \${ENV}` : 'Redacted'}
+                        <Badge variant="success">
+                          <Lock className="h-3 w-3" />
+                          {secretCount > 0 ? `${secretCount} 处 \${ENV}` : '已脱敏'}
                         </Badge>
                         <Button
-                          size="xs"
+                          size="sm"
                           variant="outline"
-                          leftIcon={<RotateCcw className="h-3 w-3" />}
+                          leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
                           loading={importMutation.isPending && selected}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleRollbackSnapshot(rec);
                           }}
                         >
-                          Rollback
+                          预检回滚
                         </Button>
                       </div>
                     </div>
@@ -991,17 +986,17 @@ export function SnapshotsPage() {
           </Card>
 
           {/* RIGHT: .gs-code-surface Redacted YAML Preview Card + Monaco Editor */}
-          <div className="flex flex-1 flex-col gap-3 min-w-0 overflow-hidden">
+          <div className="flex flex-1 flex-col gap-4 min-w-0 overflow-hidden">
             <Card elevated className="flex flex-1 flex-col overflow-hidden">
-              <CardHeader className="py-2.5 shrink-0 flex-wrap gap-2 bg-bg-panel/60">
-                <div className="flex flex-wrap items-center gap-2">
+              <CardHeader className="shrink-0 flex-wrap gap-3 bg-bg-panel/60">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <Badge variant="success" dot>
-                    <ShieldCheck className="h-3 w-3" />
-                    Secret Redacted · {'${ENV}'}
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    密钥脱敏 · {'${ENV}'}
                   </Badge>
                   {envPlaceholders.length > 0 && (
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {envPlaceholders.length} env placeholder(s)
+                    <Badge variant="outline" className="font-mono">
+                      {envPlaceholders.length} 个环境变量占位符
                     </Badge>
                   )}
                   <div className="inline-flex items-center rounded-lg border border-border-subtle bg-bg-surface p-0.5">
@@ -1009,38 +1004,38 @@ export function SnapshotsPage() {
                       type="button"
                       onClick={() => setViewMode('preview')}
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                        'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
                         viewMode === 'preview'
                           ? 'bg-accent-soft text-accent'
                           : 'text-text-muted hover:text-text-primary',
                       )}
                     >
-                      <Eye className="h-3 w-3" />
-                      Redacted Preview
+                      <Eye className="h-3.5 w-3.5" />
+                      脱敏预览
                     </button>
                     <button
                       type="button"
                       onClick={() => setViewMode('editor')}
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                        'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
                         viewMode === 'editor'
                           ? 'bg-accent-soft text-accent'
                           : 'text-text-muted hover:text-text-primary',
                       )}
                     >
-                      <Code2 className="h-3 w-3" />
-                      Monaco Editor
+                      <Code2 className="h-3.5 w-3.5" />
+                      Monaco 编辑
                     </button>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <div className="inline-flex items-center rounded-lg border border-border-subtle bg-bg-surface p-0.5">
                     <button
                       type="button"
                       onClick={() => setFormatLang('yaml')}
                       className={cn(
-                        'rounded-md px-2 py-0.5 font-mono text-[11px] font-medium transition-colors cursor-pointer',
+                        'rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer',
                         formatLang === 'yaml'
                           ? 'bg-bg-elevated text-text-primary shadow-2xs'
                           : 'text-text-muted hover:text-text-primary',
@@ -1052,7 +1047,7 @@ export function SnapshotsPage() {
                       type="button"
                       onClick={() => setFormatLang('json')}
                       className={cn(
-                        'rounded-md px-2 py-0.5 font-mono text-[11px] font-medium transition-colors cursor-pointer',
+                        'rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer',
                         formatLang === 'json'
                           ? 'bg-bg-elevated text-text-primary shadow-2xs'
                           : 'text-text-muted hover:text-text-primary',
@@ -1068,7 +1063,7 @@ export function SnapshotsPage() {
                     loading={importMutation.isPending}
                     onClick={() => importMutation.mutate({ payload: content, dryRun: true })}
                   >
-                    Dry-Run Validate
+                    预检校验
                   </Button>
                   <Button
                     size="sm"
@@ -1076,54 +1071,54 @@ export function SnapshotsPage() {
                     loading={importMutation.isPending}
                     onClick={() => importMutation.mutate({ payload: content, dryRun: false })}
                   >
-                    Apply Snapshot
+                    应用快照
                   </Button>
                 </div>
               </CardHeader>
 
-              <div className="flex-1 overflow-hidden p-3 flex flex-col gap-2">
+              <div className="flex-1 overflow-hidden p-4 flex flex-col gap-3">
                 {envPlaceholders.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-status-ok/30 bg-status-ok-soft/45 px-3 py-1.5 text-[11px] shrink-0">
-                    <Lock className="h-3 w-3 text-status-ok shrink-0" />
-                    <span className="font-medium text-status-ok">Detected Redacted Placeholders:</span>
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-status-ok/30 bg-status-ok-soft/45 px-4 py-2 text-xs shrink-0">
+                    <Lock className="h-3.5 w-3.5 text-status-ok shrink-0" />
+                    <span className="font-medium text-status-ok">已检测脱敏环境变量：</span>
                     {envPlaceholders.slice(0, 6).map((token) => (
                       <code
                         key={token}
-                        className="rounded border border-status-ok/35 bg-bg-surface px-1.5 py-0 font-mono text-[10px] text-status-ok"
+                        className="rounded border border-status-ok/35 bg-bg-surface px-2 py-0.5 font-mono text-xs text-status-ok"
                       >
                         {token}
                       </code>
                     ))}
                     {envPlaceholders.length > 6 && (
-                      <span className="text-text-muted">+{envPlaceholders.length - 6} more</span>
+                      <span className="text-text-muted">+{envPlaceholders.length - 6} 项</span>
                     )}
                   </div>
                 )}
 
                 {viewMode === 'preview' ? (
-                  <div className="gs-code-surface flex-1 overflow-auto rounded-xl text-xs leading-5">
-                    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border-subtle bg-bg-panel/90 px-3 py-1.5 text-[11px] text-text-muted backdrop-blur-xs">
+                  <div className="gs-code-surface flex-1 overflow-auto rounded-xl text-[13px] leading-6">
+                    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border-subtle bg-bg-panel/90 px-4 py-2 text-xs text-text-muted backdrop-blur-xs">
                       <span className="font-mono">
-                        geoserver-rs-snapshot.{formatLang} · {previewLines.length} lines
+                        geoserver-rs-snapshot.{formatLang} · 共 {previewLines.length} 行
                       </span>
                       <button
                         type="button"
                         onClick={() => setViewMode('editor')}
                         className="text-accent hover:underline cursor-pointer font-sans font-medium"
                       >
-                        Switch to Live Editor →
+                        切换至代码编辑器 →
                       </button>
                     </div>
-                    <div className="py-2">
+                    <div className="py-2.5">
                       {previewLines.map((line, i) => (
                         <div
                           key={i}
-                          className="flex items-start px-3 py-0.5 hover:bg-bg-hover/40"
+                          className="flex items-start px-4 py-0.5 hover:bg-bg-hover/40"
                         >
-                          <span className="w-10 shrink-0 select-none pr-3 text-right font-mono text-[11px] text-text-subtle tabular-nums">
+                          <span className="w-11 shrink-0 select-none pr-3 text-right font-mono text-xs text-text-subtle tabular-nums">
                             {i + 1}
                           </span>
-                          <pre className="m-0 whitespace-pre-wrap break-all font-mono text-xs flex-1">
+                          <pre className="m-0 whitespace-pre-wrap break-all font-mono text-[13px] flex-1">
                             {renderRedactedLine(line)}
                           </pre>
                         </div>
@@ -1145,27 +1140,27 @@ export function SnapshotsPage() {
 
             {importReport && (
               <Card elevated className="shrink-0">
-                <CardHeader className="py-2.5">
-                  <CardTitle className="text-xs">
-                    Snapshot {importReport.dry_run ? 'Dry-Run Diff Summary' : 'Applied Summary'}
+                <CardHeader>
+                  <CardTitle>
+                    {importReport.dry_run ? '快照预检差异摘要' : '快照应用结果摘要'}
                   </CardTitle>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="success">+{importReport.added} added</Badge>
-                    <Badge variant="sync">~{importReport.updated} updated</Badge>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="success">+{importReport.added} 新增</Badge>
+                    <Badge variant="sync">~{importReport.updated} 更新</Badge>
                     {importReport.conflicts.length > 0 && (
-                      <Badge variant="destructive">{importReport.conflicts.length} conflicts</Badge>
+                      <Badge variant="destructive">{importReport.conflicts.length} 冲突</Badge>
                     )}
                     {importReport.warnings.length > 0 && (
-                      <Badge variant="warning">{importReport.warnings.length} warnings</Badge>
+                      <Badge variant="warning">{importReport.warnings.length} 告警</Badge>
                     )}
                   </div>
                 </CardHeader>
                 {(importReport.conflicts.length > 0 || importReport.warnings.length > 0) && (
-                  <CardContent className="p-3 text-xs space-y-1.5 max-h-32 overflow-auto">
+                  <CardContent className="p-4 text-sm space-y-2 max-h-40 overflow-auto">
                     {importReport.conflicts.map((c, i) => (
                       <div
                         key={`c-${i}`}
-                        className="rounded-md bg-status-err-soft px-2.5 py-1 text-status-err font-mono"
+                        className="rounded-lg bg-status-err-soft px-3 py-1.5 text-status-err font-mono text-xs"
                       >
                         CONFLICT: {c}
                       </div>
@@ -1173,7 +1168,7 @@ export function SnapshotsPage() {
                     {importReport.warnings.map((w, i) => (
                       <div
                         key={`w-${i}`}
-                        className="rounded-md bg-status-warn-soft px-2.5 py-1 text-status-warn"
+                        className="rounded-lg bg-status-warn-soft px-3 py-1.5 text-status-warn text-xs"
                       >
                         WARN: {w}
                       </div>
@@ -1291,41 +1286,41 @@ export function AboutPage() {
     () => [
       {
         accessorKey: 'name',
-        header: 'Module',
+        header: '模块名称',
         cell: ({ row }) => (
           <div>
             <div className="font-medium text-text-primary">{row.original.name}</div>
-            <div className="font-mono text-[10px] text-text-muted">{row.original.id}</div>
+            <div className="font-mono text-xs text-text-muted mt-0.5">{row.original.id}</div>
           </div>
         ),
       },
       {
         accessorKey: 'category',
-        header: 'Category',
+        header: '分类',
         cell: ({ row }) => <Badge variant="outline">{row.original.category}</Badge>,
       },
       {
         accessorKey: 'enabled',
-        header: 'Enabled',
+        header: '启用状态',
         cell: ({ row }) => <StatusPill enabled={row.original.enabled} />,
       },
       {
         accessorKey: 'available',
-        header: 'Available',
+        header: '编译状态',
         cell: ({ row }) => (
           <Badge variant={row.original.available ? 'info' : 'warning'}>
-            {row.original.available ? 'Compiled' : 'Optional Feature'}
+            {row.original.available ? '已内置编译' : '可选特性'}
           </Badge>
         ),
       },
       {
         accessorKey: 'version',
-        header: 'Version',
+        header: '版本',
         cell: ({ row }) => <span className="font-mono text-xs">{row.original.version}</span>,
       },
       {
         accessorKey: 'message',
-        header: 'Notes',
+        header: '说明',
         cell: ({ row }) => <span className="text-text-muted">{row.original.message ?? '—'}</span>,
       },
     ],
@@ -1335,11 +1330,11 @@ export function AboutPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="About GeoServer-RS, Modules & Clean-Room Compliance"
-        subtitle="Pure-Rust geospatial engine build telemetry, LIC-16 clean-room trademark declaration, and third-party open-source attributions."
-        icon={<Info className="h-4 w-4" />}
+        title="关于 GeoServer-RS、引擎模块与合规声明"
+        subtitle="纯 Rust 地理空间引擎版本信息、已编译模块状态、LIC-16 净室独立声明与第三方开源组件许可。"
+        icon={<Info className="h-5 w-5" />}
         badge={
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Badge variant="success" dot>
               Apache-2.0 OR MIT
             </Badge>
@@ -1348,6 +1343,7 @@ export function AboutPage() {
         }
         actions={
           <RefreshButton
+            label="刷新"
             loading={statusQuery.isFetching || modulesQuery.isFetching}
             onClick={() => {
               void statusQuery.refetch();
@@ -1357,30 +1353,30 @@ export function AboutPage() {
         }
       />
 
-      <div className="flex-1 overflow-auto p-4 md:p-5">
-        <div className="mx-auto max-w-6xl space-y-4">
+      <div className="flex-1 overflow-auto p-6">
+        <div className="mx-auto max-w-7xl space-y-6">
           {/* Pure Rust Engine Hero Banner */}
           <Card elevated className="overflow-hidden border-accent/35">
-            <CardContent className="p-5">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-start gap-4">
+            <CardContent className="p-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div className="flex items-start gap-5">
                   <PureRustEngineEmblem />
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-bold tracking-tight text-text-primary">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="text-xl font-bold tracking-tight text-text-primary">
                         GeoServer-RS Studio 2.0
                       </h2>
                       <Badge variant="default" className="font-mono">
                         {status ? `v${status.version}` : 'v0.1.0'}
                       </Badge>
                       {status?.git_sha && (
-                        <Badge variant="outline" className="font-mono text-[10px]">
+                        <Badge variant="outline" className="font-mono">
                           git {status.git_sha.slice(0, 10)}
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
-                      Dual-mode pure-Rust geospatial server &amp; offline desktop workstation engineered from scratch for native OGC protocols, zero-copy spatial data workflows, and air-gapped enterprise deployments.
+                    <p className="text-sm text-text-secondary max-w-3xl leading-relaxed">
+                      从零构建的双形态纯 Rust 地理空间服务器与离线桌面工作站，原生兼容 OGC 开放协议，支持零拷贝本地空间数据直读与完全离线内网企业级部署。
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <Badge variant="success" dot>
@@ -1388,7 +1384,7 @@ export function AboutPage() {
                       </Badge>
                       <Badge variant="default">0 GPL / 0 JVM</Badge>
                       <Badge variant="sync">Pure Rust Clean-Room</Badge>
-                      <Badge variant="info">100% Air-Gapped · 0 CDN</Badge>
+                      <Badge variant="info">100% 离线运行 · 0 CDN</Badge>
                     </div>
                   </div>
                 </div>
@@ -1397,30 +1393,30 @@ export function AboutPage() {
           </Card>
 
           {/* Version & Runtime KPI Summary */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
             <StatCard
-              label="Product & Version"
+              label="产品与版本"
               value={status ? `v${status.version}` : 'v0.1.0'}
               sublabel={status?.git_sha ? `git ${status.git_sha.slice(0, 10)}` : 'Pure-Rust Engine'}
               icon={<Info className="h-4 w-4" />}
               tone="accent"
             />
             <StatCard
-              label="Runtime Mode"
-              value={status ? (status.mode === 'desktop_local' ? 'Desktop Local' : 'Headless Server') : '—'}
-              sublabel={status ? `Catalog: ${status.catalog_backend} · rev ${status.catalog_revision}` : 'Unified gs-server engine'}
+              label="运行模式"
+              value={status ? (status.mode === 'desktop_local' ? '桌面本地模式' : '无头服务端模式') : '—'}
+              sublabel={status ? `目录后端: ${status.catalog_backend} · rev ${status.catalog_revision}` : 'Unified gs-server engine'}
               icon={<Cpu className="h-4 w-4" />}
               tone="info"
             />
             <StatCard
-              label="Uptime & RSS"
+              label="运行时长与内存"
               value={status ? formatUptime(status.uptime_secs) : '—'}
-              sublabel={status ? `Memory RSS: ${formatBytes(status.memory_rss_bytes)}` : 'Static native linkage'}
+              sublabel={status ? `常驻内存 RSS: ${formatBytes(status.memory_rss_bytes)}` : '静态原生链接'}
               icon={<ShieldCheck className="h-4 w-4" />}
               tone="ok"
             />
             <StatCard
-              label="License & Runtime"
+              label="开源协议与架构"
               value="Apache-2.0 / MIT"
               sublabel="0 GPL · 0 JVM · Clean-Room"
               icon={<Scale className="h-4 w-4" />}
@@ -1430,56 +1426,56 @@ export function AboutPage() {
 
           {/* LIC-16 Clean-Room Engineering & Trademark Compliance Card */}
           <Card elevated className="border-accent/40 overflow-hidden">
-            <CardHeader className="py-3 bg-accent-soft/35 border-b border-accent/25">
-              <CardTitle className="flex items-center gap-2 text-xs">
+            <CardHeader className="bg-accent-soft/35 border-b border-accent/25">
+              <CardTitle className="flex items-center gap-2">
                 <Scale className="h-4 w-4 text-accent" />
-                LIC-16 Clean-Room Implementation &amp; Trademark Compliance Notice (D-11)
+                LIC-16 净室实现与商标独立合规声明 (D-11)
               </CardTitle>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="success" dot>
                   Apache-2.0 OR MIT
                 </Badge>
                 <Badge variant="default">0 GPL / 0 JVM</Badge>
-                <Badge variant="outline" className="font-mono text-[10px]">
+                <Badge variant="outline" className="font-mono">
                   LIC-16
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4 text-xs text-text-secondary leading-relaxed">
+            <CardContent className="space-y-5 text-sm text-text-secondary leading-relaxed">
               <p>
-                <strong className="text-text-primary">GeoServer-RS</strong> is an independent, clean-room Rust and TypeScript geospatial server and desktop workstation implemented strictly from public OGC standards (WMS, WFS, WFS-T, WMTS, WCS 2.0.1, OGC API Features/Tiles/Maps/Styles/Coverages/Processes, SLD/SE, CQL2) and MapLibre Style Specifications.
+                <strong className="text-text-primary">GeoServer-RS</strong> 是一套基于 Rust 与 TypeScript 独立净室实现的地理空间服务器与桌面工作站，严格遵循公开 OGC 国际标准（WMS、WFS、WFS-T、WMTS、WCS 2.0.1、OGC API Features/Tiles/Maps/Styles/Coverages/Processes、SLD/SE、CQL2）及 MapLibre 样式规范构建。
               </p>
 
-              <div className="rounded-xl border border-border-default bg-bg-panel/70 p-3.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-text-primary mb-1">
-                  Trademark Independence Declaration (LIC-16)
+              <div className="rounded-xl border border-border-default bg-bg-panel/70 p-4">
+                <div className="text-xs font-semibold uppercase tracking-wider text-text-primary mb-1.5">
+                  商标独立声明 (LIC-16)
                 </div>
-                <p className="text-xs text-text-secondary">
-                  GeoServer-RS is{' '}
+                <p className="text-sm text-text-secondary leading-relaxed">
+                  GeoServer-RS{' '}
                   <em className="font-medium text-text-primary">
-                    not affiliated with, endorsed by, or derived from
-                  </em>{' '}
-                  the official OSGeo GeoServer project. No source code, default styles, icons, translations, or test datasets from Java GeoServer are copied or translated. All compatibility is strictly at the OGC protocol and open specification level.
+                    与 OSGeo 官方 Java GeoServer 项目无任何隶属、背书或代码衍生关系
+                  </em>
+                  。未复制或翻译 Java GeoServer 的任何源代码、默认样式、图标、译文或测试数据集；所有互操作兼容性均严格遵循公开的 OGC 协议与开放规范。
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                <div className="rounded-xl border border-status-ok/30 bg-status-ok-soft/40 p-3">
-                  <div className="text-[11px] font-semibold text-status-ok">0 GPL / Permissive Core</div>
-                  <p className="mt-1 text-[11px] text-text-secondary">
-                    Dual-licensed under Apache-2.0 OR MIT with strictly audited permissive Rust &amp; frontend crates.
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="rounded-xl border border-status-ok/30 bg-status-ok-soft/40 p-4">
+                  <div className="text-sm font-semibold text-status-ok">0 GPL / 宽松许可内核</div>
+                  <p className="mt-1.5 text-xs text-text-secondary leading-relaxed">
+                    采用 Apache-2.0 OR MIT 双许可协议，所有 Rust 与前端依赖均经过宽松开源合规审计。
                   </p>
                 </div>
-                <div className="rounded-xl border border-accent/30 bg-accent-soft/40 p-3">
-                  <div className="text-[11px] font-semibold text-accent">0 JVM / Static Native Binary</div>
-                  <p className="mt-1 text-[11px] text-text-secondary">
-                    Compiled directly to native machine code without JVM, OpenSSL shared libraries, or runtime bloat.
+                <div className="rounded-xl border border-accent/30 bg-accent-soft/40 p-4">
+                  <div className="text-sm font-semibold text-accent">0 JVM / 静态原生二进制</div>
+                  <p className="mt-1.5 text-xs text-text-secondary leading-relaxed">
+                    直接编译为本地原生机器码，无需安装 JVM、OpenSSL 动态库或外部运行时环境。
                   </p>
                 </div>
-                <div className="rounded-xl border border-status-sync/30 bg-status-sync-soft/40 p-3">
-                  <div className="text-[11px] font-semibold text-status-sync">Air-Gapped Guarantees</div>
-                  <p className="mt-1 text-[11px] text-text-secondary">
-                    Zero external HTTP/HTTPS CDN requests; WebWorkers, CJK fonts, and EPSG registry are locally bundled.
+                <div className="rounded-xl border border-status-sync/30 bg-status-sync-soft/40 p-4">
+                  <div className="text-sm font-semibold text-status-sync">完全离线内网保障</div>
+                  <p className="mt-1.5 text-xs text-text-secondary leading-relaxed">
+                    零外部 HTTP/HTTPS CDN 请求；WebWorkers、中文字形库与 EPSG 坐标系注册表全部本地内嵌。
                   </p>
                 </div>
               </div>
@@ -1494,13 +1490,13 @@ export function AboutPage() {
                 : ['sqlite', 'wms', 'wfs', 'wmts', 'wcs', 'ogcapi', 'mvt', 'spatial-acl', 'offline-ui'];
             return (
               <Card elevated>
-                <CardHeader className="py-2.5">
-                  <CardTitle className="text-xs">Compiled Cargo Features &amp; Engine Capabilities</CardTitle>
+                <CardHeader>
+                  <CardTitle>已编译 Cargo 特性与引擎能力</CardTitle>
                   <Badge variant="secondary" className="font-mono">
-                    {displayedFeatures.length} features
+                    {displayedFeatures.length} 项特性
                   </Badge>
                 </CardHeader>
-                <CardContent className="flex flex-wrap gap-1.5">
+                <CardContent className="flex flex-wrap gap-2">
                   {displayedFeatures.map((feat) => (
                     <Badge key={feat} variant="default" className="font-mono">
                       {feat}
@@ -1513,10 +1509,10 @@ export function AboutPage() {
 
           {/* Modules Status Table */}
           <Card elevated className="overflow-hidden">
-            <CardHeader className="py-2.5">
-              <CardTitle className="text-xs">Registered Engine Modules</CardTitle>
+            <CardHeader>
+              <CardTitle>已注册引擎模块</CardTitle>
               <Badge variant="secondary" className="font-mono">
-                {modules.length} module(s)
+                {modules.length} 个模块
               </Badge>
             </CardHeader>
             <CardContent className="p-0">
@@ -1526,7 +1522,7 @@ export function AboutPage() {
                 virtualized={false}
                 loading={modulesQuery.isLoading}
                 getRowId={(r) => r.id}
-                emptyMessage="Connect to a running gs-server instance to inspect live module status."
+                emptyMessage="连接至运行中的 gs-server 实例即可查看实时引擎模块状态。"
                 className="border-0 rounded-none"
               />
             </CardContent>
@@ -1534,13 +1530,12 @@ export function AboutPage() {
 
           {/* Third-Party Licenses */}
           <Card elevated className="overflow-hidden">
-            <CardHeader className="py-2.5">
-              <CardTitle className="text-xs">Third-Party Open-Source Licenses &amp; Offline Assets</CardTitle>
-              <div className="w-56">
+            <CardHeader>
+              <CardTitle>第三方开源组件许可与离线资源清单</CardTitle>
+              <div className="w-64">
                 <Input
-                  inputSize="sm"
-                  leftIcon={<Search className="h-3.5 w-3.5" />}
-                  placeholder="Filter licenses..."
+                  leftIcon={<Search className="h-4 w-4" />}
+                  placeholder="搜索组件、生态或开源协议..."
                   value={licenseSearch}
                   clearable
                   onClear={() => setLicenseSearch('')}
@@ -1549,20 +1544,20 @@ export function AboutPage() {
               </div>
             </CardHeader>
             <CardContent className="p-0 overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-bg-panel/90 border-b border-border-subtle text-[11px] uppercase tracking-wider text-text-muted">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead className="bg-bg-panel/90 border-b border-border-subtle text-xs font-semibold uppercase tracking-wider text-text-muted">
                   <tr>
-                    <th className="px-4 py-2.5">Component</th>
-                    <th className="px-4 py-2.5">Ecosystem</th>
-                    <th className="px-4 py-2.5">License</th>
-                    <th className="px-4 py-2.5">Purpose</th>
+                    <th className="px-5 py-3">组件名称</th>
+                    <th className="px-5 py-3">所属生态</th>
+                    <th className="px-5 py-3">开源许可</th>
+                    <th className="px-5 py-3">主要用途</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle">
                   {filteredLicenses.map((item) => (
                     <tr key={item.component} className="hover:bg-bg-hover/60 transition-colors">
-                      <td className="px-4 py-2.5 font-medium text-text-primary">{item.component}</td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-5 py-3 font-medium text-text-primary">{item.component}</td>
+                      <td className="px-5 py-3">
                         <Badge
                           variant={
                             item.ecosystem === 'Rust'
@@ -1575,8 +1570,8 @@ export function AboutPage() {
                           {item.ecosystem}
                         </Badge>
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-accent">{item.license}</td>
-                      <td className="px-4 py-2.5 text-text-secondary">{item.purpose}</td>
+                      <td className="px-5 py-3 font-mono text-xs text-accent">{item.license}</td>
+                      <td className="px-5 py-3 text-text-secondary">{item.purpose}</td>
                     </tr>
                   ))}
                 </tbody>

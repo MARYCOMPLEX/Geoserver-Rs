@@ -151,6 +151,8 @@ export function MapLibreCanvas({
   className,
 }: MapLibreCanvasProps) {
   const theme = useWorkbenchStore((s) => s.theme);
+  const locale = useWorkbenchStore((s) => s.locale);
+  const isZh = locale === 'zh-CN';
   const mapPreviewMode = useWorkbenchStore((s) => s.mapPreviewMode);
   const setMapPreviewMode = useWorkbenchStore((s) => s.setMapPreviewMode);
   const serverRasterFallback = useWorkbenchStore((s) => s.serverRasterFallback);
@@ -285,8 +287,13 @@ export function MapLibreCanvas({
   return (
     <div className={cn('relative h-full w-full overflow-hidden gs-map-backdrop', className)}>
       {/* Top-left Studio 2.0 floating glass HUD capsule toolbar */}
-      <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center gap-2">
-        <div className="gs-glass-hud flex items-center gap-0.5 rounded-full p-1">
+      <div
+        className={cn(
+          'pointer-events-none absolute left-3 top-3 z-20 flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto',
+          usePlainServerRaster ? 'right-3' : 'right-14',
+        )}
+      >
+        <div className="gs-glass-hud flex max-w-full items-center gap-0.5 rounded-full p-1">
           <Button
             size="xs"
             variant={isVectorActive ? 'primary' : 'ghost'}
@@ -297,8 +304,8 @@ export function MapLibreCanvas({
               setMapPreviewMode('vector');
             }}
           >
-            <Layers className="h-3 w-3" />
-            <span>Vector (Approx)</span>
+            <Layers className="h-3.5 w-3.5" />
+            <span>{isZh ? '矢量预览' : 'Vector (Approx)'}</span>
           </Button>
           <Button
             size="xs"
@@ -306,8 +313,8 @@ export function MapLibreCanvas({
             className={cn('rounded-full px-2.5', isWmsActive && 'gs-glow-accent')}
             onClick={() => setMapPreviewMode('wms')}
           >
-            <Server className="h-3 w-3" />
-            <span>WMS (Authoritative)</span>
+            <Server className="h-3.5 w-3.5" />
+            <span>{isZh ? '权威 WMS' : 'WMS (Authoritative)'}</span>
           </Button>
           <span className="mx-0.5 h-3.5 w-px bg-border-default/80" aria-hidden="true" />
           <Button
@@ -316,9 +323,9 @@ export function MapLibreCanvas({
             disabled={usePlainServerRaster}
             className="rounded-full px-1.5"
             onClick={() => setTileDebug((v) => !v)}
-            title="Toggle Tile Grid Boundaries"
+            title={isZh ? '显示/隐藏瓦片网格边界' : 'Toggle Tile Grid Boundaries'}
           >
-            <Grid3x3 className="h-3 w-3" />
+            <Grid3x3 className="h-3.5 w-3.5" />
           </Button>
           <Button
             size="xs"
@@ -326,9 +333,9 @@ export function MapLibreCanvas({
             disabled={usePlainServerRaster}
             className="rounded-full px-1.5"
             onClick={() => mapRef.current?.easeTo({ pitch: 0, bearing: 0, duration: 300 })}
-            title="Reset North / Pitch"
+            title={isZh ? '重置指北与倾角' : 'Reset North / Pitch'}
           >
-            <Compass className="h-3 w-3" />
+            <Compass className="h-3.5 w-3.5" />
           </Button>
           <Button
             size="xs"
@@ -336,19 +343,28 @@ export function MapLibreCanvas({
             disabled={usePlainServerRaster}
             className="rounded-full px-1.5"
             onClick={() => mapRef.current?.fitBounds([[-180, -70], [180, 75]], { padding: 24 })}
-            title="Zoom to World"
+            title={isZh ? '缩放至全球范围' : 'Zoom to World'}
           >
-            <Maximize2 className="h-3 w-3" />
+            <Maximize2 className="h-3.5 w-3.5" />
           </Button>
         </div>
 
         {gpuInfo.isSoftware && (
           <Badge
             variant="warning"
-            className="gs-glass-hud rounded-full border-status-warn/40 bg-status-warn-soft px-2.5 py-1 text-status-warn"
+            title={
+              isZh
+                ? `软件 GPU (${gpuInfo.renderer}) · 服务端 WMS 回退`
+                : `Software GPU (${gpuInfo.renderer}) · Server WMS Fallback`
+            }
+            className="gs-glass-hud max-w-full min-w-0 overflow-hidden rounded-full border-status-warn/40 bg-status-warn-soft px-2.5 py-1 text-status-warn"
           >
-            <AlertTriangle className="h-3 w-3 shrink-0" />
-            <span>Software GPU ({gpuInfo.renderer}) · Server WMS Fallback</span>
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 truncate">
+              {isZh
+                ? `软件 GPU (${gpuInfo.renderer}) · 服务端 WMS 回退`
+                : `Software GPU (${gpuInfo.renderer}) · Server WMS Fallback`}
+            </span>
           </Badge>
         )}
 
@@ -361,7 +377,7 @@ export function MapLibreCanvas({
             <div className="gs-card-elevated flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-2xl border border-border-default bg-bg-surface p-2">
               <img
                 src={fallbackWmsUrl}
-                alt={activeLayerName ?? 'WMS Server Preview'}
+                alt={activeLayerName ?? (isZh ? 'WMS 服务端预览' : 'WMS Server Preview')}
                 className="max-h-full max-w-full rounded-xl bg-bg-panel object-contain"
               />
             </div>
@@ -371,17 +387,19 @@ export function MapLibreCanvas({
                 <Server className="h-5 w-5" />
               </div>
               <div className="space-y-1.5">
-                <div className="text-sm font-semibold tracking-tight text-text-primary">
-                  Server-Side Authoritative Raster Preview Mode
+                <div className="text-[15px] font-semibold tracking-tight text-text-primary">
+                  {isZh ? '服务端权威栅格预览模式' : 'Server-Side Authoritative Raster Preview Mode'}
                 </div>
-                <p className="text-xs leading-relaxed text-text-secondary">
-                  WebGL hardware acceleration is unavailable or raster fallback is enabled. Select a
-                  layer from the catalog tree to render an authoritative server-side WMS GetMap
-                  preview.
+                <p className="text-[13px] leading-relaxed text-text-secondary">
+                  {isZh
+                    ? '当前环境未启用 WebGL 硬件加速或已开启栅格回退模式。请在左侧选择图层，以通过服务端 WMS GetMap 渲染权威栅格预览。'
+                    : 'WebGL hardware acceleration is unavailable or raster fallback is enabled. Select a layer from the catalog tree to render an authoritative server-side WMS GetMap preview.'}
                 </p>
               </div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-panel px-2.5 py-0.5 font-mono text-[11px] text-text-muted">
-                <span>GPU: {gpuInfo.renderer}</span>
+              <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-subtle bg-bg-panel px-3 py-1 font-mono text-xs text-text-muted">
+                <span className="truncate">
+                  {isZh ? `渲染器：${gpuInfo.renderer}` : `GPU: ${gpuInfo.renderer}`}
+                </span>
               </div>
               {gpuInfo.supported && (
                 <div className="pt-1">
@@ -391,7 +409,7 @@ export function MapLibreCanvas({
                     className="rounded-full px-3.5"
                     onClick={() => setServerRasterFallback(false)}
                   >
-                    Force Enable MapLibre WebGL
+                    {isZh ? '强制启用 MapLibre WebGL 视图' : 'Force Enable MapLibre WebGL'}
                   </Button>
                 </div>
               )}

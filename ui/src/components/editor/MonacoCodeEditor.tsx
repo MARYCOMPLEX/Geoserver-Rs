@@ -272,14 +272,14 @@ export function MonacoCodeEditor({
       automaticLayout: true,
       minimap: { enabled: minimap },
       wordWrap,
-      fontSize: 12,
-      lineHeight: 19,
+      fontSize: 13.5,
+      lineHeight: 22,
       fontFamily: '"JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace',
       tabSize: 2,
       scrollBeyondLastLine: false,
       renderLineHighlight: 'all',
       smoothScrolling: true,
-      padding: { top: 8, bottom: 8 },
+      padding: { top: 10, bottom: 10 },
     });
 
     const sub = editor.onDidChangeModelContent(() => {

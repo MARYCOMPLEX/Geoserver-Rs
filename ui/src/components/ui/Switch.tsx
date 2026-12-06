@@ -32,7 +32,7 @@ export const Switch = React.forwardRef<
       <SwitchPrimitive.Thumb
         className={cn(
           'pointer-events-none block h-3.5 w-3.5 rounded-full shadow-sm transition-transform duration-150',
-          'bg-text-muted data-[state=checked]:bg-text-inverse',
+          'bg-bg-surface dark:bg-text-secondary data-[state=checked]:bg-text-inverse',
           'translate-x-0 data-[state=checked]:translate-x-4',
         )}
       />
@@ -42,17 +42,19 @@ export const Switch = React.forwardRef<
   if (!label && !description) return toggle;
 
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className={cn('flex justify-between gap-3', description ? 'items-start' : 'items-center')}>
       <div className="min-w-0">
         {label && (
           <label
             htmlFor={controlId}
-            className="text-[13px] font-medium text-text-primary cursor-pointer block"
+            className="text-sm font-medium text-text-primary cursor-pointer block leading-snug"
           >
             {label}
           </label>
         )}
-        {description && <p className="text-[11px] text-text-muted mt-0.5">{description}</p>}
+        {description && (
+          <p className="text-xs text-text-secondary mt-1 leading-relaxed">{description}</p>
+        )}
       </div>
       {toggle}
     </div>

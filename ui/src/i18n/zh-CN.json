@@ -73,9 +73,17 @@
     "signOut": "退出登录",
     "versionSubtitle": "Studio 2.0",
     "searchPlaceholder": "搜索图层、样式、缓存、命令...",
+    "searchShortPlaceholder": "搜索图层、样式或功能...",
     "activeBadge": "当前",
     "roleLabel": "角色",
-    "authMethodLabel": "认证方式"
+    "authMethodLabel": "认证方式",
+    "localAutoAuth": "本机免密",
+    "localAutoAuthDesc": "当前通过本地安全会话运行，无需手动输入账号密码。",
+    "switchAccount": "登录或切换账号",
+    "panelsMenu": "面板",
+    "panelsGroupLabel": "地图工作台面板",
+    "panelShown": "显示中",
+    "panelHidden": "已收起"
   },
   "sidebar": {
     "catalogTitle": "空间资源目录",
@@ -206,6 +214,45 @@
     "hintNavigate": "上下选择",
     "hintRun": "回车执行",
     "hintClose": "关闭"
+  },
+  "shell": {
+    "groups": {
+      "workbench": "工作台",
+      "spatialData": "空间数据",
+      "servicesOps": "服务与运维",
+      "governance": "系统治理"
+    },
+    "nav": {
+      "home": "首页引导",
+      "import": "导入发布数据",
+      "map": "地图工作台",
+      "styles": "样式配图",
+      "workspaces": "工作区",
+      "stores": "数据源",
+      "layers": "图层管理",
+      "layerGroups": "图层组",
+      "resources": "图标与字体",
+      "tileCache": "切片缓存",
+      "tasks": "后台任务",
+      "sync": "集群同步",
+      "migration": "原版迁移",
+      "snapshots": "配置快照",
+      "demo": "协议调试",
+      "acl": "空间权限",
+      "security": "用户与密钥",
+      "servicesSettings": "服务与设置",
+      "settingsShort": "设置",
+      "observabilityAbout": "监控与关于",
+      "aboutShort": "关于"
+    },
+    "collapseNav": "收起",
+    "expandNav": "展开侧边栏",
+    "engineCardRunning": "本地引擎运行中 · 离线就绪",
+    "engineCardRemote": "远程集群已连接 · 离线就绪",
+    "engineCardSafeMode": "安全模式 · 只读保护",
+    "engineCardConnecting": "正在连接空间引擎...",
+    "engineCardAuthRequired": "等待账号登录鉴权",
+    "engineCardDisconnected": "空间引擎未连接"
   },
   "common": {
     "save": "保存",

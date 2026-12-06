@@ -22,7 +22,7 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-2 px-4 py-3 border-b border-border-subtle',
+        'flex items-center justify-between gap-3 px-5 py-4 border-b border-border-subtle',
         className,
       )}
       {...props}
@@ -33,25 +33,25 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-[13px] font-semibold tracking-tight text-text-primary', className)}
+      className={cn('text-[15px] font-semibold tracking-tight text-text-primary leading-snug', className)}
       {...props}
     />
   );
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-xs text-text-muted', className)} {...props} />;
+  return <p className={cn('text-[13px] text-text-secondary leading-relaxed', className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-4', className)} {...props} />;
+  return <div className={cn('p-5', className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'flex items-center justify-end gap-2 px-4 py-2.5 border-t border-border-subtle bg-bg-panel/60 rounded-b-xl',
+        'flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-border-subtle bg-bg-panel/60 rounded-b-xl',
         className,
       )}
       {...props}
@@ -122,38 +122,39 @@ export function StatCard({ label, value, sublabel, icon, trend, tone, className 
   return (
     <Card
       className={cn(
-        'p-4 flex flex-col justify-between gap-2 hover:border-border-default',
+        'p-5 flex flex-col justify-between gap-2.5 hover:border-border-default transition-colors',
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-text-muted truncate">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[13px] font-medium text-text-secondary truncate">
           {label}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {icon && (
+          {icon ? (
             <div
               className={cn(
-                'h-7 w-7 rounded-lg border flex items-center justify-center shrink-0',
+                'h-10 w-10 rounded-lg border flex items-center justify-center shrink-0',
                 styles.iconBox,
               )}
             >
               {icon}
             </div>
+          ) : (
+            <span
+              aria-hidden="true"
+              className={cn('h-2.5 w-2.5 rounded-full ring-4 shrink-0', styles.dot)}
+            />
           )}
-          <span
-            aria-hidden="true"
-            className={cn('h-2 w-2 rounded-full ring-4 shrink-0', styles.dot)}
-          />
         </div>
       </div>
 
-      <div className="text-2xl font-semibold tracking-tight text-text-primary tabular-nums truncate">
+      <div className="text-[26px] font-bold tracking-tight leading-tight text-text-primary tabular-nums truncate">
         {value}
       </div>
 
       {sublabel && (
-        <div className={cn('text-[11px] font-medium truncate', sublabelColor)}>{sublabel}</div>
+        <div className={cn('text-xs font-medium mt-1.5 truncate', sublabelColor)}>{sublabel}</div>
       )}
     </Card>
   );

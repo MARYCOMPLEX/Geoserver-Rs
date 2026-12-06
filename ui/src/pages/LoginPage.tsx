@@ -113,7 +113,7 @@ export function LoginPage() {
 
       {/* Standalone top-right quick theme + locale switcher (deferred to AppShell chrome when mounted inside AppShell) */}
       {!hasShellLoginChrome && (
-        <div className="fixed right-4 top-4 z-30 flex items-center gap-2 rounded-full px-2 py-1.5 gs-glass-hud">
+        <div className="fixed right-5 top-5 z-30 flex items-center gap-2.5 rounded-full px-2 py-1.5 gs-glass-hud">
           <div
             role="group"
             aria-label={t('topbar.toggleTheme')}
@@ -124,13 +124,13 @@ export function LoginPage() {
               aria-pressed={theme === 'dark'}
               onClick={() => setTheme('dark')}
               className={cn(
-                'inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-all cursor-pointer',
+                'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-all cursor-pointer',
                 theme === 'dark'
                   ? 'bg-bg-elevated text-accent border border-accent/40 shadow-xs'
                   : 'text-text-muted hover:text-text-primary border border-transparent',
               )}
             >
-              <Moon className="h-3 w-3" />
+              <Moon className="h-3.5 w-3.5" />
               <span>{t('theme.dark')}</span>
             </button>
             <button
@@ -138,7 +138,7 @@ export function LoginPage() {
               aria-pressed={theme === 'light'}
               onClick={() => setTheme('light')}
               className={cn(
-                'inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-all cursor-pointer',
+                'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-all cursor-pointer',
                 theme === 'light'
                   ? 'bg-bg-surface text-accent border border-accent/40 shadow-xs'
                   : 'text-text-muted hover:text-text-primary border border-transparent',
@@ -146,7 +146,7 @@ export function LoginPage() {
             >
               <Sun
                 className={cn(
-                  'h-3 w-3',
+                  'h-3.5 w-3.5',
                   theme === 'light' ? 'text-status-warn' : 'text-current',
                 )}
               />
@@ -158,10 +158,10 @@ export function LoginPage() {
             type="button"
             onClick={handleToggleLocale}
             aria-label={t('topbar.toggleLanguage')}
-            className="inline-flex h-7 items-center gap-1 rounded-full border border-border-default bg-bg-panel px-2.5 text-[11px] font-mono hover:bg-bg-hover transition-colors cursor-pointer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-default bg-bg-panel px-3 text-[13px] font-medium hover:bg-bg-hover transition-colors cursor-pointer"
           >
             <span className={locale === 'zh-CN' ? 'font-semibold text-accent' : 'text-text-muted'}>
-              中
+              中文
             </span>
             <span className="text-text-subtle">/</span>
             <span className={locale === 'en-US' ? 'font-semibold text-accent' : 'text-text-muted'}>
@@ -171,18 +171,18 @@ export function LoginPage() {
         </div>
       )}
 
-      {/* Centered Zero-Trust Login Card (Figma Board 14) */}
-      <div className="relative z-10 w-full max-w-[440px] space-y-4">
-        <div className="rounded-2xl border border-border-default bg-bg-surface/95 backdrop-blur-md gs-card-elevated overflow-hidden">
+      {/* Centered Zero-Trust Login Card */}
+      <div className="relative z-10 w-full max-w-md space-y-5">
+        <div className="rounded-2xl border border-border-default bg-bg-surface/95 backdrop-blur-md gs-card-elevated p-7 space-y-6">
           {/* Card Brand Header */}
-          <div className="flex flex-col items-center text-center px-6 pt-7 pb-5 border-b border-border-subtle">
+          <div className="flex flex-col items-center text-center pb-5 border-b border-border-subtle">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-text-inverse font-bold text-lg tracking-tight gs-glow-accent">
               GS
             </div>
-            <h1 className="mt-3.5 text-lg font-semibold tracking-tight text-text-primary">
+            <h1 className="mt-4 text-xl font-bold tracking-tight text-text-primary">
               {t('login.title')}
             </h1>
-            <p className="mt-1 text-xs text-text-muted leading-relaxed max-w-sm">
+            <p className="mt-1.5 text-sm text-text-secondary leading-relaxed">
               {t('login.subtitle')}
             </p>
 
@@ -190,7 +190,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => setRemoteModalOpen(true)}
-              className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-border-default bg-bg-panel px-3 py-1 text-[11px] text-text-secondary hover:border-accent/45 hover:bg-bg-hover transition-colors cursor-pointer"
+              className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-border-default bg-bg-panel px-3.5 py-1.5 text-xs text-text-secondary hover:border-accent/45 hover:bg-bg-hover transition-colors cursor-pointer"
             >
               <span className="h-2 w-2 rounded-full bg-status-ok shrink-0" />
               {activeInstanceId === 'local' ? (
@@ -206,21 +206,22 @@ export function LoginPage() {
           </div>
 
           {/* Card Body */}
-          <div className="p-6 space-y-4">
+          <div className="space-y-5">
             {isDesktop && activeInstanceId === 'local' && (
-              <div className="rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-2.5 text-xs text-accent leading-relaxed">
+              <div className="rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-accent leading-relaxed">
                 {t('login.desktopNotice')}
               </div>
             )}
 
-            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
+            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-text-secondary">
+                <label className="block text-sm font-medium text-text-secondary">
                   {t('login.username')}
                 </label>
                 <Input
                   required
-                  leftIcon={<User className="h-3.5 w-3.5" />}
+                  leftIcon={<User className="h-4 w-4" />}
+                  className="text-sm"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
@@ -228,24 +229,25 @@ export function LoginPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-text-secondary">
+                <label className="block text-sm font-medium text-text-secondary">
                   {t('login.password')}
                 </label>
                 <Input
                   required
                   type={showPassword ? 'text' : 'password'}
-                  leftIcon={<Lock className="h-3.5 w-3.5" />}
+                  leftIcon={<Lock className="h-4 w-4" />}
+                  className="text-sm"
                   rightElement={
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="text-text-muted hover:text-text-primary p-0.5 rounded cursor-pointer"
+                      className="text-text-muted hover:text-text-primary p-1 rounded cursor-pointer"
                     >
                       {showPassword ? (
-                        <EyeOff className="h-3.5 w-3.5" />
+                        <EyeOff className="h-4 w-4" />
                       ) : (
-                        <Eye className="h-3.5 w-3.5" />
+                        <Eye className="h-4 w-4" />
                       )}
                     </button>
                   }
@@ -256,17 +258,15 @@ export function LoginPage() {
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-medium text-text-secondary">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-sm font-medium text-text-secondary">
                     {t('login.totp')}
                   </label>
-                  <Badge variant="outline" className="text-[10px] py-0">
-                    {t('login.totpOptional')}
-                  </Badge>
+                  <Badge variant="outline">{t('login.totpOptional')}</Badge>
                 </div>
                 <Input
-                  leftIcon={<KeyRound className="h-3.5 w-3.5" />}
-                  className="font-mono tracking-widest"
+                  leftIcon={<KeyRound className="h-4 w-4" />}
+                  className="font-mono text-sm tracking-widest"
                   value={totpCode}
                   onChange={(e) => setTotpCode(e.target.value)}
                   placeholder="000000"
@@ -275,10 +275,10 @@ export function LoginPage() {
               </div>
 
               {/* Remember Session in OS Keyring Row */}
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-panel px-3 py-2.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <KeyRound className="h-3.5 w-3.5 text-accent shrink-0" />
-                  <span className="text-[11.5px] text-text-secondary leading-snug">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-panel px-4 py-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <KeyRound className="h-4 w-4 text-accent shrink-0" />
+                  <span className="text-sm text-text-secondary leading-snug">
                     {isDesktop ? t('login.rememberKeyring') : t('login.rememberSession')}
                   </span>
                 </div>
@@ -301,14 +301,14 @@ export function LoginPage() {
             </form>
 
             {/* Green Zero Hardcoded Default Password Security Commitment Card */}
-            <div className="rounded-xl border border-status-ok/35 bg-status-ok-soft p-3.5">
-              <div className="flex items-start gap-2.5">
-                <ShieldCheck className="h-4 w-4 text-status-ok shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-status-ok/35 bg-status-ok-soft p-4">
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="h-5 w-5 text-status-ok shrink-0 mt-0.5" />
                 <div className="space-y-1 min-w-0">
-                  <div className="text-xs font-semibold text-status-ok">
+                  <div className="text-sm font-semibold text-status-ok">
                     {t('login.zeroTrustTitle')}
                   </div>
-                  <p className="text-[11.5px] text-text-secondary leading-relaxed">
+                  <p className="text-sm text-text-secondary leading-relaxed">
                     {t('login.zeroTrustDesc')}
                   </p>
                 </div>
@@ -318,17 +318,17 @@ export function LoginPage() {
         </div>
 
         {/* Footer Air-Gapped Status & Back Link */}
-        <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-text-muted">
+        <div className="flex items-center justify-between gap-3 px-1 text-xs text-text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <WifiOff className="h-3.5 w-3.5 text-status-ok" />
+            <WifiOff className="h-3.5 w-3.5 text-status-ok shrink-0" />
             <span>{t('login.airGappedNote')}</span>
           </span>
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="inline-flex items-center gap-1 text-text-secondary hover:text-accent transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 text-text-secondary hover:text-accent transition-colors cursor-pointer shrink-0"
           >
-            <ArrowLeft className="h-3 w-3" />
+            <ArrowLeft className="h-3.5 w-3.5" />
             <span>{t('login.backToWorkbench')}</span>
           </button>
         </div>
