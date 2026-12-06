@@ -143,13 +143,23 @@ fn effective_feature_hit_radii(
             if ok {
                 fts_matched_regular = true;
                 matched_any = true;
-                accumulate_symbol_radii(&rule.symbolizers, dpi_scale, &mut max_point_r, &mut max_line_r);
+                accumulate_symbol_radii(
+                    &rule.symbolizers,
+                    dpi_scale,
+                    &mut max_point_r,
+                    &mut max_line_r,
+                );
             }
         }
         if !fts_matched_regular {
             for rule in active.iter().filter(|r| r.else_filter) {
                 matched_any = true;
-                accumulate_symbol_radii(&rule.symbolizers, dpi_scale, &mut max_point_r, &mut max_line_r);
+                accumulate_symbol_radii(
+                    &rule.symbolizers,
+                    dpi_scale,
+                    &mut max_point_r,
+                    &mut max_line_r,
+                );
             }
         }
     }
@@ -214,8 +224,14 @@ pub fn geometry_hits_pixel(
         Geometry::Line(l) => {
             let a = vp.world_to_pixel(l.start.x, l.start.y);
             let b = vp.world_to_pixel(l.end.x, l.end.y);
-            point_to_segment_dist(px, py, f64::from(a.0), f64::from(a.1), f64::from(b.0), f64::from(b.1))
-                <= line_radius_px
+            point_to_segment_dist(
+                px,
+                py,
+                f64::from(a.0),
+                f64::from(a.1),
+                f64::from(b.0),
+                f64::from(b.1),
+            ) <= line_radius_px
         }
         Geometry::LineString(ls) => linestring_hits_pixel(ls, vp, px, py, line_radius_px),
         Geometry::MultiLineString(mls) => mls
@@ -223,16 +239,16 @@ pub fn geometry_hits_pixel(
             .iter()
             .any(|ls| linestring_hits_pixel(ls, vp, px, py, line_radius_px)),
         Geometry::Polygon(poly) => polygon_hits_pixel(poly, vp, px, py, line_radius_px),
-        Geometry::MultiPolygon(mp) => mp
-            .0
-            .iter()
-            .any(|p| polygon_hits_pixel(p, vp, px, py, line_radius_px)),
+        Geometry::MultiPolygon(mp) => {
+            mp.0.iter()
+                .any(|p| polygon_hits_pixel(p, vp, px, py, line_radius_px))
+        }
         Geometry::Rect(r) => polygon_hits_pixel(&r.to_polygon(), vp, px, py, line_radius_px),
         Geometry::Triangle(t) => polygon_hits_pixel(&t.to_polygon(), vp, px, py, line_radius_px),
-        Geometry::GeometryCollection(gc) => gc
-            .0
-            .iter()
-            .any(|g| geometry_hits_pixel(g, vp, px, py, point_radius_px, line_radius_px)),
+        Geometry::GeometryCollection(gc) => {
+            gc.0.iter()
+                .any(|g| geometry_hits_pixel(g, vp, px, py, point_radius_px, line_radius_px))
+        }
     }
 }
 

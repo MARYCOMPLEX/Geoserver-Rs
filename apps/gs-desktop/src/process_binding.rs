@@ -141,10 +141,7 @@ impl Drop for ChildLifecycleGuard {
 ///   in the child process right before `exec` (`DSK-25`).
 /// - On Windows (when `detached` is true), sets `CREATE_NEW_PROCESS_GROUP` so console
 ///   signals sent to the shell do not prematurely kill a detached sidecar.
-pub fn configure_command_lifecycle(
-    cmd: &mut tokio::process::Command,
-    detached: bool,
-) {
+pub fn configure_command_lifecycle(cmd: &mut tokio::process::Command, detached: bool) {
     #[cfg(windows)]
     {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -343,9 +340,10 @@ mod windows_impl {
                 },
                 ..JobObjectExtendedLimitInformation::default()
             };
-            let len = u32::try_from(size_of::<JobObjectExtendedLimitInformation>()).map_err(
-                |_| GsError::internal("JobObjectExtendedLimitInformation size overflow"),
-            )?;
+            let len =
+                u32::try_from(size_of::<JobObjectExtendedLimitInformation>()).map_err(|_| {
+                    GsError::internal("JobObjectExtendedLimitInformation size overflow")
+                })?;
             // SAFETY: `self.handle` is a valid Job Object handle and `info` has exact C ABI layout.
             let ok = unsafe {
                 SetInformationJobObject(

@@ -72,7 +72,9 @@ pub fn simplify_with_registry(expr: &Expr, registry: &FunctionRegistry) -> Expr 
             match op {
                 BinaryOp::And => match (&l, &r) {
                     (Expr::Literal(Literal::Bool(false)), _)
-                    | (_, Expr::Literal(Literal::Bool(false))) => Expr::Literal(Literal::Bool(false)),
+                    | (_, Expr::Literal(Literal::Bool(false))) => {
+                        Expr::Literal(Literal::Bool(false))
+                    }
                     (Expr::Literal(Literal::Bool(true)), _) => r,
                     (_, Expr::Literal(Literal::Bool(true))) => l,
                     (Expr::Literal(lv), Expr::Literal(rv)) => {

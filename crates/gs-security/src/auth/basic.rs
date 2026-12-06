@@ -20,10 +20,7 @@ pub struct HttpBasicAuthProvider {
 
 impl HttpBasicAuthProvider {
     #[must_use]
-    pub fn new(
-        users: Arc<LocalUserStore>,
-        brute_force: Option<Arc<BruteForceProtector>>,
-    ) -> Self {
+    pub fn new(users: Arc<LocalUserStore>, brute_force: Option<Arc<BruteForceProtector>>) -> Self {
         Self { users, brute_force }
     }
 

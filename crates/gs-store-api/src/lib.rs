@@ -59,7 +59,10 @@ mod tests {
         assert!(projected.field("geom").is_some());
 
         let mut query = VectorQuery::new("cities")
-            .with_bbox(BBox2D::new(100.0, 20.0, 125.0, 45.0).unwrap(), Some(CrsRef::epsg(4326)))
+            .with_bbox(
+                BBox2D::new(100.0, 20.0, 125.0, 45.0).unwrap(),
+                Some(CrsRef::epsg(4326)),
+            )
             .with_filter(Expr::Binary {
                 op: BinaryOp::Gt,
                 left: Box::new(Expr::Property("pop".into())),
@@ -71,7 +74,13 @@ mod tests {
             left: Box::new(Expr::Property("country".into())),
             right: Box::new(Expr::Literal(Literal::String("CN".into()))),
         });
-        assert!(matches!(query.filter, Some(Expr::Binary { op: BinaryOp::And, .. })));
+        assert!(matches!(
+            query.filter,
+            Some(Expr::Binary {
+                op: BinaryOp::And,
+                ..
+            })
+        ));
 
         query.restrict_properties(&["name".into()]);
         assert_eq!(query.properties, Some(vec!["name".into()]));

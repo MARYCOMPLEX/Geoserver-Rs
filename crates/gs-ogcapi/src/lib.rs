@@ -30,8 +30,8 @@ pub use common::openapi::{build_merged_openapi_document, build_openapi_document}
 pub use common::problem::{OgcApiError, OgcApiResult};
 pub use processes::{ProcessLimits, ProcessRegistry};
 pub use router::{
-    coverages_router, features_router, maps_router, ogcapi_router, processes_router,
-    styles_router, tiles_router,
+    coverages_router, features_router, maps_router, ogcapi_router, processes_router, styles_router,
+    tiles_router,
 };
 pub use state::{
     FactoryStoreResolver, InMemoryStoreResolver, OgcApiAppState, OgcApiAppStateBuilder,

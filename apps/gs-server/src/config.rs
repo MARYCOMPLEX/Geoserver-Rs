@@ -427,7 +427,9 @@ impl ServerConfig {
                 "json" => self.logging.format = LogFormat::Json,
                 other => {
                     return Err(GsError::Config {
-                        message: format!("invalid GEOSERVER_RS_LOG_FORMAT '{other}' (expected text or json)"),
+                        message: format!(
+                            "invalid GEOSERVER_RS_LOG_FORMAT '{other}' (expected text or json)"
+                        ),
                     });
                 }
             }
@@ -586,9 +588,7 @@ impl ServerConfig {
             })?;
             if !matches!(parsed.scheme(), "http" | "https") {
                 return Err(GsError::Config {
-                    message: format!(
-                        "proxy_base_url '{base}' must use http or https scheme"
-                    ),
+                    message: format!("proxy_base_url '{base}' must use http or https scheme"),
                 });
             }
         }
@@ -633,7 +633,9 @@ impl ServerConfig {
         }
         if self.lan_share && self.security.allow_anonymous_ogc_read {
             return Err(GsError::Config {
-                message: "lan_share cannot be combined with anonymous OGC read access (B3 / DSK-11)".to_owned(),
+                message:
+                    "lan_share cannot be combined with anonymous OGC read access (B3 / DSK-11)"
+                        .to_owned(),
             });
         }
 
@@ -977,7 +979,10 @@ pub async fn open_sqlite_pool(db_path: &Path, read_only: bool) -> GsResult<Sqlit
         .connect_with(opts)
         .await
         .map_err(|e| GsError::Store {
-            message: format!("failed to connect SQLite database '{}': {e}", db_path.display()),
+            message: format!(
+                "failed to connect SQLite database '{}': {e}",
+                db_path.display()
+            ),
         })?;
 
     if !read_only {
@@ -1286,11 +1291,7 @@ fn resolve_placeholder_expr(
 }
 
 fn validate_env_var_name(name: &str) -> GsResult<()> {
-    if name.is_empty()
-        || !name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    {
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
         return Err(GsError::Config {
             message: format!("invalid environment variable name '{name}' in placeholder"),
         });
@@ -1367,7 +1368,15 @@ pub fn detect_network_filesystem(path: &Path) -> Option<String> {
                 let lower = fs_type.to_ascii_lowercase();
                 if matches!(
                     lower.as_str(),
-                    "nfs" | "nfs4" | "cifs" | "smb" | "smb3" | "smbfs" | "fuse.sshfs" | "glusterfs" | "ceph"
+                    "nfs"
+                        | "nfs4"
+                        | "cifs"
+                        | "smb"
+                        | "smb3"
+                        | "smbfs"
+                        | "fuse.sshfs"
+                        | "glusterfs"
+                        | "ceph"
                 ) {
                     return Some(format!("mounted filesystem type '{fs_type}'"));
                 }
@@ -1382,10 +1391,12 @@ pub fn detect_network_filesystem(path: &Path) -> Option<String> {
 pub fn parse_path_remappings(entries: &[String]) -> GsResult<BTreeMap<String, String>> {
     let mut map = BTreeMap::new();
     for entry in entries {
-        let (from, to) = entry.split_once('=').ok_or_else(|| GsError::InvalidParameter {
-            locator: "remap-path".to_owned(),
-            message: format!("invalid --remap-path '{entry}', expected OLD_PREFIX=NEW_PREFIX"),
-        })?;
+        let (from, to) = entry
+            .split_once('=')
+            .ok_or_else(|| GsError::InvalidParameter {
+                locator: "remap-path".to_owned(),
+                message: format!("invalid --remap-path '{entry}', expected OLD_PREFIX=NEW_PREFIX"),
+            })?;
         if from.is_empty() || to.is_empty() {
             return Err(GsError::InvalidParameter {
                 locator: "remap-path".to_owned(),

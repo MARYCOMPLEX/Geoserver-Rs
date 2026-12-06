@@ -118,13 +118,30 @@ fn array_op_strategy() -> impl Strategy<Value = ArrayOp> {
 fn predicate_expr_strategy() -> impl Strategy<Value = Expr> {
     let atomic = prop_oneof![
         // Numeric comparison
-        (comparison_op_strategy(), numeric_expr_strategy(), numeric_expr_strategy())
+        (
+            comparison_op_strategy(),
+            numeric_expr_strategy(),
+            numeric_expr_strategy()
+        )
             .prop_map(|(op, l, r)| Expr::binary(op, l, r)),
         // String comparison with arbitrary property name & string literal
-        (comparison_op_strategy(), prop_name_strategy(), safe_string_strategy())
-            .prop_map(|(op, p, s)| Expr::binary(op, Expr::property(p), Expr::Literal(Literal::String(s)))),
+        (
+            comparison_op_strategy(),
+            prop_name_strategy(),
+            safe_string_strategy()
+        )
+            .prop_map(|(op, p, s)| Expr::binary(
+                op,
+                Expr::property(p),
+                Expr::Literal(Literal::String(s))
+            )),
         // LIKE / ILIKE with optional escape
-        (prop_name_strategy(), safe_string_strategy(), any::<bool>(), prop::option::of(Just('\\')))
+        (
+            prop_name_strategy(),
+            safe_string_strategy(),
+            any::<bool>(),
+            prop::option::of(Just('\\'))
+        )
             .prop_map(|(p, pat, ci, esc)| Expr::Like {
                 expr: Box::new(Expr::property(p)),
                 pattern: pat,
@@ -132,7 +149,12 @@ fn predicate_expr_strategy() -> impl Strategy<Value = Expr> {
                 escape: esc,
             }),
         // BETWEEN
-        (prop_name_strategy(), -100i64..=100i64, 101i64..=300i64, any::<bool>())
+        (
+            prop_name_strategy(),
+            -100i64..=100i64,
+            101i64..=300i64,
+            any::<bool>()
+        )
             .prop_map(|(p, lo, hi, neg)| Expr::Between {
                 expr: Box::new(Expr::property(p)),
                 low: Box::new(Expr::Literal(Literal::Int(lo))),
@@ -140,7 +162,11 @@ fn predicate_expr_strategy() -> impl Strategy<Value = Expr> {
                 negated: neg,
             }),
         // IN list
-        (prop_name_strategy(), prop::collection::vec(scalar_literal_strategy(), 1..=4), any::<bool>())
+        (
+            prop_name_strategy(),
+            prop::collection::vec(scalar_literal_strategy(), 1..=4),
+            any::<bool>()
+        )
             .prop_map(|(p, lits, neg)| Expr::InList {
                 expr: Box::new(Expr::property(p)),
                 items: lits.into_iter().map(Expr::Literal).collect(),
@@ -156,26 +182,27 @@ fn predicate_expr_strategy() -> impl Strategy<Value = Expr> {
             Expr::Spatial {
                 op,
                 left: Box::new(Expr::property("geom")),
-                right: Box::new(Expr::Literal(Literal::Geometry(Geometry::Point(Point::new(
-                    f64::from(x),
-                    f64::from(y),
-                ))))),
+                right: Box::new(Expr::Literal(Literal::Geometry(Geometry::Point(
+                    Point::new(f64::from(x), f64::from(y)),
+                )))),
                 distance: None,
                 units: None,
             }
         }),
-        (-100i32..=0i32, -50i32..=0i32, 1i32..=100i32, 1i32..=50i32).prop_map(|(x1, y1, x2, y2)| {
-            Expr::Spatial {
-                op: SpatialOp::Intersects,
-                left: Box::new(Expr::property("geom")),
-                right: Box::new(Expr::Literal(Literal::BBox(
-                    BBox2D::new(f64::from(x1), f64::from(y1), f64::from(x2), f64::from(y2))
-                        .unwrap(),
-                ))),
-                distance: None,
-                units: None,
+        (-100i32..=0i32, -50i32..=0i32, 1i32..=100i32, 1i32..=50i32).prop_map(
+            |(x1, y1, x2, y2)| {
+                Expr::Spatial {
+                    op: SpatialOp::Intersects,
+                    left: Box::new(Expr::property("geom")),
+                    right: Box::new(Expr::Literal(Literal::BBox(
+                        BBox2D::new(f64::from(x1), f64::from(y1), f64::from(x2), f64::from(y2))
+                            .unwrap(),
+                    ))),
+                    distance: None,
+                    units: None,
+                }
             }
-        }),
+        ),
         // Temporal Date / Timestamp / Interval
         (temporal_op_strategy(), 2020i32..=2026i32, 1u32..=12u32).prop_map(|(op, y, m)| {
             let d = NaiveDate::from_ymd_opt(y, m, 1).unwrap();
@@ -198,15 +225,19 @@ fn predicate_expr_strategy() -> impl Strategy<Value = Expr> {
             }
         }),
         // Array predicates
-        (array_op_strategy(), prop::collection::vec("[a-z]{1,6}", 1..=3)).prop_map(|(op, items)| {
-            Expr::Array {
-                op,
-                left: Box::new(Expr::property("tags")),
-                right: Box::new(Expr::Literal(Literal::Array(
-                    items.into_iter().map(Literal::String).collect(),
-                ))),
-            }
-        }),
+        (
+            array_op_strategy(),
+            prop::collection::vec("[a-z]{1,6}", 1..=3)
+        )
+            .prop_map(|(op, items)| {
+                Expr::Array {
+                    op,
+                    left: Box::new(Expr::property("tags")),
+                    right: Box::new(Expr::Literal(Literal::Array(
+                        items.into_iter().map(Literal::String).collect(),
+                    ))),
+                }
+            }),
     ];
 
     atomic.prop_recursive(3, 24, 2, |inner| {
@@ -221,7 +252,11 @@ fn predicate_expr_strategy() -> impl Strategy<Value = Expr> {
 /// Strategy for numeric/boolean predicates whose types cleanly evaluate on fixed sample feature.
 fn evaluable_predicate_strategy() -> impl Strategy<Value = Expr> {
     let atomic = prop_oneof![
-        (comparison_op_strategy(), numeric_expr_strategy(), numeric_expr_strategy())
+        (
+            comparison_op_strategy(),
+            numeric_expr_strategy(),
+            numeric_expr_strategy()
+        )
             .prop_map(|(op, l, r)| Expr::binary(op, l, r)),
         (Just("name".to_owned()), "[a-zA-Z%_]{1,8}", any::<bool>()).prop_map(|(p, pat, ci)| {
             Expr::Like {
@@ -231,11 +266,13 @@ fn evaluable_predicate_strategy() -> impl Strategy<Value = Expr> {
                 escape: Some('\\'),
             }
         }),
-        (-100i64..=100i64, 100i64..=300i64, any::<bool>()).prop_map(|(lo, hi, neg)| Expr::Between {
-            expr: Box::new(Expr::property("pop")),
-            low: Box::new(Expr::Literal(Literal::Int(lo))),
-            high: Box::new(Expr::Literal(Literal::Int(hi))),
-            negated: neg,
+        (-100i64..=100i64, 100i64..=300i64, any::<bool>()).prop_map(|(lo, hi, neg)| {
+            Expr::Between {
+                expr: Box::new(Expr::property("pop")),
+                low: Box::new(Expr::Literal(Literal::Int(lo))),
+                high: Box::new(Expr::Literal(Literal::Int(hi))),
+                negated: neg,
+            }
         }),
         any::<bool>().prop_map(|neg| Expr::IsNull {
             expr: Box::new(Expr::property("opt")),

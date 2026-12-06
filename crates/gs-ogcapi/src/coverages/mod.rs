@@ -77,7 +77,14 @@ pub async fn landing_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_landing_page(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Coverages)
+    handle_landing_page(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Coverages,
+    )
 }
 
 pub async fn landing_ws(
@@ -107,7 +114,14 @@ pub async fn conformance_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_conformance(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Coverages)
+    handle_conformance(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Coverages,
+    )
 }
 
 pub async fn conformance_ws(
@@ -137,7 +151,14 @@ pub async fn openapi_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_openapi(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Coverages)
+    handle_openapi(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Coverages,
+    )
 }
 
 pub async fn openapi_ws(
@@ -176,7 +197,13 @@ pub async fn list_collections_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_collections_impl(&state, Some(&ws), &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_collections_impl(
+        &state,
+        Some(&ws),
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn list_collections_impl(
@@ -233,7 +260,14 @@ fn list_collections_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -244,7 +278,14 @@ pub async fn get_collection_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_collection_impl(&state, None, &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_collection_impl(
+        &state,
+        None,
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_collection_ws(
@@ -254,7 +295,14 @@ pub async fn get_collection_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_collection_impl(&state, Some(&ws), &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_collection_impl(
+        &state,
+        Some(&ws),
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn get_collection_impl(
@@ -303,7 +351,14 @@ fn get_collection_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &info, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &info,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -318,8 +373,15 @@ pub async fn get_domainset_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_domainset_impl(&state, None, &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
-        .await
+    get_domainset_impl(
+        &state,
+        None,
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
+    .await
 }
 
 pub async fn get_domainset_ws(
@@ -370,7 +432,10 @@ async fn get_domainset_impl(
     let StoreHandle::Raster(reader) = handle else {
         return Err(OgcApiError::from(GsError::UnsupportedOperation {
             operation: "domainset".to_owned(),
-            message: format!("collection '{}' is not a raster coverage", col.collection_id),
+            message: format!(
+                "collection '{}' is not a raster coverage",
+                col.collection_id
+            ),
         }));
     };
 
@@ -399,8 +464,15 @@ pub async fn get_rangetype_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_rangetype_impl(&state, None, &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
-        .await
+    get_rangetype_impl(
+        &state,
+        None,
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
+    .await
 }
 
 pub async fn get_rangetype_ws(
@@ -451,7 +523,10 @@ async fn get_rangetype_impl(
     let StoreHandle::Raster(reader) = handle else {
         return Err(OgcApiError::from(GsError::UnsupportedOperation {
             operation: "rangetype".to_owned(),
-            message: format!("collection '{}' is not a raster coverage", col.collection_id),
+            message: format!(
+                "collection '{}' is not a raster coverage",
+                col.collection_id
+            ),
         }));
     };
 
@@ -681,7 +756,10 @@ async fn get_coverage_impl(
     let StoreHandle::Raster(reader) = handle else {
         return Err(OgcApiError::from(GsError::UnsupportedOperation {
             operation: "coverage".to_owned(),
-            message: format!("collection '{}' is not a raster coverage", col.collection_id),
+            message: format!(
+                "collection '{}' is not a raster coverage",
+                col.collection_id
+            ),
         }));
     };
 
@@ -691,20 +769,29 @@ async fn get_coverage_impl(
 
     // Parse optional `bbox`
     if let Some(raw_bbox) = q.bbox.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        let bbox_crs = match q.bbox_crs.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let bbox_crs = match q
+            .bbox_crs
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             Some(c) => parse_crs_param(c)?,
             None => meta.crs.clone(),
         };
         let parsed = parse_bbox_param(raw_bbox, Some(&bbox_crs), state.crs_registry.as_ref())?;
-        let in_native =
-            transform_bbox(parsed, &bbox_crs, &meta.crs, state.crs_registry.as_ref())?;
+        let in_native = transform_bbox(parsed, &bbox_crs, &meta.crs, state.crs_registry.as_ref())?;
         bbox = bbox.intersection(&in_native).ok_or_else(|| {
             GsError::invalid_param("bbox", "requested bbox does not intersect coverage extent")
         })?;
     }
 
     // Parse optional `datetime`
-    if let Some(raw_dt) = q.datetime.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(raw_dt) = q
+        .datetime
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         let parsed = Iso8601Temporal::parse(raw_dt)?;
         dimensions.time = Some(match parsed {
             Iso8601Temporal::Instant(dt) => DimensionValue::Instant(dt),
@@ -744,7 +831,9 @@ async fn get_coverage_impl(
     if let Some(ref sa) = q.scale_axes {
         for (axis, factor) in parse_axis_numbers(sa, "scale-axes")? {
             if factor <= 0.0 {
-                return Err(GsError::invalid_param("scale-axes", "scale factor must be > 0").into());
+                return Err(
+                    GsError::invalid_param("scale-axes", "scale factor must be > 0").into(),
+                );
             }
             if is_x_axis(&axis) {
                 out_w = ((f64::from(out_w) / factor).round() as u32).max(1);
@@ -798,10 +887,7 @@ async fn get_coverage_impl(
         _ => ResamplingMethod::Nearest,
     };
 
-    let bytes_per_sample = meta
-        .bands
-        .first()
-        .map_or(4, |b| b.data_type.byte_size());
+    let bytes_per_sample = meta.bands.first().map_or(4, |b| b.data_type.byte_size());
     let est_bytes = (out_w as usize)
         .saturating_mul(out_h as usize)
         .saturating_mul(selected_bands.len().max(1))
@@ -1042,7 +1128,10 @@ fn apply_subset_expression(
     } else {
         dimensions.custom.insert(
             axis.to_owned(),
-            DimensionValue::NumberRange { min: low, max: high },
+            DimensionValue::NumberRange {
+                min: low,
+                max: high,
+            },
         );
     }
     Ok(())
@@ -1060,21 +1149,29 @@ fn parse_axis_numbers(raw: &str, param: &str) -> GsResult<Vec<(String, f64)>> {
             .rfind(')')
             .ok_or_else(|| GsError::invalid_param(param, format!("malformed '{p}'")))?;
         let axis = p[..open].trim().to_owned();
-        let num = p[open + 1..close].trim().parse::<f64>().map_err(|_| {
-            GsError::invalid_param(param, format!("non-numeric value in '{p}'"))
-        })?;
+        let num = p[open + 1..close]
+            .trim()
+            .parse::<f64>()
+            .map_err(|_| GsError::invalid_param(param, format!("non-numeric value in '{p}'")))?;
         out.push((axis, num));
     }
     Ok(out)
 }
 
-fn resolve_band_selection(meta: &CoverageMetadata, properties: Option<&str>) -> GsResult<Vec<usize>> {
+fn resolve_band_selection(
+    meta: &CoverageMetadata,
+    properties: Option<&str>,
+) -> GsResult<Vec<usize>> {
     let Some(raw) = properties.map(str::trim).filter(|s| !s.is_empty()) else {
         return Ok((0..meta.bands.len().max(1)).collect());
     };
     let mut selected = Vec::new();
     for token in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-        if let Some(b) = meta.bands.iter().find(|b| b.name.eq_ignore_ascii_case(token)) {
+        if let Some(b) = meta
+            .bands
+            .iter()
+            .find(|b| b.name.eq_ignore_ascii_case(token))
+        {
             selected.push(b.index);
         } else if let Ok(idx) = token.parse::<usize>() {
             if idx < meta.bands.len() {
@@ -1082,7 +1179,10 @@ fn resolve_band_selection(meta: &CoverageMetadata, properties: Option<&str>) -> 
             } else {
                 return Err(GsError::invalid_param(
                     "properties",
-                    format!("band index {idx} out of range (coverage has {} bands)", meta.bands.len()),
+                    format!(
+                        "band index {idx} out of range (coverage has {} bands)",
+                        meta.bands.len()
+                    ),
                 ));
             }
         } else {

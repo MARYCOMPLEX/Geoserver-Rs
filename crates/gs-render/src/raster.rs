@@ -27,7 +27,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use tiny_skia::{Color, FillRule, Mask, Paint, PathBuilder, Pixmap, PremultipliedColorU8, Transform};
+use tiny_skia::{
+    Color, FillRule, Mask, Paint, PathBuilder, Pixmap, PremultipliedColorU8, Transform,
+};
 use tokio_util::sync::CancellationToken;
 
 /// Number of pixel rows per parallel Rayon processing strip (`RRND-04`).
@@ -309,7 +311,8 @@ impl DirectRasterPipeline {
                         // Map output pixel center -> world -> source CRS -> continuous source pixel coords
                         let (wx, wy) = viewport.pixel_to_world(px as f64 + 0.5, py as f64 + 0.5);
                         let (sx_world, sy_world) = match inverse_transform {
-                            Some(tf) => match tf.transform_coord(geo_types::Coord { x: wx, y: wy }) {
+                            Some(tf) => match tf.transform_coord(geo_types::Coord { x: wx, y: wy })
+                            {
                                 Ok(c) => (c.x, c.y),
                                 Err(_) => continue,
                             },
@@ -345,7 +348,10 @@ impl DirectRasterPipeline {
                             }
                             let src_pm = premultiply_rgba8(r, g, b, eff_a8);
                             let dst_slice = &mut strip_buf[row_off + px * 4..row_off + px * 4 + 4];
-                            let blended = blend_src_over(src_pm, [dst_slice[0], dst_slice[1], dst_slice[2], dst_slice[3]]);
+                            let blended = blend_src_over(
+                                src_pm,
+                                [dst_slice[0], dst_slice[1], dst_slice[2], dst_slice[3]],
+                            );
                             dst_slice.copy_from_slice(&blended);
                         }
                     }
@@ -480,9 +486,18 @@ pub fn sample_band(
             let y0c = y0.clamp(0, max_y);
 
             let samples = [
-                (src.sample_as_f64(band, x0c as u32, y0c as u32), (1.0 - tx) * (1.0 - ty)),
-                (src.sample_as_f64(band, x1 as u32, y0c as u32), tx * (1.0 - ty)),
-                (src.sample_as_f64(band, x0c as u32, y1 as u32), (1.0 - tx) * ty),
+                (
+                    src.sample_as_f64(band, x0c as u32, y0c as u32),
+                    (1.0 - tx) * (1.0 - ty),
+                ),
+                (
+                    src.sample_as_f64(band, x1 as u32, y0c as u32),
+                    tx * (1.0 - ty),
+                ),
+                (
+                    src.sample_as_f64(band, x0c as u32, y1 as u32),
+                    (1.0 - tx) * ty,
+                ),
                 (src.sample_as_f64(band, x1 as u32, y1 as u32), tx * ty),
             ];
             let mut sum = 0.0;
@@ -871,9 +886,7 @@ pub fn compute_hillshade(
     let max_x = (src.width - 1) as i64;
     let max_y = (src.height - 1) as i64;
 
-    let center = src
-        .sample_as_f64(band, cx as u32, cy as u32)
-        .unwrap_or(0.0);
+    let center = src.sample_as_f64(band, cx as u32, cy as u32).unwrap_or(0.0);
     let get = |dx: i64, dy: i64| -> f64 {
         let sx = (cx + dx).clamp(0, max_x) as u32;
         let sy = (cy + dy).clamp(0, max_y) as u32;
@@ -920,7 +933,13 @@ fn rasterize_acl_polygon_mask(geom: &Geometry<f64>, vp: &ViewportTransform) -> O
     let mut paint = Paint::default();
     paint.set_color(Color::WHITE);
     paint.anti_alias = false;
-    mask_pm.fill_path(&path, &paint, FillRule::EvenOdd, Transform::identity(), None);
+    mask_pm.fill_path(
+        &path,
+        &paint,
+        FillRule::EvenOdd,
+        Transform::identity(),
+        None,
+    );
 
     let mut mask = Mask::new(vp.width, vp.height)?;
     for (dst, px) in mask.data_mut().iter_mut().zip(mask_pm.pixels()) {

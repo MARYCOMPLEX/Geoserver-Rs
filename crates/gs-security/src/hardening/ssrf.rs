@@ -322,7 +322,7 @@ fn is_forbidden_ipv4(v4: Ipv4Addr) -> bool {
         || (o[0] == 100 && (o[1] & 0b1100_0000) == 64)      // 100.64.0.0/10 CGNAT (incl. Alibaba 100.100.100.200)
         || (o[0] == 192 && o[1] == 0 && o[2] == 0)          // 192.0.0.0/24 IETF protocol assignments
         || (o[0] == 198 && (o[1] == 18 || o[1] == 19))      // 198.18.0.0/15 benchmarking
-        || o[0] >= 240                                      // 240.0.0.0/4 reserved
+        || o[0] >= 240 // 240.0.0.0/4 reserved
 }
 
 fn is_forbidden_ipv6(v6: Ipv6Addr) -> bool {
@@ -335,7 +335,8 @@ fn is_forbidden_ipv6(v6: Ipv6Addr) -> bool {
     }
     let segs = v6.segments();
     // Deprecated IPv4-compatible (::a.b.c.d).
-    if segs[0] == 0 && segs[1] == 0 && segs[2] == 0 && segs[3] == 0 && segs[4] == 0 && segs[5] == 0 {
+    if segs[0] == 0 && segs[1] == 0 && segs[2] == 0 && segs[3] == 0 && segs[4] == 0 && segs[5] == 0
+    {
         let embedded = Ipv4Addr::new(
             (segs[6] >> 8) as u8,
             (segs[6] & 0xff) as u8,
@@ -361,7 +362,13 @@ fn is_forbidden_ipv6(v6: Ipv6Addr) -> bool {
         return true;
     }
     // NAT64 well-known prefix 64:ff9b::/96 -> check embedded IPv4!
-    if segs[0] == 0x0064 && segs[1] == 0xff9b && segs[2] == 0 && segs[3] == 0 && segs[4] == 0 && segs[5] == 0 {
+    if segs[0] == 0x0064
+        && segs[1] == 0xff9b
+        && segs[2] == 0
+        && segs[3] == 0
+        && segs[4] == 0
+        && segs[5] == 0
+    {
         let embedded = Ipv4Addr::new(
             (segs[6] >> 8) as u8,
             (segs[6] & 0xff) as u8,

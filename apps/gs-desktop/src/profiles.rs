@@ -331,7 +331,12 @@ impl ExternalGisEndpoints {
 
     /// Generate a minimal clean-room QGIS `.qgs` XML project referencing a local WMS layer (`DSK-22`).
     #[must_use]
-    pub fn render_qgis_project_xml(&self, project_title: &str, layer_name: &str, crs: &str) -> String {
+    pub fn render_qgis_project_xml(
+        &self,
+        project_title: &str,
+        layer_name: &str,
+        crs: &str,
+    ) -> String {
         let title_esc = xml_escape(project_title);
         let layer_esc = xml_escape(layer_name);
         let crs_esc = xml_escape(crs);

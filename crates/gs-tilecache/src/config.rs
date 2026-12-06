@@ -11,13 +11,7 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 /// Standard whitelisted cacheable parameter names (`TILE-04`).
-pub const STANDARD_FILTER_PARAMS: &[&str] = &[
-    "STYLES",
-    "TIME",
-    "ELEVATION",
-    "CQL_FILTER",
-    "ENV",
-];
+pub const STANDARD_FILTER_PARAMS: &[&str] = &["STYLES", "TIME", "ELEVATION", "CQL_FILTER", "ENV"];
 
 /// Cache key uniquely identifying one rendered tile (`TILE-05`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -201,12 +195,10 @@ impl ParameterFilterRule {
                 }
             }
             Self::Regex { pattern, .. } => {
-                let re = Regex::new(pattern).map_err(|e| {
-                    GsError::Config {
-                        message: format!(
-                            "invalid regex '{pattern}' in parameter filter '{param_name}': {e}"
-                        ),
-                    }
+                let re = Regex::new(pattern).map_err(|e| GsError::Config {
+                    message: format!(
+                        "invalid regex '{pattern}' in parameter filter '{param_name}': {e}"
+                    ),
                 })?;
                 if re.is_match(trimmed) {
                     Ok(trimmed.to_owned())
@@ -358,7 +350,9 @@ impl ParameterFilterSet {
                 match self.unmatched_policy {
                     UnmatchedParamPolicy::BypassCache => {
                         return Ok(ParameterEvalResult::BypassCache {
-                            reason: format!("parameter '{key}' is not configured in filter whitelist"),
+                            reason: format!(
+                                "parameter '{key}' is not configured in filter whitelist"
+                            ),
                         });
                     }
                     UnmatchedParamPolicy::Reject => {

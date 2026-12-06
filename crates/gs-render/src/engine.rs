@@ -3,9 +3,7 @@
 //! WMS decorations, metatile rendering, panic isolation (`catch_unwind`), memory budgeting,
 //! and cooperative [`CancellationToken`] checks (`RND-01`..`RND-18`, `B7`).
 
-use crate::context::{
-    compute_style_padding_px, MetatileSpec, RenderLimits, ViewportTransform,
-};
+use crate::context::{compute_style_padding_px, MetatileSpec, RenderLimits, ViewportTransform};
 use crate::encode::image_enc::{encode_pixmap_for_format, is_pixmap_empty};
 use crate::encode::mvt::{encode_mvt_layers, MvtLayerInput, MvtOptions};
 use crate::encode::svg_pdf::{encode_pdf_from_pixmap, encode_svg_vector_layers, SvgLayerInput};
@@ -164,9 +162,7 @@ impl fmt::Debug for StoredMemoryLayer {
                 .field("name", name)
                 .field("dims", &(raster.width, raster.height))
                 .finish(),
-            Self::Coverage { name, .. } => {
-                f.debug_struct("Coverage").field("name", name).finish()
-            }
+            Self::Coverage { name, .. } => f.debug_struct("Coverage").field("name", name).finish(),
         }
     }
 }
@@ -480,7 +476,13 @@ impl DefaultMapRenderer {
         if eff_req.format == RenderFormat::Mvt {
             let t0 = Instant::now();
             let bytes = self
-                .render_mvt(ctx, &eff_req.layers, TileCoord::new(0, 0, 0), eff_req.bbox, &eff_req.crs)
+                .render_mvt(
+                    ctx,
+                    &eff_req.layers,
+                    TileCoord::new(0, 0, 0),
+                    eff_req.bbox,
+                    &eff_req.crs,
+                )
                 .await?;
             return Ok(RenderedOutput {
                 content_type: RenderFormat::Mvt.mime_type().to_owned(),
@@ -516,7 +518,12 @@ impl DefaultMapRenderer {
                     FetchedLayer::Raster { .. } => Vec::new(),
                 })
                 .collect();
-            let bytes = encode_utfgrid(&all_features, &vp, UtfGridOptions::default(), &ctx.cancel_token)?;
+            let bytes = encode_utfgrid(
+                &all_features,
+                &vp,
+                UtfGridOptions::default(),
+                &ctx.cancel_token,
+            )?;
             return Ok(RenderedOutput {
                 content_type: "application/json".to_owned(),
                 is_empty: all_features.is_empty(),
@@ -583,8 +590,9 @@ impl DefaultMapRenderer {
             }
         }
 
-        let (pixmap, query_ms, render_ms) =
-            self.render_map_to_pixmap(ctx, &eff_req, decorations).await?;
+        let (pixmap, query_ms, render_ms) = self
+            .render_map_to_pixmap(ctx, &eff_req, decorations)
+            .await?;
         ctx.check_cancelled()?;
 
         let t_enc = Instant::now();
@@ -659,10 +667,8 @@ impl DefaultMapRenderer {
         let mut all_decos = self.default_decorations.clone();
         all_decos.extend_from_slice(extra_decorations);
 
-        let pixmap = run_on_compute_pool(
-            "gs-render.map",
-            ctx.cancel_token.clone(),
-            move |cancel| {
+        let pixmap =
+            run_on_compute_pool("gs-render.map", ctx.cancel_token.clone(), move |cancel| {
                 let started = Instant::now();
 
                 // Fast path: single pure raster layer with no vector transform and no decorations (`RRND-01`)
@@ -695,7 +701,8 @@ impl DefaultMapRenderer {
                 }
 
                 // General multi-layer vector + raster + transform + global-label pipeline (`§6.2`)
-                let mut canvas = create_canvas(viewport.width, viewport.height, transparent, bg_color)?;
+                let mut canvas =
+                    create_canvas(viewport.width, viewport.height, transparent, bg_color)?;
                 let mut label_queue: Vec<LabelCandidate> = Vec::new();
 
                 for (layer_idx, layer) in fetched_layers.into_iter().enumerate() {
@@ -732,7 +739,11 @@ impl DefaultMapRenderer {
                                         band,
                                         class_breaks,
                                     } => raster_to_polygons(
-                                        &raster, band, &class_breaks, &limits, cancel,
+                                        &raster,
+                                        band,
+                                        &class_breaks,
+                                        &limits,
+                                        cancel,
                                     )?,
                                     RenderTransformSpec::WindBarbs {
                                         grid_stride_px,
@@ -987,9 +998,8 @@ impl DefaultMapRenderer {
                 }
 
                 Ok(canvas)
-            },
-        )
-        .await?;
+            })
+            .await?;
 
         let render_ms = t_render.elapsed().as_millis() as u64;
         Ok((pixmap, query_ms, render_ms))
@@ -1134,19 +1144,18 @@ impl DefaultMapRenderer {
             .as_ref()
             .is_some_and(|src| !crs_equivalent(src, target_crs));
 
-        let (effective_bbox, effective_bbox_crs, forward_tf) =
-            if needs_reproject {
-                if let (Some(reg), Some(src_crs)) = (&self.crs_registry, native_crs.as_ref()) {
-                    let inv = reg.transform(target_crs, src_crs)?;
-                    let fwd = reg.transform(src_crs, target_crs)?;
-                    let native_bbox = inv.transform_bbox(query_bbox).unwrap_or(query_bbox);
-                    (native_bbox, src_crs.clone(), Some(fwd))
-                } else {
-                    (query_bbox, target_crs.clone(), None)
-                }
+        let (effective_bbox, effective_bbox_crs, forward_tf) = if needs_reproject {
+            if let (Some(reg), Some(src_crs)) = (&self.crs_registry, native_crs.as_ref()) {
+                let inv = reg.transform(target_crs, src_crs)?;
+                let fwd = reg.transform(src_crs, target_crs)?;
+                let native_bbox = inv.transform_bbox(query_bbox).unwrap_or(query_bbox);
+                (native_bbox, src_crs.clone(), Some(fwd))
             } else {
                 (query_bbox, target_crs.clone(), None)
-            };
+            }
+        } else {
+            (query_bbox, target_crs.clone(), None)
+        };
 
         let mut query = VectorQuery::new(native_name.to_owned())
             .with_bbox(effective_bbox, Some(effective_bbox_crs))
@@ -1349,7 +1358,8 @@ impl MapRenderer for DefaultMapRenderer {
             req.render.dpi,
             req.render.angle_deg,
         )?;
-        let (wx, wy) = vp.pixel_to_world(f64::from(req.pixel_x) + 0.5, f64::from(req.pixel_y) + 0.5);
+        let (wx, wy) =
+            vp.pixel_to_world(f64::from(req.pixel_x) + 0.5, f64::from(req.pixel_y) + 0.5);
         let scale_denom = vp.scale_denominator();
         let dpi_scale = vp.dpi_scale();
 
@@ -1363,9 +1373,7 @@ impl MapRenderer for DefaultMapRenderer {
             }
             let remaining = req.max_features - all_hits.len();
             let style_pad = compute_style_padding_px(&spec.style, scale_denom, dpi_scale);
-            let search_px = req
-                .buffer_px
-                .map_or(style_pad.max(5.0), f64::from);
+            let search_px = req.buffer_px.map_or(style_pad.max(5.0), f64::from);
             let (rx, ry) = vp.pixel_size_world();
             let hit_bbox = BBox2D::new(
                 wx - search_px * rx,
@@ -1431,17 +1439,16 @@ impl MapRenderer for DefaultMapRenderer {
                     all_hits.extend(hits);
                 }
                 LayerDataSource::Coverage {
-                    layer_name,
-                    reader,
-                    ..
+                    layer_name, reader, ..
                 } => {
                     let meta = reader.metadata();
-                    let sample_coord = match self.resolve_inverse_transform(&req.render.crs, &meta.crs)? {
-                        Some(tf) => tf
-                            .transform_coord(Coord { x: wx, y: wy })
-                            .unwrap_or(Coord { x: wx, y: wy }),
-                        None => Coord { x: wx, y: wy },
-                    };
+                    let sample_coord =
+                        match self.resolve_inverse_transform(&req.render.crs, &meta.crs)? {
+                            Some(tf) => tf
+                                .transform_coord(Coord { x: wx, y: wy })
+                                .unwrap_or(Coord { x: wx, y: wy }),
+                            None => Coord { x: wx, y: wy },
+                        };
                     if let Some(sample) = reader
                         .sample_point(ctx, sample_coord, &spec.dimensions)
                         .await?
@@ -1459,13 +1466,13 @@ impl MapRenderer for DefaultMapRenderer {
                     {
                         let col = (((wx - raster.bounds.min_x) / raster.bounds.width().max(1e-12))
                             * f64::from(raster.width))
-                            .floor()
-                            .clamp(0.0, f64::from(raster.width.saturating_sub(1)))
+                        .floor()
+                        .clamp(0.0, f64::from(raster.width.saturating_sub(1)))
                             as u32;
                         let row = (((raster.bounds.max_y - wy) / raster.bounds.height().max(1e-12))
                             * f64::from(raster.height))
-                            .floor()
-                            .clamp(0.0, f64::from(raster.height.saturating_sub(1)))
+                        .floor()
+                        .clamp(0.0, f64::from(raster.height.saturating_sub(1)))
                             as u32;
                         let mut values = Vec::with_capacity(raster.band_count);
                         let mut names = Vec::with_capacity(raster.band_count);

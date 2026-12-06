@@ -683,15 +683,12 @@ pub fn wind_barbs_from_points(
         let arrow = LineString(vec![origin, tip, wing_l, tip, wing_r]);
         let knots = speed * 1.943_844_5;
         out.push(
-            Feature::new(
-                format!("wind_{idx}"),
-                Some(Geometry::LineString(arrow)),
-            )
-            .with_property("u", u)
-            .with_property("v", v)
-            .with_property("speed", speed)
-            .with_property("knots", knots)
-            .with_property("direction_deg", dir_deg),
+            Feature::new(format!("wind_{idx}"), Some(Geometry::LineString(arrow)))
+                .with_property("u", u)
+                .with_property("v", v)
+                .with_property("speed", speed)
+                .with_property("knots", knots)
+                .with_property("direction_deg", dir_deg),
         );
     }
     Ok(out)
@@ -731,9 +728,12 @@ pub fn wind_barbs_from_raster(
                 let wx = raster.bounds.min_x + (f64::from(x) + 0.5) * cell_w;
                 let wy = raster.bounds.max_y - (f64::from(y) + 0.5) * cell_h;
                 pts.push(
-                    Feature::new(format!("w_{idx}"), Some(Geometry::Point(Point::new(wx, wy))))
-                        .with_property("u", u)
-                        .with_property("v", v),
+                    Feature::new(
+                        format!("w_{idx}"),
+                        Some(Geometry::Point(Point::new(wx, wy))),
+                    )
+                    .with_property("u", u)
+                    .with_property("v", v),
                 );
                 idx += 1;
             }

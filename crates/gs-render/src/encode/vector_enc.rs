@@ -22,7 +22,9 @@ use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, BytesText, Event};
 use quick_xml::Writer as XmlWriter;
 use serde::{Deserialize, Serialize};
 use shapefile::dbase::{FieldName, FieldValue, Record as DbfRecord, TableWriterBuilder};
-use shapefile::{Point as ShpPoint, Polygon as ShpPolygon, PolygonRing, Polyline as ShpPolyline, ShapeWriter};
+use shapefile::{
+    Point as ShpPoint, Polygon as ShpPolygon, PolygonRing, Polyline as ShpPolyline, ShapeWriter,
+};
 use std::collections::BTreeSet;
 use std::io::{Cursor, Write};
 use tokio_util::sync::CancellationToken;
@@ -99,7 +101,9 @@ pub fn write_geojson_stream<W: Write>(
         if idx > 0 {
             writer.write_all(b",").map_err(io_err)?;
         }
-        writer.write_all(br#"{"type":"Feature","id":"#).map_err(io_err)?;
+        writer
+            .write_all(br#"{"type":"Feature","id":"#)
+            .map_err(io_err)?;
         serde_json::to_writer(&mut *writer, &feat.id).map_err(json_err)?;
         writer.write_all(br#","geometry":"#).map_err(io_err)?;
         match &feat.geometry {
@@ -322,9 +326,19 @@ pub fn encode_shapefile_zip(
     }
     let safe_base: String = layer_name
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
-    let base = if safe_base.is_empty() { "layer" } else { safe_base.as_str() };
+    let base = if safe_base.is_empty() {
+        "layer"
+    } else {
+        safe_base.as_str()
+    };
 
     let columns = collect_property_columns(features, schema);
     let mut shp_cursor = Cursor::new(Vec::<u8>::new());
@@ -417,9 +431,9 @@ pub fn encode_shapefile_zip(
                     (Some(v), DbfFieldKind::NumericInt) => FieldValue::Numeric(v.as_f64()),
                     (Some(v), DbfFieldKind::NumericFloat) => FieldValue::Numeric(v.as_f64()),
                     (Some(v), DbfFieldKind::Logical) => FieldValue::Logical(v.as_bool()),
-                    (Some(v), DbfFieldKind::Character) => {
-                        FieldValue::Character(Some(truncate_chars(&property_to_display_string(v), 128)))
-                    }
+                    (Some(v), DbfFieldKind::Character) => FieldValue::Character(Some(
+                        truncate_chars(&property_to_display_string(v), 128),
+                    )),
                 };
                 rec.insert(dbf_name.clone(), fv);
             }
@@ -942,7 +956,10 @@ fn make_unique_dbf_name(orig: &str, used: &mut BTreeSet<String>) -> String {
     }
     for n in 1..1000 {
         let suffix = n.to_string();
-        let prefix: String = base.chars().take(10usize.saturating_sub(suffix.len())).collect();
+        let prefix: String = base
+            .chars()
+            .take(10usize.saturating_sub(suffix.len()))
+            .collect();
         let candidate = format!("{prefix}{suffix}");
         if used.insert(candidate.clone()) {
             return candidate;

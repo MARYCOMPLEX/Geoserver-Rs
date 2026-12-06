@@ -23,7 +23,9 @@ pub use mvt::{
     decode_mvt, encode_mvt_layers, MvtFeature, MvtGeomType, MvtLayer, MvtLayerInput, MvtOptions,
     MvtTile, MvtValue,
 };
-pub use svg_pdf::{encode_pdf_from_pixmap, encode_svg_from_pixmap, encode_svg_vector_layers, SvgLayerInput};
+pub use svg_pdf::{
+    encode_pdf_from_pixmap, encode_svg_from_pixmap, encode_svg_vector_layers, SvgLayerInput,
+};
 pub use utfgrid::{encode_utfgrid, UtfGridDocument, UtfGridOptions};
 pub use vector_enc::{
     encode_csv, encode_flatgeobuf, encode_geojson, encode_gml, encode_shapefile_zip,

@@ -161,11 +161,11 @@ impl DataDirMigrator {
 
         // Inspect legacy keystore / master password metadata (`MIG-04`).
         let keystore = inspect_legacy_keystore(data_dir);
-        let keystore_abs = keystore
-            .jceks_path
-            .as_deref()
-            .map(|p| data_dir.join(p));
-        if keystore.has_jceks_keystore && legacy_master_password.is_none() && self.master_password_provider.is_none() {
+        let keystore_abs = keystore.jceks_path.as_deref().map(|p| data_dir.join(p));
+        if keystore.has_jceks_keystore
+            && legacy_master_password.is_none()
+            && self.master_password_provider.is_none()
+        {
             findings.push(MigrationFinding {
                 severity: MigrationSeverity::Info,
                 source_path: "security/geoserver.jceks".to_owned(),
@@ -176,12 +176,8 @@ impl DataDirMigrator {
 
         // Phase 1: Global, logging, and root service XMLs (`MIG-01`).
         let global_settings = parse_global_xml(data_dir, &mut findings);
-        let logging = parse_logging_xml(
-            data_dir,
-            &remapper,
-            &mut applied_remappings,
-            &mut findings,
-        );
+        let logging =
+            parse_logging_xml(data_dir, &remapper, &mut applied_remappings, &mut findings);
         let mut service_configs = parse_service_configs_in_dir(
             data_dir,
             data_dir,
@@ -373,11 +369,12 @@ impl DataDirMigrator {
                 id: role.id,
                 name: role.name.clone(),
                 parent_role_name: None,
-                description: role
-                    .properties
-                    .get("description")
-                    .cloned()
-                    .or_else(|| Some(format!("Migrated from role service '{}'", role.service_name))),
+                description: role.properties.get("description").cloned().or_else(|| {
+                    Some(format!(
+                        "Migrated from role service '{}'",
+                        role.service_name
+                    ))
+                }),
             };
             ignore_unsupported(repo.upsert_security_role(ctx, &p_role).await)?;
         }

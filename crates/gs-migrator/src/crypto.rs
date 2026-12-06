@@ -347,7 +347,9 @@ pub fn decrypt_legacy_store_secret(
     let trimmed = encoded.trim();
     let scheme = detect_password_scheme(trimmed);
     if !scheme.is_encrypted_secret() {
-        return Err(format!("value does not have an encrypted legacy prefix (detected {scheme:?})"));
+        return Err(format!(
+            "value does not have an encrypted legacy prefix (detected {scheme:?})"
+        ));
     }
     let payload_b64 = trimmed
         .strip_prefix(scheme.prefix())
@@ -367,9 +369,9 @@ pub fn decrypt_legacy_store_secret(
         let ct = &raw[header_len..];
         let key_bytes = derive_cleanroom_pbe_key(master_password.expose_secret(), salt);
         let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key_bytes));
-        let pt = cipher
-            .decrypt(Nonce::from_slice(nonce), ct)
-            .map_err(|_| "decryption failed: invalid legacy master password or corrupted ciphertext".to_owned())?;
+        let pt = cipher.decrypt(Nonce::from_slice(nonce), ct).map_err(|_| {
+            "decryption failed: invalid legacy master password or corrupted ciphertext".to_owned()
+        })?;
         let text = String::from_utf8(pt)
             .map_err(|e| format!("decrypted secret is not valid UTF-8: {e}"))?;
         return Ok(SecretString::new(text));

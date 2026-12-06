@@ -85,7 +85,14 @@ pub async fn landing_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_landing_page(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Maps)
+    handle_landing_page(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Maps,
+    )
 }
 
 pub async fn landing_ws(
@@ -98,7 +105,14 @@ pub async fn landing_ws(
     let snap = state.catalog.snapshot();
     let scope = resolve_workspace_scope(&snap, Some(&ws))?;
     let ctx = build_request_context(ctx.map(|e| e.0), scope.as_deref());
-    handle_landing_page(&state, &ctx, &headers, q.f.as_deref(), Some(&ws), OgcApiKind::Maps)
+    handle_landing_page(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        Some(&ws),
+        OgcApiKind::Maps,
+    )
 }
 
 pub async fn conformance_global(
@@ -108,7 +122,14 @@ pub async fn conformance_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_conformance(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Maps)
+    handle_conformance(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Maps,
+    )
 }
 
 pub async fn conformance_ws(
@@ -121,7 +142,14 @@ pub async fn conformance_ws(
     let snap = state.catalog.snapshot();
     let scope = resolve_workspace_scope(&snap, Some(&ws))?;
     let ctx = build_request_context(ctx.map(|e| e.0), scope.as_deref());
-    handle_conformance(&state, &ctx, &headers, q.f.as_deref(), Some(&ws), OgcApiKind::Maps)
+    handle_conformance(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        Some(&ws),
+        OgcApiKind::Maps,
+    )
 }
 
 pub async fn openapi_global(
@@ -131,7 +159,14 @@ pub async fn openapi_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_openapi(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Maps)
+    handle_openapi(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Maps,
+    )
 }
 
 pub async fn openapi_ws(
@@ -144,7 +179,14 @@ pub async fn openapi_ws(
     let snap = state.catalog.snapshot();
     let scope = resolve_workspace_scope(&snap, Some(&ws))?;
     let ctx = build_request_context(ctx.map(|e| e.0), scope.as_deref());
-    handle_openapi(&state, &ctx, &headers, q.f.as_deref(), Some(&ws), OgcApiKind::Maps)
+    handle_openapi(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        Some(&ws),
+        OgcApiKind::Maps,
+    )
 }
 
 pub async fn list_collections_global(
@@ -163,7 +205,13 @@ pub async fn list_collections_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_collections_impl(&state, Some(&ws), &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_collections_impl(
+        &state,
+        Some(&ws),
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn list_collections_impl(
@@ -183,7 +231,8 @@ fn list_collections_impl(
     let ctx = build_request_context(req_ctx, scope.as_deref());
     let root = api_root_href(state, &ctx, ws, OgcApiKind::Maps);
 
-    let visible = list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-maps");
+    let visible =
+        list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-maps");
     let collections: Vec<_> = visible
         .iter()
         .map(|c| build_collection_info(c, &root, OgcApiKind::Maps, fmt))
@@ -213,7 +262,14 @@ fn list_collections_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -224,7 +280,14 @@ pub async fn get_collection_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_collection_impl(&state, None, &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_collection_impl(
+        &state,
+        None,
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_collection_ws(
@@ -234,7 +297,14 @@ pub async fn get_collection_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_collection_impl(&state, Some(&ws), &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_collection_impl(
+        &state,
+        Some(&ws),
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn get_collection_impl(
@@ -283,7 +353,14 @@ fn get_collection_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &info, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &info,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -377,7 +454,10 @@ async fn render_map_impl(
     if height == 0 || height > state.config.max_map_height {
         return Err(GsError::invalid_param(
             "height",
-            format!("height must be between 1 and {}", state.config.max_map_height),
+            format!(
+                "height must be between 1 and {}",
+                state.config.max_map_height
+            ),
         )
         .into());
     }
@@ -430,7 +510,12 @@ async fn render_map_impl(
         Some(raw) => parse_crs_param(raw)?,
         None => CrsRef::crs84(),
     };
-    let bbox_crs = match q.bbox_crs.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let bbox_crs = match q
+        .bbox_crs
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         Some(raw) => parse_crs_param(raw)?,
         None => target_crs.clone(),
     };
@@ -444,16 +529,28 @@ async fn render_map_impl(
             .filter_map(|c| c.resource.latlon_bbox.or(c.resource.native_bbox))
             .reduce(|a, b| a.union(&b))
             .unwrap_or_else(BBox2D::world_wgs84);
-        transform_bbox(union, &CrsRef::crs84(), &target_crs, state.crs_registry.as_ref())
-            .unwrap_or(union)
+        transform_bbox(
+            union,
+            &CrsRef::crs84(),
+            &target_crs,
+            state.crs_registry.as_ref(),
+        )
+        .unwrap_or(union)
     };
 
-    let dimensions = match q.datetime.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let dimensions = match q
+        .datetime
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         Some(raw) => {
             let parsed = Iso8601Temporal::parse(raw)?;
             let time = match parsed {
                 Iso8601Temporal::Instant(dt) => DimensionValue::Instant(dt),
-                Iso8601Temporal::Interval { start, end } => DimensionValue::TimeRange { start, end },
+                Iso8601Temporal::Interval { start, end } => {
+                    DimensionValue::TimeRange { start, end }
+                }
                 Iso8601Temporal::Periodic { start, end, .. } => DimensionValue::TimeRange {
                     start: Some(start),
                     end: Some(end),
@@ -477,7 +574,11 @@ async fn render_map_impl(
             s.split(',')
                 .map(|part| {
                     let t = part.trim();
-                    if t.is_empty() { None } else { Some(t) }
+                    if t.is_empty() {
+                        None
+                    } else {
+                        Some(t)
+                    }
                 })
                 .collect()
         })

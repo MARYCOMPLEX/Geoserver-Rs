@@ -125,13 +125,9 @@ impl PostGisConfig {
             .and_then(Value::as_str)
             .ok_or_else(|| GsError::missing_param("host", "PostGIS 'host' is required"))?
             .to_owned();
-        let port = params
-            .get("port")
-            .and_then(Value::as_u64)
-            .unwrap_or(5432);
-        let port = u16::try_from(port).map_err(|_| {
-            GsError::invalid_param("port", format!("invalid TCP port {port}"))
-        })?;
+        let port = params.get("port").and_then(Value::as_u64).unwrap_or(5432);
+        let port = u16::try_from(port)
+            .map_err(|_| GsError::invalid_param("port", format!("invalid TCP port {port}")))?;
         let database = params
             .get("database")
             .and_then(Value::as_str)
@@ -375,9 +371,8 @@ pub fn compile_sql_view(
     }
 
     // Rewrite %param% placeholders strictly to $1, $2, ... bind variables
-    let placeholder_re = Regex::new(r"%([A-Za-z_][A-Za-z0-9_]*)%").map_err(|e| {
-        GsError::internal(format!("placeholder regex compile failed: {e}"))
-    })?;
+    let placeholder_re = Regex::new(r"%([A-Za-z_][A-Za-z0-9_]*)%")
+        .map_err(|e| GsError::internal(format!("placeholder regex compile failed: {e}")))?;
 
     let mut compiled_sql = String::with_capacity(trimmed.len() + 32);
     let mut params = Vec::new();
@@ -538,7 +533,9 @@ pub fn build_postgis_select_sql(
         } else {
             format!("ST_MakeEnvelope(${p1}, ${p2}, ${p3}, ${p4}, {native_srid})")
         };
-        where_parts.push(format!("({gexpr} && {env_expr} AND ST_Intersects({gexpr}, {env_expr}))"));
+        where_parts.push(format!(
+            "({gexpr} && {env_expr} AND ST_Intersects({gexpr}, {env_expr}))"
+        ));
     }
 
     // CQL2 filter pushdown (`VEC-04`)
@@ -1037,10 +1034,16 @@ fn pg_row_to_feature(row: &PgRow) -> GsResult<Feature> {
             let tname = raw.type_info().name().to_ascii_uppercase();
             match tname.as_str() {
                 "BOOL" => PropertyValue::Bool(row.try_get(idx).map_err(map_pg_err)?),
-                "INT2" => PropertyValue::Int(i64::from(row.try_get::<i16, _>(idx).map_err(map_pg_err)?)),
-                "INT4" => PropertyValue::Int(i64::from(row.try_get::<i32, _>(idx).map_err(map_pg_err)?)),
+                "INT2" => {
+                    PropertyValue::Int(i64::from(row.try_get::<i16, _>(idx).map_err(map_pg_err)?))
+                }
+                "INT4" => {
+                    PropertyValue::Int(i64::from(row.try_get::<i32, _>(idx).map_err(map_pg_err)?))
+                }
                 "INT8" => PropertyValue::Int(row.try_get(idx).map_err(map_pg_err)?),
-                "FLOAT4" => PropertyValue::Float(f64::from(row.try_get::<f32, _>(idx).map_err(map_pg_err)?)),
+                "FLOAT4" => {
+                    PropertyValue::Float(f64::from(row.try_get::<f32, _>(idx).map_err(map_pg_err)?))
+                }
                 "FLOAT8" => PropertyValue::Float(row.try_get(idx).map_err(map_pg_err)?),
                 "BYTEA" => PropertyValue::Bytes(row.try_get(idx).map_err(map_pg_err)?),
                 "DATE" => PropertyValue::Date(row.try_get(idx).map_err(map_pg_err)?),
@@ -1136,7 +1139,10 @@ impl VectorStore for PostGisStore {
                 native_name: tname.clone(),
                 title: Some(tname),
                 geometry_type: Some(parse_pg_geom_type(&gtype)),
-                native_crs: u32::try_from(srid).ok().filter(|&c| c > 0).map(CrsRef::epsg),
+                native_crs: u32::try_from(srid)
+                    .ok()
+                    .filter(|&c| c > 0)
+                    .map(CrsRef::epsg),
                 native_bbox: None,
                 estimated_feature_count: u64::try_from(est).ok(),
                 is_view: relkind == "v" || relkind == "m",
@@ -1159,7 +1165,11 @@ impl VectorStore for PostGisStore {
         Ok(out)
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         ctx.check_cancelled()?;
         Ok(self.resolve_layer(native_name).await?.schema)
     }
@@ -1291,7 +1301,11 @@ impl VectorStore for PostGisStore {
         }
 
         use futures::TryStreamExt;
-        let batches: Vec<_> = self.query_features(ctx, &q_no_page).await?.try_collect().await?;
+        let batches: Vec<_> = self
+            .query_features(ctx, &q_no_page)
+            .await?
+            .try_collect()
+            .await?;
         Ok(batches.iter().map(|b| b.len() as u64).sum())
     }
 
@@ -1503,7 +1517,9 @@ impl VectorTransactionalStore for PostGisStore {
                             if layer.schema.field(k).is_none() {
                                 return Err(GsError::invalid_param(
                                     k,
-                                    format!("unknown column '{k}' in PostGIS table '{native_name}'"),
+                                    format!(
+                                        "unknown column '{k}' in PostGIS table '{native_name}'"
+                                    ),
                                 ));
                             }
                             validate_sql_ident(k)?;
@@ -1552,7 +1568,10 @@ impl VectorTransactionalStore for PostGisStore {
                     let ewkb_opt = geometry.as_ref().map(|g| encode_ewkb(g, srid));
                     if let (Some(_), Some(gcol)) = (&ewkb_opt, geom_col) {
                         validate_sql_ident(gcol)?;
-                        set_parts.push(format!("{} = ST_GeomFromEWKB(${idx})", quote_sql_ident(gcol)));
+                        set_parts.push(format!(
+                            "{} = ST_GeomFromEWKB(${idx})",
+                            quote_sql_ident(gcol)
+                        ));
                         idx += 1;
                         if let Some(g) = &geometry {
                             expand_bbox(geometry_bbox(g));
@@ -1638,7 +1657,10 @@ impl VectorTransactionalStore for PostGisStore {
                     if let Some(gcol) = geom_col {
                         validate_sql_ident(gcol)?;
                         if ewkb_opt.is_some() {
-                            set_parts.push(format!("{} = ST_GeomFromEWKB(${idx})", quote_sql_ident(gcol)));
+                            set_parts.push(format!(
+                                "{} = ST_GeomFromEWKB(${idx})",
+                                quote_sql_ident(gcol)
+                            ));
                             idx += 1;
                         } else {
                             set_parts.push(format!("{} = NULL", quote_sql_ident(gcol)));

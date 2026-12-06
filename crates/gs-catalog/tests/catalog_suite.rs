@@ -109,7 +109,11 @@ impl VectorStore for DummyVectorStore {
         }])
     }
 
-    async fn schema(&self, _ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        _ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         Ok(Arc::new(FeatureSchema::new(
             native_name,
             vec![FieldDef::new("id", FieldType::Int64).not_null()],
@@ -314,7 +318,9 @@ async fn full_domain_crud_virtual_service_isolation_and_sqlite_reload() {
 
     let mut layer = LayerInfo::new(ws_pub.id, res.id, "roads");
     layer.title = Some("National Roads".to_owned());
-    layer.localized_titles.insert("zh-CN".to_owned(), "国道网络".to_owned());
+    layer
+        .localized_titles
+        .insert("zh-CN".to_owned(), "国道网络".to_owned());
     layer.keywords = vec!["transport".to_owned(), "highway".to_owned()];
     layer.default_style_id = Some(style.id);
     layer.set_typed_attribution(Some(LayerAttribution {
@@ -417,7 +423,9 @@ async fn full_domain_crud_virtual_service_isolation_and_sqlite_reload() {
     // InternationalString BCP-47 locale resolution
     let loaded_layer = &reloaded.layers_by_id[&layer.id];
     assert_eq!(
-        loaded_layer.international_title().resolve(Some("zh-CN,zh;q=0.9")),
+        loaded_layer
+            .international_title()
+            .resolve(Some("zh-CN,zh;q=0.9")),
         Some("国道网络")
     );
     assert_eq!(
@@ -474,7 +482,9 @@ async fn full_domain_crud_virtual_service_isolation_and_sqlite_reload() {
 #[tokio::test]
 async fn optimistic_concurrency_etag_and_base_revision_checks() {
     let repo = Arc::new(SqliteCatalogRepo::open_in_memory_ephemeral().await.unwrap());
-    let engine = CatalogEngine::load(repo, EventBus::default()).await.unwrap();
+    let engine = CatalogEngine::load(repo, EventBus::default())
+        .await
+        .unwrap();
     let ctx = sys_ctx();
 
     let ws = WorkspaceInfo::new("occ_ws", "http://example.org/occ");
@@ -516,7 +526,9 @@ async fn optimistic_concurrency_etag_and_base_revision_checks() {
 #[tokio::test]
 async fn batch_insert_1000_layers_single_snapshot_swap_and_query_search() {
     let repo = Arc::new(SqliteCatalogRepo::open_in_memory_ephemeral().await.unwrap());
-    let engine = CatalogEngine::load(repo, EventBus::default()).await.unwrap();
+    let engine = CatalogEngine::load(repo, EventBus::default())
+        .await
+        .unwrap();
     let ctx = sys_ctx();
 
     let before_snap = engine.snapshot();
@@ -533,7 +545,9 @@ async fn batch_insert_1000_layers_single_snapshot_swap_and_query_search() {
     );
 
     let mut batch = CatalogBatch::new();
-    batch.upsert_workspace(ws.clone()).upsert_store(store.clone());
+    batch
+        .upsert_workspace(ws.clone())
+        .upsert_store(store.clone());
 
     for i in 0..1_000usize {
         let name = format!("layer_{i:04}");
@@ -564,7 +578,9 @@ async fn batch_insert_1000_layers_single_snapshot_swap_and_query_search() {
     let after_snap = engine.snapshot();
     assert_eq!(after_snap.layers_by_id.len(), 1_000);
     assert_eq!(after_snap.resources_by_id.len(), 1_000);
-    assert!(after_snap.resolve_published(None, "bulk_ws:layer_0999").is_some());
+    assert!(after_snap
+        .resolve_published(None, "bulk_ws:layer_0999")
+        .is_some());
 
     // Paginated & sorted CatalogQuery (`CAT-28`)
     let page = after_snap.query_layers(&CatalogQuery {
@@ -648,7 +664,10 @@ async fn cascade_delete_reports_rename_cascade_and_cloning() {
         .is_some());
 
     // Clone layer & style (`CAT-22`)
-    let cloned_layer = engine.clone_layer(&ctx, layer.id, "buildings_v2").await.unwrap();
+    let cloned_layer = engine
+        .clone_layer(&ctx, layer.id, "buildings_v2")
+        .await
+        .unwrap();
     assert_eq!(cloned_layer.name, "buildings_v2");
     let cloned_style = engine
         .clone_style(&ctx, style.id, "city_style_global", None)
@@ -703,7 +722,9 @@ async fn cascade_delete_reports_rename_cascade_and_cloning() {
 #[tokio::test]
 async fn layer_group_cycle_detection_blocks_direct_and_transitive_cycles() {
     let repo = Arc::new(SqliteCatalogRepo::open_in_memory_ephemeral().await.unwrap());
-    let engine = CatalogEngine::load(repo, EventBus::default()).await.unwrap();
+    let engine = CatalogEngine::load(repo, EventBus::default())
+        .await
+        .unwrap();
     let ctx = sys_ctx();
 
     let ws = WorkspaceInfo::new("grp_ws", "http://example.org/grp");
@@ -751,7 +772,9 @@ async fn layer_group_cycle_detection_blocks_direct_and_transitive_cycles() {
 
     // 1. Self-cycle: A -> A
     let mut self_cycle = (*engine.snapshot().layer_groups_by_id[&g_a.id]).clone();
-    self_cycle.items.push(LayerGroupTarget::Group { group_id: g_a.id });
+    self_cycle
+        .items
+        .push(LayerGroupTarget::Group { group_id: g_a.id });
     let err = engine
         .upsert_layer_group(&ctx, self_cycle, ExpectedVersion::Any)
         .await
@@ -760,7 +783,9 @@ async fn layer_group_cycle_detection_blocks_direct_and_transitive_cycles() {
 
     // 2. Direct 2-node cycle: A -> B -> A
     let mut direct_cycle = (*engine.snapshot().layer_groups_by_id[&g_a.id]).clone();
-    direct_cycle.items.push(LayerGroupTarget::Group { group_id: g_b.id });
+    direct_cycle
+        .items
+        .push(LayerGroupTarget::Group { group_id: g_b.id });
     let err = engine
         .upsert_layer_group(&ctx, direct_cycle, ExpectedVersion::Any)
         .await
@@ -769,7 +794,9 @@ async fn layer_group_cycle_detection_blocks_direct_and_transitive_cycles() {
 
     // 3. Transitive 3-node cycle: A -> C -> B -> A
     let mut trans_cycle = (*engine.snapshot().layer_groups_by_id[&g_a.id]).clone();
-    trans_cycle.items.push(LayerGroupTarget::Group { group_id: g_c.id });
+    trans_cycle
+        .items
+        .push(LayerGroupTarget::Group { group_id: g_c.id });
     let err = engine
         .upsert_layer_group(&ctx, trans_cycle, ExpectedVersion::Any)
         .await
@@ -824,7 +851,10 @@ fn sql_view_regex_validation_and_parameterized_compilation_blocks_sqli() {
 
     // SQL injection attempt fails full-string anchored regex check (`R16`)
     let mut sqli = BTreeMap::new();
-    sqli.insert("min_pop".to_owned(), "1000; DROP TABLE parcels--".to_owned());
+    sqli.insert(
+        "min_pop".to_owned(),
+        "1000; DROP TABLE parcels--".to_owned(),
+    );
     assert!(view
         .compile_parameterized_sql(SqlParamStyle::PostgresDollar, &sqli)
         .is_err());
@@ -981,9 +1011,7 @@ async fn declarative_yaml_and_json_roundtrip_env_placeholders_and_conflict_modes
     assert!(yaml_exp
         .secret_placeholders
         .contains(&"ENV_GITOPS_PG_PROD_PASSWORD".to_owned()));
-    assert!(yaml_exp
-        .encoded
-        .contains("${ENV_GITOPS_PG_PROD_PASSWORD}"));
+    assert!(yaml_exp.encoded.contains("${ENV_GITOPS_PG_PROD_PASSWORD}"));
 
     // Also verify JSON round-trip parse
     let json_exp = export_snapshot(
@@ -1135,9 +1163,12 @@ async fn sqlite_network_fs_check_online_backup_and_migration_helper() {
     let bak_path = dir.path().join("backup.db");
     let key1 = MasterKey::generate("src-key");
     let src_repo = Arc::new(
-        SqliteCatalogRepo::open(SqliteRepoConfig::file(&src_path), KeyRing::new(key1.clone()))
-            .await
-            .unwrap(),
+        SqliteCatalogRepo::open(
+            SqliteRepoConfig::file(&src_path),
+            KeyRing::new(key1.clone()),
+        )
+        .await
+        .unwrap(),
     );
     let src_engine = CatalogEngine::load(src_repo.clone(), EventBus::default())
         .await
@@ -1153,7 +1184,9 @@ async fn sqlite_network_fs_check_online_backup_and_migration_helper() {
         json!({ "host": "db", "password": "secret" }),
     );
     let mut batch = CatalogBatch::new();
-    batch.upsert_workspace(ws.clone()).upsert_store(store.clone());
+    batch
+        .upsert_workspace(ws.clone())
+        .upsert_store(store.clone());
     src_engine.commit_batch(&ctx, batch).await.unwrap();
 
     // Online backup via VACUUM INTO ?
@@ -1324,11 +1357,11 @@ async fn resource_store_object_store_and_path_traversal_guard() {
         r"C:\Windows\win.ini",
         r"icons\..\secret",
     ] {
-        let err = fs_store
-            .get(bad)
-            .await
-            .unwrap_err();
-        assert!(matches!(err, GsError::Security { .. }), "path={bad}, err={err:?}");
+        let err = fs_store.get(bad).await.unwrap_err();
+        assert!(
+            matches!(err, GsError::Security { .. }),
+            "path={bad}, err={err:?}"
+        );
     }
 }
 
@@ -1359,7 +1392,10 @@ async fn resource_pool_sharing_singleflight_cap_circuit_breaker_and_invalidation
             "search_path": "cadastral,public"
         }),
     );
-    assert_eq!(k_a, k_b, "identical DB targets across schemas must share one pool key");
+    assert_eq!(
+        k_a, k_b,
+        "identical DB targets across schemas must share one pool key"
+    );
 
     let k_c = normalize_connection_key(
         "postgis",
@@ -1472,7 +1508,10 @@ async fn resource_pool_sharing_singleflight_cap_circuit_breaker_and_invalidation
         })
         .await
         .expect_err("exceeding global_max_connections must fail");
-    assert!(matches!(cap_err, GsError::RateLimited { .. }), "err={cap_err:?}");
+    assert!(
+        matches!(cap_err, GsError::RateLimited { .. }),
+        "err={cap_err:?}"
+    );
 
     // Event-driven invalidation of store3 frees its connection slot (`POOL-10`)
     pool.handle_event(&CatalogEvent::StoreChanged {
@@ -1505,12 +1544,16 @@ async fn resource_pool_sharing_singleflight_cap_circuit_breaker_and_invalidation
     for _ in 0..2 {
         let a = Arc::clone(&attempts);
         let _ = pool
-            .get_or_fetch_capabilities(flaky_store.id, "https://remote.example.org/wms", || async move {
-                a.fetch_add(1, Ordering::SeqCst);
-                Err(GsError::ExternalService {
-                    message: "upstream 503".to_owned(),
-                })
-            })
+            .get_or_fetch_capabilities(
+                flaky_store.id,
+                "https://remote.example.org/wms",
+                || async move {
+                    a.fetch_add(1, Ordering::SeqCst);
+                    Err(GsError::ExternalService {
+                        message: "upstream 503".to_owned(),
+                    })
+                },
+            )
             .await;
     }
     assert_eq!(pool.store_health(flaky_store.id).state, CircuitState::Open);
@@ -1518,22 +1561,33 @@ async fn resource_pool_sharing_singleflight_cap_circuit_breaker_and_invalidation
     // While circuit is OPEN, loader must NOT be called (fast-fail!)
     let a = Arc::clone(&attempts);
     let fast_fail = pool
-        .get_or_fetch_capabilities(flaky_store.id, "https://remote.example.org/wms", || async move {
-            a.fetch_add(1, Ordering::SeqCst);
-            Ok(CachedCapabilities {
-                endpoint_url: "https://remote.example.org/wms".to_owned(),
-                service_type: "WMS".to_owned(),
-                raw_xml: "<WMS_Capabilities/>".to_owned(),
-                fetched_at: Utc::now(),
-            })
-        })
+        .get_or_fetch_capabilities(
+            flaky_store.id,
+            "https://remote.example.org/wms",
+            || async move {
+                a.fetch_add(1, Ordering::SeqCst);
+                Ok(CachedCapabilities {
+                    endpoint_url: "https://remote.example.org/wms".to_owned(),
+                    service_type: "WMS".to_owned(),
+                    raw_xml: "<WMS_Capabilities/>".to_owned(),
+                    fetched_at: Utc::now(),
+                })
+            },
+        )
         .await;
     assert!(fast_fail.is_err());
-    assert_eq!(attempts.load(Ordering::SeqCst), 2, "OPEN circuit must fast-fail without calling loader");
+    assert_eq!(
+        attempts.load(Ordering::SeqCst),
+        2,
+        "OPEN circuit must fast-fail without calling loader"
+    );
 
     // Wait past open_duration -> HalfOpen probe succeeds -> Circuit closes!
     tokio::time::sleep(Duration::from_millis(75)).await;
-    assert_eq!(pool.store_health(flaky_store.id).state, CircuitState::HalfOpen);
+    assert_eq!(
+        pool.store_health(flaky_store.id).state,
+        CircuitState::HalfOpen
+    );
     let caps = pool
         .get_or_fetch_capabilities(flaky_store.id, "https://remote.example.org/wms", || async {
             Ok(CachedCapabilities {
@@ -1546,7 +1600,10 @@ async fn resource_pool_sharing_singleflight_cap_circuit_breaker_and_invalidation
         .await
         .unwrap();
     assert_eq!(caps.service_type, "WMS");
-    assert_eq!(pool.store_health(flaky_store.id).state, CircuitState::Closed);
+    assert_eq!(
+        pool.store_health(flaky_store.id).state,
+        CircuitState::Closed
+    );
 
     // 5. Manual reset clears all caches & releases all active connections (`POOL-13`)
     pool.reset_all().await;

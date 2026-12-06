@@ -195,7 +195,9 @@ impl TokenBucketLimiter {
                 last_refill: now,
             });
 
-        let elapsed = now.saturating_duration_since(entry.last_refill).as_secs_f64();
+        let elapsed = now
+            .saturating_duration_since(entry.last_refill)
+            .as_secs_f64();
         if elapsed > 0.0 {
             entry.tokens = (entry.tokens + elapsed * rate).min(cap);
             entry.last_refill = now;
@@ -311,7 +313,8 @@ impl QosRejection {
                     "detail": format!("concurrency queue timed out for QoS pool '{pool:?}'"),
                     "code": problem.code,
                 });
-                let mut resp = (StatusCode::SERVICE_UNAVAILABLE, payload.to_string()).into_response();
+                let mut resp =
+                    (StatusCode::SERVICE_UNAVAILABLE, payload.to_string()).into_response();
                 resp.headers_mut().insert(
                     CONTENT_TYPE,
                     HeaderValue::from_static("application/problem+json"),
@@ -471,13 +474,15 @@ impl QosGovernor {
             .cloned()
             .unwrap_or_else(|| Arc::clone(&self.global_sem));
 
-        let pool_permit = acquire_with_deadline(pool_sem, deadline).await.ok_or_else(|| {
-            self.rejected_concurrency.fetch_add(1, Ordering::Relaxed);
-            QosRejection::ConcurrencyQueueTimeout {
-                pool,
-                retry_after: Duration::from_secs(1),
-            }
-        })?;
+        let pool_permit = acquire_with_deadline(pool_sem, deadline)
+            .await
+            .ok_or_else(|| {
+                self.rejected_concurrency.fetch_add(1, Ordering::Relaxed);
+                QosRejection::ConcurrencyQueueTimeout {
+                    pool,
+                    retry_after: Duration::from_secs(1),
+                }
+            })?;
 
         let bypass_global = pool == QosPool::Admin && self.config.admin_bypasses_global_cap;
         let global_permit = if bypass_global {
@@ -614,7 +619,10 @@ where
                 .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
             let principal = req.extensions().get::<Arc<SecurityPrincipal>>().cloned();
 
-            let _permit = match governor.acquire(pool, client_ip, principal.as_deref()).await {
+            let _permit = match governor
+                .acquire(pool, client_ip, principal.as_deref())
+                .await
+            {
                 Ok(p) => p,
                 Err(rej) => return Ok(rej.into_response()),
             };

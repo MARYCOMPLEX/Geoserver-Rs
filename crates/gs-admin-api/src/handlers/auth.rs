@@ -75,13 +75,14 @@ pub async fn login(
     };
 
     let Some((user_id, uname, roles, groups)) = matched else {
-        let mut throttle = state
-            .login_failures
-            .entry(username.to_owned())
-            .or_insert(LoginThrottle {
-                failures: 0,
-                locked_until: None,
-            });
+        let mut throttle =
+            state
+                .login_failures
+                .entry(username.to_owned())
+                .or_insert(LoginThrottle {
+                    failures: 0,
+                    locked_until: None,
+                });
         throttle.failures = throttle.failures.saturating_add(1);
         if throttle.failures >= state.config.max_login_failures {
             throttle.locked_until = Some(now + Duration::seconds(state.config.login_lockout_secs));

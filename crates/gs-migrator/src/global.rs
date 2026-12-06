@@ -151,7 +151,9 @@ pub fn parse_global_xml(
         })
         .unwrap_or_default();
 
-    let xxe_enabled = root.child_bool("xmlExternalEntitiesEnabled").unwrap_or(false);
+    let xxe_enabled = root
+        .child_bool("xmlExternalEntitiesEnabled")
+        .unwrap_or(false);
     if xxe_enabled {
         findings.push(MigrationFinding {
             severity: MigrationSeverity::Warning,
@@ -390,9 +392,9 @@ fn parse_service_node(
                 let enabled = wm.child_bool("enabled").unwrap_or(false);
                 let position = wm.child_text("position");
                 let transparency = wm.child_i64("transparency");
-                let url = wm.child_text("url").map(|u| {
-                    remapper.remap_and_record(entity, "watermark.url", &u, remapped_log)
-                });
+                let url = wm
+                    .child_text("url")
+                    .map(|u| remapper.remap_and_record(entity, "watermark.url", &u, remapped_log));
                 settings.insert(
                     "watermark".to_owned(),
                     serde_json::json!({

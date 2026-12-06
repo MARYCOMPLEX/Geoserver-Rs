@@ -80,10 +80,7 @@ pub async fn handle_transaction(
     let version = req.version.as_deref().unwrap_or("2.0.0");
     let is_200 = version.starts_with("2.");
     let xml_body = req.xml_body.as_deref().ok_or_else(|| {
-        GsError::missing_param(
-            "xml",
-            "WFS-T Transaction requires an XML POST body",
-        )
+        GsError::missing_param("xml", "WFS-T Transaction requires an XML POST body")
     })?;
 
     let raw_actions = parse_transaction_xml(xml_body)?;
@@ -164,10 +161,7 @@ pub async fn handle_transaction(
         // Align ACL spatial write fence to native CRS if present
         let native_fence: Option<Geometry<f64>> = match &acl.allowed_area {
             Some(fence) => {
-                let fence_crs = acl
-                    .allowed_area_crs
-                    .as_ref()
-                    .unwrap_or(&native_crs);
+                let fence_crs = acl.allowed_area_crs.as_ref().unwrap_or(&native_crs);
                 Some(transform_geometry(
                     fence,
                     fence_crs,
@@ -307,7 +301,11 @@ pub async fn handle_transaction(
                     true,
                 )?;
                 let target_fid = fid
-                    .or_else(|| filter_xml.as_deref().and_then(extract_single_rid_from_filter))
+                    .or_else(|| {
+                        filter_xml
+                            .as_deref()
+                            .and_then(extract_single_rid_from_filter)
+                    })
                     .ok_or_else(|| {
                         GsError::missing_param(
                             "ResourceId",
@@ -375,12 +373,12 @@ pub async fn handle_transaction(
         .get(&store_id)
         .ok_or_else(|| GsError::not_found("Store", store_id.to_string()))?;
     let vector_store = state.data_provider.vector_store(ctx, store_info).await?;
-    let tx_cap = vector_store.transaction_cap().ok_or_else(|| {
-        GsError::UnsupportedOperation {
+    let tx_cap = vector_store
+        .transaction_cap()
+        .ok_or_else(|| GsError::UnsupportedOperation {
             operation: "Transaction".to_owned(),
             message: format!("store '{}' is read-only", store_info.name),
-        }
-    })?;
+        })?;
 
     // Run before_transaction hooks (WFST-08)
     let hooks = state.transaction_hooks.read().clone();
@@ -541,17 +539,16 @@ fn normalize_incoming_geometry(
     Ok(Some(geom))
 }
 
-fn verify_geometry_in_write_fence(
-    geom: &Geometry<f64>,
-    fence: &Geometry<f64>,
-) -> GsResult<()> {
+fn verify_geometry_in_write_fence(geom: &Geometry<f64>, fence: &Geometry<f64>) -> GsResult<()> {
     let inside = match fence {
         Geometry::Polygon(poly) => match geom {
             Geometry::Point(p) => poly.contains(p),
             Geometry::LineString(ls) => poly.contains(ls),
             Geometry::Polygon(gpoly) => poly.contains(gpoly),
             _ => {
-                if let (Some(fb), Some(gb)) = (gs_geo::geometry_bbox(fence), gs_geo::geometry_bbox(geom)) {
+                if let (Some(fb), Some(gb)) =
+                    (gs_geo::geometry_bbox(fence), gs_geo::geometry_bbox(geom))
+                {
                     gb.min_x >= fb.min_x
                         && gb.max_x <= fb.max_x
                         && gb.min_y >= fb.min_y
@@ -568,7 +565,9 @@ fn verify_geometry_in_write_fence(
             _ => false,
         },
         _ => {
-            if let (Some(fb), Some(gb)) = (gs_geo::geometry_bbox(fence), gs_geo::geometry_bbox(geom)) {
+            if let (Some(fb), Some(gb)) =
+                (gs_geo::geometry_bbox(fence), gs_geo::geometry_bbox(geom))
+            {
                 gb.min_x >= fb.min_x
                     && gb.max_x <= fb.max_x
                     && gb.min_y >= fb.min_y
@@ -580,8 +579,9 @@ fn verify_geometry_in_write_fence(
     };
     if !inside {
         return Err(GsError::Forbidden {
-            message: "WFS-T write rejected: feature geometry falls outside ACL allowed spatial fence"
-                .to_owned(),
+            message:
+                "WFS-T write rejected: feature geometry falls outside ACL allowed spatial fence"
+                    .to_owned(),
         });
     }
     Ok(())
@@ -612,7 +612,10 @@ fn coerce_and_validate_properties(
             // Accept unknown attributes only as string if schema is schemaless; otherwise validate
             if !schema.fields.is_empty() {
                 return Err(GsError::Validation {
-                    message: format!("unknown attribute '{k}' for feature type '{}'", schema.native_name),
+                    message: format!(
+                        "unknown attribute '{k}' for feature type '{}'",
+                        schema.native_name
+                    ),
                     locator: Some(k.clone()),
                 });
             }
@@ -946,10 +949,7 @@ fn parse_transaction_xml(xml: &str) -> GsResult<Vec<RawTxAction>> {
                     } => {
                         if *in_prop_name {
                             // Strip optional prefix e.g. `topp:name` -> `name`
-                            let clean = trimmed
-                                .rsplit_once(':')
-                                .map(|(_, l)| l)
-                                .unwrap_or(trimmed);
+                            let clean = trimmed.rsplit_once(':').map(|(_, l)| l).unwrap_or(trimmed);
                             *prop_name = Some(clean.to_owned());
                         } else if *in_prop_value {
                             if let Some(ref pn) = prop_name {

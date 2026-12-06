@@ -34,12 +34,9 @@ impl CrsUnit {
             "degree" | "degrees" | "deg" => Ok(Self::Degree),
             "metre" | "meter" | "metres" | "meters" | "m" => Ok(Self::Metre),
             "foot" | "feet" | "ft" | "international_foot" | "international foot" => Ok(Self::Foot),
-            "us_survey_foot"
-            | "us survey foot"
-            | "foot_us"
-            | "us-ft"
-            | "ftus"
-            | "survey_foot" => Ok(Self::UsSurveyFoot),
+            "us_survey_foot" | "us survey foot" | "foot_us" | "us-ft" | "ftus" | "survey_foot" => {
+                Ok(Self::UsSurveyFoot)
+            }
             other => Err(GsError::Crs {
                 message: format!("unsupported CRS unit '{other}'"),
                 code: None,

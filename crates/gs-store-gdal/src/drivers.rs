@@ -38,7 +38,10 @@ impl GdalDriverEnumerator {
     }
 
     /// Enumerate drivers allowed by `config.allowed_drivers` and `config.denied_drivers`.
-    pub fn enumerate_filtered(&self, config: &GdalRuntimeConfig) -> GsResult<Vec<GdalDriverDetails>> {
+    pub fn enumerate_filtered(
+        &self,
+        config: &GdalRuntimeConfig,
+    ) -> GsResult<Vec<GdalDriverDetails>> {
         config.validate()?;
         let all = self.enumerate_all()?;
         Ok(all
@@ -49,11 +52,7 @@ impl GdalDriverEnumerator {
 
     /// Enumerate compact [`GdalDriverInfo`] descriptors for all drivers.
     pub fn enumerate_summaries(&self) -> GsResult<Vec<GdalDriverInfo>> {
-        Ok(self
-            .enumerate_all()?
-            .into_iter()
-            .map(|d| d.info)
-            .collect())
+        Ok(self.enumerate_all()?.into_iter().map(|d| d.info).collect())
     }
 
     /// Enumerate drivers supporting raster coverages.

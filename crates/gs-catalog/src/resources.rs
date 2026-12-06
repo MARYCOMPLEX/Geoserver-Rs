@@ -113,12 +113,9 @@ impl ResourceStore {
     /// Delete a resource at `relative_path`.
     pub async fn delete(&self, relative_path: &str) -> GsResult<()> {
         let path = self.resolve_path(relative_path)?;
-        self.store
-            .delete(&path)
-            .await
-            .map_err(|e| GsError::Store {
-                message: format!("failed deleting resource '{relative_path}': {e}"),
-            })?;
+        self.store.delete(&path).await.map_err(|e| GsError::Store {
+            message: format!("failed deleting resource '{relative_path}': {e}"),
+        })?;
         Ok(())
     }
 
@@ -138,11 +135,11 @@ impl ResourceStore {
     pub async fn list(&self, sub_prefix: Option<&str>) -> GsResult<Vec<String>> {
         let obj_prefix = match sub_prefix {
             Some(sub) if !sub.trim().is_empty() => Some(self.resolve_path(sub)?),
-            _ if !self.prefix.is_empty() => Some(ObjectPath::parse(&self.prefix).map_err(|e| {
-                GsError::Store {
+            _ if !self.prefix.is_empty() => {
+                Some(ObjectPath::parse(&self.prefix).map_err(|e| GsError::Store {
                     message: format!("invalid resource store prefix: {e}"),
-                }
-            })?),
+                })?)
+            }
             _ => None,
         };
         let metas: Vec<_> = self

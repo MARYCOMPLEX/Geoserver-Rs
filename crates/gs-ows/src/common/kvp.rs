@@ -45,7 +45,9 @@ impl ParsedKvp {
     /// Look up a parameter case-insensitively.
     #[must_use]
     pub fn get(&self, key: &str) -> Option<&str> {
-        self.single.get(&key.to_ascii_uppercase()).map(String::as_str)
+        self.single
+            .get(&key.to_ascii_uppercase())
+            .map(String::as_str)
     }
 
     /// Look up all repeated values for `key` case-insensitively.
@@ -112,7 +114,11 @@ pub fn parse_semicolon_kv(raw: &str) -> BTreeMap<String, String> {
 /// Parse WMS/WMTS dimension parameters (`TIME`, `ELEVATION`, `DIM_*`) into a [`DimensionSlice`] (`WMS-17`).
 pub fn parse_dimensions(kvp: &BTreeMap<String, String>) -> GsResult<DimensionSlice> {
     let mut slice = DimensionSlice::default();
-    if let Some(time_raw) = kvp.get("TIME").map(String::as_str).filter(|s| !s.trim().is_empty()) {
+    if let Some(time_raw) = kvp
+        .get("TIME")
+        .map(String::as_str)
+        .filter(|s| !s.trim().is_empty())
+    {
         // Support comma-separated list (pick first entry for single-frame slice) or interval/instant
         let first = time_raw.split(',').next().unwrap_or(time_raw).trim();
         if !first.eq_ignore_ascii_case("current") && !first.eq_ignore_ascii_case("default") {
@@ -121,7 +127,9 @@ pub fn parse_dimensions(kvp: &BTreeMap<String, String>) -> GsResult<DimensionSli
             })?;
             slice.time = Some(match parsed {
                 Iso8601Temporal::Instant(dt) => DimensionValue::Instant(dt),
-                Iso8601Temporal::Interval { start, end } => DimensionValue::TimeRange { start, end },
+                Iso8601Temporal::Interval { start, end } => {
+                    DimensionValue::TimeRange { start, end }
+                }
                 Iso8601Temporal::Periodic { start, end, .. } => DimensionValue::TimeRange {
                     start: Some(start),
                     end: Some(end),
@@ -391,8 +399,7 @@ pub fn parse_basic_fes_xml(xml: &str) -> GsResult<Expr> {
                     for attr in e.attributes().flatten() {
                         let k = attr.key.local_name().into_inner();
                         if k == "rid" || k == "fid" || k == "id" {
-                            if let Ok(v) =
-                                attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                            if let Ok(v) = attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
                             {
                                 resource_ids.push(v.into_owned());
                             }
@@ -448,9 +455,8 @@ pub fn parse_basic_fes_xml(xml: &str) -> GsResult<Expr> {
                             if lo_v.len() >= 2 && hi_v.len() >= 2 {
                                 if let Some(bbox) = BBox2D::new(lo_v[0], lo_v[1], hi_v[0], hi_v[1])
                                 {
-                                    let geom_prop = current_prop
-                                        .take()
-                                        .unwrap_or_else(|| "geom".to_owned());
+                                    let geom_prop =
+                                        current_prop.take().unwrap_or_else(|| "geom".to_owned());
                                     exprs.push(Expr::Spatial {
                                         op: SpatialOp::BBox,
                                         left: Box::new(Expr::Property(geom_prop)),

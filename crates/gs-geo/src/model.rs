@@ -557,9 +557,7 @@ pub fn geometry_vertex_count(geom: &GeoTypesGeometry<f64>) -> usize {
             .iter()
             .map(|p| p.exterior().0.len() + p.interiors().iter().map(|r| r.0.len()).sum::<usize>())
             .sum(),
-        GeoTypesGeometry::GeometryCollection(gc) => {
-            gc.0.iter().map(geometry_vertex_count).sum()
-        }
+        GeoTypesGeometry::GeometryCollection(gc) => gc.0.iter().map(geometry_vertex_count).sum(),
         GeoTypesGeometry::Rect(_) => 5,
         GeoTypesGeometry::Triangle(_) => 4,
     }

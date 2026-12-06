@@ -46,14 +46,8 @@ pub fn parse_sld_with_limits(
     // Handle standalone <FeatureTypeStyle> (SE 1.1 fragment) as well as full SLD documents.
     if root.local_name == "FeatureTypeStyle" {
         let mut rule_counter = 0usize;
-        let (fts, rich_pass) = parse_feature_type_style(
-            &root,
-            0,
-            xml,
-            limits,
-            &mut rule_counter,
-            &mut report,
-        )?;
+        let (fts, rich_pass) =
+            parse_feature_type_style(&root, 0, xml, limits, &mut rule_counter, &mut report)?;
         let name = fts
             .name
             .clone()
@@ -89,10 +83,8 @@ pub fn parse_sld_with_limits(
     };
 
     // Note if additional layers exist in the same SLD document.
-    let extra_layers = root
-        .children_named("NamedLayer")
-        .count()
-        + root.children_named("UserLayer").count();
+    let extra_layers =
+        root.children_named("NamedLayer").count() + root.children_named("UserLayer").count();
     if extra_layers > 1 {
         report.push_located(
             ConversionSeverity::Approximated,
@@ -124,14 +116,8 @@ pub fn parse_sld_with_limits(
     let mut total_rules = 0usize;
 
     for (fts_idx, fts_el) in user_style.children_named("FeatureTypeStyle").enumerate() {
-        let (fts, rich_pass) = parse_feature_type_style(
-            fts_el,
-            fts_idx,
-            xml,
-            limits,
-            &mut total_rules,
-            &mut report,
-        )?;
+        let (fts, rich_pass) =
+            parse_feature_type_style(fts_el, fts_idx, xml, limits, &mut total_rules, &mut report)?;
         feature_type_styles.push(fts);
         rich_passes.push(rich_pass);
     }
@@ -217,7 +203,11 @@ fn parse_feature_type_style(
 
     for child in fts_el.child_elements() {
         match child.local_name.as_str() {
-            "Name" | "Title" | "Abstract" | "Description" | "FeatureTypeName"
+            "Name"
+            | "Title"
+            | "Abstract"
+            | "Description"
+            | "FeatureTypeName"
             | "SemanticTypeIdentifier" => {}
             "Transformation" => {
                 if let Some(rt) = parse_rendering_transform(child, &fts_path, xml, report) {
@@ -601,12 +591,7 @@ fn parse_point_symbolizer(
     }
 }
 
-fn parse_fill(
-    el: &XmlElement,
-    path: &str,
-    xml: &str,
-    report: &mut ConversionReport,
-) -> FillSpec {
+fn parse_fill(el: &XmlElement, path: &str, xml: &str, report: &mut ConversionReport) -> FillSpec {
     let mut fill = FillSpec::default();
     let mut explicit_color = false;
 
@@ -641,7 +626,8 @@ fn parse_fill(
                     let has_explicit_size = g_el.child("Size").is_some();
                     let graphic =
                         parse_graphic(g_el, &format!("{path}/GraphicFill/Graphic"), xml, report);
-                    let explicit_size = (has_explicit_size && graphic.size > 0.0).then_some(graphic.size);
+                    let explicit_size =
+                        (has_explicit_size && graphic.size > 0.0).then_some(graphic.size);
                     let pattern_name = match &graphic.mark {
                         MarkKind::ExternalImage { href, .. } => Some(href.clone()),
                         MarkKind::WellKnown(wk) => Some(wk.as_str().to_owned()),
@@ -732,12 +718,8 @@ fn parse_stroke(
             }
             "GraphicStroke" => {
                 if let Some(g_el) = child.child("Graphic") {
-                    let graphic = parse_graphic(
-                        g_el,
-                        &format!("{path}/GraphicStroke/Graphic"),
-                        xml,
-                        report,
-                    );
+                    let graphic =
+                        parse_graphic(g_el, &format!("{path}/GraphicStroke/Graphic"), xml, report);
                     stroke.graphic_stroke = Some(Box::new(graphic));
                 }
             }
@@ -1009,12 +991,20 @@ fn parse_text_symbolizer(
                 fill_opacity = f.opacity;
             }
             "Graphic" => {
-                shield_graphic =
-                    Some(parse_graphic(child, &format!("{path}/Graphic"), xml, report));
+                shield_graphic = Some(parse_graphic(
+                    child,
+                    &format!("{path}/Graphic"),
+                    xml,
+                    report,
+                ));
             }
             "Priority" => {
-                priority_expr =
-                    Some(parse_parameter_expr(child, &format!("{path}/Priority"), xml, report));
+                priority_expr = Some(parse_parameter_expr(
+                    child,
+                    &format!("{path}/Priority"),
+                    xml,
+                    report,
+                ));
             }
             "VendorOption" => {
                 if let Some(k) = child.attr("name") {
@@ -1022,7 +1012,8 @@ fn parse_text_symbolizer(
                     vendor_options.insert(k.to_owned(), v.clone());
                     match k {
                         "followLine" => {
-                            follow_line = v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("yes");
+                            follow_line =
+                                v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("yes");
                         }
                         "group" => {
                             group = v.eq_ignore_ascii_case("yes") || v.eq_ignore_ascii_case("true");

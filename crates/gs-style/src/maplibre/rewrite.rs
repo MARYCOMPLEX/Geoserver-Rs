@@ -114,8 +114,10 @@ pub fn rewrite_maplibre_urls(
     style_json: &mut Value,
     cfg: &MapLibreRewriteConfig,
 ) -> ConversionReport {
-    let mut report =
-        ConversionReport::new(Some(StyleFormat::MaplibreJson), Some(StyleFormat::MaplibreJson));
+    let mut report = ConversionReport::new(
+        Some(StyleFormat::MaplibreJson),
+        Some(StyleFormat::MaplibreJson),
+    );
 
     let Some(root) = style_json.as_object_mut() else {
         return report;

@@ -42,9 +42,7 @@ use gs_catalog::ResourceKind;
 use gs_cql2::{BinaryOp, Expr, Literal};
 use gs_crs::CrsRef;
 use gs_geo::GeometryType;
-use gs_kernel::{
-    CatalogEvent, EventEnvelope, GsError, Iso8601Temporal, RequestContext,
-};
+use gs_kernel::{CatalogEvent, EventEnvelope, GsError, Iso8601Temporal, RequestContext};
 use gs_security::AccessMode;
 use gs_store_api::{
     DimensionSlice, DimensionValue, Feature, PropertyValue, SortDirection, SortSpec, StoreHandle,
@@ -102,7 +100,14 @@ pub async fn landing_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_landing_page(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Features)
+    handle_landing_page(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Features,
+    )
 }
 
 pub async fn landing_ws(
@@ -132,7 +137,14 @@ pub async fn conformance_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_conformance(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Features)
+    handle_conformance(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Features,
+    )
 }
 
 pub async fn conformance_ws(
@@ -162,7 +174,14 @@ pub async fn openapi_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_openapi(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Features)
+    handle_openapi(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Features,
+    )
 }
 
 pub async fn openapi_ws(
@@ -201,7 +220,13 @@ pub async fn list_collections_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_collections_impl(&state, Some(&ws), &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_collections_impl(
+        &state,
+        Some(&ws),
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn list_collections_impl(
@@ -260,7 +285,14 @@ fn list_collections_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -345,7 +377,14 @@ fn get_collection_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &info, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &info,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -617,7 +656,10 @@ async fn get_items_impl(
     let StoreHandle::Vector(vector_store) = handle else {
         return Err(OgcApiError::from(GsError::UnsupportedOperation {
             operation: "items".to_owned(),
-            message: format!("collection '{}' is not a vector feature collection", col.collection_id),
+            message: format!(
+                "collection '{}' is not a vector feature collection",
+                col.collection_id
+            ),
         }));
     };
 
@@ -632,7 +674,12 @@ async fn get_items_impl(
         None => CrsRef::crs84(),
     };
 
-    let bbox_crs = match q.bbox_crs.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let bbox_crs = match q
+        .bbox_crs
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         Some(raw) => parse_crs_param(raw)?,
         None => CrsRef::crs84(),
     };
@@ -650,7 +697,12 @@ async fn get_items_impl(
         None => None,
     };
 
-    let parsed_temporal = match q.datetime.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let parsed_temporal = match q
+        .datetime
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         Some(raw) => Some(Iso8601Temporal::parse(raw)?),
         None => None,
     };
@@ -721,7 +773,10 @@ async fn get_items_impl(
     }
 
     let caps = vector_store.capabilities();
-    let schema = vector_store.schema(&ctx, &col.resource.native_name).await.ok();
+    let schema = vector_store
+        .schema(&ctx, &col.resource.native_name)
+        .await
+        .ok();
 
     // If store handles full pushdown cleanly and no extra in-memory temporal/filter/ACL clip is needed,
     // use pushdown pagination directly; otherwise stream and apply exact in-memory filtering/sorting/slicing.
@@ -1073,7 +1128,10 @@ async fn get_item_impl(
     let StoreHandle::Vector(vector_store) = handle else {
         return Err(OgcApiError::from(GsError::UnsupportedOperation {
             operation: "item".to_owned(),
-            message: format!("collection '{}' is not a vector collection", col.collection_id),
+            message: format!(
+                "collection '{}' is not a vector collection",
+                col.collection_id
+            ),
         }));
     };
 
@@ -1087,7 +1145,10 @@ async fn get_item_impl(
         None => CrsRef::crs84(),
     };
 
-    let schema = vector_store.schema(&ctx, &col.resource.native_name).await.ok();
+    let schema = vector_store
+        .schema(&ctx, &col.resource.native_name)
+        .await
+        .ok();
     let all = collect_stream(
         vector_store
             .query_features(&ctx, &VectorQuery::new(&col.resource.native_name))
@@ -1125,7 +1186,10 @@ async fn get_item_impl(
     }
 
     let root = api_root_href(state, &ctx, ws, OgcApiKind::Features);
-    let item_href = format!("{root}/collections/{}/items/{feature_id}", col.collection_id);
+    let item_href = format!(
+        "{root}/collections/{}/items/{feature_id}",
+        col.collection_id
+    );
     let mut links = self_and_alternate_links(
         &item_href,
         &[],
@@ -1224,7 +1288,12 @@ async fn get_item_impl(
                     links => links,
                 },
             )?;
-            Ok(html_response(html, state, &ctx, &[content_crs, ("etag", etag)]))
+            Ok(html_response(
+                html,
+                state,
+                &ctx,
+                &[content_crs, ("etag", etag)],
+            ))
         }
         _ => Err(OgcApiError::not_acceptable(
             fmt.query_token(),
@@ -1283,12 +1352,15 @@ async fn create_item_impl(
             message: "target collection is not a vector store".to_owned(),
         }));
     };
-    let tx = vector_store.transaction_cap().ok_or_else(|| {
-        GsError::UnsupportedOperation {
+    let tx = vector_store
+        .transaction_cap()
+        .ok_or_else(|| GsError::UnsupportedOperation {
             operation: "create_item".to_owned(),
-            message: format!("store '{}' does not support Part 4 transactions", col.store.name),
-        }
-    })?;
+            message: format!(
+                "store '{}' does not support Part 4 transactions",
+                col.store.name
+            ),
+        })?;
 
     let feature = parse_incoming_feature(&body, None)?;
     let fallback_fid = feature.id.clone();
@@ -1302,16 +1374,15 @@ async fn create_item_impl(
         )
         .await?;
 
-    let created_id = res
-        .inserted_fids
-        .first()
-        .cloned()
-        .unwrap_or(fallback_fid);
+    let created_id = res.inserted_fids.first().cloned().unwrap_or(fallback_fid);
 
     publish_mutation_event(state, &snap, &ctx, &col, res.affected_bbox);
 
     let root = api_root_href(state, &ctx, ws, OgcApiKind::Features);
-    let location = format!("{root}/collections/{}/items/{created_id}", col.collection_id);
+    let location = format!(
+        "{root}/collections/{}/items/{created_id}",
+        col.collection_id
+    );
     let resp_body = json!({
         "id": created_id,
         "links": [link(location.clone(), "self", Some(ResponseFormat::GeoJson.media_type()), Some("Created feature"))]
@@ -1389,12 +1460,15 @@ async fn replace_item_impl(
             message: "target collection is not a vector store".to_owned(),
         }));
     };
-    let tx = vector_store.transaction_cap().ok_or_else(|| {
-        GsError::UnsupportedOperation {
+    let tx = vector_store
+        .transaction_cap()
+        .ok_or_else(|| GsError::UnsupportedOperation {
             operation: "replace_item".to_owned(),
-            message: format!("store '{}' does not support Part 4 transactions", col.store.name),
-        }
-    })?;
+            message: format!(
+                "store '{}' does not support Part 4 transactions",
+                col.store.name
+            ),
+        })?;
 
     let feature = parse_incoming_feature(&body, Some(feature_id))?;
     let res = tx
@@ -1486,16 +1560,19 @@ async fn patch_item_impl(
             message: "target collection is not a vector store".to_owned(),
         }));
     };
-    let tx = vector_store.transaction_cap().ok_or_else(|| {
-        GsError::UnsupportedOperation {
+    let tx = vector_store
+        .transaction_cap()
+        .ok_or_else(|| GsError::UnsupportedOperation {
             operation: "patch_item".to_owned(),
-            message: format!("store '{}' does not support Part 4 transactions", col.store.name),
-        }
-    })?;
+            message: format!(
+                "store '{}' does not support Part 4 transactions",
+                col.store.name
+            ),
+        })?;
 
-    let patch_obj = body.as_object().ok_or_else(|| {
-        GsError::invalid_param("body", "PATCH body must be a JSON object")
-    })?;
+    let patch_obj = body
+        .as_object()
+        .ok_or_else(|| GsError::invalid_param("body", "PATCH body must be a JSON object"))?;
 
     let mut properties = BTreeMap::new();
     if let Some(Value::Object(props)) = patch_obj.get("properties") {
@@ -1592,12 +1669,15 @@ async fn delete_item_impl(
             message: "target collection is not a vector store".to_owned(),
         }));
     };
-    let tx = vector_store.transaction_cap().ok_or_else(|| {
-        GsError::UnsupportedOperation {
+    let tx = vector_store
+        .transaction_cap()
+        .ok_or_else(|| GsError::UnsupportedOperation {
             operation: "delete_item".to_owned(),
-            message: format!("store '{}' does not support Part 4 transactions", col.store.name),
-        }
-    })?;
+            message: format!(
+                "store '{}' does not support Part 4 transactions",
+                col.store.name
+            ),
+        })?;
 
     let res = tx
         .execute_transaction(
@@ -1648,7 +1728,9 @@ fn publish_mutation_event(
     ));
 }
 
-async fn collect_stream(mut stream: gs_store_api::FeatureStream) -> gs_kernel::GsResult<Vec<Feature>> {
+async fn collect_stream(
+    mut stream: gs_store_api::FeatureStream,
+) -> gs_kernel::GsResult<Vec<Feature>> {
     let mut out = Vec::new();
     while let Some(batch) = stream.next().await {
         out.extend(batch?.features);

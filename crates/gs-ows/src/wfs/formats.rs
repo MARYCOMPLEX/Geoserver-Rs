@@ -202,9 +202,14 @@ fn stream_geojson(
                         break;
                     }
                     let geom_reproj = feat.geometry.as_ref().and_then(|g| {
-                        transform_geometry(g, &src.native_crs, &src.target_crs, crs_registry.as_deref())
-                            .ok()
-                            .or_else(|| Some(g.clone()))
+                        transform_geometry(
+                            g,
+                            &src.native_crs,
+                            &src.target_crs,
+                            crs_registry.as_deref(),
+                        )
+                        .ok()
+                        .or_else(|| Some(g.clone()))
                     });
                     if !first {
                         chunk.push(',');
@@ -255,7 +260,10 @@ fn stream_geojson(
     let body = Body::from_stream(ReceiverStream::new(rx));
     Response::builder()
         .status(StatusCode::OK)
-        .header(header::CONTENT_TYPE, WfsOutputFormat::GeoJson.content_type())
+        .header(
+            header::CONTENT_TYPE,
+            WfsOutputFormat::GeoJson.content_type(),
+        )
         .body(body)
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
@@ -277,7 +285,12 @@ fn stream_gml(
             seen_ns.insert(src.workspace_name.clone(), src.namespace_uri.clone());
         }
         for (prefix, uri) in &seen_ns {
-            let _ = write!(ns_decls, " xmlns:{}=\"{}\"", xml_escape(prefix), xml_escape(uri));
+            let _ = write!(
+                ns_decls,
+                " xmlns:{}=\"{}\"",
+                xml_escape(prefix),
+                xml_escape(uri)
+            );
         }
 
         let opening = match format {
@@ -372,9 +385,7 @@ fn stream_gml(
             }
         }
 
-        let _ = tx
-            .send(Ok(Bytes::from("</wfs:FeatureCollection>\n")))
-            .await;
+        let _ = tx.send(Ok(Bytes::from("</wfs:FeatureCollection>\n"))).await;
     });
 
     let body = Body::from_stream(ReceiverStream::new(rx));
@@ -597,7 +608,10 @@ async fn encode_shape_zip(
     Ok((
         StatusCode::OK,
         [
-            (header::CONTENT_TYPE, WfsOutputFormat::ShapeZip.content_type()),
+            (
+                header::CONTENT_TYPE,
+                WfsOutputFormat::ShapeZip.content_type(),
+            ),
             (header::CONTENT_DISPOSITION, disposition.as_str()),
         ],
         zip_cursor.into_inner(),
@@ -684,7 +698,10 @@ async fn encode_geopackage(
         };
         create_cols.push(format!("\"{col_ident}\" {sql_ty}"));
     }
-    let create_sql = format!("CREATE TABLE \"{table_name}\" ({});", create_cols.join(", "));
+    let create_sql = format!(
+        "CREATE TABLE \"{table_name}\" ({});",
+        create_cols.join(", ")
+    );
     sqlx::query(&create_sql)
         .execute(&pool)
         .await
@@ -1222,23 +1239,21 @@ fn write_gml_geometry(
         }
         Geometry::LineString(ls) => {
             if format == WfsOutputFormat::Gml2 {
-                let coords = ls
-                    .0
-                    .iter()
-                    .map(|c| format!("{},{}", c.x, c.y))
-                    .collect::<Vec<_>>()
-                    .join(" ");
+                let coords =
+                    ls.0.iter()
+                        .map(|c| format!("{},{}", c.x, c.y))
+                        .collect::<Vec<_>>()
+                        .join(" ");
                 let _ = write!(
                     out,
                     "<gml:LineString srsName=\"{srs_esc}\"><gml:coordinates>{coords}</gml:coordinates></gml:LineString>"
                 );
             } else {
-                let pos_list = ls
-                    .0
-                    .iter()
-                    .map(|c| format!("{} {}", c.x, c.y))
-                    .collect::<Vec<_>>()
-                    .join(" ");
+                let pos_list =
+                    ls.0.iter()
+                        .map(|c| format!("{} {}", c.x, c.y))
+                        .collect::<Vec<_>>()
+                        .join(" ");
                 let _ = write!(
                     out,
                     "<gml:LineString{gml_id} srsName=\"{srs_esc}\"><gml:posList>{pos_list}</gml:posList></gml:LineString>"
@@ -1387,10 +1402,10 @@ fn write_shapefile_record<T: IoWrite + std::io::Seek>(
         GeometryType::Point | GeometryType::MultiPoint => {
             let pt = match geom {
                 Some(Geometry::Point(p)) => shapefile::Point::new(p.x(), p.y()),
-                Some(Geometry::MultiPoint(mp)) => mp
-                    .0
-                    .first()
-                    .map_or_else(|| shapefile::Point::new(0.0, 0.0), |p| shapefile::Point::new(p.x(), p.y())),
+                Some(Geometry::MultiPoint(mp)) => mp.0.first().map_or_else(
+                    || shapefile::Point::new(0.0, 0.0),
+                    |p| shapefile::Point::new(p.x(), p.y()),
+                ),
                 _ => shapefile::Point::new(0.0, 0.0),
             };
             writer

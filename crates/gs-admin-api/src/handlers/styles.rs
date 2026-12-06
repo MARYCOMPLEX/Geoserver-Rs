@@ -21,7 +21,10 @@ use axum::Json;
 use chrono::Utc;
 use gs_catalog::{CatalogSnapshot, StyleInfo};
 use gs_kernel::{validate_style_name, CatalogEvent, ChangeOp, StyleId};
-use gs_style::{ConversionSeverity, FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleFormat, StyleIR, StyleRule, Symbolizer};
+use gs_style::{
+    ConversionSeverity, FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleFormat, StyleIR, StyleRule,
+    Symbolizer,
+};
 use quick_xml::events::Event as XmlEvent;
 use quick_xml::Reader as XmlReader;
 use serde_json::{json, Value};
@@ -175,8 +178,10 @@ pub async fn create_style(
             .find(|d| d.severity == "error")
             .map(|d| d.message.clone())
             .unwrap_or_else(|| "invalid style document".to_owned());
-        return Err(ApiError::bad_request(first_err)
-            .with_ext("diagnostics", serde_json::to_value(&validation.diagnostics).unwrap_or(Value::Null)));
+        return Err(ApiError::bad_request(first_err).with_ext(
+            "diagnostics",
+            serde_json::to_value(&validation.diagnostics).unwrap_or(Value::Null),
+        ));
     }
 
     let snap = state.catalog.snapshot();
@@ -320,7 +325,8 @@ pub async fn update_style(
         .await?;
     let mut next = (*snap).clone();
     next.revision = rev;
-    next.styles_by_id.insert(style_id, Arc::new(updated.clone()));
+    next.styles_by_id
+        .insert(style_id, Arc::new(updated.clone()));
     let next_arc = Arc::new(next);
     state.catalog.swap_snapshot((*next_arc).clone());
 
@@ -505,7 +511,9 @@ pub async fn convert_style(
 
     let ir = compile_style_ir(&state, src_fmt, "converted_style", &req.raw_content)?;
     let (output_content, issues) = emit_style_from_ir(&ir, src_fmt, tgt_fmt);
-    let lossy = issues.iter().any(|i| i.severity == "lost" || i.severity == "approximated");
+    let lossy = issues
+        .iter()
+        .any(|i| i.severity == "lost" || i.severity == "approximated");
     Ok(Json(StyleConversionReportDto {
         source_format: style_format_to_str(src_fmt).to_owned(),
         target_format: style_format_to_str(tgt_fmt).to_owned(),
@@ -618,7 +626,12 @@ pub async fn rollback_style(
         .read()
         .styles
         .get(&sid)
-        .and_then(|m| m.versions.iter().find(|v| v.version == req.version).cloned())
+        .and_then(|m| {
+            m.versions
+                .iter()
+                .find(|v| v.version == req.version)
+                .cloned()
+        })
         .ok_or_else(|| ApiError::not_found("style_version", req.version.to_string()))?;
 
     let fmt = parse_style_format(&target.source_format)?;
@@ -771,7 +784,9 @@ fn validate_style_document(
                         if ver != 8 {
                             diagnostics.push(StyleDiagnosticDto {
                                 severity: "warning".to_owned(),
-                                message: format!("expected MapLibre style spec version 8, found {ver}"),
+                                message: format!(
+                                    "expected MapLibre style spec version 8, found {ver}"
+                                ),
                                 line: None,
                                 column: None,
                                 end_line: None,
@@ -881,7 +896,10 @@ fn validate_style_document(
                     Err(e) => {
                         diagnostics.push(StyleDiagnosticDto {
                             severity: "error".to_owned(),
-                            message: format!("XML parse error at byte {}: {e}", reader.error_position()),
+                            message: format!(
+                                "XML parse error at byte {}: {e}",
+                                reader.error_position()
+                            ),
                             line: None,
                             column: None,
                             end_line: None,
@@ -1072,10 +1090,8 @@ async fn render_preview_png(
         };
         let rendered = renderer.render_legend(&caller.ctx, &req).await?;
         let mut resp = (StatusCode::OK, rendered.bytes).into_response();
-        resp.headers_mut().insert(
-            header::CONTENT_TYPE,
-            HeaderValue::from_static("image/png"),
-        );
+        resp.headers_mut()
+            .insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
         return Ok(resp);
     }
 
@@ -1110,19 +1126,21 @@ async fn render_preview_png(
         let mut encoder = png::Encoder::new(&mut png_bytes, width, height);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
-        let mut writer = encoder
-            .write_header()
-            .map_err(|e| ApiError::new(gs_kernel::GsError::Render { message: e.to_string() }))?;
-        writer
-            .write_image_data(&pixels)
-            .map_err(|e| ApiError::new(gs_kernel::GsError::Render { message: e.to_string() }))?;
+        let mut writer = encoder.write_header().map_err(|e| {
+            ApiError::new(gs_kernel::GsError::Render {
+                message: e.to_string(),
+            })
+        })?;
+        writer.write_image_data(&pixels).map_err(|e| {
+            ApiError::new(gs_kernel::GsError::Render {
+                message: e.to_string(),
+            })
+        })?;
     }
 
     let mut resp = (StatusCode::OK, png_bytes).into_response();
-    resp.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("image/png"),
-    );
+    resp.headers_mut()
+        .insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
     Ok(resp)
 }
 

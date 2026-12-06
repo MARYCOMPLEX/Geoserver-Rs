@@ -206,7 +206,10 @@ pub fn tile_bbox(gridset: &GridSet, coord: TileCoord) -> GsResult<BBox2D> {
         .ok_or_else(|| {
             GsError::invalid_param(
                 "TileMatrix",
-                format!("zoom level {} not defined in gridset '{}'", coord.z, gridset.name),
+                format!(
+                    "zoom level {} not defined in gridset '{}'",
+                    coord.z, gridset.name
+                ),
             )
         })?;
     if coord.x >= matrix.matrix_width || coord.y >= matrix.matrix_height {
@@ -224,9 +227,8 @@ pub fn tile_bbox(gridset: &GridSet, coord: TileCoord) -> GsResult<BBox2D> {
     let max_x = min_x + tile_span_x;
     let max_y = matrix.top_left_y - f64::from(coord.y) * tile_span_y;
     let min_y = max_y - tile_span_y;
-    BBox2D::new(min_x, min_y, max_x, max_y).ok_or_else(|| {
-        GsError::internal(format!("computed invalid tile bbox for {:?}", coord))
-    })
+    BBox2D::new(min_x, min_y, max_x, max_y)
+        .ok_or_else(|| GsError::internal(format!("computed invalid tile bbox for {:?}", coord)))
 }
 
 /// Attempt to align a WMS `TILED=true` request (`bbox`, `width`, `height`) to an exact tile in `gridset`.

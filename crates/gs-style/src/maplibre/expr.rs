@@ -6,19 +6,13 @@
 //! - MapLibre modern & legacy filters <-> [`gs_cql2::Expr`]
 
 use crate::diagnostics::codes;
-use crate::ir::{
-    InterpolationMethod, StyleBinaryOp, StyleExpr, StyleUnaryOp, StyleValue,
-};
+use crate::ir::{InterpolationMethod, StyleBinaryOp, StyleExpr, StyleUnaryOp, StyleValue};
 use crate::{ConversionReport, ConversionSeverity, RgbaColor};
 use gs_cql2::{BinaryOp, Expr, Literal};
 use serde_json::{json, Value};
 
 /// Parse a MapLibre JSON expression (or scalar literal) into a [`StyleExpr`].
-pub fn parse_maplibre_expr(
-    val: &Value,
-    path: &str,
-    report: &mut ConversionReport,
-) -> StyleExpr {
+pub fn parse_maplibre_expr(val: &Value, path: &str, report: &mut ConversionReport) -> StyleExpr {
     match val {
         Value::Null => StyleExpr::Literal(StyleValue::Null),
         Value::Bool(b) => StyleExpr::Literal(StyleValue::Bool(*b)),
@@ -36,11 +30,7 @@ pub fn parse_maplibre_expr(
     }
 }
 
-fn parse_expr_array(
-    arr: &[Value],
-    path: &str,
-    report: &mut ConversionReport,
-) -> StyleExpr {
+fn parse_expr_array(arr: &[Value], path: &str, report: &mut ConversionReport) -> StyleExpr {
     let Some(op) = arr.first().and_then(Value::as_str) else {
         let items = arr.iter().map(json_to_style_value).collect();
         return StyleExpr::Literal(StyleValue::Array(items));
@@ -48,7 +38,10 @@ fn parse_expr_array(
 
     match op {
         "literal" => {
-            let v = arr.get(1).map(json_to_style_value).unwrap_or(StyleValue::Null);
+            let v = arr
+                .get(1)
+                .map(json_to_style_value)
+                .unwrap_or(StyleValue::Null);
             StyleExpr::Literal(v)
         }
         "get" => {
@@ -204,8 +197,7 @@ fn parse_expr_array(
         "%" if arr.len() >= 3 => binary_style(StyleBinaryOp::Mod, &arr[1], &arr[2], path, report),
         "in" if arr.len() >= 3 => binary_style(StyleBinaryOp::In, &arr[1], &arr[2], path, report),
         "rgb" if arr.len() >= 4 => {
-            if let (Some(r), Some(g), Some(b)) =
-                (arr[1].as_f64(), arr[2].as_f64(), arr[3].as_f64())
+            if let (Some(r), Some(g), Some(b)) = (arr[1].as_f64(), arr[2].as_f64(), arr[3].as_f64())
             {
                 return StyleExpr::Literal(StyleValue::Color(RgbaColor::new(
                     (r / 255.0) as f32,
@@ -249,7 +241,9 @@ fn parse_expr_array(
                 ConversionSeverity::Info,
                 codes::EXPRESSION_APPROXIMATED,
                 path,
-                format!("Preserved MapLibre expression operator '{other}' as generic function call."),
+                format!(
+                    "Preserved MapLibre expression operator '{other}' as generic function call."
+                ),
             );
             StyleExpr::Call {
                 name: other.to_owned(),
@@ -329,11 +323,7 @@ fn json_to_style_value(val: &Value) -> StyleValue {
 }
 
 /// Emit a [`StyleExpr`] as a MapLibre Style Spec v8 JSON expression (`MBS-03`, `MBS-05`).
-pub fn emit_maplibre_expr(
-    expr: &StyleExpr,
-    path: &str,
-    report: &mut ConversionReport,
-) -> Value {
+pub fn emit_maplibre_expr(expr: &StyleExpr, path: &str, report: &mut ConversionReport) -> Value {
     match expr {
         StyleExpr::Literal(v) => style_value_to_json(v),
         StyleExpr::Property(p) => json!(["get", p]),
@@ -792,7 +782,11 @@ pub fn emit_maplibre_filter(
             );
             let needle = pattern.trim_matches('%').trim_matches('_');
             if *case_insensitive {
-                Some(json!(["in", needle.to_lowercase(), ["downcase", ["to-string", v]]]))
+                Some(json!([
+                    "in",
+                    needle.to_lowercase(),
+                    ["downcase", ["to-string", v]]
+                ]))
             } else {
                 Some(json!(["in", needle, ["to-string", v]]))
             }
@@ -842,11 +836,7 @@ fn collect_logical_children(
     }
 }
 
-fn emit_cql2_operand(
-    expr: &Expr,
-    path: &str,
-    report: &mut ConversionReport,
-) -> Option<Value> {
+fn emit_cql2_operand(expr: &Expr, path: &str, report: &mut ConversionReport) -> Option<Value> {
     match expr {
         Expr::Property(p) => Some(json!(["get", p])),
         Expr::Literal(lit) => Some(cql2_literal_to_json(lit)),

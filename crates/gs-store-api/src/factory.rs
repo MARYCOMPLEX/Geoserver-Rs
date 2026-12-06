@@ -61,7 +61,10 @@ pub enum StoreHandle {
 impl std::fmt::Debug for StoreHandle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Vector(s) => f.debug_tuple("StoreHandle::Vector").field(&s.store_type()).finish(),
+            Self::Vector(s) => f
+                .debug_tuple("StoreHandle::Vector")
+                .field(&s.store_type())
+                .finish(),
             Self::Raster(r) => f
                 .debug_tuple("StoreHandle::Raster")
                 .field(&r.metadata().native_name)

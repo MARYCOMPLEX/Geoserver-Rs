@@ -37,16 +37,12 @@ pub mod conformance {
     pub const COMMON_COLLECTIONS: &str =
         "http://www.opengis.net/spec/ogcapi-common-2/1.0/conf/collections";
 
-    pub const FEATURES_CORE: &str =
-        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core";
-    pub const FEATURES_OAS30: &str =
-        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/oas30";
-    pub const FEATURES_HTML: &str =
-        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/html";
+    pub const FEATURES_CORE: &str = "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core";
+    pub const FEATURES_OAS30: &str = "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/oas30";
+    pub const FEATURES_HTML: &str = "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/html";
     pub const FEATURES_GEOJSON: &str =
         "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/geojson";
-    pub const FEATURES_CRS: &str =
-        "http://www.opengis.net/spec/ogcapi-features-2/1.0/conf/crs";
+    pub const FEATURES_CRS: &str = "http://www.opengis.net/spec/ogcapi-features-2/1.0/conf/crs";
     pub const FEATURES_FILTER: &str =
         "http://www.opengis.net/spec/ogcapi-features-3/1.0/conf/features-filter";
     pub const FEATURES_QUERYABLES: &str =
@@ -93,8 +89,7 @@ pub mod conformance {
     pub const STYLES_MAPBOX: &str =
         "http://www.opengis.net/spec/ogcapi-styles-1/0.0/conf/mapbox-styles";
 
-    pub const COVERAGES_CORE: &str =
-        "http://www.opengis.net/spec/ogcapi-coverages-1/1.0/conf/core";
+    pub const COVERAGES_CORE: &str = "http://www.opengis.net/spec/ogcapi-coverages-1/1.0/conf/core";
     pub const COVERAGES_SCALING: &str =
         "http://www.opengis.net/spec/ogcapi-coverages-1/1.0/conf/scaling";
     pub const COVERAGES_SUBSETTING: &str =
@@ -106,12 +101,9 @@ pub mod conformance {
     pub const COVERAGES_COVJSON: &str =
         "http://www.opengis.net/spec/ogcapi-coverages-1/1.0/conf/coveragejson";
 
-    pub const PROCESSES_CORE: &str =
-        "http://www.opengis.net/spec/ogcapi-processes-1/1.0/conf/core";
-    pub const PROCESSES_JSON: &str =
-        "http://www.opengis.net/spec/ogcapi-processes-1/1.0/conf/json";
-    pub const PROCESSES_HTML: &str =
-        "http://www.opengis.net/spec/ogcapi-processes-1/1.0/conf/html";
+    pub const PROCESSES_CORE: &str = "http://www.opengis.net/spec/ogcapi-processes-1/1.0/conf/core";
+    pub const PROCESSES_JSON: &str = "http://www.opengis.net/spec/ogcapi-processes-1/1.0/conf/json";
+    pub const PROCESSES_HTML: &str = "http://www.opengis.net/spec/ogcapi-processes-1/1.0/conf/html";
     pub const PROCESSES_JOB_LIST: &str =
         "http://www.opengis.net/spec/ogcapi-processes-1/1.0/conf/job-list";
     pub const PROCESSES_DISMISS: &str =
@@ -281,7 +273,8 @@ pub fn build_request_context(
     existing: Option<RequestContext>,
     scope_ws: Option<&WorkspaceInfo>,
 ) -> RequestContext {
-    let mut ctx = existing.unwrap_or_else(|| RequestContext::anonymous(RuntimeMode::ServerHeadless));
+    let mut ctx =
+        existing.unwrap_or_else(|| RequestContext::anonymous(RuntimeMode::ServerHeadless));
     if let Some(ws) = scope_ws {
         ctx = ctx.with_virtual_scope(VirtualServiceScope::Workspace {
             workspace_id: ws.id,
@@ -316,8 +309,10 @@ pub fn build_response(
     }
     headers.insert(header::VARY, HeaderValue::from_static("Accept"));
     for (k, v) in extra_headers {
-        if let (Ok(name), Ok(val)) = (HeaderName::from_bytes(k.as_bytes()), HeaderValue::from_str(v))
-        {
+        if let (Ok(name), Ok(val)) = (
+            HeaderName::from_bytes(k.as_bytes()),
+            HeaderValue::from_str(v),
+        ) {
             headers.insert(name, val);
         }
     }
@@ -381,8 +376,16 @@ pub fn handle_landing_page(
     )?;
     let root = api_root_href(state, ctx, workspace, kind);
     let title = match workspace {
-        Some(ws) => format!("{} ({ws}) — {}", state.config.service_title, api_display_name(kind)),
-        None => format!("{} — {}", state.config.service_title, api_display_name(kind)),
+        Some(ws) => format!(
+            "{} ({ws}) — {}",
+            state.config.service_title,
+            api_display_name(kind)
+        ),
+        None => format!(
+            "{} — {}",
+            state.config.service_title,
+            api_display_name(kind)
+        ),
     };
 
     let mut links = self_and_alternate_links(

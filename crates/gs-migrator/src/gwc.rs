@@ -94,10 +94,7 @@ pub struct MigratedGwc {
 }
 
 /// Parse `gwc-gs.xml`, `gwc/geowebcache.xml`, and `gwc-layers/*.xml` if present (`MIG-08`).
-pub fn parse_gwc_configs(
-    data_dir: &Path,
-    findings: &mut Vec<MigrationFinding>,
-) -> MigratedGwc {
+pub fn parse_gwc_configs(data_dir: &Path, findings: &mut Vec<MigrationFinding>) -> MigratedGwc {
     let mut out = MigratedGwc::default();
 
     let gwc_gs = data_dir.join("gwc-gs.xml");
@@ -136,13 +133,20 @@ pub fn parse_gwc_configs(
     out
 }
 
-fn normalize_gridset_name(raw: &str, rel: &str, entity: &str, findings: &mut Vec<MigrationFinding>) -> String {
+fn normalize_gridset_name(
+    raw: &str,
+    rel: &str,
+    entity: &str,
+    findings: &mut Vec<MigrationFinding>,
+) -> String {
     if raw.eq_ignore_ascii_case("EPSG:900913") {
         findings.push(MigrationFinding {
             severity: MigrationSeverity::Info,
             source_path: rel.to_owned(),
             entity: entity.to_owned(),
-            message: "Normalized legacy gridset alias 'EPSG:900913' to 'EPSG:3857' (WebMercatorQuad)".to_owned(),
+            message:
+                "Normalized legacy gridset alias 'EPSG:900913' to 'EPSG:3857' (WebMercatorQuad)"
+                    .to_owned(),
         });
         "EPSG:3857".to_owned()
     } else {
@@ -324,8 +328,12 @@ fn parse_gwc_layer_xml(
             grid_subsets.push(GwcGridSubset {
                 gridset_name,
                 extent,
-                zoom_start: sub.child_u64("zoomStart").and_then(|v| u32::try_from(v).ok()),
-                zoom_stop: sub.child_u64("zoomStop").and_then(|v| u32::try_from(v).ok()),
+                zoom_start: sub
+                    .child_u64("zoomStart")
+                    .and_then(|v| u32::try_from(v).ok()),
+                zoom_stop: sub
+                    .child_u64("zoomStop")
+                    .and_then(|v| u32::try_from(v).ok()),
                 min_cached_level: sub
                     .child_u64("minCachedLevel")
                     .and_then(|v| u32::try_from(v).ok()),

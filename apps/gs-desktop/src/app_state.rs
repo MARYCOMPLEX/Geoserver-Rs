@@ -165,9 +165,9 @@ impl DesktopShellController {
             .supervisor
             .restart_async(safe_mode, dir_override)
             .await?;
-        self.supervisor
-            .current_session()
-            .ok_or_else(|| GsError::internal("engine restarted but session snapshot is unavailable"))
+        self.supervisor.current_session().ok_or_else(|| {
+            GsError::internal("engine restarted but session snapshot is unavailable")
+        })
     }
 
     /// IPC `get_engine_logs(tail)`: return the most recent engine log lines (secrets scrubbed).
@@ -279,7 +279,9 @@ impl DesktopShellController {
 
     /// IPC `set_lan_sharing(config)`: persist LAN sharing policy and restart engine if running (`DSK-11`).
     pub async fn set_lan_sharing(&self, config: LanSharingConfig) -> GsResult<()> {
-        self.supervisor.set_lan_sharing_async(config.clone()).await?;
+        self.supervisor
+            .set_lan_sharing_async(config.clone())
+            .await?;
         let mut settings = self.settings.lock();
         settings.lan_sharing = config;
         settings.save(&self.state_dir)
@@ -337,9 +339,11 @@ impl DesktopShellController {
         layer_name: &str,
         crs: &str,
     ) -> GsResult<String> {
-        let endpoints = self.local_ogc_endpoints().ok_or_else(|| GsError::Conflict {
-            message: "local engine is not running; cannot export QGIS project".to_owned(),
-        })?;
+        let endpoints = self
+            .local_ogc_endpoints()
+            .ok_or_else(|| GsError::Conflict {
+                message: "local engine is not running; cannot export QGIS project".to_owned(),
+            })?;
         Ok(endpoints.render_qgis_project_xml(project_title, layer_name, crs))
     }
 

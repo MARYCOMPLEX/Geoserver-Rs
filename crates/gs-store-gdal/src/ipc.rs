@@ -531,10 +531,12 @@ fn decode_sample_bytes(data_type: RasterDataType, raw: &[u8]) -> GsResult<Raster
         RasterDataType::Int8 => Ok(RasterSampleData::I8(
             raw.iter().map(|&b| i8::from_le_bytes([b])).collect(),
         )),
-        RasterDataType::UInt16 => decode_chunks(raw, 2, |c| u16::from_le_bytes([c[0], c[1]]))
-            .map(RasterSampleData::U16),
-        RasterDataType::Int16 => decode_chunks(raw, 2, |c| i16::from_le_bytes([c[0], c[1]]))
-            .map(RasterSampleData::I16),
+        RasterDataType::UInt16 => {
+            decode_chunks(raw, 2, |c| u16::from_le_bytes([c[0], c[1]])).map(RasterSampleData::U16)
+        }
+        RasterDataType::Int16 => {
+            decode_chunks(raw, 2, |c| i16::from_le_bytes([c[0], c[1]])).map(RasterSampleData::I16)
+        }
         RasterDataType::UInt32 => {
             decode_chunks(raw, 4, |c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                 .map(RasterSampleData::U32)

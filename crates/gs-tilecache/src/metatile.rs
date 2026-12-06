@@ -176,7 +176,12 @@ fn encode_sub_tile(img: &RgbaImage, format: RenderFormat) -> GsResult<(Bytes, St
             let mut buf = Vec::new();
             let encoder = image::codecs::webp::WebPEncoder::new_lossless(&mut buf);
             encoder
-                .write_image(img.as_raw(), img.width(), img.height(), ColorType::Rgba8.into())
+                .write_image(
+                    img.as_raw(),
+                    img.width(),
+                    img.height(),
+                    ColorType::Rgba8.into(),
+                )
                 .map_err(|e| GsError::Render {
                     message: format!("WebP lossless encode failed: {e}"),
                 })?;

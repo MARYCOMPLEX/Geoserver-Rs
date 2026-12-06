@@ -4,9 +4,7 @@
 //! - IETF RFC 7946 (The GeoJSON Format), §3.1 Geometry Object, §3.1.6 Polygon ring winding
 
 use crate::guard::{check_encoded_size, check_geometry_limits, GeometryLimits};
-use crate::model::{
-    empty_point, geometry_bbox, is_empty_point, CoordDimension, GsGeometry,
-};
+use crate::model::{empty_point, geometry_bbox, is_empty_point, CoordDimension, GsGeometry};
 use geo_types::{
     Coord, Geometry as GeoTypesGeometry, GeometryCollection, LineString, MultiLineString,
     MultiPoint, MultiPolygon, Point, Polygon,
@@ -105,7 +103,10 @@ impl GeoJsonZmCollector {
         if pos.len() < 2 {
             return Err(GsError::invalid_param(
                 "geojson",
-                format!("GeoJSON position must have at least 2 ordinates, got {}", pos.len()),
+                format!(
+                    "GeoJSON position must have at least 2 ordinates, got {}",
+                    pos.len()
+                ),
             ));
         }
         let x = pos[0];
@@ -168,9 +169,9 @@ impl GeoJsonZmCollector {
                 }
                 Ok(GeoTypesGeometry::MultiLineString(MultiLineString(lines)))
             }
-            GeometryValue::Polygon { coordinates } => {
-                Ok(GeoTypesGeometry::Polygon(self.convert_polygon(coordinates)?))
-            }
+            GeometryValue::Polygon { coordinates } => Ok(GeoTypesGeometry::Polygon(
+                self.convert_polygon(coordinates)?,
+            )),
             GeometryValue::MultiPolygon { coordinates } => {
                 let mut polys = Vec::with_capacity(coordinates.len());
                 for poly in coordinates {
@@ -281,11 +282,7 @@ fn gs_to_geojson_geom(gs: &GsGeometry, options: GeoJsonWriteOptions) -> GeoJsonG
                 round_val(b.min_y, options.precision),
             ];
             if norm.dimension.has_z() && !norm.z_values.is_empty() {
-                let min_z = norm
-                    .z_values
-                    .iter()
-                    .copied()
-                    .fold(f64::INFINITY, f64::min);
+                let min_z = norm.z_values.iter().copied().fold(f64::INFINITY, f64::min);
                 let max_z = norm
                     .z_values
                     .iter()

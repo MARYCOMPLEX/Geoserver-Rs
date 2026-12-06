@@ -308,9 +308,8 @@ pub async fn sync_staging_upload(
             })?;
             total_sz = total_sz.saturating_add(data.len() as u64);
             hasher.update(&data);
-            out.write_all(&data).map_err(|e| {
-                ApiError::new(gs_kernel::GsError::internal(e.to_string()))
-            })?;
+            out.write_all(&data)
+                .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
         }
         drop(out);
 
@@ -474,14 +473,12 @@ pub async fn sync_commit(
         if let Some(mut sess) = state.sync_staging.get_mut(uid) {
             if let Some(src) = &sess.assembled_path {
                 let target_dir = synced_root.join(uid.to_string());
-                std::fs::create_dir_all(&target_dir).map_err(|e| {
-                    ApiError::new(gs_kernel::GsError::internal(e.to_string()))
-                })?;
+                std::fs::create_dir_all(&target_dir)
+                    .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
                 let dest = target_dir.join(&sess.filename);
                 if src.exists() && std::fs::rename(src, &dest).is_err() {
-                    std::fs::copy(src, &dest).map_err(|e| {
-                        ApiError::new(gs_kernel::GsError::internal(e.to_string()))
-                    })?;
+                    std::fs::copy(src, &dest)
+                        .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
                     let _ = std::fs::remove_file(src);
                 }
                 let _ = std::fs::remove_dir_all(&sess.staging_dir);
@@ -557,16 +554,20 @@ pub async fn sync_gc(
     body: Option<Json<SyncGcRequest>>,
 ) -> ApiResult<Json<SyncGcResponse>> {
     caller.require_admin()?;
-    let max_age_secs = body
-        .and_then(|Json(r)| r.max_age_secs)
-        .unwrap_or(3600);
+    let max_age_secs = body.and_then(|Json(r)| r.max_age_secs).unwrap_or(3600);
     let cutoff = Utc::now() - Duration::seconds(i64::try_from(max_age_secs).unwrap_or(3600));
 
     let candidates: Vec<(Uuid, PathBuf, u64)> = state
         .sync_staging
         .iter()
         .filter(|e| !e.value().promoted && e.value().created_at <= cutoff)
-        .map(|e| (*e.key(), e.value().staging_dir.clone(), e.value().size_bytes))
+        .map(|e| {
+            (
+                *e.key(),
+                e.value().staging_dir.clone(),
+                e.value().size_bytes,
+            )
+        })
         .collect();
 
     let mut removed_uploads = Vec::new();
@@ -677,7 +678,10 @@ pub async fn sync_export_bundle(
         "sync_bundle",
         None,
         Some(caller.client_ip_str()),
-        format!("Exported offline sync bundle ({item_count} entities, sha256={})", &snap_sha[..12]),
+        format!(
+            "Exported offline sync bundle ({item_count} entities, sha256={})",
+            &snap_sha[..12]
+        ),
         None,
         None,
     );
@@ -785,7 +789,10 @@ pub async fn sync_import_bundle(
         "sync_bundle",
         None,
         Some(caller.client_ip_str()),
-        format!("Imported offline sync bundle ({} entities)", outcome.applied_count),
+        format!(
+            "Imported offline sync bundle ({} entities)",
+            outcome.applied_count
+        ),
         None,
         None,
     );
@@ -1050,8 +1057,14 @@ pub async fn run_legacy_migration(
                         style_count += 1;
                     } else if ext.eq_ignore_ascii_case("css") || ext.eq_ignore_ascii_case("ysld") {
                         unsupported.push(MigrationUnsupportedItem {
-                            item: p.file_name().unwrap_or_default().to_string_lossy().to_string(),
-                            reason: format!("Legacy .{ext} style requires best-effort conversion via StyleIR"),
+                            item: p
+                                .file_name()
+                                .unwrap_or_default()
+                                .to_string_lossy()
+                                .to_string(),
+                            reason: format!(
+                                "Legacy .{ext} style requires best-effort conversion via StyleIR"
+                            ),
                         });
                     }
                 }
@@ -1117,11 +1130,8 @@ fn build_catalog_snapshot_document(
             .collect()
     });
 
-    let ws_allowed = |wid: WorkspaceId| {
-        allowed_ws_ids
-            .as_ref()
-            .is_none_or(|set| set.contains(&wid))
-    };
+    let ws_allowed =
+        |wid: WorkspaceId| allowed_ws_ids.as_ref().is_none_or(|set| set.contains(&wid));
 
     let mut workspaces: Vec<WorkspaceDto> = snap
         .workspaces_by_id
@@ -1232,7 +1242,16 @@ fn build_remote_fingerprint_tree(
         });
         let file_based = matches!(
             st.store_type.as_str(),
-            "gpkg" | "shp" | "shp_dir" | "geojson" | "flatgeobuf" | "geoparquet" | "csv" | "cog" | "pmtiles" | "mbtiles"
+            "gpkg"
+                | "shp"
+                | "shp_dir"
+                | "geojson"
+                | "flatgeobuf"
+                | "geoparquet"
+                | "csv"
+                | "cog"
+                | "pmtiles"
+                | "mbtiles"
         );
         map.insert(
             ("store".to_owned(), qname),
@@ -1281,7 +1300,10 @@ fn build_remote_fingerprint_tree(
     }
 
     for sty in snap.styles_by_id.values() {
-        let qname = match sty.workspace_id.and_then(|wid| snap.workspaces_by_id.get(&wid)) {
+        let qname = match sty
+            .workspace_id
+            .and_then(|wid| snap.workspaces_by_id.get(&wid))
+        {
             Some(ws) => format!("{}:{}", ws.name, sty.name),
             None => sty.name.clone(),
         };
@@ -1301,7 +1323,10 @@ fn build_remote_fingerprint_tree(
     }
 
     for lg in snap.layer_groups_by_id.values() {
-        let qname = match lg.workspace_id.and_then(|wid| snap.workspaces_by_id.get(&wid)) {
+        let qname = match lg
+            .workspace_id
+            .and_then(|wid| snap.workspaces_by_id.get(&wid))
+        {
             Some(ws) => format!("{}:{}", ws.name, lg.name),
             None => lg.name.clone(),
         };
@@ -1596,7 +1621,9 @@ async fn apply_snapshot_value(
             };
 
             let qname = format!("{ws_name}:{name}");
-            if !is_selected(&qname, &format!("store:{qname}")) && !is_selected(name, &format!("store:{name}")) {
+            if !is_selected(&qname, &format!("store:{qname}"))
+                && !is_selected(name, &format!("store:{name}"))
+            {
                 skipped_count += 1;
                 continue;
             }
@@ -1622,7 +1649,10 @@ async fn apply_snapshot_value(
 
             // Re-encrypt secret fields under remote MasterKey (SYNC-08)
             let encrypted_params = state.reencrypt_params_for_remote(&params)?;
-            let enabled = raw_st.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+            let enabled = raw_st
+                .get("enabled")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
             let desc = raw_st
                 .get("description")
                 .and_then(Value::as_str)
@@ -1706,12 +1736,16 @@ async fn apply_snapshot_value(
                 .and_then(Value::as_str)
                 .unwrap_or("");
             let Some(&ws_id) = ws_name_to_id.get(ws_name) else {
-                warnings.push(format!("Skipped layer '{name}': workspace '{ws_name}' not found"));
+                warnings.push(format!(
+                    "Skipped layer '{name}': workspace '{ws_name}' not found"
+                ));
                 skipped_count += 1;
                 continue;
             };
             let qname = format!("{ws_name}:{name}");
-            if !is_selected(&qname, &format!("layer:{qname}")) && !is_selected(name, &format!("layer:{name}")) {
+            if !is_selected(&qname, &format!("layer:{qname}"))
+                && !is_selected(name, &format!("layer:{name}"))
+            {
                 skipped_count += 1;
                 continue;
             }
@@ -1720,7 +1754,9 @@ async fn apply_snapshot_value(
                 .and_then(Value::as_str)
                 .unwrap_or("");
             let Some(&store_id) = store_key_to_id.get(&(ws_id, store_name.to_owned())) else {
-                warnings.push(format!("Skipped layer '{qname}': store '{store_name}' not found"));
+                warnings.push(format!(
+                    "Skipped layer '{qname}': store '{store_name}' not found"
+                ));
                 skipped_count += 1;
                 continue;
             };
@@ -1814,10 +1850,8 @@ async fn apply_snapshot_value(
                     next.revision = last_rev;
                     next.resources_by_id.insert(res_id, Arc::new(res));
                     next.layers_by_id.insert(lid, Arc::new(ly));
-                    next.published_by_qname.insert(
-                        (ws_id, CompactString::new(name)),
-                        PublishedRef::Layer(lid),
-                    );
+                    next.published_by_qname
+                        .insert((ws_id, CompactString::new(name)), PublishedRef::Layer(lid));
                     state.catalog_meta.write().layers.insert(
                         lid,
                         LayerMeta {

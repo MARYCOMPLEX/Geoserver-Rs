@@ -444,7 +444,8 @@ impl StoreFactory for CascadingWmsFactory {
             .field(ParamFieldDescriptor {
                 name: "url".to_owned(),
                 title: "WMS Endpoint URL".to_owned(),
-                description: "Base HTTP/HTTPS URL of the upstream WMS 1.1.1/1.3.0 server".to_owned(),
+                description: "Base HTTP/HTTPS URL of the upstream WMS 1.1.1/1.3.0 server"
+                    .to_owned(),
                 json_type: "string".to_owned(),
                 required: true,
                 secret: false,
@@ -602,10 +603,7 @@ impl StoreFactory for CascadingWmsFactory {
             .get("url")
             .and_then(Value::as_str)
             .ok_or_else(|| GsError::missing_param("url", "missing url"))?;
-        let layer = params
-            .get("layer")
-            .and_then(Value::as_str)
-            .unwrap_or("");
+        let layer = params.get("layer").and_then(Value::as_str).unwrap_or("");
         let version = params
             .get("version")
             .and_then(Value::as_str)
@@ -628,7 +626,10 @@ impl StoreFactory for CascadingWmsFactory {
             ok: true,
             latency_ms: start.elapsed().as_millis() as u64,
             server_version: Some(format!("WMS-{version}")),
-            message: format!("Remote WMS GetCapabilities returned {} layer(s)", layers.len()),
+            message: format!(
+                "Remote WMS GetCapabilities returned {} layer(s)",
+                layers.len()
+            ),
             native_layer_count: Some(layers.len()),
         })
     }

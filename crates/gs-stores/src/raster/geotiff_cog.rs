@@ -18,6 +18,7 @@ use crate::raster::{
 };
 use crate::store_types;
 use async_trait::async_trait;
+use dashmap::DashMap;
 use geo_types::Coord;
 use gs_crs::CrsRef;
 use gs_kernel::{GsError, GsResult, RequestContext};
@@ -27,7 +28,6 @@ use gs_store_api::{
     RasterPixelSample, RasterReadPlan, RasterTileBuffer, StoreCapabilities, StoreFactory,
     StoreFactoryDescriptor, StoreHandle, StoreKind,
 };
-use dashmap::DashMap;
 use object_store::{ObjectStore, ObjectStoreExt};
 use quick_xml::events::Event;
 use quick_xml::Reader as XmlReader;
@@ -363,7 +363,15 @@ impl GeoTiffCogReader {
                     let file = File::open(&p).map_err(|e| GsError::Store {
                         message: format!("failed to open GeoTIFF '{}': {e}", p.display()),
                     })?;
-                    Self::read_region_sync(&ctx_c, BufReader::new(file), &ifd, col0, row0, win_w, win_h)
+                    Self::read_region_sync(
+                        &ctx_c,
+                        BufReader::new(file),
+                        &ifd,
+                        col0,
+                        row0,
+                        win_w,
+                        win_h,
+                    )
                 })
                 .await
                 .map_err(|e| GsError::internal(format!("GeoTIFF read task panicked: {e}")))?
@@ -431,18 +439,18 @@ pub fn validate_supported_compression(code: u16) -> GsResult<()> {
 
 fn map_tiff_err(err: TiffError) -> GsError {
     match err {
-        TiffError::UnsupportedError(tiff::TiffUnsupportedError::UnsupportedCompressionMethod(m)) => {
-            match validate_supported_compression(m.to_u16()) {
-                Err(e) => e,
-                Ok(()) => GsError::UnsupportedFormat {
-                    format: format!("geotiff-compression-{m:?}"),
-                    message: format!(
-                        "GeoTIFF compression '{m:?}' is not supported by the pure-Rust reader. \
+        TiffError::UnsupportedError(tiff::TiffUnsupportedError::UnsupportedCompressionMethod(
+            m,
+        )) => match validate_supported_compression(m.to_u16()) {
+            Err(e) => e,
+            Ok(()) => GsError::UnsupportedFormat {
+                format: format!("geotiff-compression-{m:?}"),
+                message: format!(
+                    "GeoTIFF compression '{m:?}' is not supported by the pure-Rust reader. \
                          Enable the 'gdal-ext' feature (gs-store-gdal) to read this raster."
-                    ),
-                },
-            }
-        }
+                ),
+            },
+        },
         TiffError::UnsupportedError(u) => GsError::UnsupportedFormat {
             format: "geotiff".to_owned(),
             message: format!(
@@ -520,15 +528,21 @@ fn inspect_tiff<R: Read + Seek>(
             (PhotometricInterpretation::RGB, _, 2) => ColorInterpretation::BlueBand,
             (PhotometricInterpretation::RGB, n, 3) if n >= 4 => ColorInterpretation::AlphaBand,
             (PhotometricInterpretation::RGBPalette, _, 0) => ColorInterpretation::PaletteIndex,
-            (PhotometricInterpretation::BlackIsZero | PhotometricInterpretation::WhiteIsZero, 1, 0) => {
-                ColorInterpretation::GrayIndex
-            }
-            (PhotometricInterpretation::BlackIsZero | PhotometricInterpretation::WhiteIsZero, 2, 0) => {
-                ColorInterpretation::GrayIndex
-            }
-            (PhotometricInterpretation::BlackIsZero | PhotometricInterpretation::WhiteIsZero, 2, 1) => {
-                ColorInterpretation::AlphaBand
-            }
+            (
+                PhotometricInterpretation::BlackIsZero | PhotometricInterpretation::WhiteIsZero,
+                1,
+                0,
+            ) => ColorInterpretation::GrayIndex,
+            (
+                PhotometricInterpretation::BlackIsZero | PhotometricInterpretation::WhiteIsZero,
+                2,
+                0,
+            ) => ColorInterpretation::GrayIndex,
+            (
+                PhotometricInterpretation::BlackIsZero | PhotometricInterpretation::WhiteIsZero,
+                2,
+                1,
+            ) => ColorInterpretation::AlphaBand,
             _ => ColorInterpretation::Undefined,
         };
         let b_meta = gdal_meta.band_tags.get(&b);
@@ -543,8 +557,12 @@ fn inspect_tiff<R: Read + Seek>(
             .and_then(|m| m.get("DESCRIPTION"))
             .cloned()
             .unwrap_or(default_name);
-        let scale = b_meta.and_then(|m| m.get("SCALE")).and_then(|s| s.parse().ok());
-        let offset = b_meta.and_then(|m| m.get("OFFSET")).and_then(|s| s.parse().ok());
+        let scale = b_meta
+            .and_then(|m| m.get("SCALE"))
+            .and_then(|s| s.parse().ok());
+        let offset = b_meta
+            .and_then(|m| m.get("OFFSET"))
+            .and_then(|s| s.parse().ok());
         let min_value = b_meta
             .and_then(|m| m.get("STATISTICS_MINIMUM"))
             .and_then(|s| s.parse().ok());
@@ -735,7 +753,9 @@ fn parse_geotransform<R: Read + Seek>(
             let (i, j, x, y) = (tp[0], tp[1], tp[3], tp[4]);
             let origin_x = x - i * sc[0];
             let origin_y = y + j * sc[1];
-            return Ok(AffineGeoTransform::north_up(origin_x, origin_y, sc[0], sc[1]));
+            return Ok(AffineGeoTransform::north_up(
+                origin_x, origin_y, sc[0], sc[1],
+            ));
         }
     }
 
@@ -791,9 +811,7 @@ fn parse_geokeys_crs<R: Read + Seek>(decoder: &mut Decoder<R>) -> Option<CrsRef>
         }
     }
 
-    projected_epsg
-        .or(geographic_epsg)
-        .map(CrsRef::epsg)
+    projected_epsg.or(geographic_epsg).map(CrsRef::epsg)
 }
 
 fn parse_nodata_string(raw: &str) -> Option<f64> {
@@ -1008,7 +1026,11 @@ impl CoverageReader for GeoTiffCogReader {
 
         // Check overlap with coverage bounds
         let Some(overlap) = self.metadata.bounds.intersection(&plan.bbox) else {
-            let empty = vec![0.0; (plan.out_width as usize) * (plan.out_height as usize) * selected_bands.len()];
+            let empty =
+                vec![
+                    0.0;
+                    (plan.out_width as usize) * (plan.out_height as usize) * selected_bands.len()
+                ];
             return Ok(RasterTileBuffer {
                 width: plan.out_width,
                 height: plan.out_height,
@@ -1020,7 +1042,10 @@ impl CoverageReader for GeoTiffCogReader {
                     .map(|&b| nodata_per_band.get(b).copied().flatten())
                     .collect(),
                 data: crate::raster::f64_vec_to_sample_data(&empty, self.base_ifd.data_type),
-                alpha_mask: Some(vec![0u8; (plan.out_width as usize) * (plan.out_height as usize)]),
+                alpha_mask: Some(vec![
+                    0u8;
+                    (plan.out_width as usize) * (plan.out_height as usize)
+                ]),
             });
         };
 
@@ -1060,14 +1085,20 @@ impl CoverageReader for GeoTiffCogReader {
         }
 
         // Pad by 2 pixels for bilinear/bicubic interpolation borders
-        let col0 = (min_c.floor() as i64 - 2).clamp(0, i64::from(ifd.width.saturating_sub(1))) as u32;
-        let row0 = (min_r.floor() as i64 - 2).clamp(0, i64::from(ifd.height.saturating_sub(1))) as u32;
-        let col1 = (max_c.ceil() as i64 + 2).clamp(i64::from(col0) + 1, i64::from(ifd.width)) as u32;
-        let row1 = (max_r.ceil() as i64 + 2).clamp(i64::from(row0) + 1, i64::from(ifd.height)) as u32;
+        let col0 =
+            (min_c.floor() as i64 - 2).clamp(0, i64::from(ifd.width.saturating_sub(1))) as u32;
+        let row0 =
+            (min_r.floor() as i64 - 2).clamp(0, i64::from(ifd.height.saturating_sub(1))) as u32;
+        let col1 =
+            (max_c.ceil() as i64 + 2).clamp(i64::from(col0) + 1, i64::from(ifd.width)) as u32;
+        let row1 =
+            (max_r.ceil() as i64 + 2).clamp(i64::from(row0) + 1, i64::from(ifd.height)) as u32;
         let win_w = col1.saturating_sub(col0).max(1);
         let win_h = row1.saturating_sub(row0).max(1);
 
-        let src_samples = self.read_region(ctx, ifd.clone(), col0, row0, win_w, win_h).await?;
+        let src_samples = self
+            .read_region(ctx, ifd.clone(), col0, row0, win_w, win_h)
+            .await?;
 
         resample_window(
             ctx,
@@ -1097,7 +1128,10 @@ impl CoverageReader for GeoTiffCogReader {
         _dimensions: &DimensionSlice,
     ) -> GsResult<Option<RasterPixelSample>> {
         ctx.check_cancelled()?;
-        let Some((fc, fr)) = self.geo_transform.map_to_pixel(coord_native.x, coord_native.y) else {
+        let Some((fc, fr)) = self
+            .geo_transform
+            .map_to_pixel(coord_native.x, coord_native.y)
+        else {
             return Ok(None);
         };
         let col_i = fc.floor() as i64;
@@ -1244,7 +1278,9 @@ impl StoreFactory for CogStoreFactory {
                 .field(ParamFieldDescriptor {
                     name: "root_dir".to_owned(),
                     title: "Object Store Root Directory".to_owned(),
-                    description: "Optional local object_store root directory for Range-based access".to_owned(),
+                    description:
+                        "Optional local object_store root directory for Range-based access"
+                            .to_owned(),
                     json_type: "string".to_owned(),
                     required: false,
                     secret: false,
@@ -1290,8 +1326,7 @@ impl StoreFactory for CogStoreFactory {
                     message: format!("failed to open object_store root '{root_dir}': {e}"),
                 })?;
             let obj_path = object_store::path::Path::from(path.as_str());
-            let reader =
-                GeoTiffCogReader::open_object_store(Arc::new(fs_store), obj_path).await?;
+            let reader = GeoTiffCogReader::open_object_store(Arc::new(fs_store), obj_path).await?;
             return Ok(StoreHandle::Raster(Arc::new(reader)));
         }
         Ok(StoreHandle::Raster(Arc::new(GeoTiffCogReader::open_local(

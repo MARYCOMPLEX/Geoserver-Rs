@@ -40,10 +40,7 @@ where
                 Ok(GeoTypesGeometry::Point(Point(f(p.0)?)))
             }
         }
-        GeoTypesGeometry::Line(l) => Ok(GeoTypesGeometry::Line(Line::new(
-            f(l.start)?,
-            f(l.end)?,
-        ))),
+        GeoTypesGeometry::Line(l) => Ok(GeoTypesGeometry::Line(Line::new(f(l.start)?, f(l.end)?))),
         GeoTypesGeometry::LineString(ls) => {
             let mut coords = Vec::with_capacity(ls.0.len());
             for &c in &ls.0 {
@@ -51,7 +48,9 @@ where
             }
             Ok(GeoTypesGeometry::LineString(LineString::new(coords)))
         }
-        GeoTypesGeometry::Polygon(poly) => Ok(GeoTypesGeometry::Polygon(transform_polygon(poly, f)?)),
+        GeoTypesGeometry::Polygon(poly) => {
+            Ok(GeoTypesGeometry::Polygon(transform_polygon(poly, f)?))
+        }
         GeoTypesGeometry::MultiPoint(mp) => {
             let mut pts = Vec::with_capacity(mp.0.len());
             for &p in &mp.0 {

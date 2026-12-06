@@ -130,7 +130,10 @@ pub async fn handle_describe_feature_type(
             xml_escape(&type_name)
         );
         let _ = writeln!(xsd, "    <xsd:complexContent>");
-        let _ = writeln!(xsd, "      <xsd:extension base=\"gml:AbstractFeatureType\">");
+        let _ = writeln!(
+            xsd,
+            "      <xsd:extension base=\"gml:AbstractFeatureType\">"
+        );
         let _ = writeln!(xsd, "        <xsd:sequence>");
         for field in &schema.fields {
             let xsd_type = field_type_to_xsd(&field.field_type, is_200);

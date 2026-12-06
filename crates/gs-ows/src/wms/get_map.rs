@@ -5,10 +5,10 @@
 //! `TILED=true` fast-path routing through `TileCacheEngine`, and `MapRenderer` execution.
 
 use crate::axis::parse_wms_bbox;
+use crate::common::enforce_layer_acl;
 use crate::common::kvp::{
     parse_dimensions, parse_filter_expr, parse_semicolon_kv, split_layer_cql_filters,
 };
-use crate::common::enforce_layer_acl;
 use crate::state::{OwsAppState, OwsServiceConfig};
 use crate::wmts::gridset::{match_wms_bbox_to_tile, resolve_gridset};
 use crate::OwsRequest;
@@ -125,7 +125,10 @@ pub async fn handle_get_map(
     }
 
     // Standard MapRenderer path
-    let output = state.renderer.render_map(ctx, &parsed.render_request).await?;
+    let output = state
+        .renderer
+        .render_map(ctx, &parsed.render_request)
+        .await?;
     let mut resp = (
         StatusCode::OK,
         [(header::CONTENT_TYPE, output.content_type)],
@@ -158,12 +161,16 @@ pub async fn parse_get_map_request(
         req.kvp
             .get("CRS")
             .or_else(|| req.kvp.get("SRS"))
-            .ok_or_else(|| GsError::missing_param("CRS", "CRS parameter is required for WMS 1.3.0"))?
+            .ok_or_else(|| {
+                GsError::missing_param("CRS", "CRS parameter is required for WMS 1.3.0")
+            })?
     } else {
         req.kvp
             .get("SRS")
             .or_else(|| req.kvp.get("CRS"))
-            .ok_or_else(|| GsError::missing_param("SRS", "SRS parameter is required for WMS 1.1.1"))?
+            .ok_or_else(|| {
+                GsError::missing_param("SRS", "SRS parameter is required for WMS 1.1.1")
+            })?
     };
     let crs = CrsRef::parse(raw_crs)?;
 
@@ -366,11 +373,7 @@ pub async fn parse_get_map_request(
         };
         let mut combined_filter: Option<Expr> = None;
         if let Some(cql) = cql_for_layer {
-            let expr = parse_filter_expr(
-                state.filter_engine.as_deref(),
-                FilterDialect::Ecql,
-                cql,
-            )?;
+            let expr = parse_filter_expr(state.filter_engine.as_deref(), FilterDialect::Ecql, cql)?;
             combined_filter = Some(expr);
         }
         if let Some(ref fes) = global_fes_filter {
@@ -398,7 +401,9 @@ pub async fn parse_get_map_request(
             let ws = snapshot
                 .workspaces_by_id
                 .get(&layer_info.workspace_id)
-                .ok_or_else(|| GsError::not_found("Workspace", layer_info.workspace_id.to_string()))?;
+                .ok_or_else(|| {
+                    GsError::not_found("Workspace", layer_info.workspace_id.to_string())
+                })?;
 
             // ACL check (Hide/Mixed/Challenge + row filter injection)
             let acl = enforce_layer_acl(
@@ -528,7 +533,9 @@ pub fn expand_published_layer<'a>(
 
     // Also allow global (workspace_id = None) LayerGroups
     if let Some(group) = snapshot.layer_groups_by_id.values().find(|g| {
-        g.enabled && g.name == raw_name && (g.workspace_id.is_none() || g.workspace_id == ctx.virtual_scope.workspace_id())
+        g.enabled
+            && g.name == raw_name
+            && (g.workspace_id.is_none() || g.workspace_id == ctx.virtual_scope.workspace_id())
     }) {
         return expand_group(snapshot, group, visited_groups);
     }
@@ -799,10 +806,9 @@ pub fn parse_render_format(raw: &str, quality: u8) -> GsResult<RenderFormat> {
         "image/gif" | "gif" => Ok(RenderFormat::Gif),
         "image/tiff" | "image/geotiff" | "geotiff" => Ok(RenderFormat::GeoTiff),
         "image/svg+xml" | "svg" => Ok(RenderFormat::Svg),
-        "application/vnd.mapbox-vector-tile"
-        | "application/x-protobuf"
-        | "mvt"
-        | "pbf" => Ok(RenderFormat::Mvt),
+        "application/vnd.mapbox-vector-tile" | "application/x-protobuf" | "mvt" | "pbf" => {
+            Ok(RenderFormat::Mvt)
+        }
         _ => Err(GsError::UnsupportedFormat {
             format: raw.to_owned(),
             message: format!("unsupported WMS output format '{raw}'"),
@@ -869,7 +875,14 @@ fn apply_dimension_defaults(
 #[must_use]
 pub fn compute_tile_params_hash(ctx: &RequestContext, req: &OwsRequest) -> String {
     let mut hasher = Sha256::new();
-    for key in ["TIME", "ELEVATION", "ENV", "CQL_FILTER", "TRANSPARENT", "BGCOLOR"] {
+    for key in [
+        "TIME",
+        "ELEVATION",
+        "ENV",
+        "CQL_FILTER",
+        "TRANSPARENT",
+        "BGCOLOR",
+    ] {
         if let Some(v) = req.kvp.get(key) {
             hasher.update(key.as_bytes());
             hasher.update(b"=");

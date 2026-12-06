@@ -59,7 +59,8 @@ pub fn problem_json_response(
     let status = err.http_status();
     let problem = err.to_problem_details(request_id, instance);
     let body = serde_json::to_string(&problem).unwrap_or_else(|_| {
-        r#"{"title":"Internal Server Error","status":500,"detail":"serialization error"}"#.to_owned()
+        r#"{"title":"Internal Server Error","status":500,"detail":"serialization error"}"#
+            .to_owned()
     });
     let mut resp = Response::new(Body::from(body));
     *resp.status_mut() = status;
@@ -76,10 +77,7 @@ pub fn problem_json_response(
 }
 
 /// Validate a `Host` header against DNS rebinding attacks (`B3`, `SEC-01`, `SEC-02`).
-pub fn validate_host_header(
-    host_raw: Option<&str>,
-    config: &ServerConfig,
-) -> Result<(), GsError> {
+pub fn validate_host_header(host_raw: Option<&str>, config: &ServerConfig) -> Result<(), GsError> {
     let Some(raw) = host_raw else {
         return Err(GsError::Forbidden {
             message: "missing required Host header".to_owned(),
@@ -202,9 +200,7 @@ pub fn validate_admin_origin_header(
     }
 
     Err(GsError::Forbidden {
-        message: format!(
-            "Origin '{origin}' rejected by management API CSRF/Origin guard (B3)"
-        ),
+        message: format!("Origin '{origin}' rejected by management API CSRF/Origin guard (B3)"),
     })
 }
 
@@ -225,7 +221,10 @@ pub fn extract_hostname(host_header: &str) -> &str {
 /// Returns `true` if `hostname` is strictly loopback (`localhost`, `127.0.0.1`, `::1`).
 #[must_use]
 pub fn is_loopback_hostname(hostname: &str) -> bool {
-    let lower = hostname.trim().trim_matches(['[', ']']).to_ascii_lowercase();
+    let lower = hostname
+        .trim()
+        .trim_matches(['[', ']'])
+        .to_ascii_lowercase();
     if lower == "localhost" || lower == "127.0.0.1" || lower == "::1" {
         return true;
     }
@@ -282,9 +281,7 @@ pub async fn host_and_origin_guard_middleware(
         .map(ToOwned::to_owned);
 
     let trusted_desktop_webview_origin = state.config.mode == RuntimeMode::DesktopLocal
-        && origin_header
-            .as_deref()
-            .is_some_and(is_tauri_origin);
+        && origin_header.as_deref().is_some_and(is_tauri_origin);
 
     if path.starts_with("/api/") || path == "/api" {
         if let Err(err) = validate_admin_origin_header(
@@ -442,8 +439,7 @@ pub async fn ogc_auth_gate_middleware(
     req: Request,
     next: Next,
 ) -> Response {
-    let requires_auth =
-        state.config.lan_share || !state.config.security.allow_anonymous_ogc_read;
+    let requires_auth = state.config.lan_share || !state.config.security.allow_anonymous_ogc_read;
     if !requires_auth {
         return next.run(req).await;
     }
@@ -633,10 +629,7 @@ pub async fn security_headers_middleware(
 /// Extract client IP from `X-Forwarded-For` or `Forwarded` header (only called for trusted proxies).
 #[must_use]
 pub fn extract_forwarded_client_ip(headers: &HeaderMap) -> Option<IpAddr> {
-    if let Some(xff) = headers
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-    {
+    if let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
         if let Some(first) = xff.split(',').next().map(str::trim) {
             if let Ok(ip) = first.parse::<IpAddr>() {
                 return Some(ip);
@@ -651,10 +644,7 @@ pub fn extract_forwarded_client_ip(headers: &HeaderMap) -> Option<IpAddr> {
                 .or_else(|| trimmed.strip_prefix("FOR="))
             {
                 let cleaned = val.trim_matches('"').trim_matches(['[', ']']);
-                let ip_str = cleaned
-                    .rsplit_once(':')
-                    .map(|(h, _)| h)
-                    .unwrap_or(cleaned);
+                let ip_str = cleaned.rsplit_once(':').map(|(h, _)| h).unwrap_or(cleaned);
                 if let Ok(ip) = ip_str.parse::<IpAddr>() {
                     return Some(ip);
                 }

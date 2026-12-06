@@ -353,9 +353,21 @@ pub fn default_style_for_geometry(layer_name: &str, kind: GeometryKind) -> Style
                 displacement: [0.0, 0.0],
                 icon_expr: None,
             });
-            push_default_rule(&mut rules, &mut rich_rules, "default_polygon", "Polygons", poly);
+            push_default_rule(
+                &mut rules,
+                &mut rich_rules,
+                "default_polygon",
+                "Polygons",
+                poly,
+            );
             push_default_rule(&mut rules, &mut rich_rules, "default_line", "Lines", line);
-            push_default_rule(&mut rules, &mut rich_rules, "default_point", "Points", point);
+            push_default_rule(
+                &mut rules,
+                &mut rich_rules,
+                "default_point",
+                "Points",
+                point,
+            );
         }
     }
 
@@ -475,7 +487,9 @@ pub fn classify_numeric(
     }
 
     let edges: Vec<f64> = match method {
-        ClassificationMethod::EqualInterval => compute_equal_interval_edges(min_v, max_v, num_classes),
+        ClassificationMethod::EqualInterval => {
+            compute_equal_interval_edges(min_v, max_v, num_classes)
+        }
         ClassificationMethod::Quantile => compute_quantile_edges(&sorted, num_classes),
         ClassificationMethod::JenksNaturalBreaks => compute_jenks_edges(&sorted, num_classes),
         ClassificationMethod::StandardDeviation { step } => {
@@ -498,7 +512,13 @@ pub fn classify_numeric(
         let is_last = idx + 1 == actual_classes;
         let count = sorted
             .iter()
-            .filter(|&&v| if is_last { v >= lo && v <= hi } else { v >= lo && v < hi })
+            .filter(|&&v| {
+                if is_last {
+                    v >= lo && v <= hi
+                } else {
+                    v >= lo && v < hi
+                }
+            })
             .count();
         breaks.push(ClassBreak {
             index: idx,
@@ -734,7 +754,13 @@ pub fn generate_classified_style(
         });
         let mut rules = Vec::new();
         let mut rich_rules = Vec::new();
-        push_default_rule(&mut rules, &mut rich_rules, "raster_classes", attribute, rich);
+        push_default_rule(
+            &mut rules,
+            &mut rich_rules,
+            "raster_classes",
+            attribute,
+            rich,
+        );
         let mut style = StyleIR {
             name: format!("{layer_name}_{attribute}_classified"),
             title: Some(format!("{layer_name} classified by {attribute}")),

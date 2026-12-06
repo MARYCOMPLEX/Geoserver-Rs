@@ -176,7 +176,10 @@ impl AdminPathAcl {
                 return AdminPathDecision {
                     allowed: false,
                     matched_rule_id: Some(rule.id),
-                    reason: format!("denied by admin path rule {} ({})", rule.id, rule.path_pattern),
+                    reason: format!(
+                        "denied by admin path rule {} ({})",
+                        rule.id, rule.path_pattern
+                    ),
                 };
             }
             if rule.effect == AclEffect::Allow {
@@ -197,7 +200,10 @@ impl AdminPathAcl {
                     return AdminPathDecision {
                         allowed: true,
                         matched_rule_id: Some(rule.id),
-                        reason: format!("allowed by admin path rule {} ({})", rule.id, rule.path_pattern),
+                        reason: format!(
+                            "allowed by admin path rule {} ({})",
+                            rule.id, rule.path_pattern
+                        ),
                     };
                 }
             }
@@ -476,7 +482,8 @@ impl QueryRewriter {
         if !decision.allowed {
             buffer.alpha_mask = Some(vec![
                 0u8;
-                (buffer.width as usize).saturating_mul(buffer.height as usize)
+                (buffer.width as usize)
+                    .saturating_mul(buffer.height as usize)
             ]);
             return Ok(());
         }
@@ -552,14 +559,16 @@ impl DefaultAclEngine {
 
     #[must_use]
     pub fn with_workspace_id(mut self, workspace_name: impl Into<String>, id: WorkspaceId) -> Self {
-        self.workspace_ids_by_name
-            .insert(workspace_name.into(), id);
+        self.workspace_ids_by_name.insert(workspace_name.into(), id);
         self
     }
 
     #[must_use]
     pub fn with_filter_engine(mut self, engine: Arc<dyn FilterEngine>) -> Self {
-        self.rewriter = QueryRewriter::new(self.rewriter.crs_registry.clone(), Some(Arc::clone(&engine)));
+        self.rewriter = QueryRewriter::new(
+            self.rewriter.crs_registry.clone(),
+            Some(Arc::clone(&engine)),
+        );
         self.filter_engine = Some(engine);
         self
     }
@@ -770,7 +779,9 @@ impl AclEngine for DefaultAclEngine {
         target: &AclTarget,
         mode: AccessMode,
     ) -> GsResult<AclDecision> {
-        Ok(self.evaluate_with_explanation(index, ctx, target, mode)?.decision)
+        Ok(self
+            .evaluate_with_explanation(index, ctx, target, mode)?
+            .decision)
     }
 
     fn rewrite_vector_query(
@@ -898,9 +909,11 @@ fn check_rule_match(
         ));
     }
 
-    if let Some(role_pat) = rule.role_match.as_deref().filter(|&pat| {
-        pat != "*" && !effective_roles.iter().any(|r| wildcard_match_ci(pat, r))
-    }) {
+    if let Some(role_pat) = rule
+        .role_match
+        .as_deref()
+        .filter(|&pat| pat != "*" && !effective_roles.iter().any(|r| wildcard_match_ci(pat, r)))
+    {
         return Err(format!("role mismatch (rule='{role_pat}')"));
     }
 

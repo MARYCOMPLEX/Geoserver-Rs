@@ -195,10 +195,12 @@ pub fn convert_ftl_to_minijinja(source_path: &str, ftl_source: &str) -> Converte
     let mut converted_lines = Vec::new();
     for (idx, line) in out.lines().enumerate() {
         let line_no = idx + 1;
-        let replaced = re.interpolation.replace_all(line, |caps: &regex::Captures<'_>| {
-            let expr = translate_expression(&caps[1], line_no, &mut untranslatable);
-            format!("{{{{ {expr} }}}}")
-        });
+        let replaced = re
+            .interpolation
+            .replace_all(line, |caps: &regex::Captures<'_>| {
+                let expr = translate_expression(&caps[1], line_no, &mut untranslatable);
+                format!("{{{{ {expr} }}}}")
+            });
         converted_lines.push(replaced.into_owned());
     }
     let converted = converted_lines.join("\n");
@@ -403,10 +405,7 @@ pub fn discover_and_convert_ftl_templates(
                 entity: entity.clone(),
                 message: format!(
                     "converted MiniJinja template requires manual syntax fix: {}",
-                    result
-                        .minijinja_error
-                        .as_deref()
-                        .unwrap_or("syntax error")
+                    result.minijinja_error.as_deref().unwrap_or("syntax error")
                 ),
             });
         }

@@ -6,7 +6,9 @@ use crate::processes::{ProcessLimits, ProcessRegistry};
 use crate::tiles::GridSetRegistry;
 use async_trait::async_trait;
 use dashmap::DashMap;
-use gs_catalog::{CatalogEngine, CatalogSnapshot, LayerInfo, ResourceInfo, StoreInfo, WorkspaceInfo};
+use gs_catalog::{
+    CatalogEngine, CatalogSnapshot, LayerInfo, ResourceInfo, StoreInfo, WorkspaceInfo,
+};
 use gs_cql2::FilterEngine;
 use gs_crs::CrsRegistry;
 use gs_kernel::{
@@ -53,11 +55,8 @@ impl Default for OgcApiConfig {
 /// Pluggable runtime store handle resolver decoupling `gs-ogcapi` from concrete store pool wiring.
 #[async_trait]
 pub trait StoreResolver: Send + Sync + 'static {
-    async fn resolve_store(
-        &self,
-        ctx: &RequestContext,
-        store: &StoreInfo,
-    ) -> GsResult<StoreHandle>;
+    async fn resolve_store(&self, ctx: &RequestContext, store: &StoreInfo)
+        -> GsResult<StoreHandle>;
 }
 
 /// Thread-safe in-memory [`StoreResolver`] storing pre-opened [`StoreHandle`] instances by [`StoreId`].
@@ -318,7 +317,9 @@ impl OgcApiAppState {
             CatalogMode::Mixed | CatalogMode::Challenge => {
                 if ctx.principal.is_anonymous() {
                     Err(GsError::Unauthorized {
-                        message: format!("authentication required to access {entity} '{identifier}'"),
+                        message: format!(
+                            "authentication required to access {entity} '{identifier}'"
+                        ),
                     })
                 } else {
                     Err(GsError::Forbidden {

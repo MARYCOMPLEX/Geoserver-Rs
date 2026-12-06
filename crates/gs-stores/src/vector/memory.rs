@@ -47,9 +47,7 @@ impl MemoryLayer {
             .features
             .iter()
             .enumerate()
-            .filter_map(|(idx, f)| {
-                f.bbox().map(|bbox| IndexedFeatureBBox { index: idx, bbox })
-            })
+            .filter_map(|(idx, f)| f.bbox().map(|bbox| IndexedFeatureBBox { index: idx, bbox }))
             .collect();
         self.rtree = RTree::bulk_load(items);
     }
@@ -164,7 +162,11 @@ impl VectorStore for MemoryVectorStore {
         Ok(out)
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         ctx.check_cancelled()?;
         self.layers
             .read()
@@ -190,7 +192,11 @@ impl VectorStore for MemoryVectorStore {
             )
         };
         let (out_schema, matched) = apply_query_pipeline(ctx, &schema, candidates, query)?;
-        Ok(features_to_stream(out_schema, matched, query.hints.batch_size))
+        Ok(features_to_stream(
+            out_schema,
+            matched,
+            query.hints.batch_size,
+        ))
     }
 
     async fn count_features(&self, ctx: &RequestContext, query: &VectorQuery) -> GsResult<u64> {

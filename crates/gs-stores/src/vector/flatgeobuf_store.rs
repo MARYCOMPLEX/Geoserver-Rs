@@ -6,6 +6,7 @@ use crate::common::{compute_field_stats, extract_path_param, DefaultOutboundUrlG
 use crate::store_types;
 use async_trait::async_trait;
 use chrono::DateTime;
+use dashmap::DashMap;
 use flatgeobuf::geozero::{
     ColumnValue, FeatureProcessor, FeatureProperties, GeomProcessor, GeozeroGeometry,
     PropertyProcessor,
@@ -28,7 +29,6 @@ use gs_store_api::{
     StoreCapabilities, StoreFactory, StoreFactoryDescriptor, StoreHandle, StoreKind, VectorQuery,
     VectorStore,
 };
-use dashmap::DashMap;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -181,9 +181,10 @@ impl FlatGeobufStore {
                     let file = File::open(&p).map_err(|e| GsError::Store {
                         message: format!("failed to open '{}': {e}", p.display()),
                     })?;
-                    let reader = FgbReader::open(BufReader::new(file)).map_err(|e| GsError::Store {
-                        message: format!("failed to open FlatGeobuf: {e}"),
-                    })?;
+                    let reader =
+                        FgbReader::open(BufReader::new(file)).map_err(|e| GsError::Store {
+                            message: format!("failed to open FlatGeobuf: {e}"),
+                        })?;
                     collect_fgb_features(reader, bbox, has_idx)
                 })
                 .await
@@ -202,8 +203,7 @@ impl FlatGeobufStore {
                 let has_idx = self.has_spatial_index;
                 let handle = tokio::runtime::Handle::current();
                 tokio::task::spawn_blocking(move || -> GsResult<Vec<Feature>> {
-                    let range_reader =
-                        HttpRangeSeekReader::new(url_c, client_c, cache_c, handle)?;
+                    let range_reader = HttpRangeSeekReader::new(url_c, client_c, cache_c, handle)?;
                     let reader = FgbReader::open(range_reader).map_err(|e| GsError::Store {
                         message: format!("failed to open remote FlatGeobuf: {e}"),
                     })?;
@@ -258,9 +258,11 @@ fn extract_fgb_metadata<R: Read>(
             let col = cols.get(i);
             let ft = match col.type_() {
                 ColumnType::Bool => FieldType::Boolean,
-                ColumnType::Byte | ColumnType::UByte | ColumnType::Short | ColumnType::UShort | ColumnType::Int => {
-                    FieldType::Int32
-                }
+                ColumnType::Byte
+                | ColumnType::UByte
+                | ColumnType::Short
+                | ColumnType::UShort
+                | ColumnType::Int => FieldType::Int32,
                 ColumnType::UInt | ColumnType::Long | ColumnType::ULong => FieldType::Int64,
                 ColumnType::Float => FieldType::Float32,
                 ColumnType::Double => FieldType::Float64,
@@ -552,14 +554,15 @@ impl PropertyProcessor for PropertyCollector {
             ColumnValue::Int(v) => PropertyValue::Int(i64::from(*v)),
             ColumnValue::UInt(v) => PropertyValue::Int(i64::from(*v)),
             ColumnValue::Long(v) => PropertyValue::Int(*v),
-            ColumnValue::ULong(v) => {
-                i64::try_from(*v).map_or_else(|_| PropertyValue::Float(*v as f64), PropertyValue::Int)
-            }
+            ColumnValue::ULong(v) => i64::try_from(*v)
+                .map_or_else(|_| PropertyValue::Float(*v as f64), PropertyValue::Int),
             ColumnValue::Float(v) => PropertyValue::Float(f64::from(*v)),
             ColumnValue::Double(v) => PropertyValue::Float(*v),
             ColumnValue::String(s) => PropertyValue::String((*s).to_owned()),
-            ColumnValue::Json(s) => serde_json::from_str::<Value>(s)
-                .map_or_else(|_| PropertyValue::String((*s).to_owned()), PropertyValue::Json),
+            ColumnValue::Json(s) => serde_json::from_str::<Value>(s).map_or_else(
+                |_| PropertyValue::String((*s).to_owned()),
+                PropertyValue::Json,
+            ),
             ColumnValue::DateTime(s) => DateTime::parse_from_rfc3339(s).map_or_else(
                 |_| PropertyValue::String((*s).to_owned()),
                 |dt| PropertyValue::DateTime(dt.with_timezone(&chrono::Utc)),
@@ -589,25 +592,26 @@ impl HttpRangeSeekReader {
         cache: Arc<DashMap<u64, bytes::Bytes>>,
         handle: tokio::runtime::Handle,
     ) -> GsResult<Self> {
-        let total_len = handle.block_on(async {
-            let resp = client.head(url.clone()).send().await.map_err(|e| {
-                GsError::ExternalService {
-                    message: format!("HTTP HEAD failed for '{url}': {e}"),
+        let total_len =
+            handle.block_on(async {
+                let resp = client.head(url.clone()).send().await.map_err(|e| {
+                    GsError::ExternalService {
+                        message: format!("HTTP HEAD failed for '{url}': {e}"),
+                    }
+                })?;
+                if !resp.status().is_success() {
+                    return Err(GsError::ExternalService {
+                        message: format!("HTTP HEAD returned {} for '{url}'", resp.status()),
+                    });
                 }
+                let len = resp
+                    .headers()
+                    .get(reqwest::header::CONTENT_LENGTH)
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|s| s.parse::<u64>().ok())
+                    .unwrap_or(u64::MAX / 2);
+                Ok(len)
             })?;
-            if !resp.status().is_success() {
-                return Err(GsError::ExternalService {
-                    message: format!("HTTP HEAD returned {} for '{url}'", resp.status()),
-                });
-            }
-            let len = resp
-                .headers()
-                .get(reqwest::header::CONTENT_LENGTH)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|s| s.parse::<u64>().ok())
-                .unwrap_or(u64::MAX / 2);
-            Ok(len)
-        })?;
         Ok(Self {
             url,
             client,
@@ -636,7 +640,8 @@ impl HttpRangeSeekReader {
                 .send()
                 .await
                 .map_err(|e| io::Error::other(e.to_string()))?;
-            if !resp.status().is_success() && resp.status() != reqwest::StatusCode::PARTIAL_CONTENT {
+            if !resp.status().is_success() && resp.status() != reqwest::StatusCode::PARTIAL_CONTENT
+            {
                 return Err(io::Error::other(format!(
                     "HTTP Range read failed with status {}",
                     resp.status()
@@ -728,9 +733,11 @@ pub fn write_features_to_fgb(
         ..FgbWriterOptions::default()
     };
 
-    let mut writer = FgbWriter::create_with_options(&schema.native_name, fgb_gtype, opts)
-        .map_err(|e| GsError::Store {
-            message: format!("failed to initialize FgbWriter: {e}"),
+    let mut writer =
+        FgbWriter::create_with_options(&schema.native_name, fgb_gtype, opts).map_err(|e| {
+            GsError::Store {
+                message: format!("failed to initialize FgbWriter: {e}"),
+            }
         })?;
 
     let attr_fields: Vec<&FieldDef> = schema
@@ -774,14 +781,19 @@ pub fn write_features_to_fgb(
                     }
                     PropertyValue::Int(i) => {
                         if fdef.field_type == FieldType::Int32 {
-                            let _ = writer.property(col_idx, &fdef.name, &ColumnValue::Int(*i as i32));
+                            let _ =
+                                writer.property(col_idx, &fdef.name, &ColumnValue::Int(*i as i32));
                         } else {
                             let _ = writer.property(col_idx, &fdef.name, &ColumnValue::Long(*i));
                         }
                     }
                     PropertyValue::Float(fl) => {
                         if fdef.field_type == FieldType::Float32 {
-                            let _ = writer.property(col_idx, &fdef.name, &ColumnValue::Float(*fl as f32));
+                            let _ = writer.property(
+                                col_idx,
+                                &fdef.name,
+                                &ColumnValue::Float(*fl as f32),
+                            );
                         } else {
                             let _ = writer.property(col_idx, &fdef.name, &ColumnValue::Double(*fl));
                         }
@@ -976,7 +988,11 @@ impl VectorStore for FlatGeobufStore {
         }])
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         ctx.check_cancelled()?;
         self.ensure_layer(native_name)?;
         Ok(Arc::clone(&self.schema))
@@ -991,7 +1007,11 @@ impl VectorStore for FlatGeobufStore {
         self.ensure_layer(&query.native_name)?;
         let candidates = self.read_candidates(query.bbox).await?;
         let (out_schema, matched) = apply_query_pipeline(ctx, &self.schema, candidates, query)?;
-        Ok(features_to_stream(out_schema, matched, query.hints.batch_size))
+        Ok(features_to_stream(
+            out_schema,
+            matched,
+            query.hints.batch_size,
+        ))
     }
 
     async fn count_features(&self, ctx: &RequestContext, query: &VectorQuery) -> GsResult<u64> {
@@ -1058,29 +1078,31 @@ pub struct FlatGeobufStoreFactory;
 #[async_trait]
 impl StoreFactory for FlatGeobufStoreFactory {
     fn descriptor(&self) -> StoreFactoryDescriptor {
-        let (param_schema, secret_fields) =
-            JsonSchemaParamBuilder::new("FlatGeobuf Vector Store")
-                .field(ParamFieldDescriptor {
-                    name: "path".to_owned(),
-                    title: "Local File Path".to_owned(),
-                    description: "Path to a local .fgb FlatGeobuf file (mutually exclusive with url)".to_owned(),
-                    json_type: "string".to_owned(),
-                    required: false,
-                    secret: false,
-                    default_value: None,
-                    enum_values: Vec::new(),
-                })
-                .field(ParamFieldDescriptor {
-                    name: "url".to_owned(),
-                    title: "HTTP Range URL".to_owned(),
-                    description: "Remote HTTP/HTTPS URL to a cloud-native .fgb file supporting Range requests".to_owned(),
-                    json_type: "string".to_owned(),
-                    required: false,
-                    secret: false,
-                    default_value: None,
-                    enum_values: Vec::new(),
-                })
-                .build();
+        let (param_schema, secret_fields) = JsonSchemaParamBuilder::new("FlatGeobuf Vector Store")
+            .field(ParamFieldDescriptor {
+                name: "path".to_owned(),
+                title: "Local File Path".to_owned(),
+                description: "Path to a local .fgb FlatGeobuf file (mutually exclusive with url)"
+                    .to_owned(),
+                json_type: "string".to_owned(),
+                required: false,
+                secret: false,
+                default_value: None,
+                enum_values: Vec::new(),
+            })
+            .field(ParamFieldDescriptor {
+                name: "url".to_owned(),
+                title: "HTTP Range URL".to_owned(),
+                description:
+                    "Remote HTTP/HTTPS URL to a cloud-native .fgb file supporting Range requests"
+                        .to_owned(),
+                json_type: "string".to_owned(),
+                required: false,
+                secret: false,
+                default_value: None,
+                enum_values: Vec::new(),
+            })
+            .build();
         StoreFactoryDescriptor {
             type_id: store_types::FLATGEOBUF.to_owned(),
             display_name: "FlatGeobuf".to_owned(),

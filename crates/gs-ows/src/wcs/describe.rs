@@ -6,7 +6,9 @@ use crate::state::OwsAppState;
 use crate::OwsRequest;
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
-use gs_catalog::{CatalogSnapshot, LayerInfo, PublishedRef, ResourceInfo, ResourceKind, WorkspaceInfo};
+use gs_catalog::{
+    CatalogSnapshot, LayerInfo, PublishedRef, ResourceInfo, ResourceKind, WorkspaceInfo,
+};
 use gs_kernel::{xml_escape, GsError, GsResult, RequestContext};
 use gs_security::AccessMode;
 use quick_xml::events::Event;
@@ -21,11 +23,7 @@ pub async fn handle_describe_coverage(
     req: &OwsRequest,
 ) -> GsResult<Response> {
     let mut coverage_ids: Vec<String> = Vec::new();
-    if let Some(raw) = req
-        .kvp
-        .get("COVERAGEID")
-        .filter(|s| !s.trim().is_empty())
-    {
+    if let Some(raw) = req.kvp.get("COVERAGEID").filter(|s| !s.trim().is_empty()) {
         for id in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
             coverage_ids.push(id.to_owned());
         }
@@ -302,7 +300,10 @@ fn parse_coverage_ids_from_xml(xml: &str) -> Vec<String> {
     loop {
         match reader.read_event() {
             Ok(Event::Start(e)) => {
-                if e.local_name().into_inner().eq_ignore_ascii_case("CoverageId") {
+                if e.local_name()
+                    .into_inner()
+                    .eq_ignore_ascii_case("CoverageId")
+                {
                     in_id = true;
                 }
             }
@@ -313,7 +314,10 @@ fn parse_coverage_ids_from_xml(xml: &str) -> Vec<String> {
                 }
             }
             Ok(Event::End(e)) => {
-                if e.local_name().into_inner().eq_ignore_ascii_case("CoverageId") {
+                if e.local_name()
+                    .into_inner()
+                    .eq_ignore_ascii_case("CoverageId")
+                {
                     in_id = false;
                 }
             }

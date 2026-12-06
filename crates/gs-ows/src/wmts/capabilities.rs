@@ -127,7 +127,11 @@ pub fn handle_get_capabilities(
         let _ = writeln!(xml, "    <Layer>");
         let _ = writeln!(xml, "      <ows:Title>{}</ows:Title>", xml_escape(title));
         if !abs.is_empty() {
-            let _ = writeln!(xml, "      <ows:Abstract>{}</ows:Abstract>", xml_escape(abs));
+            let _ = writeln!(
+                xml,
+                "      <ows:Abstract>{}</ows:Abstract>",
+                xml_escape(abs)
+            );
         }
         let _ = writeln!(xml, "      <ows:WGS84BoundingBox>");
         let _ = writeln!(

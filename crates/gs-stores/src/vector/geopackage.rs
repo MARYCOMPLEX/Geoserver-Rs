@@ -12,9 +12,7 @@ use crate::common::query_eval::{
     apply_query_pipeline, compile_sql_filter, eval_filter, features_to_stream,
 };
 use crate::common::wkb::{decode_gpkg_geometry, encode_gpkg_geometry};
-use crate::common::{
-    compute_field_stats, extract_path_param, quote_sql_ident, validate_sql_ident,
-};
+use crate::common::{compute_field_stats, extract_path_param, quote_sql_ident, validate_sql_ident};
 use crate::store_types;
 use async_trait::async_trait;
 use gs_cql2::{Literal, SqlDialect};
@@ -263,8 +261,12 @@ impl GeoPackageStore {
 
         let mut residual_filter = None;
         if let Some(filter) = &query.filter {
-            let compiled =
-                compile_sql_filter(SqlDialect::SqliteGeoPackage, filter, &info.schema, next_param)?;
+            let compiled = compile_sql_filter(
+                SqlDialect::SqliteGeoPackage,
+                filter,
+                &info.schema,
+                next_param,
+            )?;
             if compiled.sql != "1 = 1" {
                 where_clauses.push(compiled.sql);
                 bound_literals.extend(compiled.params);
@@ -513,7 +515,11 @@ impl VectorStore for GeoPackageStore {
         Ok(out)
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         ctx.check_cancelled()?;
         let info = self.layer_info(native_name).await?;
         Ok(info.schema)
@@ -736,8 +742,7 @@ impl VectorTransactionalStore for GeoPackageStore {
                         .ok_or_else(|| GsError::not_found("gpkg_layer", &native_name))?
                         .clone();
                     // Select existing rows inside the transaction so filter matches work for all CQL2 exprs
-                    let select_sql =
-                        format!("SELECT * FROM {}", quote_sql_ident(&info.table_name));
+                    let select_sql = format!("SELECT * FROM {}", quote_sql_ident(&info.table_name));
                     let rows = sqlx::query(&select_sql)
                         .fetch_all(&mut *tx)
                         .await
@@ -938,8 +943,7 @@ impl VectorTransactionalStore for GeoPackageStore {
                         .get(&native_name)
                         .ok_or_else(|| GsError::not_found("gpkg_layer", &native_name))?
                         .clone();
-                    let select_sql =
-                        format!("SELECT * FROM {}", quote_sql_ident(&info.table_name));
+                    let select_sql = format!("SELECT * FROM {}", quote_sql_ident(&info.table_name));
                     let rows = sqlx::query(&select_sql)
                         .fetch_all(&mut *tx)
                         .await

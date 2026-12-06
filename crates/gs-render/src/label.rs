@@ -222,13 +222,9 @@ pub enum LabelPlacement {
         rotation_deg: f32,
     },
     /// Curved text-on-path placement along a pixel-space polyline (`R3`, `LBL-04`).
-    CurvedLine {
-        polyline: Vec<(f32, f32)>,
-    },
+    CurvedLine { polyline: Vec<(f32, f32)> },
     /// Straight horizontal/tangent placement centered along a pixel-space polyline.
-    StraightLine {
-        polyline: Vec<(f32, f32)>,
-    },
+    StraightLine { polyline: Vec<(f32, f32)> },
 }
 
 /// Complete label candidate collected during geometry drawing for global collision resolution.
@@ -859,8 +855,16 @@ fn place_curved_line_label(
 
             // Also verify curvature across the glyph's own footprint to prevent kinks inside wide glyphs
             let half_w = (g.w * 0.5).max(1.0);
-            let (_, ang_a) = sample_polyline_at(polyline, &cum_lengths, (sample_s - half_w).clamp(0.0, total_len));
-            let (_, ang_b) = sample_polyline_at(polyline, &cum_lengths, (sample_s + half_w).clamp(0.0, total_len));
+            let (_, ang_a) = sample_polyline_at(
+                polyline,
+                &cum_lengths,
+                (sample_s - half_w).clamp(0.0, total_len),
+            );
+            let (_, ang_b) = sample_polyline_at(
+                polyline,
+                &cum_lengths,
+                (sample_s + half_w).clamp(0.0, total_len),
+            );
             if angle_diff_abs(ang_a, ang_b) > max_bend_rad {
                 bend_ok = false;
                 break;
@@ -902,7 +906,8 @@ fn place_curved_line_label(
 
         let mid_pt = glyph_placements[glyph_placements.len() / 2];
         if let Some(group) = &cand.group {
-            if !cand.label_all_group && index.group_blocked(group, mid_pt.1, mid_pt.2, cand.repeat_px)
+            if !cand.label_all_group
+                && index.group_blocked(group, mid_pt.1, mid_pt.2, cand.repeat_px)
             {
                 report.rejected_group_dup += 1;
                 continue;
@@ -1244,7 +1249,13 @@ fn draw_rounded_rect_shield(
         let mut fill_paint = Paint::default();
         fill_paint.set_color(rgba_to_skia_color(shield.fill_color, 1.0));
         fill_paint.anti_alias = true;
-        pixmap.fill_path(&p, &fill_paint, FillRule::Winding, Transform::identity(), None);
+        pixmap.fill_path(
+            &p,
+            &fill_paint,
+            FillRule::Winding,
+            Transform::identity(),
+            None,
+        );
 
         if let Some(sc) = shield.stroke_color {
             if shield.stroke_width > 0.0 {
@@ -1261,22 +1272,18 @@ fn draw_rounded_rect_shield(
     }
 }
 
-fn build_attrs<'a>(
-    requested: &'a [String],
-    fallbacks: &'a [String],
-    weight: Weight,
-) -> Attrs<'a> {
-    let family = requested
-        .first()
-        .or_else(|| fallbacks.first())
-        .map_or(Family::SansSerif, |name| match name.to_ascii_lowercase().as_str() {
+fn build_attrs<'a>(requested: &'a [String], fallbacks: &'a [String], weight: Weight) -> Attrs<'a> {
+    let family = requested.first().or_else(|| fallbacks.first()).map_or(
+        Family::SansSerif,
+        |name| match name.to_ascii_lowercase().as_str() {
             "sans-serif" | "sans" => Family::SansSerif,
             "serif" => Family::Serif,
             "monospace" | "mono" => Family::Monospace,
             "cursive" => Family::Cursive,
             "fantasy" => Family::Fantasy,
             _ => Family::Name(name.as_str()),
-        });
+        },
+    );
     Attrs::new().family(family).weight(weight)
 }
 
@@ -1333,16 +1340,20 @@ fn compute_cumulative_lengths(polyline: &[(f32, f32)]) -> Vec<f32> {
 }
 
 /// Sample position `(x, y)` and tangent angle (radians) at arc-length `dist` along `polyline`.
-fn sample_polyline_at(polyline: &[(f32, f32)], cum_lengths: &[f32], dist: f32) -> ((f32, f32), f32) {
+fn sample_polyline_at(
+    polyline: &[(f32, f32)],
+    cum_lengths: &[f32],
+    dist: f32,
+) -> ((f32, f32), f32) {
     let n = polyline.len();
     if n < 2 {
         return (polyline.first().copied().unwrap_or((0.0, 0.0)), 0.0);
     }
     let total = *cum_lengths.last().unwrap_or(&0.0);
     let target = dist.clamp(0.0, total);
-    let idx = match cum_lengths.binary_search_by(|v| {
-        v.partial_cmp(&target).unwrap_or(std::cmp::Ordering::Equal)
-    }) {
+    let idx = match cum_lengths
+        .binary_search_by(|v| v.partial_cmp(&target).unwrap_or(std::cmp::Ordering::Equal))
+    {
         Ok(i) => i.min(n - 2),
         Err(i) => i.saturating_sub(1).min(n - 2),
     };

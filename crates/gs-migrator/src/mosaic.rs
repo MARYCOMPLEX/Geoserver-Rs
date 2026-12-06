@@ -402,12 +402,12 @@ pub fn resolve_mosaic_path(data_dir: &Path, raw_url: &str) -> Option<PathBuf> {
     }
     let stripped = strip_file_scheme(trimmed);
     let candidate = Path::new(&stripped);
-    let resolved = if candidate.is_absolute() || stripped.starts_with('/') || stripped.starts_with('\\')
-    {
-        candidate.to_path_buf()
-    } else {
-        data_dir.join(candidate)
-    };
+    let resolved =
+        if candidate.is_absolute() || stripped.starts_with('/') || stripped.starts_with('\\') {
+            candidate.to_path_buf()
+        } else {
+            data_dir.join(candidate)
+        };
 
     if resolved.is_dir() {
         return Some(resolved);

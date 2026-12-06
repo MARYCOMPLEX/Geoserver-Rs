@@ -68,23 +68,11 @@ pub trait TileCacheEngine: Send + Sync + 'static {
         key: &TileCacheKey,
     ) -> GsResult<TileFetchResult>;
 
-    async fn invalidate_bbox(
-        &self,
-        layer_id: LayerId,
-        bbox: Option<BBox2D>,
-    ) -> GsResult<u64>;
+    async fn invalidate_bbox(&self, layer_id: LayerId, bbox: Option<BBox2D>) -> GsResult<u64>;
 
-    async fn start_seed(
-        &self,
-        ctx: &RequestContext,
-        req: TileJobRequest,
-    ) -> GsResult<TaskId>;
+    async fn start_seed(&self, ctx: &RequestContext, req: TileJobRequest) -> GsResult<TaskId>;
 
-    async fn start_truncate(
-        &self,
-        ctx: &RequestContext,
-        req: TileJobRequest,
-    ) -> GsResult<TaskId>;
+    async fn start_truncate(&self, ctx: &RequestContext, req: TileJobRequest) -> GsResult<TaskId>;
 }
 
 /// Extended tile response carrying full HTTP caching headers, empty flag, and 304 evaluation (`TILE-13`).
@@ -345,7 +333,13 @@ impl TileRenderDelegate for MapRendererTileDelegate {
         if req.format == RenderFormat::Mvt {
             let bytes = self
                 .renderer
-                .render_mvt(ctx, &[layer_spec], req.spec.origin, req.spec.core_bbox, &req.crs)
+                .render_mvt(
+                    ctx,
+                    &[layer_spec],
+                    req.spec.origin,
+                    req.spec.core_bbox,
+                    &req.crs,
+                )
                 .await?;
             let is_empty = bytes.is_empty();
             return Ok(RenderedOutput {
@@ -720,7 +714,14 @@ impl DefaultTileCacheEngine {
             let source = Arc::clone(source.value());
             if !matches!(acl_resolution, AclCacheResolution::BypassCache { .. }) {
                 return self
-                    .serve_pre_tiled(ctx, &source, req.coord, &req.conditional, max_age, &acl_resolution)
+                    .serve_pre_tiled(
+                        ctx,
+                        &source,
+                        req.coord,
+                        &req.conditional,
+                        max_age,
+                        &acl_resolution,
+                    )
                     .await;
             }
         }
@@ -729,21 +730,21 @@ impl DefaultTileCacheEngine {
         let filter_set = layer_cfg.to_parameter_filter_set();
         let param_eval = filter_set.evaluate(&req.params)?;
 
-        let (must_bypass, acl_partition_opt, canonical_params) = match (&acl_resolution, param_eval) {
+        let (must_bypass, acl_partition_opt, canonical_params) = match (&acl_resolution, param_eval)
+        {
             (AclCacheResolution::BypassCache { .. }, _)
             | (_, ParameterEvalResult::BypassCache { .. }) => (true, None, req.params.clone()),
             (AclCacheResolution::Public, ParameterEvalResult::Cacheable(p)) => {
                 (!layer_cfg.enabled, None, p)
             }
-            (AclCacheResolution::RolePartition { partition_id }, ParameterEvalResult::Cacheable(p)) => {
-                (!layer_cfg.enabled, Some(partition_id.as_str()), p)
-            }
+            (
+                AclCacheResolution::RolePartition { partition_id },
+                ParameterEvalResult::Cacheable(p),
+            ) => (!layer_cfg.enabled, Some(partition_id.as_str()), p),
         };
 
         if must_bypass {
-            return self
-                .render_bypass(ctx, req, &canonical_params)
-                .await;
+            return self.render_bypass(ctx, req, &canonical_params).await;
         }
 
         let params_hash = compute_params_hash(&canonical_params, acl_partition_opt);
@@ -865,7 +866,11 @@ impl DefaultTileCacheEngine {
             params: params.clone(),
             acl_decision: req.acl_decision.clone(),
         };
-        let rendered = self.inner.renderer.render_metatile(ctx, &render_req).await?;
+        let rendered = self
+            .inner
+            .renderer
+            .render_metatile(ctx, &render_req)
+            .await?;
         let sliced = slice_metatile(&spec, req.format, &rendered)?;
         let tile = sliced.into_iter().next().ok_or_else(|| GsError::Render {
             message: "bypass render returned no tile output".to_owned(),
@@ -961,10 +966,7 @@ impl DefaultTileCacheEngine {
                     is_empty: stored.is_empty,
                     expires_at,
                 });
-                self.inner
-                    .l1
-                    .insert(key.clone(), Arc::clone(&entry))
-                    .await;
+                self.inner.l1.insert(key.clone(), Arc::clone(&entry)).await;
                 self.inner.quota.record_access(key);
                 self.inner.metrics.record_l2_hit(entry.bytes.len() as u64);
                 return Ok((entry, TileCacheTier::L2Storage));
@@ -998,9 +1000,7 @@ impl DefaultTileCacheEngine {
         }
 
         let role = match self.inner.inflight.entry(meta_key.clone()) {
-            dashmap::mapref::entry::Entry::Occupied(occ) => {
-                FlightRole::Follower(occ.get().clone())
-            }
+            dashmap::mapref::entry::Entry::Occupied(occ) => FlightRole::Follower(occ.get().clone()),
             dashmap::mapref::entry::Entry::Vacant(vac) => {
                 let (tx, rx) = watch::channel(None);
                 vac.insert(rx);
@@ -1084,14 +1084,16 @@ impl DefaultTileCacheEngine {
                         let shared = Arc::new(tile_map);
                         guard.finish(SingleflightOutcome::Ready(Arc::clone(&shared)));
                         ctx.check_cancelled()?;
-                        let entry = shared.get(&key.coord).cloned().ok_or_else(|| {
-                            GsError::Render {
-                                message: format!(
-                                    "sliced metatile did not contain requested coord {:?}",
-                                    key.coord
-                                ),
-                            }
-                        })?;
+                        let entry =
+                            shared
+                                .get(&key.coord)
+                                .cloned()
+                                .ok_or_else(|| GsError::Render {
+                                    message: format!(
+                                        "sliced metatile did not contain requested coord {:?}",
+                                        key.coord
+                                    ),
+                                })?;
                         self.inner.metrics.record_miss(entry.bytes.len() as u64);
                         Ok((entry, TileCacheTier::RenderedMiss))
                     }
@@ -1112,14 +1114,15 @@ impl DefaultTileCacheEngine {
     ) -> GsResult<(Arc<CachedTileEntry>, TileCacheTier)> {
         match outcome {
             SingleflightOutcome::Ready(tile_map) => {
-                let entry = tile_map.get(&coord).cloned().ok_or_else(|| {
-                    GsError::Render {
+                let entry = tile_map
+                    .get(&coord)
+                    .cloned()
+                    .ok_or_else(|| GsError::Render {
                         message: format!(
                             "coalesced metatile missing requested tile coordinate {:?}",
                             coord
                         ),
-                    }
-                })?;
+                    })?;
                 self.inner.metrics.record_miss(entry.bytes.len() as u64);
                 Ok((entry, TileCacheTier::RenderedMiss))
             }
@@ -1176,10 +1179,7 @@ impl DefaultTileCacheEngine {
                 is_empty: tile.is_empty,
                 expires_at,
             });
-            self.inner
-                .l1
-                .insert(sub_key, Arc::clone(&entry))
-                .await;
+            self.inner.l1.insert(sub_key, Arc::clone(&entry)).await;
             tile_map.insert(tile.coord, entry);
         }
 
@@ -1405,19 +1405,17 @@ impl DefaultTileCacheEngine {
                 ..
             } => {
                 let parsed_crs = crs_code.as_deref().and_then(|c| CrsRef::parse(c).ok());
-                self.invalidate_bbox_with_crs(
-                    *layer_id,
-                    *affected_bbox,
-                    parsed_crs.as_ref(),
-                    false,
-                )
-                .await
+                self.invalidate_bbox_with_crs(*layer_id, *affected_bbox, parsed_crs.as_ref(), false)
+                    .await
             }
             CatalogEvent::LayerChanged {
                 op: ChangeOp::Modified | ChangeOp::Removed,
                 layer_id,
                 ..
-            } => self.invalidate_bbox_with_crs(*layer_id, None, None, false).await,
+            } => {
+                self.invalidate_bbox_with_crs(*layer_id, None, None, false)
+                    .await
+            }
             CatalogEvent::StyleChanged {
                 op: ChangeOp::Modified | ChangeOp::Removed,
                 style_id,
@@ -1426,7 +1424,9 @@ impl DefaultTileCacheEngine {
                 let layers = self.layers_referencing_style(*style_id);
                 let mut total = 0u64;
                 for lid in layers {
-                    total += self.invalidate_bbox_with_crs(lid, None, None, false).await?;
+                    total += self
+                        .invalidate_bbox_with_crs(lid, None, None, false)
+                        .await?;
                 }
                 Ok(total)
             }
@@ -1487,7 +1487,10 @@ impl DefaultTileCacheEngine {
         let mut out = Vec::new();
         for name in &cfg.gridsets {
             if let Some(gs) = self.inner.gridsets.get(name) {
-                if !out.iter().any(|existing: &Arc<GridSet>| existing.name == gs.name) {
+                if !out
+                    .iter()
+                    .any(|existing: &Arc<GridSet>| existing.name == gs.name)
+                {
                     out.push(gs);
                 }
             }
@@ -1563,28 +1566,16 @@ impl TileCacheEngine for DefaultTileCacheEngine {
         Ok(entry.to_fetch_result(tier))
     }
 
-    async fn invalidate_bbox(
-        &self,
-        layer_id: LayerId,
-        bbox: Option<BBox2D>,
-    ) -> GsResult<u64> {
+    async fn invalidate_bbox(&self, layer_id: LayerId, bbox: Option<BBox2D>) -> GsResult<u64> {
         self.invalidate_bbox_with_crs(layer_id, bbox, None, true)
             .await
     }
 
-    async fn start_seed(
-        &self,
-        ctx: &RequestContext,
-        req: TileJobRequest,
-    ) -> GsResult<TaskId> {
+    async fn start_seed(&self, ctx: &RequestContext, req: TileJobRequest) -> GsResult<TaskId> {
         spawn_seed_task(self.clone(), ctx, req, None)
     }
 
-    async fn start_truncate(
-        &self,
-        ctx: &RequestContext,
-        req: TileJobRequest,
-    ) -> GsResult<TaskId> {
+    async fn start_truncate(&self, ctx: &RequestContext, req: TileJobRequest) -> GsResult<TaskId> {
         spawn_truncate_task(self.clone(), ctx, req)
     }
 }
@@ -1738,11 +1729,7 @@ impl TileCacheEngineBuilder {
 
 /// Built-in spherical Mercator (`EPSG:3857`) <-> WGS84/CGCS2000 (`EPSG:4326`/`EPSG:4490`/`OGC:CRS84`)
 /// bbox transform used as a zero-dependency fallback when no external [`CrsRegistry`] is attached.
-fn approx_geographic_mercator_bbox(
-    bbox: BBox2D,
-    src: &CrsRef,
-    dst: &CrsRef,
-) -> Option<BBox2D> {
+fn approx_geographic_mercator_bbox(bbox: BBox2D, src: &CrsRef, dst: &CrsRef) -> Option<BBox2D> {
     use crate::gridset::{EARTH_SEMI_MAJOR_AXIS_M, WEB_MERCATOR_HALF_EXTENT_M};
     use std::f64::consts::FRAC_PI_4;
 

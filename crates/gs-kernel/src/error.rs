@@ -399,10 +399,7 @@ impl GsError {
         let status = self.http_status();
         ProblemDetails {
             problem_type: code.problem_type_uri().to_owned(),
-            title: status
-                .canonical_reason()
-                .unwrap_or("Error")
-                .to_owned(),
+            title: status.canonical_reason().unwrap_or("Error").to_owned(),
             status: status.as_u16(),
             detail: self.to_string(),
             instance,

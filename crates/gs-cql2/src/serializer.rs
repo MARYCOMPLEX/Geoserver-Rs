@@ -39,10 +39,7 @@ fn expr_precedence(expr: &Expr) -> u8 {
             BinaryOp::Pow => 7,
         },
         Expr::Not(_) => 3,
-        Expr::Like { .. }
-        | Expr::Between { .. }
-        | Expr::InList { .. }
-        | Expr::IsNull { .. } => 4,
+        Expr::Like { .. } | Expr::Between { .. } | Expr::InList { .. } | Expr::IsNull { .. } => 4,
         Expr::Neg(_) => 8,
         Expr::Literal(_)
         | Expr::Property(_)
@@ -71,7 +68,10 @@ fn write_cql2_text(expr: &Expr, parent_prec: u8, out: &mut String) -> GsResult<(
         Expr::Neg(inner) => {
             out.push('-');
             // Avoid `--x` ambiguity or `-1` collapsing into literal
-            let wrap = matches!(inner.as_ref(), Expr::Neg(_) | Expr::Literal(Literal::Int(_) | Literal::Float(_)));
+            let wrap = matches!(
+                inner.as_ref(),
+                Expr::Neg(_) | Expr::Literal(Literal::Int(_) | Literal::Float(_))
+            );
             if wrap {
                 out.push('(');
                 write_cql2_text(inner, 0, out)?;
@@ -87,11 +87,7 @@ fn write_cql2_text(expr: &Expr, parent_prec: u8, out: &mut String) -> GsResult<(
             } else {
                 prec
             };
-            let right_prec = if *op == BinaryOp::Pow {
-                prec
-            } else {
-                prec + 1
-            };
+            let right_prec = if *op == BinaryOp::Pow { prec } else { prec + 1 };
             write_cql2_text(left, left_prec, out)?;
             out.push(' ');
             out.push_str(op.as_symbol());
@@ -198,7 +194,10 @@ fn write_cql2_text(expr: &Expr, parent_prec: u8, out: &mut String) -> GsResult<(
                 write_cql2_text(right, 0, out)?;
                 out.push_str(", ");
                 let d = distance.ok_or_else(|| GsError::Filter {
-                    message: format!("{} requires distance value for serialization", op.fes_name()),
+                    message: format!(
+                        "{} requires distance value for serialization",
+                        op.fes_name()
+                    ),
                 })?;
                 out.push_str(&format_f64(d));
                 if let Some(u) = units {
@@ -503,10 +502,8 @@ pub fn to_cql2_json(expr: &Expr) -> GsResult<Value> {
             items,
             negated,
         } => {
-            let encoded_items: Vec<Value> = items
-                .iter()
-                .map(to_cql2_json)
-                .collect::<GsResult<_>>()?;
+            let encoded_items: Vec<Value> =
+                items.iter().map(to_cql2_json).collect::<GsResult<_>>()?;
             let node = json!({
                 "op": "in",
                 "args": [to_cql2_json(target)?, Value::Array(encoded_items)]
@@ -611,10 +608,7 @@ fn literal_to_json(lit: &Literal) -> GsResult<Value> {
         Literal::BBox(b) => Ok(json!({ "bbox": [b.min_x, b.min_y, b.max_x, b.max_y] })),
         Literal::Geometry(g) => Ok(geometry_to_geojson_value(g)),
         Literal::Array(items) => {
-            let arr: Vec<Value> = items
-                .iter()
-                .map(literal_to_json)
-                .collect::<GsResult<_>>()?;
+            let arr: Vec<Value> = items.iter().map(literal_to_json).collect::<GsResult<_>>()?;
             Ok(Value::Array(arr))
         }
     }

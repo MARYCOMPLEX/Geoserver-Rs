@@ -26,7 +26,22 @@ db-urls = ["https://github.com/rustsec/advisory-db"]
 # Treat known security vulnerabilities as hard CI failures
 # Unmaintained / unsound crates trigger warnings unless explicitly ignored
 ignore = [
-    # Add temporary, justified, time-boxed RUSTSEC IDs here if upstream fix is pending.
+    # Transitive via TLS stack (rustls-pemfile 2.2.0 archived in favor of rustls-pki-types)
+    { id = "RUSTSEC-2025-0134", reason = "Transitive dependency from HTTP/TLS stack; pending upstream migration to rustls-pki-types" },
+    # Transitive via sqlx 0.8 (chrono marked unmaintained upstream; all versions affected)
+    { id = "RUSTSEC-2026-0543", reason = "Transitive dependency required by sqlx 0.8; migration tracked for future sqlx major release" },
+    # sqlx 0.8 locks libsqlite3-sys 0.30.1 (patched 0.39.0 requires Rust 1.88+ / rusqlite 0.41)
+    { id = "RUSTSEC-2026-0459", reason = "Pinned by sqlx 0.8 (MSRV 1.85); GeoServer-RS only opens validated local catalog/GeoPackage files without untrusted sibling -wal pairs" },
+    # zip 2.6.1 advisories: GeoServer-RS builds zip with default-features=false, features=["deflate"]
+    # (no aes-crypto) and never invokes ZipArchive::extract(), ZipStreamReader, or symlink/SUID extraction;
+    # all archive reads iterate by_index() with explicit path-traversal and size-cap guards.
+    # Upgrading to zip 9.x requires MSRV >= 1.89 (workspace MSRV is 1.85).
+    { id = "RUSTSEC-2026-0367", reason = "Unreachable: ZipArchive::extract() and Unix mode/SUID preservation are never used" },
+    { id = "RUSTSEC-2026-0368", reason = "Unreachable: ZipArchive::extract() and symlink creation are never used" },
+    { id = "RUSTSEC-2026-0369", reason = "Unreachable: ZipArchive::extract() and ZipStreamReader::extract() are never used" },
+    { id = "RUSTSEC-2026-0429", reason = "Unreachable: ZipArchive::extract() is never used; archive entries are read via bounded by_index()" },
+    { id = "RUSTSEC-2026-0545", reason = "Unreachable: WinZip AES feature is disabled (default-features = false, features = [\"deflate\"])" },
+    { id = "RUSTSEC-2026-0548", reason = "Unreachable: ZipStreamReader is never used; all readers inspect central directory via ZipArchive::by_index()" },
 ]
 
 [licenses]
@@ -40,6 +55,7 @@ allow = [
     "BSD-2-Clause",
     "BSD-3-Clause",
     "ISC",
+    "IJG",
     "Zlib",
     "BSL-1.0",
     "CC0-1.0",
@@ -64,6 +80,7 @@ ignore = false
 # native `links` crates (especially `libsqlite3-sys`, per Review B2 / REPO-06).
 multiple-versions = "warn"
 wildcards = "deny"
+allow-wildcard-paths = true
 highlight = "all"
 workspace-default-features = "allow"
 external-default-features = "allow"

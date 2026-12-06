@@ -37,12 +37,9 @@ impl<'a> Cursor<'a> {
     }
 
     fn read_bytes(&mut self, len: usize) -> GsResult<&'a [u8]> {
-        let end = self
-            .pos
-            .checked_add(len)
-            .ok_or_else(|| GsError::Store {
-                message: "WKB cursor overflow".to_owned(),
-            })?;
+        let end = self.pos.checked_add(len).ok_or_else(|| GsError::Store {
+            message: "WKB cursor overflow".to_owned(),
+        })?;
         if end > self.data.len() {
             return Err(GsError::Store {
                 message: format!(
@@ -110,7 +107,10 @@ pub fn decode_wkb(bytes: &[u8]) -> GsResult<(Geometry<f64>, Option<i32>)> {
     decode_wkb_inner(&mut cursor, 0)
 }
 
-fn decode_wkb_inner(cursor: &mut Cursor<'_>, depth: usize) -> GsResult<(Geometry<f64>, Option<i32>)> {
+fn decode_wkb_inner(
+    cursor: &mut Cursor<'_>,
+    depth: usize,
+) -> GsResult<(Geometry<f64>, Option<i32>)> {
     if depth > MAX_WKB_DEPTH {
         return Err(GsError::Store {
             message: "WKB geometry nesting exceeds maximum depth".to_owned(),

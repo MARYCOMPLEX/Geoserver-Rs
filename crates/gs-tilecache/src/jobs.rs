@@ -121,11 +121,7 @@ impl CheckpointStore for InMemoryCheckpointStore {
     }
 
     async fn list(&self) -> GsResult<Vec<TileJobCheckpoint>> {
-        Ok(self
-            .checkpoints
-            .iter()
-            .map(|e| e.value().clone())
-            .collect())
+        Ok(self.checkpoints.iter().map(|e| e.value().clone()).collect())
     }
 }
 
@@ -242,9 +238,10 @@ pub(crate) fn plan_job_ranges(
             ),
         ));
     }
-    let gridset = engine.gridsets().get(&req.gridset_name).ok_or_else(|| {
-        GsError::not_found("gridset", req.gridset_name.clone())
-    })?;
+    let gridset = engine
+        .gridsets()
+        .get(&req.gridset_name)
+        .ok_or_else(|| GsError::not_found("gridset", req.gridset_name.clone()))?;
     let extent = req.bbox.unwrap_or(gridset.extent);
     let mut ranges = Vec::new();
     for z in req.min_zoom..=req.max_zoom {
@@ -600,9 +597,8 @@ pub(crate) fn spawn_truncate_task(
                 failed_units: 0,
                 resumed_from_checkpoint: false,
             };
-            serde_json::to_value(summary).map_err(|e| {
-                GsError::internal(format!("failed to encode truncate summary: {e}"))
-            })
+            serde_json::to_value(summary)
+                .map_err(|e| GsError::internal(format!("failed to encode truncate summary: {e}")))
         },
     );
 

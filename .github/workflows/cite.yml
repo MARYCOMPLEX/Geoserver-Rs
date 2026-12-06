@@ -35,7 +35,62 @@ jobs:
   prepare-server-image:
     name: Build GeoServer-RS CITE Test Image
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select-suites.outputs.matrix }}
     steps:
+      - name: Select OGC CITE test suites
+        id: select-suites
+        shell: bash
+        env:
+          SELECTED_SUITE: ${{ inputs.suite || 'all' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          all_suites = [
+              {
+                  "suite": "wms13",
+                  "ets_image": "ogccite/ets-wms13:latest",
+                  "ets_path": "/teamengine/rest/suites/wms13/run",
+                  "query_param": "capabilities-url=http://geoserver-rs:8080/geoserver/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities",
+              },
+              {
+                  "suite": "wfs20",
+                  "ets_image": "ogccite/ets-wfs20:latest",
+                  "ets_path": "/teamengine/rest/suites/wfs20/run",
+                  "query_param": "iut=http://geoserver-rs:8080/geoserver/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities",
+              },
+              {
+                  "suite": "wmts10",
+                  "ets_image": "ogccite/ets-wmts10:latest",
+                  "ets_path": "/teamengine/rest/suites/wmts10/run",
+                  "query_param": "iut=http://geoserver-rs:8080/geoserver/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities",
+              },
+              {
+                  "suite": "wcs20",
+                  "ets_image": "ogccite/ets-wcs20:latest",
+                  "ets_path": "/teamengine/rest/suites/wcs20/run",
+                  "query_param": "iut=http://geoserver-rs:8080/geoserver/wcs?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities",
+              },
+              {
+                  "suite": "ogcapi-features10",
+                  "ets_image": "ogccite/ets-ogcapi-features10:latest",
+                  "ets_path": "/teamengine/rest/suites/ogcapi-features-1.0/run",
+                  "query_param": "iut=http://geoserver-rs:8080/geoserver/ogc/features/v1",
+              },
+              {
+                  "suite": "ogcapi-tiles10",
+                  "ets_image": "ogccite/ets-ogcapi-tiles10:latest",
+                  "ets_path": "/teamengine/rest/suites/ogcapi-tiles-1.0/run",
+                  "query_param": "iut=http://geoserver-rs:8080/geoserver/ogc/tiles/v1",
+              },
+          ]
+          selected = os.environ.get("SELECTED_SUITE", "all")
+          chosen = all_suites if selected == "all" else [s for s in all_suites if s["suite"] == selected]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write("matrix=" + json.dumps({"include": chosen}, separators=(",", ":")) + "\n")
+          PY
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -59,35 +114,9 @@ jobs:
   run-cite-suite:
     name: CITE Suite (${{ matrix.suite }})
     needs: [prepare-server-image]
-    if: ${{ !inputs.suite || inputs.suite == 'all' || inputs.suite == matrix.suite }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - suite: wms13
-            ets_image: ogccite/ets-wms13:latest
-            ets_path: /teamengine/rest/suites/wms13/run
-            query_param: "capabilities-url=http://geoserver-rs:8080/geoserver/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities"
-          - suite: wfs20
-            ets_image: ogccite/ets-wfs20:latest
-            ets_path: /teamengine/rest/suites/wfs20/run
-            query_param: "iut=http://geoserver-rs:8080/geoserver/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities"
-          - suite: wmts10
-            ets_image: ogccite/ets-wmts10:latest
-            ets_path: /teamengine/rest/suites/wmts10/run
-            query_param: "iut=http://geoserver-rs:8080/geoserver/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities"
-          - suite: wcs20
-            ets_image: ogccite/ets-wcs20:latest
-            ets_path: /teamengine/rest/suites/wcs20/run
-            query_param: "iut=http://geoserver-rs:8080/geoserver/wcs?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities"
-          - suite: ogcapi-features10
-            ets_image: ogccite/ets-ogcapi-features10:latest
-            ets_path: /teamengine/rest/suites/ogcapi-features-1.0/run
-            query_param: "iut=http://geoserver-rs:8080/geoserver/ogc/features/v1"
-          - suite: ogcapi-tiles10
-            ets_image: ogccite/ets-ogcapi-tiles10:latest
-            ets_path: /teamengine/rest/suites/ogcapi-tiles-1.0/run
-            query_param: "iut=http://geoserver-rs:8080/geoserver/ogc/tiles/v1"
+      matrix: ${{ fromJson(needs.prepare-server-image.outputs.matrix) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

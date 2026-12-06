@@ -67,10 +67,12 @@ fn geojson_value_to_geometry(value: &Value) -> GsResult<Geometry<f64>> {
 
     match ty {
         "Feature" => {
-            let geom_val = obj.get("geometry").ok_or_else(|| GsError::InvalidParameter {
-                locator: "allowed_area".to_owned(),
-                message: "GeoJSON Feature missing 'geometry'".to_owned(),
-            })?;
+            let geom_val = obj
+                .get("geometry")
+                .ok_or_else(|| GsError::InvalidParameter {
+                    locator: "allowed_area".to_owned(),
+                    message: "GeoJSON Feature missing 'geometry'".to_owned(),
+                })?;
             geojson_value_to_geometry(geom_val)
         }
         "FeatureCollection" => {
@@ -123,10 +125,13 @@ fn geojson_value_to_geometry(value: &Value) -> GsResult<Geometry<f64>> {
                 })?;
             let mut polys = Vec::with_capacity(coords.len());
             for poly_val in coords {
-                let rings = poly_val.as_array().ok_or_else(|| GsError::InvalidParameter {
-                    locator: "allowed_area".to_owned(),
-                    message: "GeoJSON MultiPolygon element must be an array of rings".to_owned(),
-                })?;
+                let rings = poly_val
+                    .as_array()
+                    .ok_or_else(|| GsError::InvalidParameter {
+                        locator: "allowed_area".to_owned(),
+                        message: "GeoJSON MultiPolygon element must be an array of rings"
+                            .to_owned(),
+                    })?;
                 polys.push(parse_geojson_polygon_coords(rings)?);
             }
             Ok(Geometry::MultiPolygon(MultiPolygon::new(polys)))
@@ -170,10 +175,12 @@ fn parse_geojson_polygon_coords(rings: &[Value]) -> GsResult<Polygon<f64>> {
 }
 
 fn parse_geojson_ring(ring_val: &Value) -> GsResult<LineString<f64>> {
-    let pts = ring_val.as_array().ok_or_else(|| GsError::InvalidParameter {
-        locator: "allowed_area".to_owned(),
-        message: "GeoJSON ring must be an array of positions".to_owned(),
-    })?;
+    let pts = ring_val
+        .as_array()
+        .ok_or_else(|| GsError::InvalidParameter {
+            locator: "allowed_area".to_owned(),
+            message: "GeoJSON ring must be an array of positions".to_owned(),
+        })?;
     if pts.len() < 4 {
         return Err(GsError::InvalidParameter {
             locator: "allowed_area".to_owned(),
@@ -266,13 +273,17 @@ fn wgs84_to_3857(c: Coord<f64>) -> Coord<f64> {
     let lon = c.x.clamp(-180.0, 180.0);
     let lat = c.y.clamp(-MAX_MERCATOR_LAT, MAX_MERCATOR_LAT);
     let x = WEB_MERCATOR_R * lon.to_radians();
-    let y = WEB_MERCATOR_R * (std::f64::consts::FRAC_PI_4 + lat.to_radians() / 2.0).tan().ln();
+    let y = WEB_MERCATOR_R
+        * (std::f64::consts::FRAC_PI_4 + lat.to_radians() / 2.0)
+            .tan()
+            .ln();
     Coord { x, y }
 }
 
 fn mercator_3857_to_wgs84(c: Coord<f64>) -> Coord<f64> {
     let lon = (c.x / WEB_MERCATOR_R).to_degrees();
-    let lat = (2.0 * (c.y / WEB_MERCATOR_R).exp().atan() - std::f64::consts::FRAC_PI_2).to_degrees();
+    let lat =
+        (2.0 * (c.y / WEB_MERCATOR_R).exp().atan() - std::f64::consts::FRAC_PI_2).to_degrees();
     Coord { x: lon, y: lat }
 }
 
@@ -345,12 +356,11 @@ pub fn clip_geometry_to_allowed_area(
             }
         }
         Geometry::MultiPoint(mp) => {
-            let kept: Vec<Point<f64>> = mp
-                .0
-                .iter()
-                .copied()
-                .filter(|pt| fence.intersects(pt))
-                .collect();
+            let kept: Vec<Point<f64>> =
+                mp.0.iter()
+                    .copied()
+                    .filter(|pt| fence.intersects(pt))
+                    .collect();
             if kept.is_empty() {
                 Ok(None)
             } else {
@@ -433,10 +443,10 @@ pub fn geometry_within_allowed_area(geom: &Geometry<f64>, area: &Geometry<f64>) 
     };
     match geom {
         Geometry::Point(pt) => fence.contains(pt) || fence.intersects(pt),
-        Geometry::MultiPoint(mp) => mp
-            .0
-            .iter()
-            .all(|pt| fence.contains(pt) || fence.intersects(pt)),
+        Geometry::MultiPoint(mp) => {
+            mp.0.iter()
+                .all(|pt| fence.contains(pt) || fence.intersects(pt))
+        }
         Geometry::LineString(ls) => fence.contains(ls),
         Geometry::MultiLineString(mls) => mls.0.iter().all(|ls| fence.contains(ls)),
         Geometry::Polygon(p) => fence.contains(p),
@@ -499,7 +509,10 @@ pub fn rasterize_allowed_area_mask(
 ///
 /// Combines pixelwise (`min`) with any existing `alpha_mask` so previously transparent pixels
 /// stay masked.
-pub fn apply_allowed_area_mask(buffer: &mut RasterTileBuffer, area: &Geometry<f64>) -> GsResult<()> {
+pub fn apply_allowed_area_mask(
+    buffer: &mut RasterTileBuffer,
+    area: &Geometry<f64>,
+) -> GsResult<()> {
     let fence_mask = rasterize_allowed_area_mask(buffer.bounds, buffer.width, buffer.height, area);
     match buffer.alpha_mask.as_mut() {
         Some(existing) if existing.len() == fence_mask.len() => {

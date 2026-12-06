@@ -95,7 +95,10 @@ pub fn handle_get_capabilities(
         &[(
             "outputFormat",
             if is_200 {
-                &["application/gml+xml; version=3.2", "text/xml; subtype=gml/3.2"]
+                &[
+                    "application/gml+xml; version=3.2",
+                    "text/xml; subtype=gml/3.2",
+                ]
             } else {
                 &["text/xml; subtype=gml/3.1.1"]
             },
@@ -208,7 +211,11 @@ pub fn handle_get_capabilities(
         let _ = writeln!(xml, "      <wfs:Name>{}</wfs:Name>", xml_escape(&pub_name));
         let _ = writeln!(xml, "      <wfs:Title>{}</wfs:Title>", xml_escape(title));
         if !abs.is_empty() {
-            let _ = writeln!(xml, "      <wfs:Abstract>{}</wfs:Abstract>", xml_escape(abs));
+            let _ = writeln!(
+                xml,
+                "      <wfs:Abstract>{}</wfs:Abstract>",
+                xml_escape(abs)
+            );
         }
         if is_200 {
             let _ = writeln!(
@@ -290,7 +297,10 @@ pub fn handle_get_capabilities(
             xml,
             "    <fes:Id_Capabilities><fes:ResourceIdentifier name=\"fes:ResourceId\"/></fes:Id_Capabilities>"
         );
-        let _ = writeln!(xml, "    <fes:Scalar_Capabilities><fes:LogicalOperators/><fes:ComparisonOperators>");
+        let _ = writeln!(
+            xml,
+            "    <fes:Scalar_Capabilities><fes:LogicalOperators/><fes:ComparisonOperators>"
+        );
         for op in [
             "PropertyIsEqualTo",
             "PropertyIsNotEqualTo",
@@ -304,7 +314,10 @@ pub fn handle_get_capabilities(
         ] {
             let _ = writeln!(xml, "      <fes:ComparisonOperator name=\"{op}\"/>");
         }
-        let _ = writeln!(xml, "    </fes:ComparisonOperators></fes:Scalar_Capabilities>");
+        let _ = writeln!(
+            xml,
+            "    </fes:ComparisonOperators></fes:Scalar_Capabilities>"
+        );
         let _ = writeln!(xml, "    <fes:Spatial_Capabilities><fes:GeometryOperands>");
         for g in ["gml:Envelope", "gml:Point", "gml:LineString", "gml:Polygon"] {
             let _ = writeln!(xml, "      <fes:GeometryOperand name=\"{g}\"/>");
@@ -325,31 +338,79 @@ pub fn handle_get_capabilities(
         ] {
             let _ = writeln!(xml, "      <fes:SpatialOperator name=\"{sp}\"/>");
         }
-        let _ = writeln!(xml, "    </fes:SpatialOperators></fes:Spatial_Capabilities>");
+        let _ = writeln!(
+            xml,
+            "    </fes:SpatialOperators></fes:Spatial_Capabilities>"
+        );
         let _ = writeln!(xml, "  </fes:Filter_Capabilities>");
     } else {
         let _ = writeln!(xml, "  <ogc:Filter_Capabilities>");
         let _ = writeln!(xml, "    <ogc:Spatial_Capabilities><ogc:GeometryOperands>");
-        let _ = writeln!(xml, "      <ogc:GeometryOperand>gml:Envelope</ogc:GeometryOperand>");
-        let _ = writeln!(xml, "      <ogc:GeometryOperand>gml:Point</ogc:GeometryOperand>");
-        let _ = writeln!(xml, "      <ogc:GeometryOperand>gml:LineString</ogc:GeometryOperand>");
-        let _ = writeln!(xml, "      <ogc:GeometryOperand>gml:Polygon</ogc:GeometryOperand>");
+        let _ = writeln!(
+            xml,
+            "      <ogc:GeometryOperand>gml:Envelope</ogc:GeometryOperand>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:GeometryOperand>gml:Point</ogc:GeometryOperand>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:GeometryOperand>gml:LineString</ogc:GeometryOperand>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:GeometryOperand>gml:Polygon</ogc:GeometryOperand>"
+        );
         let _ = writeln!(xml, "    </ogc:GeometryOperands><ogc:SpatialOperators>");
         let _ = writeln!(xml, "      <ogc:SpatialOperator name=\"BBOX\"/>");
         let _ = writeln!(xml, "      <ogc:SpatialOperator name=\"Intersects\"/>");
         let _ = writeln!(xml, "      <ogc:SpatialOperator name=\"Within\"/>");
         let _ = writeln!(xml, "      <ogc:SpatialOperator name=\"Contains\"/>");
-        let _ = writeln!(xml, "    </ogc:SpatialOperators></ogc:Spatial_Capabilities>");
-        let _ = writeln!(xml, "    <ogc:Scalar_Capabilities><ogc:LogicalOperators/><ogc:ComparisonOperators>");
-        let _ = writeln!(xml, "      <ogc:ComparisonOperator>EqualTo</ogc:ComparisonOperator>");
-        let _ = writeln!(xml, "      <ogc:ComparisonOperator>NotEqualTo</ogc:ComparisonOperator>");
-        let _ = writeln!(xml, "      <ogc:ComparisonOperator>LessThan</ogc:ComparisonOperator>");
-        let _ = writeln!(xml, "      <ogc:ComparisonOperator>GreaterThan</ogc:ComparisonOperator>");
-        let _ = writeln!(xml, "      <ogc:ComparisonOperator>Like</ogc:ComparisonOperator>");
-        let _ = writeln!(xml, "      <ogc:ComparisonOperator>Between</ogc:ComparisonOperator>");
-        let _ = writeln!(xml, "      <ogc:ComparisonOperator>NullCheck</ogc:ComparisonOperator>");
-        let _ = writeln!(xml, "    </ogc:ComparisonOperators></ogc:Scalar_Capabilities>");
-        let _ = writeln!(xml, "    <ogc:Id_Capabilities><ogc:FID/></ogc:Id_Capabilities>");
+        let _ = writeln!(
+            xml,
+            "    </ogc:SpatialOperators></ogc:Spatial_Capabilities>"
+        );
+        let _ = writeln!(
+            xml,
+            "    <ogc:Scalar_Capabilities><ogc:LogicalOperators/><ogc:ComparisonOperators>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:ComparisonOperator>EqualTo</ogc:ComparisonOperator>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:ComparisonOperator>NotEqualTo</ogc:ComparisonOperator>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:ComparisonOperator>LessThan</ogc:ComparisonOperator>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:ComparisonOperator>GreaterThan</ogc:ComparisonOperator>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:ComparisonOperator>Like</ogc:ComparisonOperator>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:ComparisonOperator>Between</ogc:ComparisonOperator>"
+        );
+        let _ = writeln!(
+            xml,
+            "      <ogc:ComparisonOperator>NullCheck</ogc:ComparisonOperator>"
+        );
+        let _ = writeln!(
+            xml,
+            "    </ogc:ComparisonOperators></ogc:Scalar_Capabilities>"
+        );
+        let _ = writeln!(
+            xml,
+            "    <ogc:Id_Capabilities><ogc:FID/></ogc:Id_Capabilities>"
+        );
         let _ = writeln!(xml, "  </ogc:Filter_Capabilities>");
     }
 

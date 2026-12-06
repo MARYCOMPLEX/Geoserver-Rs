@@ -33,7 +33,9 @@ use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use dashmap::DashMap;
 use gs_catalog::CatalogEngine;
 use gs_crs::CrsRegistry;
-use gs_kernel::{BackgroundTaskRegistry, GsError, RequestContext, TaskId, TaskInfo, TaskKind, TaskStatus};
+use gs_kernel::{
+    BackgroundTaskRegistry, GsError, RequestContext, TaskId, TaskInfo, TaskKind, TaskStatus,
+};
 use minijinja::context;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -225,7 +227,14 @@ pub async fn landing_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_landing_page(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Processes)
+    handle_landing_page(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Processes,
+    )
 }
 
 pub async fn landing_ws(
@@ -255,7 +264,14 @@ pub async fn conformance_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_conformance(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Processes)
+    handle_conformance(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Processes,
+    )
 }
 
 pub async fn conformance_ws(
@@ -285,7 +301,14 @@ pub async fn openapi_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_openapi(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Processes)
+    handle_openapi(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Processes,
+    )
 }
 
 pub async fn openapi_ws(
@@ -328,7 +351,13 @@ pub async fn list_processes_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_processes_impl(&state, Some(&ws), &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_processes_impl(
+        &state,
+        Some(&ws),
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn list_processes_impl(
@@ -378,7 +407,14 @@ fn list_processes_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -389,7 +425,14 @@ pub async fn get_process_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_process_impl(&state, None, &process_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_process_impl(
+        &state,
+        None,
+        &process_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_process_ws(
@@ -677,7 +720,14 @@ async fn execute_process_impl(
         })??;
     drop(permit);
 
-    json_response(StatusCode::OK, ResponseFormat::Json, &result, state, &ctx, &[])
+    json_response(
+        StatusCode::OK,
+        ResponseFormat::Json,
+        &result,
+        state,
+        &ctx,
+        &[],
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -728,7 +778,12 @@ fn list_jobs_impl(
         if task.kind != TaskKind::OgcProcess {
             continue;
         }
-        let Some(meta) = state.processes.jobs.get(&task.id).map(|e| e.value().clone()) else {
+        let Some(meta) = state
+            .processes
+            .jobs
+            .get(&task.id)
+            .map(|e| e.value().clone())
+        else {
             continue;
         };
         if let Some(ref pid_filter) = q.process_id {
@@ -801,7 +856,14 @@ fn list_jobs_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -812,7 +874,14 @@ pub async fn get_job_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_job_impl(&state, None, &job_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_job_impl(
+        &state,
+        None,
+        &job_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_job_ws(
@@ -849,8 +918,8 @@ fn get_job_impl(
     let scope = resolve_workspace_scope(&snap, ws)?;
     let ctx = build_request_context(req_ctx, scope.as_deref());
 
-    let task_id = TaskId::parse_str(job_id_raw)
-        .map_err(|_| GsError::not_found("job", job_id_raw))?;
+    let task_id =
+        TaskId::parse_str(job_id_raw).map_err(|_| GsError::not_found("job", job_id_raw))?;
     let meta = state
         .processes
         .jobs
@@ -913,8 +982,8 @@ fn get_job_results_impl(
     let scope = resolve_workspace_scope(&snap, ws)?;
     let ctx = build_request_context(req_ctx, scope.as_deref());
 
-    let task_id = TaskId::parse_str(job_id_raw)
-        .map_err(|_| GsError::not_found("job", job_id_raw))?;
+    let task_id =
+        TaskId::parse_str(job_id_raw).map_err(|_| GsError::not_found("job", job_id_raw))?;
     let meta = state
         .processes
         .jobs
@@ -935,7 +1004,8 @@ fn get_job_results_impl(
             json_response(StatusCode::OK, ResponseFormat::Json, &res, state, &ctx, &[])
         }
         TaskStatus::Failed => Err(OgcApiError::new(GsError::internal(
-            task.error.unwrap_or_else(|| "process execution failed".to_owned()),
+            task.error
+                .unwrap_or_else(|| "process execution failed".to_owned()),
         ))),
         TaskStatus::Queued | TaskStatus::Running => Err(OgcApiError::new(GsError::not_found(
             "job_results",
@@ -971,8 +1041,8 @@ fn dismiss_job_impl(
     let scope = resolve_workspace_scope(&snap, ws)?;
     let ctx = build_request_context(req_ctx, scope.as_deref());
 
-    let task_id = TaskId::parse_str(job_id_raw)
-        .map_err(|_| GsError::not_found("job", job_id_raw))?;
+    let task_id =
+        TaskId::parse_str(job_id_raw).map_err(|_| GsError::not_found("job", job_id_raw))?;
     let mut meta_entry = state
         .processes
         .jobs

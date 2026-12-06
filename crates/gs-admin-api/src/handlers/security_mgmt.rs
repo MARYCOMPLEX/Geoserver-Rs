@@ -16,9 +16,7 @@ use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::Utc;
-use gs_kernel::{
-    ApiKeyId, CatalogEvent, ChangeOp, RoleId, RuleId, SecurityPrincipal, UserId,
-};
+use gs_kernel::{ApiKeyId, CatalogEvent, ChangeOp, RoleId, RuleId, SecurityPrincipal, UserId};
 use ipnet::IpNet;
 use rand::rngs::OsRng;
 use rand::RngCore;
@@ -44,7 +42,12 @@ pub async fn list_users(
     Extension(caller): Extension<AdminCaller>,
 ) -> ApiResult<Json<Vec<UserInfoDto>>> {
     caller.require_admin()?;
-    let mut list: Vec<UserInfoDto> = state.users.read().values().map(StoredUser::to_dto).collect();
+    let mut list: Vec<UserInfoDto> = state
+        .users
+        .read()
+        .values()
+        .map(StoredUser::to_dto)
+        .collect();
     list.sort_by(|a, b| a.username.cmp(&b.username));
     Ok(Json(list))
 }
@@ -75,13 +78,19 @@ pub async fn create_user(
 
     let user = {
         let mut users = state.users.write();
-        if users.values().any(|u| u.username.eq_ignore_ascii_case(username)) {
+        if users
+            .values()
+            .any(|u| u.username.eq_ignore_ascii_case(username))
+        {
             return Err(ApiError::conflict(format!(
                 "user '{username}' already exists"
             )));
         }
         let mut roles = req.roles;
-        if !roles.iter().any(|r| r == SecurityPrincipal::ROLE_AUTHENTICATED) {
+        if !roles
+            .iter()
+            .any(|r| r == SecurityPrincipal::ROLE_AUTHENTICATED)
+        {
             roles.push(SecurityPrincipal::ROLE_AUTHENTICATED.to_owned());
         }
         let id = UserId::new();
@@ -713,7 +722,10 @@ pub async fn create_acl_rule(
         "acl_rule",
         Some(rule.id.clone()),
         Some(caller.client_ip_str()),
-        format!("Created ACL rule (priority={}, mode={})", rule.priority, rule.access_mode),
+        format!(
+            "Created ACL rule (priority={}, mode={})",
+            rule.priority, rule.access_mode
+        ),
         None,
         serde_json::to_value(&rule).ok(),
     );
@@ -1064,7 +1076,11 @@ pub async fn list_audit_logs(
                 }
             }
             if let Some(act) = action_filter {
-                if !e.action.to_ascii_lowercase().contains(&act.to_ascii_lowercase()) {
+                if !e
+                    .action
+                    .to_ascii_lowercase()
+                    .contains(&act.to_ascii_lowercase())
+                {
                     return false;
                 }
             }
@@ -1116,7 +1132,8 @@ pub async fn export_audit_logs(
         .as_deref()
         .is_some_and(|f| f.eq_ignore_ascii_case("csv"))
     {
-        let mut csv = String::from("id,timestamp,actor,action,entity_type,entity_id,client_ip,summary\n");
+        let mut csv =
+            String::from("id,timestamp,actor,action,entity_type,entity_id,client_ip,summary\n");
         for e in &entries {
             let esc = |s: &str| format!("\"{}\"", s.replace('"', "\"\""));
             csv.push_str(&format!(
@@ -1188,12 +1205,7 @@ fn rule_matches_request(
     client_ip: Option<IpAddr>,
 ) -> bool {
     if let Some(role_pat) = &rule.role_match {
-        if role_pat != "*"
-            && !req
-                .roles
-                .iter()
-                .any(|r| wildcard_match(role_pat, r))
-        {
+        if role_pat != "*" && !req.roles.iter().any(|r| wildcard_match(role_pat, r)) {
             return false;
         }
     }

@@ -376,10 +376,7 @@ impl StoreFactory for CascadingWmtsFactory {
             .get("url")
             .and_then(Value::as_str)
             .ok_or_else(|| GsError::missing_param("url", "missing url"))?;
-        let layer = params
-            .get("layer")
-            .and_then(Value::as_str)
-            .unwrap_or("");
+        let layer = params.get("layer").and_then(Value::as_str).unwrap_or("");
         let auth = auth_from_params(params);
         let guard: Arc<dyn OutboundUrlGuard> = Arc::new(DefaultOutboundUrlGuard::strict());
         let store = CascadingWmtsStore::new(

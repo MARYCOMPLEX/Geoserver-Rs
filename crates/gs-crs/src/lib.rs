@@ -49,6 +49,6 @@ pub use vertical::{
     validate_2d_proj4, validate_2d_wkt, VerticalRejectionKind,
 };
 pub use wkt::{
-    parse_wkt, parse_wkt_to_definition, to_esri_wkt1, to_wkt1, to_wkt2, wkt_to_proj4,
-    ParsedWktCrs, WktVersion,
+    parse_wkt, parse_wkt_to_definition, to_esri_wkt1, to_wkt1, to_wkt2, wkt_to_proj4, ParsedWktCrs,
+    WktVersion,
 };

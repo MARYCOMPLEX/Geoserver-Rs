@@ -109,7 +109,13 @@ pub fn polylabel_polygon(poly: &Polygon<f64>, precision: f64) -> Option<(Coord<f
     }
 
     if best.dist >= 0.0 {
-        Some((Coord { x: best.x, y: best.y }, best.dist))
+        Some((
+            Coord {
+                x: best.x,
+                y: best.y,
+            },
+            best.dist,
+        ))
     } else {
         // Fallback if polygon was zero-area or degenerate.
         poly.interior_point()
@@ -141,10 +147,9 @@ pub fn polylabel(geom: &GeoTypesGeometry<f64>, precision: f64) -> Option<Coord<f
         GeoTypesGeometry::Polygon(poly) => polylabel_polygon(poly, precision).map(|(c, _)| c),
         GeoTypesGeometry::Rect(r) => Some(r.center()),
         GeoTypesGeometry::Triangle(t) => Some(t.centroid().0),
-        GeoTypesGeometry::MultiPoint(mp) => mp
-            .interior_point()
-            .or_else(|| mp.centroid())
-            .map(|p| p.0),
+        GeoTypesGeometry::MultiPoint(mp) => {
+            mp.interior_point().or_else(|| mp.centroid()).map(|p| p.0)
+        }
         GeoTypesGeometry::MultiLineString(mls) => mls
             .0
             .iter()
@@ -156,32 +161,31 @@ pub fn polylabel(geom: &GeoTypesGeometry<f64>, precision: f64) -> Option<Coord<f
                     .unwrap_or(Ordering::Equal)
             })
             .and_then(linestring_midpoint),
-        GeoTypesGeometry::MultiPolygon(mp) => mp
-            .0
-            .iter()
-            .filter_map(|p| polylabel_polygon(p, precision))
-            .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(Ordering::Equal))
-            .map(|(c, _)| c),
+        GeoTypesGeometry::MultiPolygon(mp) => {
+            mp.0.iter()
+                .filter_map(|p| polylabel_polygon(p, precision))
+                .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(Ordering::Equal))
+                .map(|(c, _)| c)
+        }
         GeoTypesGeometry::GeometryCollection(gc) => {
             // Prefer highest-dimensional non-empty child (areal > linear > puntal).
-            let best_areal = gc
-                .0
-                .iter()
-                .filter(|g| {
-                    matches!(
-                        g,
-                        GeoTypesGeometry::Polygon(_)
-                            | GeoTypesGeometry::MultiPolygon(_)
-                            | GeoTypesGeometry::Rect(_)
-                            | GeoTypesGeometry::Triangle(_)
-                    )
-                })
-                .max_by(|a, b| {
-                    a.unsigned_area()
-                        .partial_cmp(&b.unsigned_area())
-                        .unwrap_or(Ordering::Equal)
-                })
-                .and_then(|g| polylabel(g, precision));
+            let best_areal =
+                gc.0.iter()
+                    .filter(|g| {
+                        matches!(
+                            g,
+                            GeoTypesGeometry::Polygon(_)
+                                | GeoTypesGeometry::MultiPolygon(_)
+                                | GeoTypesGeometry::Rect(_)
+                                | GeoTypesGeometry::Triangle(_)
+                        )
+                    })
+                    .max_by(|a, b| {
+                        a.unsigned_area()
+                            .partial_cmp(&b.unsigned_area())
+                            .unwrap_or(Ordering::Equal)
+                    })
+                    .and_then(|g| polylabel(g, precision));
             best_areal.or_else(|| gc.0.iter().find_map(|g| polylabel(g, precision)))
         }
     }
@@ -268,9 +272,7 @@ fn signed_distance_to_polygon(x: f64, y: f64, poly: &Polygon<f64>) -> f64 {
             let b = coords[j];
 
             // Ray-casting parity check (even-odd across exterior + holes).
-            if (a.y > y) != (b.y > y)
-                && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x
-            {
+            if (a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x {
                 inside = !inside;
             }
 

@@ -36,7 +36,9 @@ use gs_store_api::{
     RasterSampleData, RasterTileBuffer, StoreCapabilities, StoreHandle, StoreKind, TransactionOp,
     TransactionResult, VectorQuery, VectorStore, VectorTransactionalStore,
 };
-use gs_style::{FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleFormat, StyleIR, StyleRule, Symbolizer};
+use gs_style::{
+    FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleFormat, StyleIR, StyleRule, Symbolizer,
+};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::io::Cursor;
@@ -305,10 +307,12 @@ impl CoverageReader for MemDemCoverage {
                 .floor()
                 .clamp(0.0, f64::from(self.meta.height - 1)) as usize;
             for px in 0..w {
-                let x = plan.bbox.min_x + ((f64::from(px) + 0.5) / f64::from(w)) * plan.bbox.width();
+                let x =
+                    plan.bbox.min_x + ((f64::from(px) + 0.5) / f64::from(w)) * plan.bbox.width();
                 let src_col = ((x - self.meta.bounds.min_x) / self.meta.pixel_size_x)
                     .floor()
-                    .clamp(0.0, f64::from(self.meta.width - 1)) as usize;
+                    .clamp(0.0, f64::from(self.meta.width - 1))
+                    as usize;
                 samples.push(self.data[src_row * (self.meta.width as usize) + src_col]);
             }
         }
@@ -317,7 +321,10 @@ impl CoverageReader for MemDemCoverage {
             height: h,
             band_count: 1,
             bounds: plan.bbox,
-            crs: plan.target_crs.clone().unwrap_or_else(|| self.meta.crs.clone()),
+            crs: plan
+                .target_crs
+                .clone()
+                .unwrap_or_else(|| self.meta.crs.clone()),
             nodata: vec![Some(-9999.0)],
             data: RasterSampleData::F32(samples),
             alpha_mask: None,
@@ -329,12 +336,15 @@ impl CoverageReader for MemDemCoverage {
         coord_native: geo_types::Coord<f64>,
         _: &DimensionSlice,
     ) -> GsResult<Option<RasterPixelSample>> {
-        let col = ((coord_native.x - self.meta.bounds.min_x) / self.meta.pixel_size_x).floor() as u32;
-        let row = ((self.meta.bounds.max_y - coord_native.y) / self.meta.pixel_size_y).floor() as u32;
+        let col =
+            ((coord_native.x - self.meta.bounds.min_x) / self.meta.pixel_size_x).floor() as u32;
+        let row =
+            ((self.meta.bounds.max_y - coord_native.y) / self.meta.pixel_size_y).floor() as u32;
         if col >= self.meta.width || row >= self.meta.height {
             return Ok(None);
         }
-        let val = f64::from(self.data[(row as usize) * (self.meta.width as usize) + (col as usize)]);
+        let val =
+            f64::from(self.data[(row as usize) * (self.meta.width as usize) + (col as usize)]);
         Ok(Some(RasterPixelSample {
             coord: coord_native,
             col,
@@ -357,7 +367,8 @@ fn build_test_state_with_limits(limits: ProcessLimits) -> Arc<OgcApiAppState> {
     ws.is_default = true;
     let ws_id = ws.id;
     snap.workspaces_by_id.insert(ws_id, Arc::new(ws));
-    snap.workspaces_by_name.insert(CompactString::new("topp"), ws_id);
+    snap.workspaces_by_name
+        .insert(CompactString::new("topp"), ws_id);
     snap.default_workspace = Some(ws_id);
 
     // Isolated workspace `secret_ws`
@@ -394,8 +405,18 @@ fn build_test_state_with_limits(limits: ProcessLimits) -> Arc<OgcApiAppState> {
                 symbolizers: vec![Symbolizer::Point {
                     mark_shape: "circle".to_owned(),
                     size: 8.0,
-                    fill_color: Some(RgbaColor { r: 0.01, g: 0.52, b: 0.78, a: 1.0 }),
-                    stroke_color: Some(RgbaColor { r: 0.06, g: 0.09, b: 0.16, a: 1.0 }),
+                    fill_color: Some(RgbaColor {
+                        r: 0.01,
+                        g: 0.52,
+                        b: 0.78,
+                        a: 1.0,
+                    }),
+                    stroke_color: Some(RgbaColor {
+                        r: 0.06,
+                        g: 0.09,
+                        b: 0.16,
+                        a: 1.0,
+                    }),
                     stroke_width: 1.5,
                     rotation_deg: 0.0,
                     icon_href: None,
@@ -536,7 +557,13 @@ fn build_test_state_with_limits(limits: ProcessLimits) -> Arc<OgcApiAppState> {
     );
 
     // 3. Isolated workspace layer: `secret_ws:vault`
-    let iso_store = StoreInfo::new(iso_ws_id, "vault_mem", "memory", StoreKind::Vector, json!({}));
+    let iso_store = StoreInfo::new(
+        iso_ws_id,
+        "vault_mem",
+        "memory",
+        StoreKind::Vector,
+        json!({}),
+    );
     let iso_store_id = iso_store.id;
     snap.stores_by_id.insert(iso_store_id, Arc::new(iso_store));
     let iso_schema = FeatureSchema::new(
@@ -550,8 +577,10 @@ fn build_test_state_with_limits(limits: ProcessLimits) -> Arc<OgcApiAppState> {
         iso_store_id,
         StoreHandle::Vector(MemVectorStore::new(
             iso_schema,
-            vec![Feature::new("v-1", Some(Geometry::Point(Point::new(10.0, 20.0))))
-                .with_property("label", "classified")],
+            vec![
+                Feature::new("v-1", Some(Geometry::Point(Point::new(10.0, 20.0))))
+                    .with_property("label", "classified"),
+            ],
         )),
     );
     let mut iso_res = ResourceInfo::new(
@@ -576,7 +605,11 @@ fn build_test_state_with_limits(limits: ProcessLimits) -> Arc<OgcApiAppState> {
         PublishedRef::Layer(iso_layer_id),
     );
 
-    let catalog = CatalogEngine::new(snap, Arc::new(MemCatalogRepo::default()), EventBus::default());
+    let catalog = CatalogEngine::new(
+        snap,
+        Arc::new(MemCatalogRepo::default()),
+        EventBus::default(),
+    );
     OgcApiAppState::builder(catalog, resolver)
         .process_limits(limits)
         .build()
@@ -586,7 +619,10 @@ fn build_test_state() -> Arc<OgcApiAppState> {
     build_test_state_with_limits(ProcessLimits::default())
 }
 
-async fn send_req(app: &axum::Router, req: Request<Body>) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
+async fn send_req(
+    app: &axum::Router,
+    req: Request<Body>,
+) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
     let resp = app.clone().oneshot(req).await.unwrap();
     let status = resp.status();
     let headers = resp.headers().clone();
@@ -601,7 +637,10 @@ async fn get_json(app: &axum::Router, uri: &str) -> (StatusCode, axum::http::Hea
     let req = Request::builder().uri(uri).body(Body::empty()).unwrap();
     let (status, headers, bytes) = send_req(app, req).await;
     let val: Value = serde_json::from_slice(&bytes).unwrap_or_else(|e| {
-        panic!("expected JSON from {uri} (status {status}), error {e}, body: {}", String::from_utf8_lossy(&bytes))
+        panic!(
+            "expected JSON from {uri} (status {status}), error {e}, body: {}",
+            String::from_utf8_lossy(&bytes)
+        )
     });
     (status, headers, val)
 }
@@ -619,7 +658,14 @@ async fn common_landing_conformance_openapi_and_workspace_isolation() {
     assert_eq!(status_desc.id, "gs-ogcapi");
     assert!(status_desc.is_available);
 
-    for api in ["features", "tiles", "maps", "styles", "coverages", "processes"] {
+    for api in [
+        "features",
+        "tiles",
+        "maps",
+        "styles",
+        "coverages",
+        "processes",
+    ] {
         // Global landing, conformance, OpenAPI 3.1
         let (st, hdrs, lp) = get_json(&app, &format!("/geoserver/ogc/{api}/v1")).await;
         assert_eq!(st, StatusCode::OK, "landing failed for {api}");
@@ -662,7 +708,10 @@ async fn common_landing_conformance_openapi_and_workspace_isolation() {
     assert_eq!(st, StatusCode::NOT_ACCEPTABLE);
     assert_eq!(hdrs[header::CONTENT_TYPE], "application/problem+json");
     assert_eq!(prob["status"], 406);
-    assert!(prob["type"].as_str().unwrap().starts_with("urn:geoserver-rs:problem:"));
+    assert!(prob["type"]
+        .as_str()
+        .unwrap()
+        .starts_with("urn:geoserver-rs:problem:"));
 
     // Isolated workspace `secret_ws` hidden globally, visible under virtual service!
     let (st, _, global_cols) = get_json(&app, "/geoserver/ogc/features/v1/collections").await;
@@ -745,15 +794,33 @@ async fn offline_html_views_have_zero_external_urls() {
         );
         let html = String::from_utf8(bytes).unwrap();
         let lower = html.to_ascii_lowercase();
-        assert!(lower.contains("<!doctype html>"), "missing doctype on {uri}");
+        assert!(
+            lower.contains("<!doctype html>"),
+            "missing doctype on {uri}"
+        );
 
         // ZERO external scripts, stylesheets, images, or CDN asset links!
-        assert!(!lower.contains("<script"), "external/inline script found on {uri}");
-        assert!(!lower.contains("<link "), "external stylesheet link found on {uri}");
+        assert!(
+            !lower.contains("<script"),
+            "external/inline script found on {uri}"
+        );
+        assert!(
+            !lower.contains("<link "),
+            "external stylesheet link found on {uri}"
+        );
         assert!(!lower.contains("@import"), "CSS @import found on {uri}");
-        assert!(!lower.contains("src=\"http"), "external src=http found on {uri}");
-        assert!(!lower.contains("href=\"http"), "external href=http found on {uri}");
-        assert!(!lower.contains("url(http"), "external CSS url(http found on {uri}");
+        assert!(
+            !lower.contains("src=\"http"),
+            "external src=http found on {uri}"
+        );
+        assert!(
+            !lower.contains("href=\"http"),
+            "external href=http found on {uri}"
+        );
+        assert!(
+            !lower.contains("url(http"),
+            "external CSS url(http found on {uri}"
+        );
     }
 
     // Also test Accept: text/html content negotiation without ?f=
@@ -780,22 +847,34 @@ async fn features_query_crs_cql2_schema_and_all_encodings() {
     let app = ogcapi_router(state);
 
     // Queryables, Sortables, Part 5 Schema
-    let (st, _, q_schema) =
-        get_json(&app, "/geoserver/ogc/features/v1/collections/topp:cities/queryables").await;
+    let (st, _, q_schema) = get_json(
+        &app,
+        "/geoserver/ogc/features/v1/collections/topp:cities/queryables",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert!(q_schema["properties"]["population"].is_object());
     assert!(q_schema["properties"]["geom"].is_object());
 
-    let (st, _, s_schema) =
-        get_json(&app, "/geoserver/ogc/features/v1/collections/topp:cities/sortables").await;
+    let (st, _, s_schema) = get_json(
+        &app,
+        "/geoserver/ogc/features/v1/collections/topp:cities/sortables",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert!(s_schema["properties"]["population"].is_object());
     assert!(s_schema["properties"]["geom"].is_null()); // geometry excluded from sortables
 
-    let (st, _, p5_schema) =
-        get_json(&app, "/geoserver/ogc/features/v1/collections/topp:cities/schema").await;
+    let (st, _, p5_schema) = get_json(
+        &app,
+        "/geoserver/ogc/features/v1/collections/topp:cities/schema",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
-    assert_eq!(p5_schema["properties"]["geom"]["x-ogc-role"], "primary-geometry");
+    assert_eq!(
+        p5_schema["properties"]["geom"]["x-ogc-role"],
+        "primary-geometry"
+    );
     assert_eq!(p5_schema["properties"]["name"]["x-ogc-propertySeq"], 1);
 
     // Pagination + sortby=-population + numberMatched/numberReturned + next/prev links
@@ -844,10 +923,9 @@ async fn features_query_crs_cql2_schema_and_all_encodings() {
     assert_eq!(cql_t["numberReturned"], 2);
 
     // CQL2-JSON filter
-    let cql_json = url::form_urlencoded::byte_serialize(
-        br#"{"op":"=","args":[{"property":"country"},"JP"]}"#,
-    )
-    .collect::<String>();
+    let cql_json =
+        url::form_urlencoded::byte_serialize(br#"{"op":"=","args":[{"property":"country"},"JP"]}"#)
+            .collect::<String>();
     let (st, _, cql_j) = get_json(
         &app,
         &format!(
@@ -887,7 +965,10 @@ async fn features_query_crs_cql2_schema_and_all_encodings() {
         .unwrap();
     let (st, hdrs, csv_bytes) = send_req(&app, req).await;
     assert_eq!(st, StatusCode::OK);
-    assert!(hdrs[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/csv"));
+    assert!(hdrs[header::CONTENT_TYPE]
+        .to_str()
+        .unwrap()
+        .starts_with("text/csv"));
     let csv_str = String::from_utf8(csv_bytes).unwrap();
     assert!(csv_str.starts_with("id,geometry,"));
     assert!(csv_str.contains("POINT(116.4 39.9)"));
@@ -901,7 +982,10 @@ async fn features_query_crs_cql2_schema_and_all_encodings() {
     let (st, hdrs, fgb_bytes) = send_req(&app, req).await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(hdrs[header::CONTENT_TYPE], "application/flatgeobuf");
-    assert_eq!(&fgb_bytes[0..8], &[b'f', b'g', b'b', 3, b'f', b'g', b'b', 0]);
+    assert_eq!(
+        &fgb_bytes[0..8],
+        &[b'f', b'g', b'b', 3, b'f', b'g', b'b', 0]
+    );
     use flatgeobuf::FallibleStreamingIterator as _;
     let mut reader = flatgeobuf::FgbReader::open(Cursor::new(&fgb_bytes))
         .unwrap()
@@ -911,8 +995,11 @@ async fn features_query_crs_cql2_schema_and_all_encodings() {
     assert!(reader.next().unwrap().is_some());
 
     // Single feature + ETag
-    let (st, hdrs, single) =
-        get_json(&app, "/geoserver/topp/ogc/features/v1/collections/cities/items/city-1").await;
+    let (st, hdrs, single) = get_json(
+        &app,
+        "/geoserver/topp/ogc/features/v1/collections/cities/items/city-1",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert!(hdrs.get("etag").is_some());
     assert_eq!(single["id"], "city-1");
@@ -979,8 +1066,11 @@ async fn features_part4_transactions_crud_and_mutation_events() {
     let (st, _, _) = send_req(&app, req).await;
     assert_eq!(st, StatusCode::NO_CONTENT);
 
-    let (st, _, fetched) =
-        get_json(&app, "/geoserver/ogc/features/v1/collections/topp:cities/items/city-99").await;
+    let (st, _, fetched) = get_json(
+        &app,
+        "/geoserver/ogc/features/v1/collections/topp:cities/items/city-99",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(fetched["properties"]["name"], "Chengdu Metro");
     assert_eq!(fetched["properties"]["population"], 21_500_000);
@@ -994,8 +1084,11 @@ async fn features_part4_transactions_crud_and_mutation_events() {
     let (st, _, _) = send_req(&app, req).await;
     assert_eq!(st, StatusCode::NO_CONTENT);
 
-    let (st, _, _) =
-        get_json(&app, "/geoserver/ogc/features/v1/collections/topp:cities/items/city-99").await;
+    let (st, _, _) = get_json(
+        &app,
+        "/geoserver/ogc/features/v1/collections/topp:cities/items/city-99",
+    )
+    .await;
     assert_eq!(st, StatusCode::NOT_FOUND);
 }
 
@@ -1020,8 +1113,11 @@ async fn tiles_tms_tilesets_mvt_png_and_etag_304() {
     assert!(tms_ids.contains(&"WorldCRS84Quad"));
     assert!(tms_ids.contains(&"CGCS2000Quad"));
 
-    let (st, _, wmq) =
-        get_json(&app, "/geoserver/ogc/tiles/v1/tileMatrixSets/WebMercatorQuad").await;
+    let (st, _, wmq) = get_json(
+        &app,
+        "/geoserver/ogc/tiles/v1/tileMatrixSets/WebMercatorQuad",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(wmq["id"], "WebMercatorQuad");
     assert!(!wmq["tileMatrices"].as_array().unwrap().is_empty());
@@ -1030,9 +1126,11 @@ async fn tiles_tms_tilesets_mvt_png_and_etag_304() {
     assert_eq!(st, StatusCode::OK);
     assert!(!ds_tiles["tilesets"].as_array().unwrap().is_empty());
 
-    let (st, _, col_ts) =
-        get_json(&app, "/geoserver/ogc/tiles/v1/collections/topp:cities/tiles/WebMercatorQuad")
-            .await;
+    let (st, _, col_ts) = get_json(
+        &app,
+        "/geoserver/ogc/tiles/v1/collections/topp:cities/tiles/WebMercatorQuad",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(col_ts["dataType"], "vector");
 
@@ -1043,7 +1141,10 @@ async fn tiles_tms_tilesets_mvt_png_and_etag_304() {
         .unwrap();
     let (st, hdrs, mvt_bytes) = send_req(&app, req).await;
     assert_eq!(st, StatusCode::OK);
-    assert_eq!(hdrs[header::CONTENT_TYPE], "application/vnd.mapbox-vector-tile");
+    assert_eq!(
+        hdrs[header::CONTENT_TYPE],
+        "application/vnd.mapbox-vector-tile"
+    );
     assert!(!mvt_bytes.is_empty());
     let etag = hdrs[header::ETAG].to_str().unwrap().to_owned();
 
@@ -1129,8 +1230,11 @@ async fn maps_render_formats_legend_and_tiles() {
     assert_eq!(st, StatusCode::OK);
     assert_eq!(&legend_png[0..4], b"\x89PNG");
 
-    let (st, _, legend_json) =
-        get_json(&app, "/geoserver/ogc/maps/v1/collections/topp:cities/map/legend?f=json").await;
+    let (st, _, legend_json) = get_json(
+        &app,
+        "/geoserver/ogc/maps/v1/collections/topp:cities/map/legend?f=json",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(legend_json["Legend"][0]["rules"][0]["name"], "major_cities");
 
@@ -1158,16 +1262,25 @@ async fn styles_negotiation_metadata_crud_and_collection_styles() {
     assert_eq!(st, StatusCode::OK);
     assert_eq!(list["styles"][0]["id"], "cities_style");
 
-    let (st, _, col_styles) =
-        get_json(&app, "/geoserver/ogc/styles/v1/collections/topp:cities/styles").await;
+    let (st, _, col_styles) = get_json(
+        &app,
+        "/geoserver/ogc/styles/v1/collections/topp:cities/styles",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(col_styles["default"], "cities_style");
 
     // Negotiate MapLibre JSON, SLD 1.0, SE 1.1
-    let (st, hdrs, mb) =
-        get_json(&app, "/geoserver/ogc/styles/v1/styles/cities_style?f=mbstyle").await;
+    let (st, hdrs, mb) = get_json(
+        &app,
+        "/geoserver/ogc/styles/v1/styles/cities_style?f=mbstyle",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
-    assert_eq!(hdrs[header::CONTENT_TYPE], "application/vnd.mapbox.style+json");
+    assert_eq!(
+        hdrs[header::CONTENT_TYPE],
+        "application/vnd.mapbox.style+json"
+    );
     assert_eq!(mb["version"], 8);
 
     let req_sld10 = Request::builder()
@@ -1178,7 +1291,9 @@ async fn styles_negotiation_metadata_crud_and_collection_styles() {
     let (st, hdrs, sld10) = send_req(&app, req_sld10).await;
     assert_eq!(st, StatusCode::OK);
     assert!(hdrs[header::CONTENT_TYPE].to_str().unwrap().contains("1.0"));
-    assert!(String::from_utf8(sld10).unwrap().contains("version=\"1.0.0\""));
+    assert!(String::from_utf8(sld10)
+        .unwrap()
+        .contains("version=\"1.0.0\""));
 
     let req_sld11 = Request::builder()
         .uri("/geoserver/ogc/styles/v1/styles/cities_style?f=sld11")
@@ -1187,11 +1302,16 @@ async fn styles_negotiation_metadata_crud_and_collection_styles() {
     let (st, hdrs, sld11) = send_req(&app, req_sld11).await;
     assert_eq!(st, StatusCode::OK);
     assert!(hdrs[header::CONTENT_TYPE].to_str().unwrap().contains("1.1"));
-    assert!(String::from_utf8(sld11).unwrap().contains("version=\"1.1.0\""));
+    assert!(String::from_utf8(sld11)
+        .unwrap()
+        .contains("version=\"1.1.0\""));
 
     // Metadata GET & PUT
-    let (st, _, meta) =
-        get_json(&app, "/geoserver/ogc/styles/v1/styles/cities_style/metadata").await;
+    let (st, _, meta) = get_json(
+        &app,
+        "/geoserver/ogc/styles/v1/styles/cities_style/metadata",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(meta["stylesheets"].as_array().unwrap().len(), 3);
 
@@ -1242,14 +1362,20 @@ async fn coverages_domainset_rangetype_and_geotiff_output() {
     let state = build_test_state();
     let app = ogcapi_router(state);
 
-    let (st, _, ds) =
-        get_json(&app, "/geoserver/ogc/coverages/v1/collections/topp:dem/coverage/domainset").await;
+    let (st, _, ds) = get_json(
+        &app,
+        "/geoserver/ogc/coverages/v1/collections/topp:dem/coverage/domainset",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(ds["type"], "DomainSet");
     assert_eq!(ds["generalGrid"]["gridLimits"]["axis"][0]["upperBound"], 7);
 
-    let (st, _, rt) =
-        get_json(&app, "/geoserver/ogc/coverages/v1/collections/topp:dem/rangetype").await;
+    let (st, _, rt) = get_json(
+        &app,
+        "/geoserver/ogc/coverages/v1/collections/topp:dem/rangetype",
+    )
+    .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(rt["type"], "DataRecord");
     assert_eq!(rt["field"][0]["name"], "elevation");
@@ -1302,7 +1428,9 @@ async fn coverages_domainset_rangetype_and_geotiff_output() {
 async fn exec_sync(app: &axum::Router, proc_id: &str, inputs: Value) -> (StatusCode, Value) {
     let req = Request::builder()
         .method(Method::POST)
-        .uri(format!("/geoserver/ogc/processes/v1/processes/{proc_id}/execution"))
+        .uri(format!(
+            "/geoserver/ogc/processes/v1/processes/{proc_id}/execution"
+        ))
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from(json!({ "inputs": inputs }).to_string()))
         .unwrap();
@@ -1339,7 +1467,10 @@ async fn processes_all_12_builtins_and_collection_references() {
         "slope-aspect",
         "export-bundle",
     ] {
-        assert!(ids.contains(&expected), "missing built-in process: {expected}");
+        assert!(
+            ids.contains(&expected),
+            "missing built-in process: {expected}"
+        );
     }
 
     // 1. buffer (using catalog collection reference!)
@@ -1390,7 +1521,11 @@ async fn processes_all_12_builtins_and_collection_references() {
     assert_eq!(res["features"].as_array().unwrap().len(), 1);
 
     // 3. overlay (intersection = 25, union = 175, difference = 75)
-    for (op, expected_area) in [("intersection", 25.0), ("union", 175.0), ("difference", 75.0)] {
+    for (op, expected_area) in [
+        ("intersection", 25.0),
+        ("union", 175.0),
+        ("difference", 75.0),
+    ] {
         let (st, res) = exec_sync(
             &app,
             "overlay",

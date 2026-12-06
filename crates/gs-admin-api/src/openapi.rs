@@ -27,12 +27,11 @@ use crate::dto::{
     UpdateAclRuleRequest, UpdateAuthProviderRequest, UpdateGlobalSettingsRequest,
     UpdateLayerGroupRequest, UpdateLayerRequest, UpdateServiceConfigRequest, UpdateStoreRequest,
     UpdateStyleRequest, UpdateTileLayerConfigRequest, UpdateUserRequest, UpdateWorkspaceRequest,
-    UploadChunkResponse, UploadCompleteRequest, UploadInitRequest, UploadInitResponse,
-    UserInfoDto, ValidateStyleRequest, WorkspaceDto,
+    UploadChunkResponse, UploadCompleteRequest, UploadInitRequest, UploadInitResponse, UserInfoDto,
+    ValidateStyleRequest, WorkspaceDto,
 };
 use crate::handlers::{
-    auth, catalog, crs_resources, import, security_mgmt, sse, styles, sync, system,
-    tilecache_tasks,
+    auth, catalog, crs_resources, import, security_mgmt, sse, styles, sync, system, tilecache_tasks,
 };
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};

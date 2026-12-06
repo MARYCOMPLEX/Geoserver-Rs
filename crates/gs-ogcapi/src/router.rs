@@ -46,7 +46,10 @@ fn unified_root_router() -> Router<Arc<OgcApiAppState>> {
     Router::new()
         .route("/geoserver/ogc/v1", get(unified_landing_global))
         .route("/geoserver/ogc/v1/", get(unified_landing_global))
-        .route("/geoserver/ogc/v1/conformance", get(unified_conformance_global))
+        .route(
+            "/geoserver/ogc/v1/conformance",
+            get(unified_conformance_global),
+        )
         .route("/geoserver/ogc/v1/api", get(unified_openapi_global))
         .route("/geoserver/ogc/v1/openapi", get(unified_openapi_global))
         .route("/geoserver/{workspace}/ogc/v1", get(unified_landing_ws))
@@ -690,7 +693,13 @@ async fn unified_conformance_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    unified_conformance_impl(&state, Some(&ws), &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    unified_conformance_impl(
+        &state,
+        Some(&ws),
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn unified_conformance_impl(
@@ -738,6 +747,13 @@ fn unified_conformance_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &decl, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &decl,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }

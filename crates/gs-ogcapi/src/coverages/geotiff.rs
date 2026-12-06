@@ -36,11 +36,7 @@ pub fn encode_geotiff(buf: &RasterTileBuffer) -> GsResult<Vec<u8>> {
         1025, 0, 1, 1, // GTRasterTypeGeoKey = RasterPixelIsArea
         crs_key, 0, 1, epsg,
     ];
-    let nodata_str = buf
-        .nodata
-        .first()
-        .and_then(|n| *n)
-        .map(|v| format!("{v}"));
+    let nodata_str = buf.nodata.first().and_then(|n| *n).map(|v| format!("{v}"));
 
     let mut cursor = Cursor::new(Vec::new());
     let mut encoder = TiffEncoder::new(&mut cursor)
@@ -52,56 +48,104 @@ pub fn encode_geotiff(buf: &RasterTileBuffer) -> GsResult<Vec<u8>> {
             let mut img = encoder
                 .new_image::<colortype::Gray8>(buf.width, buf.height)
                 .map_err(map_tiff_err)?;
-            write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+            write_geotiff_tags(
+                img.encoder(),
+                &pixel_scale,
+                &tiepoint,
+                &geo_keys,
+                nodata_str.as_deref(),
+            )?;
             img.write_data(v).map_err(map_tiff_err)?;
         }
         (RasterSampleData::U8(v), 3) => {
             let mut img = encoder
                 .new_image::<colortype::RGB8>(buf.width, buf.height)
                 .map_err(map_tiff_err)?;
-            write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+            write_geotiff_tags(
+                img.encoder(),
+                &pixel_scale,
+                &tiepoint,
+                &geo_keys,
+                nodata_str.as_deref(),
+            )?;
             img.write_data(v).map_err(map_tiff_err)?;
         }
         (RasterSampleData::U8(v), 4) => {
             let mut img = encoder
                 .new_image::<colortype::RGBA8>(buf.width, buf.height)
                 .map_err(map_tiff_err)?;
-            write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+            write_geotiff_tags(
+                img.encoder(),
+                &pixel_scale,
+                &tiepoint,
+                &geo_keys,
+                nodata_str.as_deref(),
+            )?;
             img.write_data(v).map_err(map_tiff_err)?;
         }
         (RasterSampleData::U16(v), 1) => {
             let mut img = encoder
                 .new_image::<colortype::Gray16>(buf.width, buf.height)
                 .map_err(map_tiff_err)?;
-            write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+            write_geotiff_tags(
+                img.encoder(),
+                &pixel_scale,
+                &tiepoint,
+                &geo_keys,
+                nodata_str.as_deref(),
+            )?;
             img.write_data(v).map_err(map_tiff_err)?;
         }
         (RasterSampleData::I16(v), 1) => {
             let mut img = encoder
                 .new_image::<colortype::GrayI16>(buf.width, buf.height)
                 .map_err(map_tiff_err)?;
-            write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+            write_geotiff_tags(
+                img.encoder(),
+                &pixel_scale,
+                &tiepoint,
+                &geo_keys,
+                nodata_str.as_deref(),
+            )?;
             img.write_data(v).map_err(map_tiff_err)?;
         }
         (RasterSampleData::F32(v), 1) => {
             let mut img = encoder
                 .new_image::<colortype::Gray32Float>(buf.width, buf.height)
                 .map_err(map_tiff_err)?;
-            write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+            write_geotiff_tags(
+                img.encoder(),
+                &pixel_scale,
+                &tiepoint,
+                &geo_keys,
+                nodata_str.as_deref(),
+            )?;
             img.write_data(v).map_err(map_tiff_err)?;
         }
         (RasterSampleData::F32(v), 3) => {
             let mut img = encoder
                 .new_image::<colortype::RGB32Float>(buf.width, buf.height)
                 .map_err(map_tiff_err)?;
-            write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+            write_geotiff_tags(
+                img.encoder(),
+                &pixel_scale,
+                &tiepoint,
+                &geo_keys,
+                nodata_str.as_deref(),
+            )?;
             img.write_data(v).map_err(map_tiff_err)?;
         }
         (RasterSampleData::F32(v), 4) => {
             let mut img = encoder
                 .new_image::<colortype::RGBA32Float>(buf.width, buf.height)
                 .map_err(map_tiff_err)?;
-            write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+            write_geotiff_tags(
+                img.encoder(),
+                &pixel_scale,
+                &tiepoint,
+                &geo_keys,
+                nodata_str.as_deref(),
+            )?;
             img.write_data(v).map_err(map_tiff_err)?;
         }
         _ => {
@@ -113,9 +157,9 @@ pub fn encode_geotiff(buf: &RasterTileBuffer) -> GsResult<Vec<u8>> {
                 for y in 0..buf.height {
                     for x in 0..buf.width {
                         for b in 0..3 {
-                            let val = buf
-                                .sample_as_f64(b, x, y)
-                                .unwrap_or_else(|| buf.nodata.get(b).and_then(|n| *n).unwrap_or(0.0));
+                            let val = buf.sample_as_f64(b, x, y).unwrap_or_else(|| {
+                                buf.nodata.get(b).and_then(|n| *n).unwrap_or(0.0)
+                            });
                             f32_rgb.push(val as f32);
                         }
                     }
@@ -123,7 +167,13 @@ pub fn encode_geotiff(buf: &RasterTileBuffer) -> GsResult<Vec<u8>> {
                 let mut img = encoder
                     .new_image::<colortype::RGB32Float>(buf.width, buf.height)
                     .map_err(map_tiff_err)?;
-                write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+                write_geotiff_tags(
+                    img.encoder(),
+                    &pixel_scale,
+                    &tiepoint,
+                    &geo_keys,
+                    nodata_str.as_deref(),
+                )?;
                 img.write_data(&f32_rgb).map_err(map_tiff_err)?;
             } else {
                 let mut f32_gray = Vec::with_capacity(pixel_count);
@@ -137,7 +187,13 @@ pub fn encode_geotiff(buf: &RasterTileBuffer) -> GsResult<Vec<u8>> {
                 let mut img = encoder
                     .new_image::<colortype::Gray32Float>(buf.width, buf.height)
                     .map_err(map_tiff_err)?;
-                write_geotiff_tags(img.encoder(), &pixel_scale, &tiepoint, &geo_keys, nodata_str.as_deref())?;
+                write_geotiff_tags(
+                    img.encoder(),
+                    &pixel_scale,
+                    &tiepoint,
+                    &geo_keys,
+                    nodata_str.as_deref(),
+                )?;
                 img.write_data(&f32_gray).map_err(map_tiff_err)?;
             }
         }

@@ -46,10 +46,7 @@ pub fn encode_svg_vector_layers(
     let dpi_scale = viewport.dpi_scale() as f32;
 
     let mut svg = String::with_capacity(4096);
-    let _ = writeln!(
-        svg,
-        r#"<?xml version="1.0" encoding="UTF-8"?>"#
-    );
+    let _ = writeln!(svg, r#"<?xml version="1.0" encoding="UTF-8"?>"#);
     let _ = writeln!(
         svg,
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">"#
@@ -84,7 +81,9 @@ pub fn encode_svg_vector_layers(
                         }
                     }
                     for sym in &rule.symbolizers {
-                        emit_svg_symbolizer(&mut svg, geom, feat, sym, viewport, dpi_scale, env_vars);
+                        emit_svg_symbolizer(
+                            &mut svg, geom, feat, sym, viewport, dpi_scale, env_vars,
+                        );
                     }
                 }
             }
@@ -191,9 +190,7 @@ fn emit_svg_symbolizer(
             let Some(text) = eval_label_text(label_expr, feat, env_vars) else {
                 return;
             };
-            let fam = font_family
-                .first()
-                .map_or("sans-serif", String::as_str);
+            let fam = font_family.first().map_or("sans-serif", String::as_str);
             let fs = (*font_size * dpi_scale).max(6.0);
             let fill = css_rgb(*fill_color);
             for (px, py) in svg_point_coords(geom, vp) {
@@ -225,7 +222,11 @@ pub fn encode_svg_from_pixmap(pixmap: &Pixmap) -> GsResult<Bytes> {
 }
 
 /// Encode a [`Pixmap`] into a valid minimal PDF 1.4 document with a FlateDecode RGB Image XObject (`ENC-09`).
-pub fn encode_pdf_from_pixmap(pixmap: &Pixmap, bg_color: [u8; 4], title: Option<&str>) -> GsResult<Bytes> {
+pub fn encode_pdf_from_pixmap(
+    pixmap: &Pixmap,
+    bg_color: [u8; 4],
+    title: Option<&str>,
+) -> GsResult<Bytes> {
     let w = pixmap.width();
     let h = pixmap.height();
     let rgb = flatten_pixmap_rgb(pixmap, bg_color);
@@ -243,7 +244,9 @@ pub fn encode_pdf_from_pixmap(pixmap: &Pixmap, bg_color: [u8; 4], title: Option<
     let page_w = f64::from(w);
     let page_h = f64::from(h);
     let content_stream = format!("q {page_w:.2} 0 0 {page_h:.2} 0 0 cm /Im0 Do Q\n");
-    let pdf_title = title.unwrap_or("GeoServer-RS Map Export").replace(['(', ')', '\\'], "_");
+    let pdf_title = title
+        .unwrap_or("GeoServer-RS Map Export")
+        .replace(['(', ')', '\\'], "_");
 
     let mut pdf: Vec<u8> = Vec::with_capacity(compressed_rgb.len() + 1024);
     pdf.extend_from_slice(b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
@@ -289,9 +292,8 @@ pub fn encode_pdf_from_pixmap(pixmap: &Pixmap, bg_color: [u8; 4], title: Option<
 
     // Obj 6: Info dictionary
     offsets.push(pdf.len());
-    let info_obj = format!(
-        "6 0 obj\n<< /Title ({pdf_title}) /Producer (GeoServer-RS) >>\nendobj\n"
-    );
+    let info_obj =
+        format!("6 0 obj\n<< /Title ({pdf_title}) /Producer (GeoServer-RS) >>\nendobj\n");
     pdf.extend_from_slice(info_obj.as_bytes());
 
     // Cross-reference table
@@ -397,11 +399,11 @@ fn append_svg_ring(
 fn svg_point_coords(geom: &Geometry<f64>, vp: &ViewportTransform) -> Vec<(f32, f32)> {
     match geom {
         Geometry::Point(p) => vec![vp.world_to_pixel(p.x(), p.y())],
-        Geometry::MultiPoint(mp) => mp
-            .0
-            .iter()
-            .map(|p| vp.world_to_pixel(p.x(), p.y()))
-            .collect(),
+        Geometry::MultiPoint(mp) => {
+            mp.0.iter()
+                .map(|p| vp.world_to_pixel(p.x(), p.y()))
+                .collect()
+        }
         other => other
             .centroid()
             .map(|p| vec![vp.world_to_pixel(p.x(), p.y())])
@@ -415,8 +417,16 @@ fn encode_base64(input: &[u8]) -> String {
     let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
     for chunk in input.chunks(3) {
         let b0 = u32::from(chunk[0]);
-        let b1 = if chunk.len() > 1 { u32::from(chunk[1]) } else { 0 };
-        let b2 = if chunk.len() > 2 { u32::from(chunk[2]) } else { 0 };
+        let b1 = if chunk.len() > 1 {
+            u32::from(chunk[1])
+        } else {
+            0
+        };
+        let b2 = if chunk.len() > 2 {
+            u32::from(chunk[2])
+        } else {
+            0
+        };
         let triple = (b0 << 16) | (b1 << 8) | b2;
         out.push(TABLE[((triple >> 18) & 0x3F) as usize] as char);
         out.push(TABLE[((triple >> 12) & 0x3F) as usize] as char);

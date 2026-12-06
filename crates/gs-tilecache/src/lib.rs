@@ -42,8 +42,8 @@ pub use engine::{
 pub use gridset::{
     crs_equivalent, GridSet, GridSetBuilder, GridSetRegistry, MetaTileSpec, MetaTileSubTile,
     OgcBoundingBox, OgcTileMatrix, OgcTileMatrixSet, TileMatrix, TileRange,
-    EARTH_SEMI_MAJOR_AXIS_M, GRIDSET_CGCS2000, GRIDSET_WEB_MERCATOR_QUAD,
-    GRIDSET_WORLD_CRS84_QUAD, METRES_PER_DEGREE_EQUATOR, WEB_MERCATOR_HALF_EXTENT_M,
+    EARTH_SEMI_MAJOR_AXIS_M, GRIDSET_CGCS2000, GRIDSET_WEB_MERCATOR_QUAD, GRIDSET_WORLD_CRS84_QUAD,
+    METRES_PER_DEGREE_EQUATOR, WEB_MERCATOR_HALF_EXTENT_M,
 };
 pub use http_cache::{
     compute_etag, evaluate_conditional, format_http_date, parse_http_date, CacheControlPolicy,

@@ -417,7 +417,11 @@ impl ImageMosaicStore {
 
 fn find_directory_prj(dir: &Path) -> Option<String> {
     if let Some(stem) = dir.file_name().and_then(|s| s.to_str()) {
-        for candidate in [format!("{stem}.prj"), format!("{stem}.PRJ"), "mosaic.prj".to_owned()] {
+        for candidate in [
+            format!("{stem}.prj"),
+            format!("{stem}.PRJ"),
+            "mosaic.prj".to_owned(),
+        ] {
             let p = dir.join(candidate);
             if p.is_file() {
                 if let Ok(text) = fs::read_to_string(&p) {
@@ -511,7 +515,10 @@ fn collect_raster_files(dir: &Path, recursive: bool, out: &mut Vec<PathBuf>) -> 
         } else if p.is_file() {
             if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
                 let low = ext.to_ascii_lowercase();
-                if matches!(low.as_str(), "tif" | "tiff" | "cog" | "png" | "jpg" | "jpeg") {
+                if matches!(
+                    low.as_str(),
+                    "tif" | "tiff" | "cog" | "png" | "jpg" | "jpeg"
+                ) {
                     out.push(p);
                 }
             }
@@ -542,17 +549,23 @@ pub fn extract_timestamp_from_filename(stem: &str) -> Option<DateTime<Utc>> {
             let mo: u32 = c[2].parse().ok()?;
             let d: u32 = c[3].parse().ok()?;
             let nd = NaiveDate::from_ymd_opt(y, mo, d)?;
-            return nd.and_hms_opt(0, 0, 0).map(|ndt| Utc.from_utc_datetime(&ndt));
+            return nd
+                .and_hms_opt(0, 0, 0)
+                .map(|ndt| Utc.from_utc_datetime(&ndt));
         }
     }
     // Match compact YYYYMMDD
-    if let Ok(re) = Regex::new(r"(?:^|[^0-9])(20\d{2}|19\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:$|[^0-9])") {
+    if let Ok(re) =
+        Regex::new(r"(?:^|[^0-9])(20\d{2}|19\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:$|[^0-9])")
+    {
         if let Some(c) = re.captures(stem) {
             let y: i32 = c[1].parse().ok()?;
             let mo: u32 = c[2].parse().ok()?;
             let d: u32 = c[3].parse().ok()?;
             let nd = NaiveDate::from_ymd_opt(y, mo, d)?;
-            return nd.and_hms_opt(0, 0, 0).map(|ndt| Utc.from_utc_datetime(&ndt));
+            return nd
+                .and_hms_opt(0, 0, 0)
+                .map(|ndt| Utc.from_utc_datetime(&ndt));
         }
     }
     None
@@ -610,7 +623,10 @@ fn load_stac_document(
         }
         other => {
             return Err(GsError::Store {
-                message: format!("unrecognized STAC document type '{other}' in '{}'", path.display()),
+                message: format!(
+                    "unrecognized STAC document type '{other}' in '{}'",
+                    path.display()
+                ),
             });
         }
     }
@@ -989,7 +1005,8 @@ impl StoreFactory for MosaicStoreFactory {
             .field(ParamFieldDescriptor {
                 name: "directory".to_owned(),
                 title: "Granule Directory".to_owned(),
-                description: "Directory containing GeoTIFF/COG or WorldFile granules to scan".to_owned(),
+                description: "Directory containing GeoTIFF/COG or WorldFile granules to scan"
+                    .to_owned(),
                 json_type: "string".to_owned(),
                 required: false,
                 secret: false,
@@ -999,7 +1016,9 @@ impl StoreFactory for MosaicStoreFactory {
             .field(ParamFieldDescriptor {
                 name: "stac_json".to_owned(),
                 title: "STAC Catalog / Item JSON".to_owned(),
-                description: "Path to a STAC 1.0.0 Catalog, Collection, ItemCollection, or Item JSON file".to_owned(),
+                description:
+                    "Path to a STAC 1.0.0 Catalog, Collection, ItemCollection, or Item JSON file"
+                        .to_owned(),
                 json_type: "string".to_owned(),
                 required: false,
                 secret: false,

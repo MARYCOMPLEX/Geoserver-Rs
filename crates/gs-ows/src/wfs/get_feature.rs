@@ -238,7 +238,10 @@ pub async fn handle_get_feature(
             });
             return Ok((
                 StatusCode::OK,
-                [(header::CONTENT_TYPE, WfsOutputFormat::GeoJson.content_type())],
+                [(
+                    header::CONTENT_TYPE,
+                    WfsOutputFormat::GeoJson.content_type(),
+                )],
                 body.to_string(),
             )
                 .into_response());
@@ -375,7 +378,11 @@ pub async fn handle_get_property_value(
 
             let mut query = VectorQuery::new(&res.native_name);
             query.properties = Some(vec![value_ref.clone()]);
-            query.offset = if start_index > 0 { Some(start_index) } else { None };
+            query.offset = if start_index > 0 {
+                Some(start_index)
+            } else {
+                None
+            };
             query.limit = Some(count_limit);
             if let Some(ref cql) = pq.cql_filter {
                 query.and_filter(parse_filter_expr(
@@ -655,8 +662,7 @@ fn parse_get_feature_xml(
                         let mut srs_name = None;
                         for attr in e.attributes().flatten() {
                             let k = attr.key.local_name().into_inner();
-                            if let Ok(v) =
-                                attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                            if let Ok(v) = attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
                             {
                                 if k.eq_ignore_ascii_case("typeNames")
                                     || k.eq_ignore_ascii_case("typeName")
@@ -693,7 +699,12 @@ fn parse_get_feature_xml(
                     }
                     "StoredQuery" => {
                         for attr in e.attributes().flatten() {
-                            if attr.key.local_name().into_inner().eq_ignore_ascii_case("id") {
+                            if attr
+                                .key
+                                .local_name()
+                                .into_inner()
+                                .eq_ignore_ascii_case("id")
+                            {
                                 if let Ok(v) =
                                     attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
                                 {
@@ -705,7 +716,12 @@ fn parse_get_feature_xml(
                     }
                     "Parameter" if in_stored_query_id.is_some() => {
                         for attr in e.attributes().flatten() {
-                            if attr.key.local_name().into_inner().eq_ignore_ascii_case("name") {
+                            if attr
+                                .key
+                                .local_name()
+                                .into_inner()
+                                .eq_ignore_ascii_case("name")
+                            {
                                 if let Ok(v) =
                                     attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
                                 {

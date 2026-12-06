@@ -16,7 +16,10 @@ pub mod password;
 pub mod proxy;
 pub mod users;
 
-pub use apikey::{ApiKeyAuthProvider, ApiKeyRecord, ApiKeyStore, CreateApiKeyRequest, API_KEY_HEADER, URL_AUTHKEY_PARAM};
+pub use apikey::{
+    ApiKeyAuthProvider, ApiKeyRecord, ApiKeyStore, CreateApiKeyRequest, API_KEY_HEADER,
+    URL_AUTHKEY_PARAM,
+};
 pub use basic::HttpBasicAuthProvider;
 pub use desktop_guard::{
     classify_endpoint, EndpointKind, HostOriginConfig, HostOriginGuard, HostOriginLayer,
@@ -26,7 +29,9 @@ pub use jwt::{
     CookieSameSite, CsrfTokenManager, JwtBearerAuthProvider, JwtClaims, JwtConfig, JwtKeyEntry,
     JwtKeyRing, JwtService, JwtTokenType, SessionCookiePolicy, TokenPair, TokenRevocationList,
 };
-pub use oidc::{compute_pkce_s256, JwksCache, OidcBearerAuthProvider, OidcConfig, OidcPkceFlow, PkceAuthRequest};
+pub use oidc::{
+    compute_pkce_s256, JwksCache, OidcBearerAuthProvider, OidcConfig, OidcPkceFlow, PkceAuthRequest,
+};
 pub use password::{
     generate_bootstrap_admin_password, generate_default_bootstrap_admin_password,
     is_known_weak_password, PasswordHasher, PasswordPolicy, DEFAULT_BOOTSTRAP_PASSWORD_LEN,

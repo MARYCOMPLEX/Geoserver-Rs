@@ -147,7 +147,9 @@ impl JsonParser {
                 message: "CQL2-JSON 'timestamp' must be a string".to_owned(),
             })?;
             self.bump_node()?;
-            return Ok(Expr::Literal(Literal::Timestamp(parse_timestamp_literal(s)?)));
+            return Ok(Expr::Literal(Literal::Timestamp(parse_timestamp_literal(
+                s,
+            )?)));
         }
 
         // Temporal interval literal: {"interval": [start, end]}
@@ -157,7 +159,10 @@ impl JsonParser {
             })?;
             if arr.len() != 2 {
                 return Err(GsError::Filter {
-                    message: format!("CQL2-JSON 'interval' requires 2 elements, got {}", arr.len()),
+                    message: format!(
+                        "CQL2-JSON 'interval' requires 2 elements, got {}",
+                        arr.len()
+                    ),
                 });
             }
             let s_str = arr[0].as_str().ok_or_else(|| GsError::Filter {
@@ -180,9 +185,11 @@ impl JsonParser {
             let nums: Vec<f64> = arr
                 .iter()
                 .map(|v| {
-                    v.as_f64().filter(|x| x.is_finite()).ok_or_else(|| GsError::Filter {
-                        message: "CQL2-JSON 'bbox' elements must be finite numbers".to_owned(),
-                    })
+                    v.as_f64()
+                        .filter(|x| x.is_finite())
+                        .ok_or_else(|| GsError::Filter {
+                            message: "CQL2-JSON 'bbox' elements must be finite numbers".to_owned(),
+                        })
                 })
                 .collect::<GsResult<_>>()?;
             let bbox = match nums.as_slice() {
@@ -218,12 +225,12 @@ impl JsonParser {
             let op_name = op_val.as_str().ok_or_else(|| GsError::Filter {
                 message: "CQL2-JSON 'op' must be a string".to_owned(),
             })?;
-            let args_val = obj
-                .get("args")
-                .and_then(Value::as_array)
-                .ok_or_else(|| GsError::Filter {
-                    message: format!("CQL2-JSON op '{op_name}' missing 'args' array"),
-                })?;
+            let args_val =
+                obj.get("args")
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| GsError::Filter {
+                        message: format!("CQL2-JSON op '{op_name}' missing 'args' array"),
+                    })?;
             return self.parse_op(op_name, args_val, obj);
         }
 
@@ -359,7 +366,11 @@ impl JsonParser {
 
                 // If both sides were wrapped in casei(...), unwrap left too for clean AST
                 if case_insensitive {
-                    if let Expr::Function { ref name, ref mut args } = left {
+                    if let Expr::Function {
+                        ref name,
+                        ref mut args,
+                    } = left
+                    {
                         if name.eq_ignore_ascii_case("casei") && args.len() == 1 {
                             left = args.remove(0);
                         }
@@ -469,16 +480,8 @@ impl JsonParser {
                     negated: false,
                 })
             }
-            "s_intersects"
-            | "s_contains"
-            | "s_within"
-            | "s_disjoint"
-            | "s_touches"
-            | "s_overlaps"
-            | "s_crosses"
-            | "s_equals"
-            | "s_bbox"
-            | "bbox" => {
+            "s_intersects" | "s_contains" | "s_within" | "s_disjoint" | "s_touches"
+            | "s_overlaps" | "s_crosses" | "s_equals" | "s_bbox" | "bbox" => {
                 if raw_args.len() != 2 {
                     return Err(GsError::Filter {
                         message: format!(

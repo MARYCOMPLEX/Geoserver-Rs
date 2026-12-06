@@ -11,9 +11,7 @@
 //! - Enforces [`GeometryLimits`] on payload bytes, nesting depth, vertices, and rings
 
 use crate::guard::{check_encoded_size, check_geometry_limits, GeometryLimits};
-use crate::model::{
-    bbox_to_polygon, empty_point, is_empty_point, CoordDimension, GsGeometry,
-};
+use crate::model::{bbox_to_polygon, empty_point, is_empty_point, CoordDimension, GsGeometry};
 use geo_types::{
     Coord, Geometry as GeoTypesGeometry, GeometryCollection, LineString, MultiLineString,
     MultiPoint, MultiPolygon, Point, Polygon,
@@ -400,11 +398,7 @@ impl<'a> GmlWriteState<'a> {
                     writer
                         .write_event(Event::Start(BytesStart::new(member_tag)))
                         .map_err(Self::write_xml_err)?;
-                    self.write_geometry(
-                        writer,
-                        &GeoTypesGeometry::LineString(ls.clone()),
-                        false,
-                    )?;
+                    self.write_geometry(writer, &GeoTypesGeometry::LineString(ls.clone()), false)?;
                     writer
                         .write_event(Event::End(BytesEnd::new(member_tag)))
                         .map_err(Self::write_xml_err)?;
@@ -719,7 +713,10 @@ impl<'a> GmlParser<'a> {
                     let local = Self::local_name(e.name().as_ref());
                     let txt = self.read_text_until_end(&local)?;
                     let val = txt.trim().parse::<f64>().map_err(|_| {
-                        GsError::invalid_param("gml", format!("invalid GML <{local}> value '{txt}'"))
+                        GsError::invalid_param(
+                            "gml",
+                            format!("invalid GML <{local}> value '{txt}'"),
+                        )
                     })?;
                     match local.as_str() {
                         "X" => x = Some(val),
@@ -730,7 +727,10 @@ impl<'a> GmlParser<'a> {
                 }
                 Event::End(e) if Self::local_name(e.name().as_ref()) == end_tag => break,
                 Event::Eof => {
-                    return Err(GsError::invalid_param("gml", "unexpected EOF inside <coord>"));
+                    return Err(GsError::invalid_param(
+                        "gml",
+                        "unexpected EOF inside <coord>",
+                    ));
                 }
                 _ => {}
             }
@@ -1040,11 +1040,7 @@ impl<'a> GmlParser<'a> {
         }
     }
 
-    fn parse_multipoint(
-        &mut self,
-        end_tag: &str,
-        depth: usize,
-    ) -> GsResult<GeoTypesGeometry<f64>> {
+    fn parse_multipoint(&mut self, end_tag: &str, depth: usize) -> GsResult<GeoTypesGeometry<f64>> {
         let mut pts = Vec::new();
         loop {
             match self.next_event()? {
@@ -1133,11 +1129,7 @@ impl<'a> GmlParser<'a> {
         Ok(GeoTypesGeometry::MultiPolygon(MultiPolygon(polys)))
     }
 
-    fn parse_collection(
-        &mut self,
-        end_tag: &str,
-        depth: usize,
-    ) -> GsResult<GeoTypesGeometry<f64>> {
+    fn parse_collection(&mut self, end_tag: &str, depth: usize) -> GsResult<GeoTypesGeometry<f64>> {
         let mut items = Vec::new();
         loop {
             match self.next_event()? {

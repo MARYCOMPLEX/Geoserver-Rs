@@ -312,9 +312,8 @@ fn encode_geometry_to_mvt(
     max_c: f64,
     simplify_tol: f64,
 ) -> Option<(MvtGeomType, Vec<u32>)> {
-    let to_tile = |x: f64, y: f64| -> (f64, f64) {
-        ((x - bbox.min_x) * scale_x, (bbox.max_y - y) * scale_y)
-    };
+    let to_tile =
+        |x: f64, y: f64| -> (f64, f64) { ((x - bbox.min_x) * scale_x, (bbox.max_y - y) * scale_y) };
 
     match geom {
         Geometry::Point(p) => {
@@ -356,18 +355,24 @@ fn encode_geometry_to_mvt(
             let ls = LineString(vec![l.start, l.end]);
             encode_linestrings(&[ls], &to_tile, min_c, max_c, simplify_tol)
         }
-        Geometry::LineString(ls) => {
-            encode_linestrings(std::slice::from_ref(ls), &to_tile, min_c, max_c, simplify_tol)
-        }
+        Geometry::LineString(ls) => encode_linestrings(
+            std::slice::from_ref(ls),
+            &to_tile,
+            min_c,
+            max_c,
+            simplify_tol,
+        ),
         Geometry::MultiLineString(mls) => {
             encode_linestrings(&mls.0, &to_tile, min_c, max_c, simplify_tol)
         }
-        Geometry::Polygon(poly) => {
-            encode_polygons(std::slice::from_ref(poly), &to_tile, min_c, max_c, simplify_tol)
-        }
-        Geometry::MultiPolygon(mp) => {
-            encode_polygons(&mp.0, &to_tile, min_c, max_c, simplify_tol)
-        }
+        Geometry::Polygon(poly) => encode_polygons(
+            std::slice::from_ref(poly),
+            &to_tile,
+            min_c,
+            max_c,
+            simplify_tol,
+        ),
+        Geometry::MultiPolygon(mp) => encode_polygons(&mp.0, &to_tile, min_c, max_c, simplify_tol),
         Geometry::Rect(r) => {
             encode_polygons(&[r.to_polygon()], &to_tile, min_c, max_c, simplify_tol)
         }
@@ -436,7 +441,12 @@ fn encode_polygons<F: Fn(f64, f64) -> (f64, f64)>(
     let mut cursor_y = 0i32;
 
     for poly in polys {
-        let ext_raw: Vec<(f64, f64)> = poly.exterior().0.iter().map(|c| to_tile(c.x, c.y)).collect();
+        let ext_raw: Vec<(f64, f64)> = poly
+            .exterior()
+            .0
+            .iter()
+            .map(|c| to_tile(c.x, c.y))
+            .collect();
         let ext_clipped = clip_polygon_ring_to_rect(&ext_raw, min_c, min_c, max_c, max_c);
         let ext_simp = maybe_simplify_chain(&ext_clipped, simplify_tol);
         let mut ext_pts = round_and_dedup(&ext_simp, true);

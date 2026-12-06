@@ -16,7 +16,11 @@ fn cql2_text_logical_precedence_and_comparisons() {
     let expr = parse_cql2_text("a = 1 OR NOT b <> 2 AND c >= 3.5").unwrap();
     let expected = Expr::binary(
         BinaryOp::Or,
-        Expr::binary(BinaryOp::Eq, Expr::property("a"), Expr::literal(Literal::Int(1))),
+        Expr::binary(
+            BinaryOp::Eq,
+            Expr::property("a"),
+            Expr::literal(Literal::Int(1)),
+        ),
         Expr::binary(
             BinaryOp::And,
             Expr::Not(Box::new(Expr::binary(
@@ -74,16 +78,10 @@ fn cql2_text_like_ilike_between_in_isnull() {
     ));
 
     let between = parse_cql2_text("pop BETWEEN 100 AND 500 + 50").unwrap();
-    assert!(matches!(
-        between,
-        Expr::Between { negated: false, .. }
-    ));
+    assert!(matches!(between, Expr::Between { negated: false, .. }));
 
     let not_between = parse_cql2_text("pop NOT BETWEEN 1 AND 10").unwrap();
-    assert!(matches!(
-        not_between,
-        Expr::Between { negated: true, .. }
-    ));
+    assert!(matches!(not_between, Expr::Between { negated: true, .. }));
 
     let in_list = parse_cql2_text("code IN ('CN', 'US', 'JP')").unwrap();
     assert!(matches!(
@@ -125,9 +123,10 @@ fn cql2_text_arithmetic_precedence_and_case() {
     let reparsed = parse_cql2_text(&text).unwrap();
     assert_eq!(expr, reparsed);
 
-    let case_expr =
-        parse_cql2_text("CASE WHEN pop > 1000 THEN 'big' WHEN pop > 100 THEN 'med' ELSE 'small' END")
-            .unwrap();
+    let case_expr = parse_cql2_text(
+        "CASE WHEN pop > 1000 THEN 'big' WHEN pop > 100 THEN 'med' ELSE 'small' END",
+    )
+    .unwrap();
     assert!(matches!(
         case_expr,
         Expr::Function { ref name, ref args } if name == "case" && args.len() == 5
@@ -138,14 +137,23 @@ fn cql2_text_arithmetic_precedence_and_case() {
 fn cql2_text_all_spatial_temporal_array_predicates() {
     // All 8 CQL2 topological spatial predicates + WKT + BBOX
     let spatial_cases = [
-        ("S_INTERSECTS(geom, POINT(116.4 39.9))", SpatialOp::Intersects),
+        (
+            "S_INTERSECTS(geom, POINT(116.4 39.9))",
+            SpatialOp::Intersects,
+        ),
         (
             "S_CONTAINS(geom, POLYGON((0 0, 10 0, 10 10, 0 10, 0 0)))",
             SpatialOp::Contains,
         ),
         ("S_WITHIN(geom, BBOX(0, 0, 10, 10))", SpatialOp::Within),
-        ("S_DISJOINT(geom, LINESTRING(0 0, 5 5))", SpatialOp::Disjoint),
-        ("S_TOUCHES(geom, MULTIPOINT((0 0), (1 1)))", SpatialOp::Touches),
+        (
+            "S_DISJOINT(geom, LINESTRING(0 0, 5 5))",
+            SpatialOp::Disjoint,
+        ),
+        (
+            "S_TOUCHES(geom, MULTIPOINT((0 0), (1 1)))",
+            SpatialOp::Touches,
+        ),
         (
             "S_OVERLAPS(geom, BBOX(-180, -90, 0, 180, 90, 100))",
             SpatialOp::Overlaps,
@@ -230,7 +238,10 @@ fn cql2_text_all_spatial_temporal_array_predicates() {
     let array_cases = [
         ("A_EQUALS(tags, ['a', 'b'])", ArrayOp::AEquals),
         ("A_CONTAINS(tags, ['a'])", ArrayOp::AContains),
-        ("A_CONTAINEDBY(tags, ['a', 'b', 'c'])", ArrayOp::AContainedBy),
+        (
+            "A_CONTAINEDBY(tags, ['a', 'b', 'c'])",
+            ArrayOp::AContainedBy,
+        ),
         ("A_OVERLAPS(tags, [1, 2, 3])", ArrayOp::AOverlaps),
     ];
     for (src, expected_op) in array_cases {
@@ -292,8 +303,14 @@ fn cql_and_ecql_spatial_temporal_and_id_filters() {
         }
     ));
 
-    assert_eq!(parse_cql("INCLUDE").unwrap(), Expr::literal(Literal::Bool(true)));
-    assert_eq!(parse_cql("EXCLUDE").unwrap(), Expr::literal(Literal::Bool(false)));
+    assert_eq!(
+        parse_cql("INCLUDE").unwrap(),
+        Expr::literal(Literal::Bool(true))
+    );
+    assert_eq!(
+        parse_cql("EXCLUDE").unwrap(),
+        Expr::literal(Literal::Bool(false))
+    );
 
     let ecql_ids = parse_ecql("IN ('cities.1', 'cities.42')").unwrap();
     assert_eq!(
@@ -426,7 +443,13 @@ fn ogc_filter_10_11_and_fes_20_xml_parsing() {
     </ogc:Filter>
     "#;
     let ast11 = parse_fes_xml(FilterDialect::Fes11Xml, fes11).unwrap();
-    assert!(matches!(ast11, Expr::Binary { op: BinaryOp::And, .. }));
+    assert!(matches!(
+        ast11,
+        Expr::Binary {
+            op: BinaryOp::And,
+            ..
+        }
+    ));
 
     // FES 2.0 XML with ValueReference, During + TimePeriod, ResourceId
     let fes20 = r#"

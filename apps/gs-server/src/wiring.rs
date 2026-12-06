@@ -45,9 +45,7 @@ use gs_kernel::{
 };
 use gs_migrator::DataDirMigrator;
 use gs_ogcapi::{OgcApiAppState, OgcApiConfig, StoreResolver};
-use gs_ows::{
-    OwsAppState, OwsDataProvider, OwsGlobalConfig, ServiceProviderMetadata,
-};
+use gs_ows::{OwsAppState, OwsDataProvider, OwsGlobalConfig, ServiceProviderMetadata};
 use gs_render::{
     DefaultMapRenderer, FontRegistry, IconCache, LayerDataSource, MapRenderer, RenderDataProvider,
 };
@@ -208,11 +206,7 @@ impl CatalogRepository for ReadOnlyCatalogRepo {
         Err(Self::err_read_only())
     }
 
-    async fn delete_layer_group(
-        &self,
-        _ctx: &RequestContext,
-        _id: LayerGroupId,
-    ) -> GsResult<u64> {
+    async fn delete_layer_group(&self, _ctx: &RequestContext, _id: LayerGroupId) -> GsResult<u64> {
         Err(Self::err_read_only())
     }
 
@@ -282,9 +276,7 @@ impl CatalogRepository for ReadOnlyCatalogRepo {
 /// Recursively decrypt any inline `enc:v1:...` / `enc:v2:...` secret strings in store params.
 fn decrypt_store_params_for_open(ring: &KeyRing, params: &Value) -> Value {
     match params {
-        Value::String(s)
-            if s.starts_with(ENC_V1_PREFIX) || s.starts_with(ENC_V2_PREFIX) =>
-        {
+        Value::String(s) if s.starts_with(ENC_V1_PREFIX) || s.starts_with(ENC_V2_PREFIX) => {
             match ring.decrypt(s) {
                 Ok(plain) => match String::from_utf8(plain.expose_secret().to_vec()) {
                     Ok(decoded) => Value::String(decoded),
@@ -1023,9 +1015,11 @@ pub async fn wire_integrated_runtime(
     let repo: Arc<dyn CatalogRepository> = if sqlite_pool.is_some() {
         if let Some(db_path) = config.sqlite_db_path() {
             catalog_backend_name = "sqlite".to_owned();
-            let sqlite_repo =
-                SqliteCatalogRepo::open(SqliteRepoConfig::file(&db_path), KeyRing::new(master_key.clone()))
-                    .await?;
+            let sqlite_repo = SqliteCatalogRepo::open(
+                SqliteRepoConfig::file(&db_path),
+                KeyRing::new(master_key.clone()),
+            )
+            .await?;
             let base: Arc<dyn CatalogRepository> = Arc::new(sqlite_repo);
             if config.safe_mode {
                 Arc::new(ReadOnlyCatalogRepo::new(base))

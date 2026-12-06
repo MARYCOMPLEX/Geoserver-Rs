@@ -234,7 +234,9 @@ impl StoreFactory for MbTilesStoreFactory {
         StoreFactoryDescriptor {
             type_id: store_types::MBTILES.to_owned(),
             display_name: "MBTiles 1.3".to_owned(),
-            description: "SQLite MBTiles 1.3 pre-tiled raster and vector tile source with TMS Y-flip".to_owned(),
+            description:
+                "SQLite MBTiles 1.3 pre-tiled raster and vector tile source with TMS Y-flip"
+                    .to_owned(),
             kind: StoreKind::Tile,
             capabilities: StoreCapabilities::default(),
             param_schema,
@@ -256,7 +258,9 @@ impl StoreFactory for MbTilesStoreFactory {
         self.validate_params(params)?;
         let path = extract_path_param(params, &["path", "url", "file"])
             .ok_or_else(|| GsError::missing_param("path", "missing path"))?;
-        Ok(StoreHandle::Tile(Arc::new(MbTilesSource::open(path).await?)))
+        Ok(StoreHandle::Tile(Arc::new(
+            MbTilesSource::open(path).await?,
+        )))
     }
 
     async fn test_connection(

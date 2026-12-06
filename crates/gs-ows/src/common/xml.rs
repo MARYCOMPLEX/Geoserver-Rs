@@ -112,11 +112,9 @@ pub fn parse_xml_post_envelope(
         }
     }
 
-    let operation = root_local.ok_or_else(|| {
-        GsError::InvalidParameter {
-            locator: "xml".to_owned(),
-            message: "XML POST body contains no root element".to_owned(),
-        }
+    let operation = root_local.ok_or_else(|| GsError::InvalidParameter {
+        locator: "xml".to_owned(),
+        message: "XML POST body contains no root element".to_owned(),
     })?;
 
     if !accept_versions.is_empty() {

@@ -76,7 +76,8 @@ fn three_valued_sql_logic_and_comparisons() {
     );
 
     // BETWEEN and IN with NULL
-    let e8 = parse_cql2_text("pop BETWEEN 10000000 AND 30000000 AND country IN ('CN', 'JP')").unwrap();
+    let e8 =
+        parse_cql2_text("pop BETWEEN 10000000 AND 30000000 AND country IN ('CN', 'JP')").unwrap();
     assert_eq!(
         engine.evaluate(&e8, &props, None).unwrap(),
         Literal::Bool(true)
@@ -110,7 +111,10 @@ fn arithmetic_division_by_zero_and_short_circuit_conditionals() {
     assert!(engine.evaluate(&div_zero, &props, None).is_err());
 
     let int_div = parse_cql2_text("17 div 5").unwrap();
-    assert_eq!(engine.evaluate(&int_div, &props, None).unwrap(), Literal::Int(3));
+    assert_eq!(
+        engine.evaluate(&int_div, &props, None).unwrap(),
+        Literal::Int(3)
+    );
 
     let pow_expr = parse_cql2_text("2 ^ 3 ^ 2").unwrap();
     assert_eq!(
@@ -120,10 +124,12 @@ fn arithmetic_division_by_zero_and_short_circuit_conditionals() {
 
     // Short-circuit prevents division by zero on untaken branch!
     let safe = parse_cql2_text("if_then_else(denom <> 0, 10 / denom, -1)").unwrap();
-    assert_eq!(engine.evaluate(&safe, &props, None).unwrap(), Literal::Int(-1));
+    assert_eq!(
+        engine.evaluate(&safe, &props, None).unwrap(),
+        Literal::Int(-1)
+    );
 
-    let case_safe =
-        parse_cql2_text("CASE WHEN denom = 0 THEN 0 ELSE 10 / denom END").unwrap();
+    let case_safe = parse_cql2_text("CASE WHEN denom = 0 THEN 0 ELSE 10 / denom END").unwrap();
     assert_eq!(
         engine.evaluate(&case_safe, &props, None).unwrap(),
         Literal::Int(0)
@@ -195,7 +201,8 @@ fn all_11_spatial_predicates_evaluation() {
     assert_eq!(
         engine
             .evaluate(
-                &parse_cql2_text("S_OVERLAPS(geom, POLYGON((5 5, 15 5, 15 15, 5 15, 5 5)))").unwrap(),
+                &parse_cql2_text("S_OVERLAPS(geom, POLYGON((5 5, 15 5, 15 15, 5 15, 5 5)))")
+                    .unwrap(),
                 &props,
                 Some(&square)
             )
@@ -205,7 +212,8 @@ fn all_11_spatial_predicates_evaluation() {
     assert_eq!(
         engine
             .evaluate(
-                &parse_cql2_text("S_CROSSES(geom, POLYGON((0 0, 10 0, 10 10, 0 10, 0 0)))").unwrap(),
+                &parse_cql2_text("S_CROSSES(geom, POLYGON((0 0, 10 0, 10 10, 0 10, 0 0)))")
+                    .unwrap(),
                 &props,
                 Some(&line_crossing)
             )
@@ -296,12 +304,17 @@ fn array_predicates_and_extensible_function_registry() {
 
     let mut reg = FunctionRegistry::with_builtins();
     // Register custom user function
-    reg.register("double_val", 1, Some(1), true, "custom", |args, _| {
-        match &args[0] {
+    reg.register(
+        "double_val",
+        1,
+        Some(1),
+        true,
+        "custom",
+        |args, _| match &args[0] {
             Literal::Int(i) => Ok(Literal::Int(i * 2)),
             _ => Ok(Literal::Null),
-        }
-    });
+        },
+    );
 
     let ctx = EvalContext::new(&props, None, &env).with_feature_id("cities.beijing");
 
@@ -337,20 +350,40 @@ fn array_predicates_and_extensible_function_registry() {
         Literal::Int(10_000_000)
     );
     assert_eq!(
-        evaluate_expr(&parse_cql2_text("env('missing', 'fallback')").unwrap(), &ctx, &reg).unwrap(),
+        evaluate_expr(
+            &parse_cql2_text("env('missing', 'fallback')").unwrap(),
+            &ctx,
+            &reg
+        )
+        .unwrap(),
         Literal::String("fallback".to_owned())
     );
     assert_eq!(
         evaluate_expr(&parse_cql2_text("id()").unwrap(), &ctx, &reg).unwrap(),
         Literal::String("cities.beijing".to_owned())
     );
-    assert!(evaluate_predicate(&parse_ecql("IN ('cities.beijing', 'cities.shanghai')").unwrap(), &ctx, &reg).unwrap());
+    assert!(evaluate_predicate(
+        &parse_ecql("IN ('cities.beijing', 'cities.shanghai')").unwrap(),
+        &ctx,
+        &reg
+    )
+    .unwrap());
     assert_eq!(
-        evaluate_expr(&parse_cql2_text("upper(substring(name, 1, 3))").unwrap(), &ctx, &reg).unwrap(),
+        evaluate_expr(
+            &parse_cql2_text("upper(substring(name, 1, 3))").unwrap(),
+            &ctx,
+            &reg
+        )
+        .unwrap(),
         Literal::String("BEI".to_owned())
     );
     assert_eq!(
-        evaluate_expr(&parse_cql2_text("year(ts) * 100 + month(ts)").unwrap(), &ctx, &reg).unwrap(),
+        evaluate_expr(
+            &parse_cql2_text("year(ts) * 100 + month(ts)").unwrap(),
+            &ctx,
+            &reg
+        )
+        .unwrap(),
         Literal::Int(202506)
     );
     assert_eq!(
@@ -364,7 +397,8 @@ fn array_predicates_and_extensible_function_registry() {
     );
     assert_eq!(
         evaluate_expr(
-            &parse_cql2_text("recode(country, 'CN', '#ff0000', 'US', '#0000ff', '#cccccc')").unwrap(),
+            &parse_cql2_text("recode(country, 'CN', '#ff0000', 'US', '#0000ff', '#cccccc')")
+                .unwrap(),
             &ctx,
             &reg
         )
@@ -398,14 +432,18 @@ fn array_predicates_and_extensible_function_registry() {
 #[test]
 fn constant_folding_and_property_mapper() {
     // Deterministic expressions fold completely; boolean absorption eliminates dead branches
-    let expr = parse_cql2_text("NOT (NOT (pop > (100 + 200 * 3))) AND (TRUE OR lower('A') = 'b')").unwrap();
+    let expr = parse_cql2_text("NOT (NOT (pop > (100 + 200 * 3))) AND (TRUE OR lower('A') = 'b')")
+        .unwrap();
     let folded = simplify(&expr);
     assert_eq!(folded, parse_cql2_text("pop > 700").unwrap());
 
     // env() and now() MUST NOT be folded!
     let dynamic = parse_cql2_text("pop > env('threshold', 100) AND TRUE").unwrap();
     let folded_dyn = simplify(&dynamic);
-    assert_eq!(folded_dyn, parse_cql2_text("pop > env('threshold', 100)").unwrap());
+    assert_eq!(
+        folded_dyn,
+        parse_cql2_text("pop > env('threshold', 100)").unwrap()
+    );
 
     // PropertyMapper: renames, hidden attribute blocking, allowlist, default geometry alias
     let mut allowed_cols = BTreeMap::new();
@@ -415,7 +453,8 @@ fn constant_folding_and_property_mapper() {
         .hide_property("secret_ssn")
         .with_default_geometry("wkb_geom");
 
-    let q = parse_cql2_text("display_name = 'Beijing' AND S_INTERSECTS(the_geom, POINT(116 39))").unwrap();
+    let q = parse_cql2_text("display_name = 'Beijing' AND S_INTERSECTS(the_geom, POINT(116 39))")
+        .unwrap();
     let mapped = mapper.map_expr(&q).unwrap();
     let props = mapped.referenced_properties();
     assert!(props.contains("city_name_raw"));

@@ -179,8 +179,7 @@ pub fn parse_maplibre_with_scale_config(
                 rich_syms.push(RichSymbolizer::Point(pt));
             }
             "symbol" => {
-                let (pt_opt, txt_opt) =
-                    parse_symbol_layer(paint, layout, &layer_path, &mut report);
+                let (pt_opt, txt_opt) = parse_symbol_layer(paint, layout, &layer_path, &mut report);
                 if let Some(pt) = pt_opt {
                     rich_syms.push(RichSymbolizer::Point(pt));
                 }
@@ -576,34 +575,32 @@ fn parse_circle_layer(
         .and_then(Value::as_f64)
         .map_or(1.0, |v| (v as f32).clamp(0.0, 1.0));
 
-    let stroke = paint
-        .and_then(|p| p.get("circle-stroke-color"))
-        .map(|v| {
-            let expr = parse_maplibre_expr(v, &format!("{path}/paint/circle-stroke-color"), report);
-            let sc = expr
-                .static_fallback()
-                .and_then(|sv| sv.as_color())
-                .unwrap_or(RgbaColor::WHITE);
-            let sw = paint
-                .and_then(|p| p.get("circle-stroke-width"))
-                .and_then(Value::as_f64)
-                .unwrap_or(1.0) as f32;
-            let so = paint
-                .and_then(|p| p.get("circle-stroke-opacity"))
-                .and_then(Value::as_f64)
-                .map_or(1.0, |n| (n as f32).clamp(0.0, 1.0));
-            StrokeSpec {
-                color: sc,
-                color_expr: if matches!(expr, StyleExpr::Literal(_)) {
-                    None
-                } else {
-                    Some(expr)
-                },
-                width: sw.max(0.0),
-                opacity: so,
-                ..StrokeSpec::default()
-            }
-        });
+    let stroke = paint.and_then(|p| p.get("circle-stroke-color")).map(|v| {
+        let expr = parse_maplibre_expr(v, &format!("{path}/paint/circle-stroke-color"), report);
+        let sc = expr
+            .static_fallback()
+            .and_then(|sv| sv.as_color())
+            .unwrap_or(RgbaColor::WHITE);
+        let sw = paint
+            .and_then(|p| p.get("circle-stroke-width"))
+            .and_then(Value::as_f64)
+            .unwrap_or(1.0) as f32;
+        let so = paint
+            .and_then(|p| p.get("circle-stroke-opacity"))
+            .and_then(Value::as_f64)
+            .map_or(1.0, |n| (n as f32).clamp(0.0, 1.0));
+        StrokeSpec {
+            color: sc,
+            color_expr: if matches!(expr, StyleExpr::Literal(_)) {
+                None
+            } else {
+                Some(expr)
+            },
+            width: sw.max(0.0),
+            opacity: so,
+            ..StrokeSpec::default()
+        }
+    });
 
     GraphicSpec {
         mark: MarkKind::WellKnown(WellKnownMark::Circle),
@@ -969,9 +966,9 @@ fn parse_fill_extrusion_layer(
             opacity_expr: None,
             graphic_fill: None,
         },
-        height: paint
-            .and_then(|p| p.get("fill-extrusion-height"))
-            .map(|v| parse_maplibre_expr(v, &format!("{path}/paint/fill-extrusion-height"), report)),
+        height: paint.and_then(|p| p.get("fill-extrusion-height")).map(|v| {
+            parse_maplibre_expr(v, &format!("{path}/paint/fill-extrusion-height"), report)
+        }),
         base: paint
             .and_then(|p| p.get("fill-extrusion-base"))
             .map(|v| parse_maplibre_expr(v, &format!("{path}/paint/fill-extrusion-base"), report)),

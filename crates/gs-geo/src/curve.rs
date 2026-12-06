@@ -194,8 +194,14 @@ pub fn linearize_arc(
         let cy = 0.5 * (p0.y + p1.y);
         let radius = 0.5 * dist_01;
         let a0 = (p0.y - cy).atan2(p0.x - cx);
-        let steps = compute_step_count(TAU, radius, max_angle_step, options.max_chord_error, max_segs)
-            .max(4);
+        let steps = compute_step_count(
+            TAU,
+            radius,
+            max_angle_step,
+            options.max_chord_error,
+            max_segs,
+        )
+        .max(4);
         for k in 1..steps {
             let theta = a0 + TAU * (k as f64 / steps as f64);
             push_dedup(
@@ -398,15 +404,15 @@ pub fn linearize_curved_geometry(
     options: LinearizationOptions,
 ) -> GsResult<GeoTypesGeometry<f64>> {
     match curved {
-        CurvedGeometry::CircularString(cs) => {
-            Ok(GeoTypesGeometry::LineString(linearize_circular_string(cs, options)?))
-        }
-        CurvedGeometry::CompoundCurve(cc) => {
-            Ok(GeoTypesGeometry::LineString(linearize_compound_curve(cc, options)?))
-        }
-        CurvedGeometry::CurvePolygon(cp) => {
-            Ok(GeoTypesGeometry::Polygon(linearize_curve_polygon(cp, options)?))
-        }
+        CurvedGeometry::CircularString(cs) => Ok(GeoTypesGeometry::LineString(
+            linearize_circular_string(cs, options)?,
+        )),
+        CurvedGeometry::CompoundCurve(cc) => Ok(GeoTypesGeometry::LineString(
+            linearize_compound_curve(cc, options)?,
+        )),
+        CurvedGeometry::CurvePolygon(cp) => Ok(GeoTypesGeometry::Polygon(linearize_curve_polygon(
+            cp, options,
+        )?)),
         CurvedGeometry::MultiCurve(mc) => {
             let mut lines = Vec::with_capacity(mc.curves.len());
             for c in &mc.curves {
@@ -442,7 +448,10 @@ pub fn parse_curved_wkt(input: &str) -> GsResult<CurvedGeometry> {
     if !parser.is_eof() {
         return Err(GsError::invalid_param(
             "wkt",
-            format!("unexpected trailing tokens in curved WKT at pos {}", parser.pos),
+            format!(
+                "unexpected trailing tokens in curved WKT at pos {}",
+                parser.pos
+            ),
         ));
     }
     Ok(geom)
@@ -490,7 +499,10 @@ impl<'a> CurveWktParser<'a> {
             }
             other => Err(GsError::invalid_param(
                 "wkt",
-                format!("expected '{expected}' at byte {}, found {other:?}", self.pos),
+                format!(
+                    "expected '{expected}' at byte {}, found {other:?}",
+                    self.pos
+                ),
             )),
         }
     }
@@ -637,7 +649,9 @@ impl<'a> CurveWktParser<'a> {
                 if self.consume_empty() {
                     Ok(CurveComponent::Linear(LineString::new(Vec::new())))
                 } else {
-                    Ok(CurveComponent::Linear(LineString::new(self.read_coord_seq()?)))
+                    Ok(CurveComponent::Linear(LineString::new(
+                        self.read_coord_seq()?,
+                    )))
                 }
             }
             "CIRCULARSTRING" | "CIRCULARSTRINGZ" | "CIRCULARSTRINGM" | "CIRCULARSTRINGZM" => {
@@ -712,21 +726,15 @@ impl<'a> CurveWktParser<'a> {
     fn parse_geometry(&mut self) -> GsResult<CurvedGeometry> {
         let kw = self.read_word();
         match kw.as_str() {
-            "CIRCULARSTRING" | "CIRCULARSTRINGZ" | "CIRCULARSTRINGM" | "CIRCULARSTRINGZM" => {
-                Ok(CurvedGeometry::CircularString(
-                    self.parse_circular_string_body()?,
-                ))
-            }
-            "COMPOUNDCURVE" | "COMPOUNDCURVEZ" | "COMPOUNDCURVEM" | "COMPOUNDCURVEZM" => {
-                Ok(CurvedGeometry::CompoundCurve(
-                    self.parse_compound_curve_body()?,
-                ))
-            }
-            "CURVEPOLYGON" | "CURVEPOLYGONZ" | "CURVEPOLYGONM" | "CURVEPOLYGONZM" => {
-                Ok(CurvedGeometry::CurvePolygon(
-                    self.parse_curve_polygon_body()?,
-                ))
-            }
+            "CIRCULARSTRING" | "CIRCULARSTRINGZ" | "CIRCULARSTRINGM" | "CIRCULARSTRINGZM" => Ok(
+                CurvedGeometry::CircularString(self.parse_circular_string_body()?),
+            ),
+            "COMPOUNDCURVE" | "COMPOUNDCURVEZ" | "COMPOUNDCURVEM" | "COMPOUNDCURVEZM" => Ok(
+                CurvedGeometry::CompoundCurve(self.parse_compound_curve_body()?),
+            ),
+            "CURVEPOLYGON" | "CURVEPOLYGONZ" | "CURVEPOLYGONM" | "CURVEPOLYGONZM" => Ok(
+                CurvedGeometry::CurvePolygon(self.parse_curve_polygon_body()?),
+            ),
             "MULTICURVE" | "MULTICURVEZ" | "MULTICURVEM" | "MULTICURVEZM" => {
                 self.consume_optional_dim_modifier();
                 if self.consume_empty() {

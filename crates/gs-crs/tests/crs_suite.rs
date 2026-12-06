@@ -141,7 +141,11 @@ fn embedded_registry_contains_china_systems_and_all_120_utm_zones() {
             y: 4_920_000.0,
         })
         .unwrap();
-    assert!(wgs.x > -104.5 && wgs.x < -103.0, "unexpected lon: {}", wgs.x);
+    assert!(
+        wgs.x > -104.5 && wgs.x < -103.0,
+        "unexpected lon: {}",
+        wgs.x
+    );
     assert!(wgs.y > 44.0 && wgs.y < 45.0, "unexpected lat: {}", wgs.y);
     let to_3857 = reg
         .get_proj_transform(&CrsRef::epsg(26713), &CrsRef::epsg(3857))
@@ -182,11 +186,36 @@ fn registry_gzip_compression_roundtrip() {
 #[test]
 fn parses_all_ogc_crs_identifier_formats() {
     let cases = [
-        ("EPSG:4326", CrsRef::epsg(4326), CrsIdentifierFormat::AuthorityCode, None),
-        ("epsg:3857", CrsRef::epsg(3857), CrsIdentifierFormat::AuthorityCode, None),
-        ("CRS:84", CrsRef::crs84(), CrsIdentifierFormat::AuthorityCode, None),
-        ("OGC:CRS84", CrsRef::crs84(), CrsIdentifierFormat::AuthorityCode, None),
-        ("CRS84", CrsRef::crs84(), CrsIdentifierFormat::AuthorityCode, None),
+        (
+            "EPSG:4326",
+            CrsRef::epsg(4326),
+            CrsIdentifierFormat::AuthorityCode,
+            None,
+        ),
+        (
+            "epsg:3857",
+            CrsRef::epsg(3857),
+            CrsIdentifierFormat::AuthorityCode,
+            None,
+        ),
+        (
+            "CRS:84",
+            CrsRef::crs84(),
+            CrsIdentifierFormat::AuthorityCode,
+            None,
+        ),
+        (
+            "OGC:CRS84",
+            CrsRef::crs84(),
+            CrsIdentifierFormat::AuthorityCode,
+            None,
+        ),
+        (
+            "CRS84",
+            CrsRef::crs84(),
+            CrsIdentifierFormat::AuthorityCode,
+            None,
+        ),
         (
             "urn:ogc:def:crs:EPSG::4326",
             CrsRef::epsg(4326),
@@ -232,8 +261,8 @@ fn parses_all_ogc_crs_identifier_formats() {
     ];
 
     for (raw, expected_crs, expected_fmt, expected_ver) in cases {
-        let parsed = CrsRef::parse_detailed(raw)
-            .unwrap_or_else(|e| panic!("failed to parse '{raw}': {e}"));
+        let parsed =
+            CrsRef::parse_detailed(raw).unwrap_or_else(|e| panic!("failed to parse '{raw}': {e}"));
         assert_eq!(parsed.crs, expected_crs, "mismatch for '{raw}'");
         assert_eq!(parsed.format, expected_fmt, "format mismatch for '{raw}'");
         assert_eq!(
@@ -281,7 +310,8 @@ fn protocol_axis_order_rules_matrix() {
     let p_4326_urn = CrsRef::parse_detailed("urn:ogc:def:crs:EPSG::4326").unwrap();
     let p_4326_uri = CrsRef::parse_detailed("http://www.opengis.net/def/crs/EPSG/0/4326").unwrap();
     let p_crs84_code = CrsRef::parse_detailed("CRS:84").unwrap();
-    let p_crs84_uri = CrsRef::parse_detailed("http://www.opengis.net/def/crs/OGC/1.3/CRS84").unwrap();
+    let p_crs84_uri =
+        CrsRef::parse_detailed("http://www.opengis.net/def/crs/OGC/1.3/CRS84").unwrap();
     let p_3857 = CrsRef::parse_detailed("EPSG:3857").unwrap();
     let p_4527 = CrsRef::parse_detailed("EPSG:4527").unwrap();
 
@@ -295,31 +325,82 @@ fn protocol_axis_order_rules_matrix() {
     assert_eq!(ord_4527, AxisOrder::Ne);
 
     // WMS 1.1.1: ALWAYS East-North
-    assert_eq!(rules.resolve(OgcProtocol::Wms111, &p_4326_code, ord_4326), AxisOrder::En);
-    assert_eq!(rules.resolve(OgcProtocol::Wms111, &p_4527, ord_4527), AxisOrder::En);
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wms111, &p_4326_code, ord_4326),
+        AxisOrder::En
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wms111, &p_4527, ord_4527),
+        AxisOrder::En
+    );
 
     // WMS 1.3.0: Honors authority order (4326=NE, 4527=NE, CRS:84=EN, 3857=EN)
-    assert_eq!(rules.resolve(OgcProtocol::Wms130, &p_4326_code, ord_4326), AxisOrder::Ne);
-    assert_eq!(rules.resolve(OgcProtocol::Wms130, &p_4527, ord_4527), AxisOrder::Ne);
-    assert_eq!(rules.resolve(OgcProtocol::Wms130, &p_crs84_code, ord_crs84), AxisOrder::En);
-    assert_eq!(rules.resolve(OgcProtocol::Wms130, &p_3857, ord_3857), AxisOrder::En);
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wms130, &p_4326_code, ord_4326),
+        AxisOrder::Ne
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wms130, &p_4527, ord_4527),
+        AxisOrder::Ne
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wms130, &p_crs84_code, ord_crs84),
+        AxisOrder::En
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wms130, &p_3857, ord_3857),
+        AxisOrder::En
+    );
 
     // WFS 1.1.0: EPSG:4326 shorthand -> EN, URN/HTTP URI -> NE
-    assert_eq!(rules.resolve(OgcProtocol::Wfs110, &p_4326_code, ord_4326), AxisOrder::En);
-    assert_eq!(rules.resolve(OgcProtocol::Wfs110, &p_4326_urn, ord_4326), AxisOrder::Ne);
-    assert_eq!(rules.resolve(OgcProtocol::Wfs110, &p_4326_uri, ord_4326), AxisOrder::Ne);
-    assert_eq!(rules.resolve(OgcProtocol::Wfs110, &p_crs84_uri, ord_crs84), AxisOrder::En);
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wfs110, &p_4326_code, ord_4326),
+        AxisOrder::En
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wfs110, &p_4326_urn, ord_4326),
+        AxisOrder::Ne
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wfs110, &p_4326_uri, ord_4326),
+        AxisOrder::Ne
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wfs110, &p_crs84_uri, ord_crs84),
+        AxisOrder::En
+    );
 
     // WFS 2.0.0: Interop vs Strict policy
-    assert_eq!(rules.resolve(OgcProtocol::Wfs200, &p_4326_code, ord_4326), AxisOrder::En);
-    assert_eq!(rules.resolve(OgcProtocol::Wfs200, &p_4326_urn, ord_4326), AxisOrder::Ne);
-    assert_eq!(rules.resolve(OgcProtocol::Wfs200, &p_4326_uri, ord_4326), AxisOrder::Ne);
-    assert_eq!(strict.resolve(OgcProtocol::Wfs200, &p_4326_code, ord_4326), AxisOrder::Ne);
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wfs200, &p_4326_code, ord_4326),
+        AxisOrder::En
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wfs200, &p_4326_urn, ord_4326),
+        AxisOrder::Ne
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wfs200, &p_4326_uri, ord_4326),
+        AxisOrder::Ne
+    );
+    assert_eq!(
+        strict.resolve(OgcProtocol::Wfs200, &p_4326_code, ord_4326),
+        AxisOrder::Ne
+    );
 
     // WCS 2.0 & OGC API: honor authority axis order
-    assert_eq!(rules.resolve(OgcProtocol::Wcs20, &p_4326_uri, ord_4326), AxisOrder::Ne);
-    assert_eq!(rules.resolve(OgcProtocol::OgcApi, &p_crs84_uri, ord_crs84), AxisOrder::En);
-    assert_eq!(rules.resolve(OgcProtocol::OgcApi, &p_4326_uri, ord_4326), AxisOrder::Ne);
+    assert_eq!(
+        rules.resolve(OgcProtocol::Wcs20, &p_4326_uri, ord_4326),
+        AxisOrder::Ne
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::OgcApi, &p_crs84_uri, ord_crs84),
+        AxisOrder::En
+    );
+    assert_eq!(
+        rules.resolve(OgcProtocol::OgcApi, &p_4326_uri, ord_4326),
+        AxisOrder::Ne
+    );
 }
 
 #[test]
@@ -342,7 +423,12 @@ fn axis_aware_wms130_bbox_and_geometry_flip() {
 
     // Geometry swap round-trip
     let poly = Geometry::Polygon(Polygon::new(
-        LineString::from(vec![(116.0, 39.0), (117.0, 39.0), (117.0, 40.0), (116.0, 39.0)]),
+        LineString::from(vec![
+            (116.0, 39.0),
+            (117.0, 39.0),
+            (117.0, 40.0),
+            (116.0, 39.0),
+        ]),
         vec![],
     ));
     assert_eq!(swap_geometry(&swap_geometry(&poly)), poly);
@@ -364,17 +450,16 @@ fn exact_analytical_wgs84_web_mercator_precision() {
 
     let test_points: [(f64, f64); 6] = [
         (0.0, 0.0),
-        (116.391_275_7, 39.906_217),  // Beijing
-        (-0.127_6, 51.507_2),         // London
-        (151.209_3, -33.868_8),       // Sydney
-        (-74.006_0, 40.712_8),        // New York
-        (179.5, -84.0),               // Near corner
+        (116.391_275_7, 39.906_217), // Beijing
+        (-0.127_6, 51.507_2),        // London
+        (151.209_3, -33.868_8),      // Sydney
+        (-74.006_0, 40.712_8),       // New York
+        (179.5, -84.0),              // Near corner
     ];
 
     for (lon, lat) in test_points {
         let expected_x = WGS84_SEMI_MAJOR_M * lon.to_radians();
-        let expected_y =
-            WGS84_SEMI_MAJOR_M * ((PI / 4.0) + lat.to_radians() / 2.0).tan().ln();
+        let expected_y = WGS84_SEMI_MAJOR_M * ((PI / 4.0) + lat.to_radians() / 2.0).tan().ln();
 
         let p = fwd.transform_coord(Coord { x: lon, y: lat }).unwrap();
         assert!(
@@ -517,7 +602,8 @@ fn parses_esri_prj_and_ogc_wkt1_and_wkt2() {
     let esri_cgcs = r#"PROJCS["CGCS2000_3_Degree_GK_Zone_39",GEOGCS["GCS_China_Geodetic_Coordinate_System_2000",DATUM["D_China_2000",SPHEROID["CGCS2000",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Gauss_Kruger"],PARAMETER["False_Easting",39500000.0],PARAMETER["False_Northing",0.0],PARAMETER["Central_Meridian",117.0],PARAMETER["Scale_Factor",1.0],PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]"#;
     let p_cgcs = parse_wkt_to_definition(esri_cgcs, Some(CrsRef::epsg(4527))).unwrap();
     let reg = OfflineCrsRegistry::new();
-    let tf_parsed = ProjTransform::try_new(reg.lookup(&CrsRef::epsg(4490)).unwrap(), p_cgcs).unwrap();
+    let tf_parsed =
+        ProjTransform::try_new(reg.lookup(&CrsRef::epsg(4490)).unwrap(), p_cgcs).unwrap();
     let tf_reg = reg
         .get_proj_transform(&CrsRef::epsg(4490), &CrsRef::epsg(4527))
         .unwrap();
@@ -535,7 +621,8 @@ fn parses_esri_prj_and_ogc_wkt1_and_wkt2() {
     // +x_0 should be ~304800.6096 m, NOT 1000000 m
     let tf_usft = ProjTransform::try_new(
         reg.lookup(&CrsRef::epsg(4269)).unwrap(),
-        p_ft.into_definition(Some(CrsRef::new("USER", "USFT"))).unwrap(),
+        p_ft.into_definition(Some(CrsRef::new("USER", "USFT")))
+            .unwrap(),
     )
     .unwrap();
     let origin = tf_usft
@@ -995,7 +1082,8 @@ fn domain_validity_and_coordinate_rounding_and_scale_denominator() {
         DomainCheckResult::WithinDomain
     ));
     assert!(apply_domain_policy_wgs84(&bng, beijing, OutOfBoundsPolicy::Reject).is_err());
-    let clamped = apply_domain_policy_wgs84(&bng, beijing, OutOfBoundsPolicy::ClampToDomain).unwrap();
+    let clamped =
+        apply_domain_policy_wgs84(&bng, beijing, OutOfBoundsPolicy::ClampToDomain).unwrap();
     assert_eq!(
         check_wgs84_coord_in_domain(&bng, clamped),
         DomainCheckResult::WithinDomain
@@ -1005,8 +1093,17 @@ fn domain_validity_and_coordinate_rounding_and_scale_denominator() {
     assert_eq!(round_f64(-0.000_000_1, 3), 0.0);
     assert!(round_f64(-0.000_000_1, 3).is_sign_positive());
     assert_eq!(
-        round_coord(Coord { x: 116.391_275_7, y: 39.906_217_9 }, 4),
-        Coord { x: 116.3913, y: 39.9062 }
+        round_coord(
+            Coord {
+                x: 116.391_275_7,
+                y: 39.906_217_9
+            },
+            4
+        ),
+        Coord {
+            x: 116.3913,
+            y: 39.9062
+        }
     );
     let prec = CoordPrecision::default_for_unit(CrsUnit::Metre);
     assert_eq!(prec.decimals, 3);
@@ -1016,7 +1113,10 @@ fn domain_validity_and_coordinate_rounding_and_scale_denominator() {
     assert_eq!(rgeom, Geometry::Point(Point::new(1.23, 7.89)));
 
     // Unit conversion & OGC Scale Denominator (`CRS-16`, B5)
-    assert!((convert_linear_units(1.0, CrsUnit::Foot, CrsUnit::Metre).unwrap() - METERS_PER_FOOT).abs() < 1e-12);
+    assert!(
+        (convert_linear_units(1.0, CrsUnit::Foot, CrsUnit::Metre).unwrap() - METERS_PER_FOOT).abs()
+            < 1e-12
+    );
     assert!(
         (convert_linear_units(1.0, CrsUnit::UsSurveyFoot, CrsUnit::Metre).unwrap()
             - METERS_PER_US_SURVEY_FOOT)
@@ -1047,7 +1147,8 @@ fn domain_validity_and_coordinate_rounding_and_scale_denominator() {
     let box_1km = BBox2D::new(0.0, 0.0, 1000.0, 1000.0).unwrap();
     let s_ogc = scale_denominator_ogc(box_1km, 1000, 1000, CrsUnit::Metre, None, None).unwrap();
     assert!((s_ogc - (1.0 / 0.00028)).abs() < 1e-6);
-    let s_96 = scale_denominator_ogc(box_1km, 1000, 1000, CrsUnit::Metre, Some(96.0), None).unwrap();
+    let s_96 =
+        scale_denominator_ogc(box_1km, 1000, 1000, CrsUnit::Metre, Some(96.0), None).unwrap();
     assert!((s_96 - (1.0 / (0.0254 / 96.0))).abs() < 1e-6);
 
     // Geographic degree viewport scale denominator is smaller at 60°N than at equator
@@ -1095,8 +1196,14 @@ fn explicitly_rejects_vertical_datum_3d_and_compound_crs() {
     // Known 3D geographic, geocentric, vertical datum, and compound EPSG codes
     for code in [4979, 4978, 4480, 4479, 5773, 3855, 5703, 5737, 7405, 9518] {
         let crs = CrsRef::epsg(code);
-        assert!(validate_2d_crs_ref(&crs).is_err(), "expected 2D guard to reject EPSG:{code}");
-        assert!(reg.lookup(&crs).is_err(), "lookup must reject vertical/3D EPSG:{code}");
+        assert!(
+            validate_2d_crs_ref(&crs).is_err(),
+            "expected 2D guard to reject EPSG:{code}"
+        );
+        assert!(
+            reg.lookup(&crs).is_err(),
+            "lookup must reject vertical/3D EPSG:{code}"
+        );
         let err = reg
             .transform(&wgs84, &crs)
             .err()
@@ -1159,7 +1266,9 @@ fn wkt2_boundcrs_coordinate_frame_and_grad_primem() {
     let cf_wkt2 = r#"BOUNDCRS[SOURCECRS[GEOGCRS["Test Local",DATUM["Local",ELLIPSOID["Krassowsky 1940",6378245,298.3,LENGTHUNIT["metre",1]]],CS[ellipsoidal,2],AXIS["lat",north,ORDER[1]],AXIS["lon",east,ORDER[2]]]],TARGETCRS[GEOGCRS["WGS 84",DATUM["WGS 84",ELLIPSOID["WGS 84",6378137,298.257223563]],CS[ellipsoidal,2]]],ABRIDGEDTRANSFORMATION["To WGS84",METHOD["Coordinate Frame rotation (geog2D domain)"],PARAMETER["X-axis translation",-24,LENGTHUNIT["metre",1]],PARAMETER["Y-axis translation",123,LENGTHUNIT["metre",1]],PARAMETER["Z-axis translation",94,LENGTHUNIT["metre",1]],PARAMETER["X-axis rotation",0.02,ANGLEUNIT["arc-second",0.00000484813681109536]],PARAMETER["Y-axis rotation",-0.25,ANGLEUNIT["arc-second",0.00000484813681109536]],PARAMETER["Z-axis rotation",-0.13,ANGLEUNIT["arc-second",0.00000484813681109536]],PARAMETER["Scale difference",1.1,SCALEUNIT["parts per million",0.000001]]]]"#;
     let parsed = parse_wkt(cf_wkt2).unwrap();
     assert!(
-        parsed.proj4.contains("+towgs84=-24,123,94,-0.02,0.25,0.13,1.1"),
+        parsed
+            .proj4
+            .contains("+towgs84=-24,123,94,-0.02,0.25,0.13,1.1"),
         "expected negated rotation signs in PROJ4, got: {}",
         parsed.proj4
     );
@@ -1176,7 +1285,9 @@ fn wkt2_boundcrs_coordinate_frame_and_grad_primem() {
 
 #[test]
 fn batch_transform_coords_and_all_geometry_variants() {
-    use geo_types::{GeometryCollection, Line, MultiLineString, MultiPoint, MultiPolygon, Triangle};
+    use geo_types::{
+        GeometryCollection, Line, MultiLineString, MultiPoint, MultiPolygon, Triangle,
+    };
 
     let reg = OfflineCrsRegistry::new();
     let fwd = reg
@@ -1189,7 +1300,10 @@ fn batch_transform_coords_and_all_geometry_variants() {
     // Batch in-place transform + round-trip
     let orig = vec![
         Coord { x: 116.4, y: 39.9 },
-        Coord { x: 121.47, y: 31.23 },
+        Coord {
+            x: 121.47,
+            y: 31.23,
+        },
         Coord { x: -0.12, y: 51.5 },
     ];
     let mut pts = orig.clone();
@@ -1204,8 +1318,16 @@ fn batch_transform_coords_and_all_geometry_variants() {
         .get_proj_transform(&CrsRef::epsg(4326), &CrsRef::crs84())
         .unwrap();
     assert!(id.is_identity());
-    assert!(id.transform_coord(Coord { x: f64::NAN, y: 0.0 }).is_err());
-    let mut bad_batch = vec![Coord { x: f64::INFINITY, y: 0.0 }];
+    assert!(id
+        .transform_coord(Coord {
+            x: f64::NAN,
+            y: 0.0
+        })
+        .is_err());
+    let mut bad_batch = vec![Coord {
+        x: f64::INFINITY,
+        y: 0.0,
+    }];
     assert!(id.transform_coords_in_place(&mut bad_batch).is_err());
 
     // All Geometry<f64> variants round-trip
@@ -1227,11 +1349,20 @@ fn batch_transform_coords_and_all_geometry_variants() {
 
     let collection = Geometry::GeometryCollection(GeometryCollection::new_from(vec![
         Geometry::Point(Point::new(116.4, 39.9)),
-        Geometry::Line(Line::new(Coord { x: 116.0, y: 39.0 }, Coord { x: 117.0, y: 40.0 })),
+        Geometry::Line(Line::new(
+            Coord { x: 116.0, y: 39.0 },
+            Coord { x: 117.0, y: 40.0 },
+        )),
         Geometry::LineString(outer),
         Geometry::Polygon(poly.clone()),
-        Geometry::MultiPoint(MultiPoint::new(vec![Point::new(116.1, 39.1), Point::new(116.2, 39.2)])),
-        Geometry::MultiLineString(MultiLineString::new(vec![LineString::from(vec![(116.0, 39.0), (116.5, 39.5)])])),
+        Geometry::MultiPoint(MultiPoint::new(vec![
+            Point::new(116.1, 39.1),
+            Point::new(116.2, 39.2),
+        ])),
+        Geometry::MultiLineString(MultiLineString::new(vec![LineString::from(vec![
+            (116.0, 39.0),
+            (116.5, 39.5),
+        ])])),
         Geometry::MultiPolygon(MultiPolygon::new(vec![poly])),
         Geometry::Triangle(Triangle::new(
             Coord { x: 116.0, y: 39.0 },
@@ -1283,7 +1414,10 @@ fn proj_reference_batch_accuracy_regression() {
     let p27700 = reg
         .transform(&wgs84, &CrsRef::epsg(27700))
         .unwrap()
-        .transform_coord(Coord { x: -0.001_475, y: 51.477_811 })
+        .transform_coord(Coord {
+            x: -0.001_475,
+            y: 51.477_811,
+        })
         .unwrap();
     assert!(
         (p27700.x - 538_885.0).abs() < 15.0 && (p27700.y - 177_328.0).abs() < 15.0,

@@ -133,9 +133,10 @@ impl IntoResponse for OgcApiError {
             problem.title = reason.to_owned();
         }
         // Include OGC API exception `description` extension alongside RFC 7807 `detail`.
-        problem
-            .extensions
-            .insert("description".to_owned(), serde_json::Value::String(problem.detail.clone()));
+        problem.extensions.insert(
+            "description".to_owned(),
+            serde_json::Value::String(problem.detail.clone()),
+        );
 
         let body = serde_json::to_vec(&problem).unwrap_or_else(|_| {
             br#"{"type":"about:blank","title":"Internal Server Error","status":500,"detail":"serialization failure"}"#.to_vec()

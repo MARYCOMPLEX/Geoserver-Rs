@@ -268,9 +268,16 @@ fn cli_parses_all_required_subcommands_and_flags() {
 
     // crs lookup
     assert!(matches!(
-        Cli::try_parse_from(["geoserver-rs", "crs", "lookup", "CGCS2000", "--format", "json"])
-            .unwrap()
-            .command,
+        Cli::try_parse_from([
+            "geoserver-rs",
+            "crs",
+            "lookup",
+            "CGCS2000",
+            "--format",
+            "json"
+        ])
+        .unwrap()
+        .command,
         Commands::Crs {
             action: CrsCommand::Lookup { .. }
         }
@@ -552,13 +559,12 @@ fn lockfile_enforces_exclusivity_and_recovers_stale_lock() {
 
 #[test]
 fn stdin_token_parser_supports_plain_and_json_and_rejects_weak_tokens() {
-    let plain = read_session_token_from_reader(Cursor::new(
-        "0123456789abcdef0123456789abcdef\n",
-    ))
-    .unwrap();
+    let plain =
+        read_session_token_from_reader(Cursor::new("0123456789abcdef0123456789abcdef\n")).unwrap();
     assert_eq!(plain.expose_secret(), "0123456789abcdef0123456789abcdef");
 
-    let json_tok = parse_session_token_line(r#"{"token":"fedcba9876543210fedcba9876543210"}"#).unwrap();
+    let json_tok =
+        parse_session_token_line(r#"{"token":"fedcba9876543210fedcba9876543210"}"#).unwrap();
     assert_eq!(json_tok.expose_secret(), "fedcba9876543210fedcba9876543210");
 
     assert!(parse_session_token_line("").is_err());
@@ -830,10 +836,12 @@ fn host_and_origin_validators_enforce_b3_rules() {
 
     // Origin checks on management API
     assert!(validate_admin_origin_header(None, Some("127.0.0.1:8080"), &desktop).is_ok());
-    assert!(
-        validate_admin_origin_header(Some("http://127.0.0.1:8080"), Some("127.0.0.1:8080"), &desktop)
-            .is_ok()
-    );
+    assert!(validate_admin_origin_header(
+        Some("http://127.0.0.1:8080"),
+        Some("127.0.0.1:8080"),
+        &desktop
+    )
+    .is_ok());
     assert!(validate_admin_origin_header(
         Some("tauri://localhost"),
         Some("127.0.0.1:8080"),
@@ -846,13 +854,13 @@ fn host_and_origin_validators_enforce_b3_rules() {
         &desktop
     )
     .is_ok());
-    assert!(
-        validate_admin_origin_header(Some("https://attacker.org"), Some("127.0.0.1:8080"), &desktop)
-            .is_err()
-    );
-    assert!(
-        validate_admin_origin_header(Some("null"), Some("127.0.0.1:8080"), &desktop).is_err()
-    );
+    assert!(validate_admin_origin_header(
+        Some("https://attacker.org"),
+        Some("127.0.0.1:8080"),
+        &desktop
+    )
+    .is_err());
+    assert!(validate_admin_origin_header(Some("null"), Some("127.0.0.1:8080"), &desktop).is_err());
 }
 
 #[tokio::test]
@@ -1005,7 +1013,9 @@ fn secret_redaction_masks_urls_headers_and_query_params() {
     assert!(clean.contains("layers=roads"));
     assert!(clean.contains("[REDACTED]"));
 
-    let uri: http::Uri = "/geoserver/wms?SERVICE=WMS&authkey=leakme&token=abc".parse().unwrap();
+    let uri: http::Uri = "/geoserver/wms?SERVICE=WMS&authkey=leakme&token=abc"
+        .parse()
+        .unwrap();
     let redacted_uri = redact_uri(&uri);
     assert!(!redacted_uri.contains("leakme"));
     assert!(!redacted_uri.contains("abc"));
@@ -1064,7 +1074,11 @@ fn embedded_crs_registry_and_legacy_data_dir_inspection_work() {
     let legacy = tempdir().unwrap();
     fs::create_dir_all(legacy.path().join("workspaces").join("topp")).unwrap();
     fs::create_dir_all(legacy.path().join("styles")).unwrap();
-    fs::write(legacy.path().join("styles").join("roads.sld"), "<StyledLayerDescriptor/>").unwrap();
+    fs::write(
+        legacy.path().join("styles").join("roads.sld"),
+        "<StyledLayerDescriptor/>",
+    )
+    .unwrap();
     fs::create_dir_all(legacy.path().join("security")).unwrap();
     fs::write(
         legacy.path().join("security").join("layers.properties"),

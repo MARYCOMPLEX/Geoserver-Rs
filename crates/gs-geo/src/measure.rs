@@ -48,11 +48,11 @@ pub fn planar_perimeter(geom: &GeoTypesGeometry<f64>) -> f64 {
                     .map(|r| Euclidean.length(r))
                     .sum::<f64>()
         }
-        GeoTypesGeometry::MultiPolygon(mp) => mp
-            .0
-            .iter()
-            .map(|p| planar_perimeter(&GeoTypesGeometry::Polygon(p.clone())))
-            .sum(),
+        GeoTypesGeometry::MultiPolygon(mp) => {
+            mp.0.iter()
+                .map(|p| planar_perimeter(&GeoTypesGeometry::Polygon(p.clone())))
+                .sum()
+        }
         GeoTypesGeometry::Rect(r) => 2.0 * (r.width() + r.height()),
         GeoTypesGeometry::Triangle(t) => {
             let p = t.to_polygon();
@@ -83,14 +83,12 @@ pub fn ellipsoidal_area(geom: &GeoTypesGeometry<f64>) -> f64 {
             let oriented = p.orient(Direction::Default);
             oriented.geodesic_area_unsigned()
         }
-        GeoTypesGeometry::MultiPolygon(mp) => mp
-            .0
-            .iter()
-            .map(|p| ellipsoidal_area(&GeoTypesGeometry::Polygon(p.clone())))
-            .sum(),
-        GeoTypesGeometry::Rect(r) => {
-            ellipsoidal_area(&GeoTypesGeometry::Polygon(r.to_polygon()))
+        GeoTypesGeometry::MultiPolygon(mp) => {
+            mp.0.iter()
+                .map(|p| ellipsoidal_area(&GeoTypesGeometry::Polygon(p.clone())))
+                .sum()
         }
+        GeoTypesGeometry::Rect(r) => ellipsoidal_area(&GeoTypesGeometry::Polygon(r.to_polygon())),
         GeoTypesGeometry::Triangle(t) => {
             ellipsoidal_area(&GeoTypesGeometry::Polygon(t.to_polygon()))
         }

@@ -42,10 +42,7 @@ pub fn load_tls_server_config(
         })?;
     if certs.is_empty() {
         return Err(GsError::Config {
-            message: format!(
-                "no PEM certificates found in '{}'",
-                cert_path.display()
-            ),
+            message: format!("no PEM certificates found in '{}'", cert_path.display()),
         });
     }
 
@@ -111,18 +108,12 @@ impl fmt::Debug for ReloadableTlsAcceptor {
 impl ReloadableTlsAcceptor {
     /// Load initial certificate/key files and create a reloadable acceptor.
     pub fn from_config(tls: &TlsConfig, enable_http2: bool) -> GsResult<Arc<Self>> {
-        let cert_path = tls
-            .cert_path
-            .clone()
-            .ok_or_else(|| GsError::Config {
-                message: "tls.cert_path must be configured when TLS is enabled".to_owned(),
-            })?;
-        let key_path = tls
-            .key_path
-            .clone()
-            .ok_or_else(|| GsError::Config {
-                message: "tls.key_path must be configured when TLS is enabled".to_owned(),
-            })?;
+        let cert_path = tls.cert_path.clone().ok_or_else(|| GsError::Config {
+            message: "tls.cert_path must be configured when TLS is enabled".to_owned(),
+        })?;
+        let key_path = tls.key_path.clone().ok_or_else(|| GsError::Config {
+            message: "tls.key_path must be configured when TLS is enabled".to_owned(),
+        })?;
         let server_cfg = load_tls_server_config(&cert_path, &key_path, enable_http2)?;
         Ok(Arc::new(Self {
             cert_path,
@@ -142,8 +133,7 @@ impl ReloadableTlsAcceptor {
     pub fn reload(&self) -> GsResult<()> {
         let server_cfg =
             load_tls_server_config(&self.cert_path, &self.key_path, self.enable_http2)?;
-        self.acceptor
-            .store(Arc::new(TlsAcceptor::from(server_cfg)));
+        self.acceptor.store(Arc::new(TlsAcceptor::from(server_cfg)));
         tracing::info!(
             cert = %self.cert_path.display(),
             "reloaded TLS certificate and private key"

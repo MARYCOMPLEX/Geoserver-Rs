@@ -67,9 +67,15 @@ pub fn flatten_pixmap_rgb(pixmap: &Pixmap, bg_color: [u8; 4]) -> Vec<u8> {
             out.push(bg_color[2]);
         } else {
             let inv = 255 - u16::from(a);
-            let r = px.red().saturating_add(((u16::from(bg_color[0]) * inv + 127) / 255) as u8);
-            let g = px.green().saturating_add(((u16::from(bg_color[1]) * inv + 127) / 255) as u8);
-            let b = px.blue().saturating_add(((u16::from(bg_color[2]) * inv + 127) / 255) as u8);
+            let r = px
+                .red()
+                .saturating_add(((u16::from(bg_color[0]) * inv + 127) / 255) as u8);
+            let g = px
+                .green()
+                .saturating_add(((u16::from(bg_color[1]) * inv + 127) / 255) as u8);
+            let b = px
+                .blue()
+                .saturating_add(((u16::from(bg_color[2]) * inv + 127) / 255) as u8);
             out.push(r);
             out.push(g);
             out.push(b);
@@ -90,9 +96,11 @@ pub fn encode_png_rgba(pixmap: &Pixmap) -> GsResult<Bytes> {
         let mut writer = encoder.write_header().map_err(|e| GsError::Render {
             message: format!("failed to write PNG header: {e}"),
         })?;
-        writer.write_image_data(&rgba).map_err(|e| GsError::Render {
-            message: format!("failed to write PNG pixel data: {e}"),
-        })?;
+        writer
+            .write_image_data(&rgba)
+            .map_err(|e| GsError::Render {
+                message: format!("failed to write PNG pixel data: {e}"),
+            })?;
     }
     Ok(Bytes::from(buf))
 }
@@ -198,9 +206,11 @@ pub fn encode_png8_palette(pixmap: &Pixmap) -> GsResult<Bytes> {
         let mut writer = encoder.write_header().map_err(|e| GsError::Render {
             message: format!("failed to write PNG8 header: {e}"),
         })?;
-        writer.write_image_data(&indices).map_err(|e| GsError::Render {
-            message: format!("failed to write PNG8 indexed data: {e}"),
-        })?;
+        writer
+            .write_image_data(&indices)
+            .map_err(|e| GsError::Render {
+                message: format!("failed to write PNG8 indexed data: {e}"),
+            })?;
     }
     Ok(Bytes::from(buf))
 }
@@ -209,12 +219,10 @@ pub fn encode_png8_palette(pixmap: &Pixmap) -> GsResult<Bytes> {
 pub fn encode_jpeg(pixmap: &Pixmap, quality: u8, bg_color: [u8; 4]) -> GsResult<Bytes> {
     let rgb = flatten_pixmap_rgb(pixmap, bg_color);
     let q = quality.clamp(1, 100);
-    let w = u16::try_from(pixmap.width()).map_err(|_| {
-        GsError::invalid_param("WIDTH", "JPEG width exceeds u16::MAX (65535)")
-    })?;
-    let h = u16::try_from(pixmap.height()).map_err(|_| {
-        GsError::invalid_param("HEIGHT", "JPEG height exceeds u16::MAX (65535)")
-    })?;
+    let w = u16::try_from(pixmap.width())
+        .map_err(|_| GsError::invalid_param("WIDTH", "JPEG width exceeds u16::MAX (65535)"))?;
+    let h = u16::try_from(pixmap.height())
+        .map_err(|_| GsError::invalid_param("HEIGHT", "JPEG height exceeds u16::MAX (65535)"))?;
     let mut buf = Vec::with_capacity(rgb.len() / 6);
     let encoder = JpegEncoder::new(&mut buf, q);
     encoder
@@ -360,10 +368,9 @@ pub fn encode_pixmap_for_format(
             let (bytes, resolved_mime) = encode_jpeg_png_adaptive(pixmap, quality, bg_color)?;
             Ok((bytes, resolved_mime.to_owned()))
         }
-        RenderFormat::WebpLossless => Ok((
-            encode_webp_lossless(pixmap)?,
-            format.mime_type().to_owned(),
-        )),
+        RenderFormat::WebpLossless => {
+            Ok((encode_webp_lossless(pixmap)?, format.mime_type().to_owned()))
+        }
         RenderFormat::Gif => Ok((encode_gif(pixmap)?, format.mime_type().to_owned())),
         RenderFormat::GeoTiff => Ok((
             encode_geotiff(pixmap, bbox, crs)?,

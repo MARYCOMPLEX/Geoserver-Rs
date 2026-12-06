@@ -57,7 +57,10 @@ async fn collect_all_features(
     ctx: &RequestContext,
     query: &VectorQuery,
 ) -> Vec<Feature> {
-    let stream = store.query_features(ctx, query).await.expect("query_features");
+    let stream = store
+        .query_features(ctx, query)
+        .await
+        .expect("query_features");
     let batches: Vec<_> = stream.try_collect().await.expect("collect stream");
     batches.into_iter().flat_map(|b| b.features).collect()
 }
@@ -80,15 +83,24 @@ async fn geojson_sample_data_conformance() {
 
     // Verify exact counts
     assert_eq!(
-        store.count_features(&ctx, &VectorQuery::new("cities")).await.unwrap(),
+        store
+            .count_features(&ctx, &VectorQuery::new("cities"))
+            .await
+            .unwrap(),
         24
     );
     assert_eq!(
-        store.count_features(&ctx, &VectorQuery::new("provinces")).await.unwrap(),
+        store
+            .count_features(&ctx, &VectorQuery::new("provinces"))
+            .await
+            .unwrap(),
         16
     );
     assert_eq!(
-        store.count_features(&ctx, &VectorQuery::new("roads")).await.unwrap(),
+        store
+            .count_features(&ctx, &VectorQuery::new("roads"))
+            .await
+            .unwrap(),
         12
     );
 
@@ -113,10 +125,22 @@ async fn geojson_sample_data_conformance() {
 
     let feats = collect_all_features(&store, &ctx, &q).await;
     assert_eq!(feats.len(), 3);
-    assert_eq!(feats[0].get("name").and_then(PropertyValue::as_str), Some("Chongqing"));
-    assert_eq!(feats[0].get("name_zh").and_then(PropertyValue::as_str), Some("重庆"));
-    assert_eq!(feats[1].get("name").and_then(PropertyValue::as_str), Some("Shanghai"));
-    assert_eq!(feats[2].get("name").and_then(PropertyValue::as_str), Some("Beijing"));
+    assert_eq!(
+        feats[0].get("name").and_then(PropertyValue::as_str),
+        Some("Chongqing")
+    );
+    assert_eq!(
+        feats[0].get("name_zh").and_then(PropertyValue::as_str),
+        Some("重庆")
+    );
+    assert_eq!(
+        feats[1].get("name").and_then(PropertyValue::as_str),
+        Some("Shanghai")
+    );
+    assert_eq!(
+        feats[2].get("name").and_then(PropertyValue::as_str),
+        Some("Beijing")
+    );
     assert!(feats[0].get("country").is_none()); // projected out
 
     // Spatial bbox query around Henan / Central China
@@ -126,7 +150,10 @@ async fn geojson_sample_data_conformance() {
     );
     let central = collect_all_features(&store, &ctx, &q_bbox).await;
     assert_eq!(central.len(), 1);
-    assert_eq!(central[0].get("name").and_then(PropertyValue::as_str), Some("Zhengzhou"));
+    assert_eq!(
+        central[0].get("name").and_then(PropertyValue::as_str),
+        Some("Zhengzhou")
+    );
 
     // Field stats
     let stats = store
@@ -154,7 +181,10 @@ async fn geojsonseq_streaming_conformance() {
     let feats = collect_all_features(&store, &ctx, &q).await;
     assert_eq!(feats.len(), 2);
     assert_eq!(feats[0].id, "p1");
-    assert_eq!(feats[1].get("name").and_then(PropertyValue::as_str), Some("Beta"));
+    assert_eq!(
+        feats[1].get("name").and_then(PropertyValue::as_str),
+        Some("Beta")
+    );
 }
 
 // ============================================================================
@@ -187,7 +217,10 @@ async fn shapefile_sample_data_and_directory_conformance() {
         .iter()
         .find(|f| f.get("CODE").and_then(PropertyValue::as_str) == Some("BJ"))
         .expect("Beijing feature");
-    assert_eq!(bj.get("NAME_ZH").and_then(PropertyValue::as_str), Some("北京"));
+    assert_eq!(
+        bj.get("NAME_ZH").and_then(PropertyValue::as_str),
+        Some("北京")
+    );
 
     // Polygon shapefile + R-tree spatial bbox query
     let q_henan = VectorQuery::new("sample_provinces").with_bbox(
@@ -230,7 +263,7 @@ async fn shapefile_gbk_chinese_auto_detection() {
     dbf.extend_from_slice(&header_len.to_le_bytes());
     dbf.extend_from_slice(&rec_len.to_le_bytes());
     dbf.extend_from_slice(&[0u8; 20]); // LDID = 0x00 (unspecified -> forces byte-level GBK auto-detect!)
-    // Field descriptor: NAME_ZH, 'C', len=20
+                                       // Field descriptor: NAME_ZH, 'C', len=20
     let mut fname = [0u8; 11];
     fname[..7].copy_from_slice(b"NAME_ZH");
     dbf.extend_from_slice(&fname);
@@ -283,15 +316,24 @@ async fn geopackage_read_rtree_and_wfst_transactions() {
     assert_eq!(layer_names, vec!["cities", "provinces", "roads"]);
 
     assert_eq!(
-        store.count_features(&ctx, &VectorQuery::new("cities")).await.unwrap(),
+        store
+            .count_features(&ctx, &VectorQuery::new("cities"))
+            .await
+            .unwrap(),
         24
     );
     assert_eq!(
-        store.count_features(&ctx, &VectorQuery::new("roads")).await.unwrap(),
+        store
+            .count_features(&ctx, &VectorQuery::new("roads"))
+            .await
+            .unwrap(),
         12
     );
     assert_eq!(
-        store.count_features(&ctx, &VectorQuery::new("provinces")).await.unwrap(),
+        store
+            .count_features(&ctx, &VectorQuery::new("provinces"))
+            .await
+            .unwrap(),
         16
     );
 
@@ -302,7 +344,10 @@ async fn geopackage_read_rtree_and_wfst_transactions() {
     );
     let zz_feats = collect_all_features(&store, &ctx, &q_zz).await;
     assert_eq!(zz_feats.len(), 1);
-    assert_eq!(zz_feats[0].get("name_zh").and_then(PropertyValue::as_str), Some("郑州"));
+    assert_eq!(
+        zz_feats[0].get("name_zh").and_then(PropertyValue::as_str),
+        Some("郑州")
+    );
 
     // WFS-T Insert + Readback + R-tree verification
     let tx = store.transaction_cap().expect("gpkg supports WFS-T");
@@ -334,7 +379,10 @@ async fn geopackage_read_rtree_and_wfst_transactions() {
     let inserted_fid = ins_res.inserted_fids[0].clone();
     assert!(ins_res.affected_bbox.is_some());
     assert_eq!(
-        store.count_features(&ctx, &VectorQuery::new("cities")).await.unwrap(),
+        store
+            .count_features(&ctx, &VectorQuery::new("cities"))
+            .await
+            .unwrap(),
         25
     );
 
@@ -345,7 +393,10 @@ async fn geopackage_read_rtree_and_wfst_transactions() {
     );
     let rz_feats = collect_all_features(&store, &ctx, &q_rz).await;
     assert_eq!(rz_feats.len(), 1);
-    assert_eq!(rz_feats[0].get("name_zh").and_then(PropertyValue::as_str), Some("日照"));
+    assert_eq!(
+        rz_feats[0].get("name_zh").and_then(PropertyValue::as_str),
+        Some("日照")
+    );
 
     // WFS-T Update via CQL2 filter
     let mut upd_props = BTreeMap::new();
@@ -370,7 +421,9 @@ async fn geopackage_read_rtree_and_wfst_transactions() {
 
     let rz_after = collect_all_features(&store, &ctx, &q_rz).await;
     assert_eq!(
-        rz_after[0].get("population").and_then(PropertyValue::as_i64),
+        rz_after[0]
+            .get("population")
+            .and_then(PropertyValue::as_i64),
         Some(3_100_000)
     );
 
@@ -388,7 +441,10 @@ async fn geopackage_read_rtree_and_wfst_transactions() {
         .expect("WFS-T delete");
     assert_eq!(del_res.deleted_count, 1);
     assert_eq!(
-        store.count_features(&ctx, &VectorQuery::new("cities")).await.unwrap(),
+        store
+            .count_features(&ctx, &VectorQuery::new("cities"))
+            .await
+            .unwrap(),
         24
     );
     let rz_gone = collect_all_features(&store, &ctx, &q_rz).await;
@@ -424,7 +480,10 @@ async fn csv_sample_cities_wkt_and_lonlat_modes() {
     let store_ll = CsvVectorStore::open_with_options(&csv_path, opts).expect("open csv lon/lat");
     let feats = collect_all_features(&store_ll, &ctx, &VectorQuery::new("sample_cities")).await;
     assert_eq!(feats.len(), 24);
-    assert_eq!(feats[0].get("name_zh").and_then(PropertyValue::as_str), Some("北京"));
+    assert_eq!(
+        feats[0].get("name_zh").and_then(PropertyValue::as_str),
+        Some("北京")
+    );
     assert_eq!(
         feats[0].geometry,
         Some(Geometry::Point(Point::new(116.4074, 39.9042)))
@@ -496,7 +555,10 @@ async fn memory_store_crud_and_atomic_rollback() {
         .await;
     assert!(matches!(dup_err, Err(GsError::Conflict { .. })));
     assert_eq!(
-        store.count_features(&ctx, &VectorQuery::new("poi")).await.unwrap(),
+        store
+            .count_features(&ctx, &VectorQuery::new("poi"))
+            .await
+            .unwrap(),
         2 // p3 was rolled back!
     );
 
@@ -535,7 +597,10 @@ async fn memory_store_crud_and_atomic_rollback() {
     });
     let matched = collect_all_features(&store, &ctx, &q_within).await;
     assert_eq!(matched.len(), 1);
-    assert_eq!(matched[0].get("name").and_then(PropertyValue::as_str), Some("Lujiazui"));
+    assert_eq!(
+        matched[0].get("name").and_then(PropertyValue::as_str),
+        Some("Lujiazui")
+    );
 }
 
 // ============================================================================
@@ -556,7 +621,9 @@ async fn flatgeobuf_indexed_roundtrip_and_ssrf_guard() {
     let fgb = FlatGeobufStore::open_local(&fgb_path).expect("open fgb");
     assert!(fgb.capabilities().spatial_filter_pushdown);
     assert_eq!(
-        fgb.count_features(&ctx, &VectorQuery::new("cities")).await.unwrap(),
+        fgb.count_features(&ctx, &VectorQuery::new("cities"))
+            .await
+            .unwrap(),
         24
     );
 
@@ -567,7 +634,10 @@ async fn flatgeobuf_indexed_roundtrip_and_ssrf_guard() {
     );
     let hits = collect_all_features(&fgb, &ctx, &q_bj).await;
     assert_eq!(hits.len(), 1);
-    assert_eq!(hits[0].get("name_zh").and_then(PropertyValue::as_str), Some("北京"));
+    assert_eq!(
+        hits[0].get("name_zh").and_then(PropertyValue::as_str),
+        Some("北京")
+    );
 
     // Remote FlatGeobuf MUST enforce OutboundUrlGuard SSRF check!
     let guard: Arc<dyn OutboundUrlGuard> = Arc::new(DefaultOutboundUrlGuard::strict());
@@ -632,10 +702,8 @@ async fn geoparquet_footer_parser_and_object_store_range() {
     assert_eq!(schema.geometry_column.as_deref(), Some("geometry"));
 
     // Disjoint bbox prunes cleanly to 0 rows without needing GDAL/Arrow
-    let disjoint_q = VectorQuery::new("sample_points").with_bbox(
-        BBox2D::new(0.0, 0.0, 10.0, 10.0).unwrap(),
-        None,
-    );
+    let disjoint_q = VectorQuery::new("sample_points")
+        .with_bbox(BBox2D::new(0.0, 0.0, 10.0, 10.0).unwrap(), None);
     assert_eq!(gp.count_features(&ctx, &disjoint_q).await.unwrap(), 0);
 
     // Intersecting read returns clear gdal-ext diagnostic
@@ -994,10 +1062,17 @@ async fn worldfile_png_reader_conformance() {
 
     let wf = WorldFileReader::open(&png_path, None).expect("open worldfile");
     assert_eq!(wf.metadata().width, 8);
-    assert_eq!(wf.metadata().bounds, BBox2D::new(100.0, 30.0, 108.0, 38.0).unwrap());
+    assert_eq!(
+        wf.metadata().bounds,
+        BBox2D::new(100.0, 30.0, 108.0, 38.0).unwrap()
+    );
 
     let sample = wf
-        .sample_point(&ctx, Coord { x: 102.5, y: 34.5 }, &DimensionSlice::default())
+        .sample_point(
+            &ctx,
+            Coord { x: 102.5, y: 34.5 },
+            &DimensionSlice::default(),
+        )
         .await
         .unwrap()
         .unwrap();
@@ -1052,7 +1127,11 @@ async fn mbtiles_sqlite_tms_flip_and_tilejson() {
         .unwrap()
         .expect("tile found via TMS flip");
     assert_eq!(tile.as_ref(), payload.as_slice());
-    assert!(src.get_tile(&ctx, TileCoord::new(2, 0, 0)).await.unwrap().is_none());
+    assert!(src
+        .get_tile(&ctx, TileCoord::new(2, 0, 0))
+        .await
+        .unwrap()
+        .is_none());
 
     let tj = src.tilejson("https://tiles.example.org/{z}/{x}/{y}.png");
     assert_eq!(tj["tilejson"], "3.0.0");
@@ -1222,7 +1301,11 @@ fn cascade_capabilities_ssrf_auth_and_circuit_breaker() {
     let auth = CascadeAuth::Bearer { token: enc_secret };
     let headers = auth.build_headers(Some(&kr)).unwrap();
     assert_eq!(
-        headers.get(reqwest::header::AUTHORIZATION).unwrap().to_str().unwrap(),
+        headers
+            .get(reqwest::header::AUTHORIZATION)
+            .unwrap()
+            .to_str()
+            .unwrap(),
         "Bearer super-secret-token"
     );
 
@@ -1300,7 +1383,10 @@ fn cascade_capabilities_ssrf_auth_and_circuit_breaker() {
     )
     .unwrap();
     assert_eq!(
-        wmts_store.build_tile_url(TileCoord::new(5, 10, 12)).unwrap().as_str(),
+        wmts_store
+            .build_tile_url(TileCoord::new(5, 10, 12))
+            .unwrap()
+            .as_str(),
         "https://tiles.example.org/WebMercatorQuad/5/10/12.png"
     );
 
@@ -1339,7 +1425,9 @@ fn cascade_capabilities_ssrf_auth_and_circuit_breaker() {
     )
     .unwrap();
     assert_eq!(
-        xyz.resolve_tile_url(TileCoord::new(2, 1, 0)).unwrap().as_str(),
+        xyz.resolve_tile_url(TileCoord::new(2, 1, 0))
+            .unwrap()
+            .as_str(),
         "https://b.tile.example.org/2/1/3.png"
     );
 }
@@ -1367,15 +1455,36 @@ async fn builtin_factory_registry_and_extension_sniffer() {
     }
 
     // Extension sniffing for desktop drag-and-drop
-    assert_eq!(registry.match_extension(".gpkg"), vec![store_types::GEOPACKAGE]);
-    assert_eq!(registry.match_extension(".shp"), vec![store_types::SHAPEFILE]);
-    assert_eq!(registry.match_extension(".geojson"), vec![store_types::GEOJSON]);
-    assert_eq!(registry.match_extension(".fgb"), vec![store_types::FLATGEOBUF]);
+    assert_eq!(
+        registry.match_extension(".gpkg"),
+        vec![store_types::GEOPACKAGE]
+    );
+    assert_eq!(
+        registry.match_extension(".shp"),
+        vec![store_types::SHAPEFILE]
+    );
+    assert_eq!(
+        registry.match_extension(".geojson"),
+        vec![store_types::GEOJSON]
+    );
+    assert_eq!(
+        registry.match_extension(".fgb"),
+        vec![store_types::FLATGEOBUF]
+    );
     assert_eq!(registry.match_extension(".csv"), vec![store_types::CSV]);
     assert_eq!(registry.match_extension(".tif"), vec![store_types::GEOTIFF]);
-    assert_eq!(registry.match_extension(".pmtiles"), vec![store_types::PMTILES]);
-    assert_eq!(registry.match_extension(".mbtiles"), vec![store_types::MBTILES]);
-    assert_eq!(registry.match_extension(".parquet"), vec![store_types::GEOPARQUET]);
+    assert_eq!(
+        registry.match_extension(".pmtiles"),
+        vec![store_types::PMTILES]
+    );
+    assert_eq!(
+        registry.match_extension(".mbtiles"),
+        vec![store_types::MBTILES]
+    );
+    assert_eq!(
+        registry.match_extension(".parquet"),
+        vec![store_types::GEOPARQUET]
+    );
 
     // Secret field redaction
     let redacted = registry.redact_params(

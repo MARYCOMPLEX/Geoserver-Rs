@@ -14,8 +14,8 @@ pub use flatgeobuf_store::{write_features_to_fgb, FlatGeobufStore, FlatGeobufSto
 pub use geojson::{GeoJsonStore, GeoJsonStoreFactory};
 pub use geopackage::{GeoPackageStore, GeoPackageStoreFactory};
 pub use geoparquet::{
-    build_minimal_geoparquet_bytes, parse_parquet_footer, GeoParquetColumnMeta,
-    GeoParquetMetadata, GeoParquetStore, GeoParquetStoreFactory, ParquetFooterSummary,
+    build_minimal_geoparquet_bytes, parse_parquet_footer, GeoParquetColumnMeta, GeoParquetMetadata,
+    GeoParquetStore, GeoParquetStoreFactory, ParquetFooterSummary,
 };
 pub use memory::{MemoryStoreFactory, MemoryVectorStore};
 pub use postgis::{

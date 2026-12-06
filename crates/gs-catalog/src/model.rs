@@ -188,11 +188,7 @@ impl InternationalString {
     pub fn resolve(&self, locale: Option<&str>) -> Option<&str> {
         if let Some(raw_locale) = locale {
             for candidate in raw_locale.split(',') {
-                let tag = candidate
-                    .split(';')
-                    .next()
-                    .unwrap_or("")
-                    .trim();
+                let tag = candidate.split(';').next().unwrap_or("").trim();
                 if tag.is_empty() || tag == "*" {
                     continue;
                 }
@@ -642,13 +638,14 @@ impl SqlViewDef {
                     locator: Some("sql_view.params".to_owned()),
                 });
             }
-            p.validate_value(&p.default_value).map_err(|_| GsError::Validation {
-                message: format!(
+            p.validate_value(&p.default_value)
+                .map_err(|_| GsError::Validation {
+                    message: format!(
                     "default_value for SQL view parameter '{}' does not match its validation_regex",
                     p.name
                 ),
-                locator: Some("sql_view.params".to_owned()),
-            })?;
+                    locator: Some("sql_view.params".to_owned()),
+                })?;
         }
 
         let token_re = Regex::new(r"%([A-Za-z_][A-Za-z0-9_.-]*)%")
@@ -714,15 +711,19 @@ impl SqlViewDef {
         let mut last_end = 0;
 
         for mat in token_re.captures_iter(&self.sql) {
-            let full = mat.get(0).ok_or_else(|| GsError::internal("regex match missing"))?;
+            let full = mat
+                .get(0)
+                .ok_or_else(|| GsError::internal("regex match missing"))?;
             let param_name = mat
                 .get(1)
                 .map(|m| m.as_str())
                 .ok_or_else(|| GsError::internal("regex group missing"))?;
-            let val = resolved.get(param_name).ok_or_else(|| GsError::Validation {
-                message: format!("missing resolved value for SQL view param '{param_name}'"),
-                locator: Some("viewparams".to_owned()),
-            })?;
+            let val = resolved
+                .get(param_name)
+                .ok_or_else(|| GsError::Validation {
+                    message: format!("missing resolved value for SQL view param '{param_name}'"),
+                    locator: Some("viewparams".to_owned()),
+                })?;
 
             compiled.push_str(&self.sql[last_end..full.start()]);
             binds.push(val.clone());

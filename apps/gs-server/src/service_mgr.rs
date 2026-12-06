@@ -149,7 +149,8 @@ pub fn execute_service_command(
             sandbox,
         } => {
             validate_service_name(name)?;
-            let binary_path = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("gs-server"));
+            let binary_path =
+                std::env::current_exe().unwrap_or_else(|_| PathBuf::from("gs-server"));
             let resolved_data_dir = data_dir
                 .clone()
                 .unwrap_or_else(|| PathBuf::from("./data_dir"));
@@ -250,14 +251,7 @@ fn install_native_service(
                 bin_cmd.push_str(&format!(" --config \"{}\"", cfg.display()));
             }
             let out = Command::new("sc.exe")
-                .args([
-                    "create",
-                    &spec.name,
-                    "binPath=",
-                    &bin_cmd,
-                    "start=",
-                    "auto",
-                ])
+                .args(["create", &spec.name, "binPath=", &bin_cmd, "start=", "auto"])
                 .output()
                 .map_err(|e| GsError::Internal {
                     message: format!("failed invoking sc.exe create: {e}"),
@@ -290,9 +284,10 @@ fn run_service_control(
             "systemctl",
             vec!["status".into(), "--no-pager".into(), name.into()],
         ),
-        (ServicePlatform::LinuxSystemd, "uninstall") => {
-            ("systemctl", vec!["disable".into(), "--now".into(), name.into()])
-        }
+        (ServicePlatform::LinuxSystemd, "uninstall") => (
+            "systemctl",
+            vec!["disable".into(), "--now".into(), name.into()],
+        ),
         (ServicePlatform::WindowsSc, "start") => ("sc.exe", vec!["start".into(), name.into()]),
         (ServicePlatform::WindowsSc, "stop") => ("sc.exe", vec!["stop".into(), name.into()]),
         (ServicePlatform::WindowsSc, "status") => ("sc.exe", vec!["query".into(), name.into()]),

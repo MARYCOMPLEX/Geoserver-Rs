@@ -131,16 +131,16 @@ pub fn geometry_distance(a: &Geometry<f64>, b: &Geometry<f64>) -> f64 {
         return 0.0;
     }
     match (a, b) {
-        (Geometry::GeometryCollection(gc), other) => gc
-            .0
-            .iter()
-            .map(|g| geometry_distance(g, other))
-            .fold(f64::INFINITY, f64::min),
-        (other, Geometry::GeometryCollection(gc)) => gc
-            .0
-            .iter()
-            .map(|g| geometry_distance(other, g))
-            .fold(f64::INFINITY, f64::min),
+        (Geometry::GeometryCollection(gc), other) => {
+            gc.0.iter()
+                .map(|g| geometry_distance(g, other))
+                .fold(f64::INFINITY, f64::min)
+        }
+        (other, Geometry::GeometryCollection(gc)) => {
+            gc.0.iter()
+                .map(|g| geometry_distance(other, g))
+                .fold(f64::INFINITY, f64::min)
+        }
         _ => Euclidean.distance(a, b),
     }
 }
@@ -255,7 +255,11 @@ fn parse_polygon_coords(val: &Value) -> GsResult<Polygon<f64>> {
 }
 
 /// Parse an RFC 7946 GeoJSON geometry JSON object into a [`Geometry<f64>`].
-pub fn geojson_value_to_geometry(val: &Value, depth: usize, max_depth: usize) -> GsResult<Geometry<f64>> {
+pub fn geojson_value_to_geometry(
+    val: &Value,
+    depth: usize,
+    max_depth: usize,
+) -> GsResult<Geometry<f64>> {
     if depth > max_depth {
         return Err(GsError::Filter {
             message: format!("GeoJSON GeometryCollection nesting exceeded max_depth {max_depth}"),
@@ -282,7 +286,9 @@ pub fn geojson_value_to_geometry(val: &Value, depth: usize, max_depth: usize) ->
             let coords = obj.get("coordinates").ok_or_else(|| GsError::Filter {
                 message: "GeoJSON LineString missing 'coordinates'".to_owned(),
             })?;
-            Ok(Geometry::LineString(LineString::from(parse_coord_seq(coords)?)))
+            Ok(Geometry::LineString(LineString::from(parse_coord_seq(
+                coords,
+            )?)))
         }
         "Polygon" => {
             let coords = obj.get("coordinates").ok_or_else(|| GsError::Filter {
@@ -334,7 +340,9 @@ pub fn geojson_value_to_geometry(val: &Value, depth: usize, max_depth: usize) ->
             for item in geoms {
                 out.push(geojson_value_to_geometry(item, depth + 1, max_depth)?);
             }
-            Ok(Geometry::GeometryCollection(GeometryCollection::new_from(out)))
+            Ok(Geometry::GeometryCollection(GeometryCollection::new_from(
+                out,
+            )))
         }
         other => Err(GsError::Filter {
             message: format!("unsupported GeoJSON geometry type '{other}'"),

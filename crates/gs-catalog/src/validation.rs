@@ -150,7 +150,10 @@ pub fn validate_resource(snapshot: &CatalogSnapshot, res: &ResourceInfo) -> GsRe
 pub fn validate_layer(snapshot: &CatalogSnapshot, layer: &LayerInfo) -> GsResult<()> {
     validate_layer_name(&layer.name)?;
     if !snapshot.workspaces_by_id.contains_key(&layer.workspace_id) {
-        return Err(GsError::not_found("workspace", layer.workspace_id.to_string()));
+        return Err(GsError::not_found(
+            "workspace",
+            layer.workspace_id.to_string(),
+        ));
     }
     let res = snapshot
         .resources_by_id
@@ -248,7 +251,9 @@ pub fn validate_layer_group(snapshot: &CatalogSnapshot, group: &LayerGroupInfo) 
                 });
             }
         }
-    } else if let Some(&existing_id) = snapshot.global_layer_groups_by_name.get(group.name.as_str())
+    } else if let Some(&existing_id) = snapshot
+        .global_layer_groups_by_name
+        .get(group.name.as_str())
     {
         if existing_id != group.id {
             return Err(GsError::Conflict {
@@ -373,7 +378,13 @@ pub fn detect_layer_group_cycle(
 ) -> GsResult<()> {
     let mut stack = vec![candidate.id];
     let mut visited_safe = HashSet::new();
-    dfs_check_group(snapshot, candidate, candidate.id, &mut stack, &mut visited_safe)
+    dfs_check_group(
+        snapshot,
+        candidate,
+        candidate.id,
+        &mut stack,
+        &mut visited_safe,
+    )
 }
 
 fn dfs_check_group(
@@ -426,11 +437,7 @@ fn dfs_check_group(
     Ok(())
 }
 
-fn group_label(
-    snapshot: &CatalogSnapshot,
-    candidate: &LayerGroupInfo,
-    id: LayerGroupId,
-) -> String {
+fn group_label(snapshot: &CatalogSnapshot, candidate: &LayerGroupInfo, id: LayerGroupId) -> String {
     if id == candidate.id {
         return candidate.name.clone();
     }

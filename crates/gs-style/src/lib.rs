@@ -30,7 +30,7 @@ pub use generator::{
     ClassificationMethod, ColorPalette, GeometryKind,
 };
 pub use ir::{
-    BandRef, BackgroundSpec, CategorizeMode, ChannelSelection, ColorMapEntry, ColorMapSpec,
+    BackgroundSpec, BandRef, CategorizeMode, ChannelSelection, ColorMapEntry, ColorMapSpec,
     ColorMapType, CompiledStyleCache, ContrastEnhancement, ContrastMethod, FillExtrusionSpec,
     FillSpec, FontStyle, FontWeight, GraphicFillSpec, GraphicSpec, HeatmapSpec,
     InterpolationMethod, LineCap, LineJoin, LinePlacement, LineSpec, MarkKind, PointPlacement,

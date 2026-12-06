@@ -253,7 +253,8 @@ mod tests {
         assert_eq!(vector_err.code(), ErrorCode::UnsupportedOperation);
         assert!(vector_err.to_string().contains("--features gdal-ext"));
 
-        let fmt_err = unsupported_format_needs_gdal("LERC", "LERC codec is not supported in pure Rust");
+        let fmt_err =
+            unsupported_format_needs_gdal("LERC", "LERC codec is not supported in pure Rust");
         assert_eq!(fmt_err.code(), ErrorCode::UnsupportedFormat);
         assert!(fmt_err.to_string().contains("--features gdal-ext"));
 
@@ -298,7 +299,10 @@ mod tests {
         assert!(converted.uses_worker_isolation());
         assert_eq!(converted.cache_max_mb, Some(512));
         assert_eq!(
-            converted.config_options.get("AWS_NO_SIGN_REQUEST").map(String::as_str),
+            converted
+                .config_options
+                .get("AWS_NO_SIGN_REQUEST")
+                .map(String::as_str),
             Some("YES")
         );
         let back = GdalExtensionConfig::from(&converted);
@@ -407,7 +411,10 @@ mod tests {
             Some("ALL_CPUS")
         );
         assert_eq!(opts.get("VSI_CACHE").map(String::as_str), Some("TRUE"));
-        assert_eq!(opts.get("GDAL_HTTP_TIMEOUT").map(String::as_str), Some("45"));
+        assert_eq!(
+            opts.get("GDAL_HTTP_TIMEOUT").map(String::as_str),
+            Some("45")
+        );
         assert_eq!(
             opts.get("GDAL_DISABLE_READDIR_ON_OPEN").map(String::as_str),
             Some("EMPTY_DIR")
@@ -463,13 +470,19 @@ mod tests {
                 plan,
             })
             .with_timeout_ms(15_000)
-            .with_gdal_options(BTreeMap::from([("GDAL_CACHEMAX".to_owned(), "256".to_owned())])),
+            .with_gdal_options(BTreeMap::from([(
+                "GDAL_CACHEMAX".to_owned(),
+                "256".to_owned(),
+            )])),
             GdalWorkerRequest::new(GdalWorkerOp::QueryVectorFeatures {
                 uri: "/data/city.gdb".to_owned(),
                 driver: Some("OpenFileGDB".to_owned()),
                 open_options: BTreeMap::new(),
                 query: VectorQuery::new("roads")
-                    .with_bbox(BBox2D::new(116.0, 39.0, 117.0, 40.0).unwrap(), Some(CrsRef::epsg(4326)))
+                    .with_bbox(
+                        BBox2D::new(116.0, 39.0, 117.0, 40.0).unwrap(),
+                        Some(CrsRef::epsg(4326)),
+                    )
                     .with_limit(50),
             }),
             GdalWorkerRequest::new(GdalWorkerOp::EvictDatasetCache {
@@ -512,7 +525,8 @@ mod tests {
         };
         let wire = WireRasterTileBuffer::from_buffer(&buf);
         let req_id = Uuid::now_v7();
-        let resp = GdalWorkerResponse::ok(req_id, 12, GdalWorkerPayload::RasterWindow { tile: wire });
+        let resp =
+            GdalWorkerResponse::ok(req_id, 12, GdalWorkerPayload::RasterWindow { tile: wire });
         let resp_json = serde_json::to_string(&resp).unwrap();
         let decoded_resp: GdalWorkerResponse = serde_json::from_str(&resp_json).unwrap();
         let payload = decoded_resp.into_payload(req_id).unwrap();
@@ -653,8 +667,12 @@ mod tests {
             raster_desc.param_schema["properties"]["auth_token"]["writeOnly"],
             true
         );
-        assert!(registry.match_extension(".jp2").contains(&store_types::GDAL_RASTER.to_owned()));
-        assert!(registry.match_extension(".gdb").contains(&store_types::OGR_VECTOR.to_owned()));
+        assert!(registry
+            .match_extension(".jp2")
+            .contains(&store_types::GDAL_RASTER.to_owned()));
+        assert!(registry
+            .match_extension(".gdb")
+            .contains(&store_types::OGR_VECTOR.to_owned()));
 
         let ogr_desc = ogr_vector_factory_descriptor();
         assert_eq!(ogr_desc.kind, StoreKind::Vector);
@@ -773,20 +791,14 @@ mod tests {
                     FieldDef::geometry("geom", GeometryType::Point, Some(4326)),
                 ],
             );
-            let f1 = Feature::new(
-                "roads.1",
-                Some(Geometry::Point(Point::new(116.3, 39.9))),
-            )
-            .with_property("fid", 1_i64)
-            .with_property("name", "ChangAn Ave")
-            .with_property("lanes", 8_i32);
-            let f2 = Feature::new(
-                "roads.2",
-                Some(Geometry::Point(Point::new(121.4, 31.2))),
-            )
-            .with_property("fid", 2_i64)
-            .with_property("name", "Nanjing Rd")
-            .with_property("lanes", 4_i32);
+            let f1 = Feature::new("roads.1", Some(Geometry::Point(Point::new(116.3, 39.9))))
+                .with_property("fid", 1_i64)
+                .with_property("name", "ChangAn Ave")
+                .with_property("lanes", 8_i32);
+            let f2 = Feature::new("roads.2", Some(Geometry::Point(Point::new(121.4, 31.2))))
+                .with_property("fid", 2_i64)
+                .with_property("name", "Nanjing Rd")
+                .with_property("lanes", 4_i32);
 
             backend.insert_vector(
                 "/data/transport.gdb",
@@ -925,7 +937,11 @@ mod tests {
             assert_eq!(tile.sample_as_f64(0, 2, 2), Some(325.5));
 
             let sample = reader
-                .sample_point(&ctx, Coord { x: 116.0, y: 40.0 }, &DimensionSlice::default())
+                .sample_point(
+                    &ctx,
+                    Coord { x: 116.0, y: 40.0 },
+                    &DimensionSlice::default(),
+                )
                 .await
                 .unwrap()
                 .unwrap();
@@ -958,11 +974,10 @@ mod tests {
             assert_eq!(layers.len(), 1);
             assert_eq!(layers[0].native_name, "roads");
 
-            let mut query = VectorQuery::new("roads")
-                .with_bbox(
-                    BBox2D::new(115.0, 39.0, 117.0, 41.0).unwrap(),
-                    Some(CrsRef::epsg(4326)),
-                );
+            let mut query = VectorQuery::new("roads").with_bbox(
+                BBox2D::new(115.0, 39.0, 117.0, 41.0).unwrap(),
+                Some(CrsRef::epsg(4326)),
+            );
             query.properties = Some(vec!["name".to_owned()]);
             assert_eq!(store.count_features(&ctx, &query).await.unwrap(), 1);
 
@@ -979,7 +994,11 @@ mod tests {
             );
             assert!(batch.features[0].get("lanes").is_none()); // Projected out!
 
-            let stats = store.field_stats(&ctx, "roads", "lanes").await.unwrap().unwrap();
+            let stats = store
+                .field_stats(&ctx, "roads", "lanes")
+                .await
+                .unwrap()
+                .unwrap();
             assert_eq!(stats.min, Some(4.0));
             assert_eq!(stats.max, Some(8.0));
             assert_eq!(stats.mean, Some(6.0));
@@ -1017,7 +1036,8 @@ mod tests {
                                 subdataset,
                                 read_only: true,
                             };
-                            let meta = self.pool.with_dataset(&spec, |ds| ds.coverage_metadata())?;
+                            let meta =
+                                self.pool.with_dataset(&spec, |ds| ds.coverage_metadata())?;
                             GdalWorkerPayload::CoverageMetadata { metadata: meta }
                         }
                         GdalWorkerOp::ReadRasterWindow {
@@ -1078,8 +1098,9 @@ mod tests {
                                 subdataset: None,
                                 read_only: true,
                             };
-                            let layers =
-                                self.pool.with_dataset(&spec, |ds| ds.list_vector_layers())?;
+                            let layers = self
+                                .pool
+                                .with_dataset(&spec, |ds| ds.list_vector_layers())?;
                             GdalWorkerPayload::VectorLayers { layers }
                         }
                         GdalWorkerOp::CountVectorFeatures {
@@ -1124,11 +1145,7 @@ mod tests {
             );
             let cfg = GdalRuntimeConfig::recommended_for_mode(RuntimeMode::ServerHeadless);
             let worker = Arc::new(
-                WorkerProcessClient::new(
-                    Arc::new(LoopbackWorkerTransport { pool }),
-                    cfg,
-                )
-                .unwrap(),
+                WorkerProcessClient::new(Arc::new(LoopbackWorkerTransport { pool }), cfg).unwrap(),
             );
 
             let registry = StoreFactoryRegistry::default();
@@ -1144,7 +1161,11 @@ mod tests {
             ));
 
             let StoreHandle::Raster(reader) = registry
-                .open(&ctx, store_types::GDAL_RASTER, &json!({ "uri": "/data/dem.img" }))
+                .open(
+                    &ctx,
+                    store_types::GDAL_RASTER,
+                    &json!({ "uri": "/data/dem.img" }),
+                )
                 .await
                 .unwrap()
             else {

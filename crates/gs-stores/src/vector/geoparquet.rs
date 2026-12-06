@@ -84,7 +84,10 @@ impl GeoParquetStore {
     pub fn open_local(path: impl AsRef<Path>) -> GsResult<Self> {
         let p = path.as_ref();
         if !p.exists() {
-            return Err(GsError::not_found("geoparquet_file", p.display().to_string()));
+            return Err(GsError::not_found(
+                "geoparquet_file",
+                p.display().to_string(),
+            ));
         }
         let mut file = File::open(p).map_err(|e| GsError::Store {
             message: format!("failed to open GeoParquet '{}': {e}", p.display()),
@@ -106,7 +109,10 @@ impl GeoParquetStore {
         })?;
         if &head != PARQUET_MAGIC {
             return Err(GsError::Store {
-                message: format!("'{}' is not a valid Parquet file (missing leading PAR1 magic)", p.display()),
+                message: format!(
+                    "'{}' is not a valid Parquet file (missing leading PAR1 magic)",
+                    p.display()
+                ),
             });
         }
         file.seek(SeekFrom::End(-8)).map_err(|e| GsError::Store {
@@ -123,7 +129,10 @@ impl GeoParquetStore {
         }
         let footer_len =
             u32::from_le_bytes([trailer[0], trailer[1], trailer[2], trailer[3]]) as usize;
-        if footer_len == 0 || footer_len > MAX_PARQUET_FOOTER_BYTES || (footer_len as u64 + 12) > file_len {
+        if footer_len == 0
+            || footer_len > MAX_PARQUET_FOOTER_BYTES
+            || (footer_len as u64 + 12) > file_len
+        {
             return Err(GsError::Store {
                 message: format!("invalid Parquet footer length: {footer_len}"),
             });
@@ -133,9 +142,10 @@ impl GeoParquetStore {
                 message: format!("failed to seek to Parquet footer: {e}"),
             })?;
         let mut footer_bytes = vec![0u8; footer_len];
-        file.read_exact(&mut footer_bytes).map_err(|e| GsError::Store {
-            message: format!("failed to read Parquet footer bytes: {e}"),
-        })?;
+        file.read_exact(&mut footer_bytes)
+            .map_err(|e| GsError::Store {
+                message: format!("failed to read Parquet footer bytes: {e}"),
+            })?;
 
         let layer_name = p
             .file_stem()
@@ -172,7 +182,10 @@ impl GeoParquetStore {
         }
         let footer_len =
             u32::from_le_bytes([trailer[0], trailer[1], trailer[2], trailer[3]]) as usize;
-        if footer_len == 0 || footer_len > MAX_PARQUET_FOOTER_BYTES || (footer_len as u64 + 12) > total {
+        if footer_len == 0
+            || footer_len > MAX_PARQUET_FOOTER_BYTES
+            || (footer_len as u64 + 12) > total
+        {
             return Err(GsError::Store {
                 message: format!("invalid Parquet footer length: {footer_len}"),
             });
@@ -254,15 +267,13 @@ fn build_geoparquet_schema(
         .and_then(CrsRef::epsg_code)
         .and_then(|c| i32::try_from(c).ok());
 
-    let native_bbox = primary_meta
-        .and_then(|m| m.bbox.as_ref())
-        .and_then(|b| {
-            if b.len() >= 4 {
-                BBox2D::new(b[0], b[1], b[2], b[3])
-            } else {
-                None
-            }
-        });
+    let native_bbox = primary_meta.and_then(|m| m.bbox.as_ref()).and_then(|b| {
+        if b.len() >= 4 {
+            BBox2D::new(b[0], b[1], b[2], b[3])
+        } else {
+            None
+        }
+    });
 
     let mut fields = Vec::with_capacity(footer.columns.len());
     let mut saw_geom = false;
@@ -301,9 +312,11 @@ fn parse_geoparquet_geom_type(s: &str) -> GeometryType {
 fn extract_projjson_crs(v: &Value) -> Option<CrsRef> {
     let id = v.get("id")?;
     let auth = id.get("authority")?.as_str()?;
-    let code = id
-        .get("code")
-        .and_then(|c| c.as_u64().map(|n| n.to_string()).or_else(|| c.as_str().map(ToOwned::to_owned)))?;
+    let code = id.get("code").and_then(|c| {
+        c.as_u64()
+            .map(|n| n.to_string())
+            .or_else(|| c.as_str().map(ToOwned::to_owned))
+    })?;
     Some(CrsRef::new(auth, code))
 }
 
@@ -776,7 +789,11 @@ impl VectorStore for GeoParquetStore {
         }])
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         ctx.check_cancelled()?;
         if native_name != self.layer_name {
             return Err(GsError::not_found("layer", native_name));
@@ -828,7 +845,9 @@ impl VectorStore for GeoParquetStore {
         }
         Err(GsError::UnsupportedFormat {
             format: "geoparquet".to_owned(),
-            message: "Filtered GeoParquet row counting requires enabling 'gdal-ext' (gs-store-gdal)".to_owned(),
+            message:
+                "Filtered GeoParquet row counting requires enabling 'gdal-ext' (gs-store-gdal)"
+                    .to_owned(),
         })
     }
 

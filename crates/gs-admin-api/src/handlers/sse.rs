@@ -47,7 +47,11 @@ pub async fn catalog_events_sse(
     let replay: Vec<CatalogSseEventDto> = {
         let ring = state.recent_catalog_events.read();
         match last_rev {
-            Some(since) => ring.iter().filter(|e| e.revision > since).cloned().collect(),
+            Some(since) => ring
+                .iter()
+                .filter(|e| e.revision > since)
+                .cloned()
+                .collect(),
             None => Vec::new(),
         }
     };

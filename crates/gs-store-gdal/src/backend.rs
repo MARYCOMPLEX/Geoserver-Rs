@@ -185,9 +185,7 @@ impl GdalDriverBackend for DefaultGdalBackend {
             .filter(|d| !config.is_driver_permitted(d))
         {
             return Err(GsError::Forbidden {
-                message: format!(
-                    "GDAL/OGR driver '{driver}' is blocked by runtime driver policy"
-                ),
+                message: format!("GDAL/OGR driver '{driver}' is blocked by runtime driver policy"),
             });
         }
         Err(gdal_store_error(format!(
@@ -267,9 +265,10 @@ impl MemoryGdalBackend {
 
     /// Register a faulty dataset whose read methods intentionally panic (for panic-isolation tests).
     pub fn insert_panicking(&self, uri: impl Into<String>, panic_message: impl Into<String>) {
-        self.datasets
-            .write()
-            .insert(uri.into(), MemoryDatasetContent::PanicOnRead(panic_message.into()));
+        self.datasets.write().insert(
+            uri.into(),
+            MemoryDatasetContent::PanicOnRead(panic_message.into()),
+        );
     }
 
     /// Total number of `open_dataset` invocations observed across all threads.
@@ -363,31 +362,42 @@ impl GdalDataset for MemoryDatasetHandle {
                     .collect();
 
                 let data = match first_dt {
-                    RasterDataType::UInt8 => {
-                        RasterSampleData::U8(vec![r.fill_value.clamp(0.0, 255.0) as u8; sample_count])
-                    }
-                    RasterDataType::Int8 => {
-                        RasterSampleData::I8(vec![r.fill_value.clamp(-128.0, 127.0) as i8; sample_count])
-                    }
-                    RasterDataType::UInt16 => {
-                        RasterSampleData::U16(vec![r.fill_value.clamp(0.0, 65535.0) as u16; sample_count])
-                    }
+                    RasterDataType::UInt8 => RasterSampleData::U8(vec![
+                        r.fill_value.clamp(0.0, 255.0)
+                            as u8;
+                        sample_count
+                    ]),
+                    RasterDataType::Int8 => RasterSampleData::I8(vec![
+                        r.fill_value.clamp(-128.0, 127.0)
+                            as i8;
+                        sample_count
+                    ]),
+                    RasterDataType::UInt16 => RasterSampleData::U16(vec![
+                        r.fill_value.clamp(0.0, 65535.0)
+                            as u16;
+                        sample_count
+                    ]),
                     RasterDataType::Int16 => RasterSampleData::I16(vec![
-                        r.fill_value.clamp(f64::from(i16::MIN), f64::from(i16::MAX)) as i16;
+                        r.fill_value.clamp(f64::from(i16::MIN), f64::from(i16::MAX))
+                            as i16;
                         sample_count
                     ]),
                     RasterDataType::UInt32 => RasterSampleData::U32(vec![
-                        r.fill_value.clamp(0.0, f64::from(u32::MAX)) as u32;
+                        r.fill_value.clamp(0.0, f64::from(u32::MAX))
+                            as u32;
                         sample_count
                     ]),
                     RasterDataType::Int32 => RasterSampleData::I32(vec![
-                        r.fill_value.clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32;
+                        r.fill_value.clamp(f64::from(i32::MIN), f64::from(i32::MAX))
+                            as i32;
                         sample_count
                     ]),
                     RasterDataType::Float32 => {
                         RasterSampleData::F32(vec![r.fill_value as f32; sample_count])
                     }
-                    RasterDataType::Float64 => RasterSampleData::F64(vec![r.fill_value; sample_count]),
+                    RasterDataType::Float64 => {
+                        RasterSampleData::F64(vec![r.fill_value; sample_count])
+                    }
                 };
 
                 Ok(RasterTileBuffer {
@@ -430,7 +440,12 @@ impl GdalDataset for MemoryDatasetHandle {
                     * f64::from(r.metadata.height);
                 let col = (col_f.floor().max(0.0) as u32).min(r.metadata.width.saturating_sub(1));
                 let row = (row_f.floor().max(0.0) as u32).min(r.metadata.height.saturating_sub(1));
-                let band_names = r.metadata.bands.iter().map(|band| band.name.clone()).collect();
+                let band_names = r
+                    .metadata
+                    .bands
+                    .iter()
+                    .map(|band| band.name.clone())
+                    .collect();
                 let values = r
                     .metadata
                     .bands
@@ -629,9 +644,7 @@ impl GdalDriverBackend for MemoryGdalBackend {
             .filter(|d| !config.is_driver_permitted(d))
         {
             return Err(GsError::Forbidden {
-                message: format!(
-                    "GDAL/OGR driver '{drv}' is blocked by runtime driver policy"
-                ),
+                message: format!("GDAL/OGR driver '{drv}' is blocked by runtime driver policy"),
             });
         }
         let content = self

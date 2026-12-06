@@ -514,12 +514,16 @@ impl TileBlobStore for ObjectStoreTileBackend {
                     .get(&blob_path)
                     .await
                     .map_err(|e| GsError::Store {
-                        message: format!("failed to fetch deduplicated empty blob '{blob_path}': {e}"),
+                        message: format!(
+                            "failed to fetch deduplicated empty blob '{blob_path}': {e}"
+                        ),
                     })?
                     .bytes()
                     .await
                     .map_err(|e| GsError::Store {
-                        message: format!("failed to read deduplicated empty blob '{blob_path}': {e}"),
+                        message: format!(
+                            "failed to read deduplicated empty blob '{blob_path}': {e}"
+                        ),
                     })?;
                 self.empty_blob_cache
                     .insert(empty_ref.to_owned(), blob.clone());
@@ -559,7 +563,9 @@ impl TileBlobStore for ObjectStoreTileBackend {
                     .put(&blob_path, PutPayload::from_bytes(tile.bytes.clone()))
                     .await
                     .map_err(|e| GsError::Store {
-                        message: format!("failed to write deduplicated empty blob '{blob_path}': {e}"),
+                        message: format!(
+                            "failed to write deduplicated empty blob '{blob_path}': {e}"
+                        ),
                     })?;
                 self.empty_blob_cache
                     .insert(empty_ref.clone(), tile.bytes.clone());
@@ -793,11 +799,10 @@ impl MbtilesTileBackend {
 
     /// Create an in-memory SQLite MBTiles backend (ideal for tests and ephemeral caches).
     pub async fn open_in_memory(name: &str) -> GsResult<Self> {
-        let opts = SqliteConnectOptions::from_str("sqlite::memory:").map_err(|e| {
-            GsError::Store {
+        let opts =
+            SqliteConnectOptions::from_str("sqlite::memory:").map_err(|e| GsError::Store {
                 message: format!("failed to configure in-memory SQLite: {e}"),
-            }
-        })?;
+            })?;
         let pool = SqlitePoolOptions::new()
             .max_connections(1)
             .connect_with(opts)
@@ -942,16 +947,15 @@ impl TileBlobStore for MbtilesTileBackend {
 
     async fn put(&self, key: &TileCacheKey, tile: &StoredTile) -> GsResult<u64> {
         let tile_id = sha256_hex(&tile.bytes);
-        let insert_img = sqlx::query(
-            "INSERT OR IGNORE INTO images (tile_id, tile_data) VALUES (?, ?)",
-        )
-        .bind(&tile_id)
-        .bind(tile.bytes.as_ref())
-        .execute(&self.pool)
-        .await
-        .map_err(|e| GsError::Store {
-            message: format!("MBTiles insert image failed: {e}"),
-        })?;
+        let insert_img =
+            sqlx::query("INSERT OR IGNORE INTO images (tile_id, tile_data) VALUES (?, ?)")
+                .bind(&tile_id)
+                .bind(tile.bytes.as_ref())
+                .execute(&self.pool)
+                .await
+                .map_err(|e| GsError::Store {
+                    message: format!("MBTiles insert image failed: {e}"),
+                })?;
 
         let newly_written_bytes = if insert_img.rows_affected() > 0 {
             tile.bytes.len() as u64

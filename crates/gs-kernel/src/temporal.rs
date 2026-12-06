@@ -22,9 +22,9 @@ impl IsoDuration {
     /// Parse an ISO 8601 duration string such as `P1D`, `PT15M`, `P1Y2M3DT4H5M6S`.
     pub fn parse(raw: &str) -> GsResult<Self> {
         let s = raw.trim();
-        let rest = s
-            .strip_prefix('P')
-            .ok_or_else(|| GsError::invalid_param("period", format!("invalid ISO duration '{raw}'")))?;
+        let rest = s.strip_prefix('P').ok_or_else(|| {
+            GsError::invalid_param("period", format!("invalid ISO duration '{raw}'"))
+        })?;
         if rest.is_empty() {
             return Err(GsError::invalid_param(
                 "period",
@@ -121,7 +121,9 @@ pub fn parse_iso8601_instant(raw: &str) -> GsResult<DateTime<Utc>> {
         return Ok(Utc.from_utc_datetime(&dt));
     }
     if s.len() == 4 && s.bytes().all(|b| b.is_ascii_digit()) {
-        let y: i32 = s.parse().map_err(|_| GsError::invalid_param("datetime", s))?;
+        let y: i32 = s
+            .parse()
+            .map_err(|_| GsError::invalid_param("datetime", s))?;
         if let Some(d) = NaiveDate::from_ymd_opt(y, 1, 1) {
             return Ok(Utc.from_utc_datetime(&d.and_hms_opt(0, 0, 0).unwrap()));
         }

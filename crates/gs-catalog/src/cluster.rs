@@ -13,7 +13,9 @@
 use crate::batch::CatalogEngine;
 use crate::migrations::CURRENT_SCHEMA_VERSION;
 use crate::model::{ChangelogEntry, ClusterNodeInfo};
-use crate::repo::postgres::{advisory_lock_key_for, PostgresCatalogRepo, PG_CATALOG_NOTIFY_CHANNEL};
+use crate::repo::postgres::{
+    advisory_lock_key_for, PostgresCatalogRepo, PG_CATALOG_NOTIFY_CHANNEL,
+};
 use crate::repo::CatalogRepository;
 use chrono::Utc;
 use gs_kernel::{

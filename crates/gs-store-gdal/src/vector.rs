@@ -272,7 +272,11 @@ impl VectorStore for OgrVectorStore {
         })
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         ctx.check_cancelled()?;
         self.enforce_layer_scope(native_name)?;
         match &self.backend {

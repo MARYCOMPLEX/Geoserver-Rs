@@ -118,7 +118,12 @@ impl LogRedactor {
             if let Some(q) = parsed.query().map(ToOwned::to_owned) {
                 let redacted_q = self.redact_query_string(&q);
                 // Reconstruct preserving readable `[REDACTED]` marker without percent-encoding brackets.
-                let mut base = parsed.as_str().split('?').next().unwrap_or(raw_url).to_owned();
+                let mut base = parsed
+                    .as_str()
+                    .split('?')
+                    .next()
+                    .unwrap_or(raw_url)
+                    .to_owned();
                 base.push('?');
                 base.push_str(&redacted_q);
                 if let Some(frag) = parsed.fragment() {
@@ -159,10 +164,14 @@ impl LogRedactor {
     #[must_use]
     pub fn redact_text(&self, input: &str) -> String {
         let p = patterns();
-        let s = p.bearer.replace_all(input, format!("Bearer {REDACTED_MARKER}"));
+        let s = p
+            .bearer
+            .replace_all(input, format!("Bearer {REDACTED_MARKER}"));
         let s = p.basic.replace_all(&s, format!("Basic {REDACTED_MARKER}"));
         let s = p.prefixed_keys.replace_all(&s, REDACTED_MARKER);
-        let s = p.url_userinfo.replace_all(&s, format!("$1{REDACTED_MARKER}$3"));
+        let s = p
+            .url_userinfo
+            .replace_all(&s, format!("$1{REDACTED_MARKER}$3"));
         let s = p.kv_params.replace_all(&s, format!("$1{REDACTED_MARKER}"));
         let s = p
             .json_secret_field
@@ -185,7 +194,9 @@ impl LogRedactor {
                 }
                 Value::Object(clean)
             }
-            Value::Array(items) => Value::Array(items.iter().map(|v| self.redact_json(v)).collect()),
+            Value::Array(items) => {
+                Value::Array(items.iter().map(|v| self.redact_json(v)).collect())
+            }
             Value::String(s) => Value::String(self.redact_text(s)),
             other => other.clone(),
         }

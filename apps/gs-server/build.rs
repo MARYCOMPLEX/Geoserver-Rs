@@ -40,7 +40,10 @@ fn main() {
         let p = assets_dir.join(sub);
         println!("cargo::rerun-if-changed={}", p.display());
     }
-    if assets_dir.join("basemap").join("basemap_style.json").is_file()
+    if assets_dir
+        .join("basemap")
+        .join("basemap_style.json")
+        .is_file()
         && assets_dir.join("crs").join("epsg_registry.json").is_file()
         && assets_dir.join("icons").join("manifest.json").is_file()
     {

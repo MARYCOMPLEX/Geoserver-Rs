@@ -42,10 +42,15 @@ impl WorldFileReader {
             ));
         }
 
-        let wf_path = find_worldfile(&img_path).ok_or_else(|| GsError::not_found(
-            "worldfile",
-            format!("no companion .pgw/.jgw/.tfw/.wld found for '{}'", img_path.display()),
-        ))?;
+        let wf_path = find_worldfile(&img_path).ok_or_else(|| {
+            GsError::not_found(
+                "worldfile",
+                format!(
+                    "no companion .pgw/.jgw/.tfw/.wld found for '{}'",
+                    img_path.display()
+                ),
+            )
+        })?;
         let wf_text = fs::read_to_string(&wf_path).map_err(|e| GsError::Store {
             message: format!("failed to read worldfile '{}': {e}", wf_path.display()),
         })?;
@@ -106,9 +111,11 @@ impl WorldFileReader {
             })
             .unwrap_or_else(|| CrsRef::epsg(4326));
 
-        let bounds = geo_transform.bounds(width, height).ok_or_else(|| GsError::Store {
-            message: format!("invalid worldfile bounds for '{}'", img_path.display()),
-        })?;
+        let bounds = geo_transform
+            .bounds(width, height)
+            .ok_or_else(|| GsError::Store {
+                message: format!("invalid worldfile bounds for '{}'", img_path.display()),
+            })?;
 
         let native_name = img_path
             .file_stem()
@@ -196,7 +203,10 @@ pub fn parse_worldfile(text: &str) -> GsResult<AffineGeoTransform> {
 
     if nums.len() < 6 {
         return Err(GsError::Store {
-            message: format!("worldfile must contain 6 affine parameters, found {}", nums.len()),
+            message: format!(
+                "worldfile must contain 6 affine parameters, found {}",
+                nums.len()
+            ),
         });
     }
 
@@ -310,7 +320,10 @@ impl CoverageReader for WorldFileReader {
         _dimensions: &DimensionSlice,
     ) -> GsResult<Option<RasterPixelSample>> {
         ctx.check_cancelled()?;
-        let Some((fc, fr)) = self.geo_transform.map_to_pixel(coord_native.x, coord_native.y) else {
+        let Some((fc, fr)) = self
+            .geo_transform
+            .map_to_pixel(coord_native.x, coord_native.y)
+        else {
             return Ok(None);
         };
         let ci = fc.floor() as i64;

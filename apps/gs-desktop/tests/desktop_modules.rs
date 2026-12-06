@@ -206,8 +206,7 @@ fn tauri_v2_config_and_capabilities_meet_offline_and_security_requirements() {
     assert!(manifest_dir.join("icons/128x128.png").exists());
 
     // 2. Verify documented fixedRuntime override config (B4 / DSK-18)
-    let fixed_raw =
-        fs::read_to_string(manifest_dir.join("tauri.fixed-runtime.conf.json")).unwrap();
+    let fixed_raw = fs::read_to_string(manifest_dir.join("tauri.fixed-runtime.conf.json")).unwrap();
     let fixed: serde_json::Value = serde_json::from_str(&fixed_raw).unwrap();
     assert_eq!(
         fixed["bundle"]["windows"]["webviewInstallMode"]["type"],
@@ -260,7 +259,13 @@ fn rolling_log_store_scrubs_secrets_rotates_and_writes_crash_dumps() {
 
     // Crash report JSON persists recent redacted logs.
     let crash_path = store
-        .write_crash_report(Some(139), "segmentation fault in native extension", 3, true, 10)
+        .write_crash_report(
+            Some(139),
+            "segmentation fault in native extension",
+            3,
+            true,
+            10,
+        )
         .unwrap();
     assert!(crash_path.exists());
     let report: gs_desktop::CrashReport =
@@ -313,7 +318,10 @@ fn lockfile_probe_and_single_instance_guard_handle_live_and_stale_pids() {
         token_fingerprint: Some("abcd1234".to_owned()),
     };
     write_engine_lock_atomic(dir.path(), &live_lock).unwrap();
-    assert_eq!(read_engine_lock(dir.path()).unwrap(), Some(live_lock.clone()));
+    assert_eq!(
+        read_engine_lock(dir.path()).unwrap(),
+        Some(live_lock.clone())
+    );
     assert_eq!(
         inspect_running_engine(dir.path(), true).unwrap(),
         EngineLockProbe::Alive(live_lock)
@@ -412,7 +420,10 @@ fn profiles_window_state_settings_dialogs_and_qgis_helpers() {
         name: "GeoTIFF".to_owned(),
         extensions: vec![".tif".to_owned(), "tiff".to_owned()],
     }]);
-    assert_eq!(filter, "GeoTIFF (*.tif;*.tiff)|*.tif;*.tiff|All Files (*.*)|*.*");
+    assert_eq!(
+        filter,
+        "GeoTIFF (*.tif;*.tiff)|*.tif;*.tiff|All Files (*.*)|*.*"
+    );
     let out_file = dir.path().join("exports").join("sample.qgs");
     let endpoints = ExternalGisEndpoints::from_base_url("http://127.0.0.1:18080/");
     let qgs = endpoints.render_qgis_project_xml("Demo <Proj>", "ws:roads", "EPSG:4326");
@@ -511,7 +522,8 @@ fn remote_profiles_and_encrypted_credential_vault_failover() {
 
     // Failing OS keyring falls back seamlessly to AES-256-GCM encrypted file vault
     let fallback = EncryptedFileCredentialStore::open(dir.path()).unwrap();
-    let chained = ChainedCredentialStore::new(Some(Box::new(FailingMockKeyring)), Box::new(fallback));
+    let chained =
+        ChainedCredentialStore::new(Some(Box::new(FailingMockKeyring)), Box::new(fallback));
     chained
         .set_secret("geoserver-rs-studio", "prod-1", "jwt-super-secret-value")
         .unwrap();
@@ -664,7 +676,10 @@ fn offline_ed25519_signed_update_bundle_verification_and_tamper_rejection() {
         &tampered_artifact_zip,
         &manifest,
         &[
-            ("binaries/gs-server.exe", b"EVIL-gs-server-binary-payload-v0.2.0"),
+            (
+                "binaries/gs-server.exe",
+                b"EVIL-gs-server-binary-payload-v0.2.0",
+            ),
             ("ui/index.html", ui_bundle),
         ],
         &priv_pem,

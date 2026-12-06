@@ -12,7 +12,9 @@
 //! - OGC 07-036 (GML 3.2.1) & GML 2.1.2 / 3.1.1 geometry/temporal encodings
 
 use crate::ast::{BinaryOp, Expr, FilterDialect, Literal, ParserLimits, SpatialOp, TemporalOp};
-use crate::geom::{make_interval, parse_date_literal, parse_interval_bound, parse_timestamp_literal};
+use crate::geom::{
+    make_interval, parse_date_literal, parse_interval_bound, parse_timestamp_literal,
+};
 use geo_types::{
     Coord, Geometry, GeometryCollection, LineString, MultiLineString, MultiPoint, MultiPolygon,
     Point, Polygon,
@@ -450,12 +452,16 @@ impl FesConverter {
             }
 
             "PropertyIsBetween" => {
-                let low_node = node.find_child("LowerBoundary").ok_or_else(|| GsError::Filter {
-                    message: "<PropertyIsBetween> missing <LowerBoundary>".to_owned(),
-                })?;
-                let high_node = node.find_child("UpperBoundary").ok_or_else(|| GsError::Filter {
-                    message: "<PropertyIsBetween> missing <UpperBoundary>".to_owned(),
-                })?;
+                let low_node = node
+                    .find_child("LowerBoundary")
+                    .ok_or_else(|| GsError::Filter {
+                        message: "<PropertyIsBetween> missing <LowerBoundary>".to_owned(),
+                    })?;
+                let high_node =
+                    node.find_child("UpperBoundary")
+                        .ok_or_else(|| GsError::Filter {
+                            message: "<PropertyIsBetween> missing <UpperBoundary>".to_owned(),
+                        })?;
                 let target_node = node
                     .children
                     .iter()
@@ -516,14 +522,8 @@ impl FesConverter {
                     units: env_node.attr("srsName").map(ToOwned::to_owned),
                 })
             }
-            "Intersects"
-            | "Contains"
-            | "Within"
-            | "Disjoint"
-            | "Touches"
-            | "Overlaps"
-            | "Crosses"
-            | "Equals" => {
+            "Intersects" | "Contains" | "Within" | "Disjoint" | "Touches" | "Overlaps"
+            | "Crosses" | "Equals" => {
                 if node.children.len() != 2 {
                     return Err(GsError::Filter {
                         message: format!("<{tag}> requires exactly 2 operands"),
@@ -602,21 +602,9 @@ impl FesConverter {
             }
 
             // Temporal operators (FES 2.0)
-            "Before"
-            | "After"
-            | "Meets"
-            | "MetBy"
-            | "TOverlaps"
-            | "OverlappedBy"
-            | "Begins"
-            | "BegunBy"
-            | "During"
-            | "TContains"
-            | "Ends"
-            | "EndedBy"
-            | "TEquals"
-            | "AnyInteracts"
-            | "TDisjoint" => {
+            "Before" | "After" | "Meets" | "MetBy" | "TOverlaps" | "OverlappedBy" | "Begins"
+            | "BegunBy" | "During" | "TContains" | "Ends" | "EndedBy" | "TEquals"
+            | "AnyInteracts" | "TDisjoint" => {
                 if node.children.len() != 2 {
                     return Err(GsError::Filter {
                         message: format!("<{tag}> requires exactly 2 temporal operands"),
@@ -984,7 +972,10 @@ fn parse_gml_coordinates_attr(node: &XmlNode) -> GsResult<Vec<Coord<f64>>> {
     let tuples: Vec<&str> = if ts == " " {
         txt.split_whitespace().collect()
     } else {
-        txt.split(ts).map(str::trim).filter(|s| !s.is_empty()).collect()
+        txt.split(ts)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect()
     };
     for tuple in tuples {
         let parts: Vec<&str> = tuple.split(cs).collect();
@@ -1077,7 +1068,10 @@ fn parse_gml_envelope(node: &XmlNode) -> GsResult<BBox2D> {
             });
         }
         return BBox2D::new(lo[0], lo[1], hi[0], hi[1]).ok_or_else(|| GsError::Filter {
-            message: format!("invalid GML Envelope bounds ({}, {}, {}, {})", lo[0], lo[1], hi[0], hi[1]),
+            message: format!(
+                "invalid GML Envelope bounds ({}, {}, {}, {})",
+                lo[0], lo[1], hi[0], hi[1]
+            ),
         });
     }
     if let Some(coords_node) = node.find_child("coordinates") {
@@ -1182,9 +1176,9 @@ fn parse_gml_geometry(node: &XmlNode) -> GsResult<Geometry<f64>> {
             })?;
             Ok(Geometry::Point(Point(first)))
         }
-        "LineString" | "LinearRing" => {
-            Ok(Geometry::LineString(LineString::from(parse_gml_coord_sequence(node)?)))
-        }
+        "LineString" | "LinearRing" => Ok(Geometry::LineString(LineString::from(
+            parse_gml_coord_sequence(node)?,
+        ))),
         "Polygon" => Ok(Geometry::Polygon(parse_gml_polygon(node)?)),
         "MultiPoint" => {
             let mut pts = Vec::new();
@@ -1232,7 +1226,9 @@ fn parse_gml_geometry(node: &XmlNode) -> GsResult<Geometry<f64>> {
                     }
                 }
             }
-            Ok(Geometry::GeometryCollection(GeometryCollection::new_from(geoms)))
+            Ok(Geometry::GeometryCollection(GeometryCollection::new_from(
+                geoms,
+            )))
         }
         "Envelope" | "Box" => {
             let bbox = parse_gml_envelope(node)?;

@@ -80,10 +80,10 @@ impl TestHarness {
         payload: Option<Value>,
         extra_headers: &[(&str, &str)],
     ) -> (StatusCode, axum::http::HeaderMap, Value) {
-        let mut builder = Request::builder()
-            .method(method)
-            .uri(uri)
-            .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"));
+        let mut builder = Request::builder().method(method).uri(uri).header(
+            header::AUTHORIZATION,
+            format!("Bearer {TEST_SESSION_TOKEN}"),
+        );
         for (k, v) in extra_headers {
             builder = builder.header(*k, *v);
         }
@@ -97,9 +97,8 @@ impl TestHarness {
         let json_val = if bytes.is_empty() {
             Value::Null
         } else {
-            serde_json::from_slice(&bytes).unwrap_or_else(|_| {
-                Value::String(String::from_utf8_lossy(&bytes).into_owned())
-            })
+            serde_json::from_slice(&bytes)
+                .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&bytes).into_owned()))
         };
         (status, headers, json_val)
     }
@@ -167,7 +166,10 @@ async fn admin_security_blocks_unauth_cors_query_token_and_bad_origin_host() {
                 .uri("/api/v1/workspaces")
                 .header(header::HOST, "127.0.0.1:18080")
                 .header(header::ORIGIN, "https://attacker.example")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -181,7 +183,10 @@ async fn admin_security_blocks_unauth_cors_query_token_and_bad_origin_host() {
                 .method(Method::GET)
                 .uri("/api/v1/workspaces")
                 .header(header::HOST, "rebind.attacker.example:18080")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -196,14 +201,20 @@ async fn admin_security_blocks_unauth_cors_query_token_and_bad_origin_host() {
                 .uri("/api/v1/workspaces")
                 .header(header::HOST, "127.0.0.1:18080")
                 .header(header::ORIGIN, "tauri://localhost")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
         .await;
     assert_eq!(status, StatusCode::OK);
     assert!(headers.get(header::ACCESS_CONTROL_ALLOW_ORIGIN).is_none());
-    assert_eq!(headers.get(header::X_CONTENT_TYPE_OPTIONS).unwrap(), "nosniff");
+    assert_eq!(
+        headers.get(header::X_CONTENT_TYPE_OPTIONS).unwrap(),
+        "nosniff"
+    );
     assert_eq!(headers.get(header::X_FRAME_OPTIONS).unwrap(), "DENY");
 }
 
@@ -601,7 +612,10 @@ async fn workspace_store_layer_style_crud_etag_conflict_and_secret_redaction() {
             Request::builder()
                 .method(Method::GET)
                 .uri(format!("/api/v1/styles/{style_id}/preview"))
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -866,7 +880,11 @@ async fn zero_copy_local_register_and_chunked_resumable_upload_with_zip_guards()
 
     // 1. Zero-copy local register: reject path outside allowed_local_roots
     let outside_file = h._tmp.path().join("outside.geojson");
-    std::fs::write(&outside_file, r#"{"type":"FeatureCollection","features":[]}"#).unwrap();
+    std::fs::write(
+        &outside_file,
+        r#"{"type":"FeatureCollection","features":[]}"#,
+    )
+    .unwrap();
     let (status, _, _) = h
         .auth_json(
             Method::POST,
@@ -935,7 +953,10 @@ async fn zero_copy_local_register_and_chunked_resumable_upload_with_zip_guards()
                 Request::builder()
                     .method(Method::PUT)
                     .uri(format!("/api/v1/import/uploads/{upload_id}/chunks/{idx}"))
-                    .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                    .header(
+                        header::AUTHORIZATION,
+                        format!("Bearer {TEST_SESSION_TOKEN}"),
+                    )
                     .header("x-chunk-sha256", sha256_hex(chunk))
                     .body(Body::from(chunk.to_vec()))
                     .unwrap(),
@@ -987,7 +1008,10 @@ async fn zero_copy_local_register_and_chunked_resumable_upload_with_zip_guards()
             Request::builder()
                 .method(Method::PUT)
                 .uri(format!("/api/v1/import/uploads/{bad_uid}/chunks/0"))
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::from(bad_zip))
                 .unwrap(),
         )
@@ -1104,7 +1128,12 @@ async fn sync_diff_staging_base_revision_conflict_atomic_commit_gc_and_offline_b
         }
     });
     let (status, _, conflict_body) = h
-        .auth_json(Method::POST, "/api/v1/sync/commit", Some(commit_payload.clone()), &[])
+        .auth_json(
+            Method::POST,
+            "/api/v1/sync/commit",
+            Some(commit_payload.clone()),
+            &[],
+        )
         .await;
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(conflict_body["current_revision"], remote_rev);
@@ -1155,7 +1184,10 @@ async fn sync_diff_staging_base_revision_conflict_atomic_commit_gc_and_offline_b
                 .uri(format!(
                     "/api/v1/sync/staging/upload?upload_id={orphan_id}&filename=orphan.bin"
                 ))
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::from(b"abandoned staging bytes".to_vec()))
                 .unwrap(),
         )
@@ -1182,13 +1214,19 @@ async fn sync_diff_staging_base_revision_conflict_atomic_commit_gc_and_offline_b
             Request::builder()
                 .method(Method::POST)
                 .uri("/api/v1/sync/export-bundle")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
         .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(headers.get(header::CONTENT_TYPE).unwrap(), "application/zip");
+    assert_eq!(
+        headers.get(header::CONTENT_TYPE).unwrap(),
+        "application/zip"
+    );
 
     let target = TestHarness::new(RuntimeMode::ServerHeadless);
     let (status, _, import_bytes) = target
@@ -1196,7 +1234,10 @@ async fn sync_diff_staging_base_revision_conflict_atomic_commit_gc_and_offline_b
             Request::builder()
                 .method(Method::POST)
                 .uri("/api/v1/sync/import-bundle")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::from(zip_bytes))
                 .unwrap(),
         )
@@ -1229,17 +1270,32 @@ async fn crs_resources_tilecache_tasks_snapshots_probes_and_openapi_31_validity(
 
     // Health, Ready, Prometheus /metrics
     let (st, _, _) = h
-        .send(Request::builder().uri("/healthz").body(Body::empty()).unwrap())
+        .send(
+            Request::builder()
+                .uri("/healthz")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await;
     assert_eq!(st, StatusCode::OK);
 
     let (st, _, _) = h
-        .send(Request::builder().uri("/readyz").body(Body::empty()).unwrap())
+        .send(
+            Request::builder()
+                .uri("/readyz")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await;
     assert_eq!(st, StatusCode::OK);
 
     let (st, headers, metrics_bytes) = h
-        .send(Request::builder().uri("/metrics").body(Body::empty()).unwrap())
+        .send(
+            Request::builder()
+                .uri("/metrics")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await;
     assert_eq!(st, StatusCode::OK);
     assert!(headers
@@ -1268,7 +1324,10 @@ async fn crs_resources_tilecache_tasks_snapshots_probes_and_openapi_31_validity(
             Request::builder()
                 .method(Method::PUT)
                 .uri("/api/v1/resources/upload?path=../../escape.txt")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::from(b"bad".to_vec()))
                 .unwrap(),
         )
@@ -1281,7 +1340,10 @@ async fn crs_resources_tilecache_tasks_snapshots_probes_and_openapi_31_validity(
             Request::builder()
                 .method(Method::PUT)
                 .uri("/api/v1/resources/upload?path=icons/marker.svg")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::from(svg.clone()))
                 .unwrap(),
         )
@@ -1295,7 +1357,10 @@ async fn crs_resources_tilecache_tasks_snapshots_probes_and_openapi_31_validity(
             Request::builder()
                 .method(Method::GET)
                 .uri("/api/v1/resources/icons/marker.svg")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -1378,7 +1443,10 @@ async fn crs_resources_tilecache_tasks_snapshots_probes_and_openapi_31_validity(
             Request::builder()
                 .method(Method::GET)
                 .uri("/api/v1/snapshots/export?format=yaml")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -1389,7 +1457,10 @@ async fn crs_resources_tilecache_tasks_snapshots_probes_and_openapi_31_validity(
             Request::builder()
                 .method(Method::POST)
                 .uri("/api/v1/snapshots/import?dry_run=true")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .header(header::CONTENT_TYPE, "application/yaml")
                 .body(Body::from(yaml_bytes))
                 .unwrap(),
@@ -1424,7 +1495,10 @@ async fn crs_resources_tilecache_tasks_snapshots_probes_and_openapi_31_validity(
             Request::builder()
                 .method(Method::GET)
                 .uri("/api/v1/docs")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -1452,7 +1526,10 @@ async fn crs_resources_tilecache_tasks_snapshots_probes_and_openapi_31_validity(
             Request::builder()
                 .method(Method::GET)
                 .uri("/api/v1/events/catalog")
-                .header(header::AUTHORIZATION, format!("Bearer {TEST_SESSION_TOKEN}"))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {TEST_SESSION_TOKEN}"),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )

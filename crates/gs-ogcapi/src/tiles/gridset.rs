@@ -154,9 +154,7 @@ pub fn compute_tile_bbox(gridset: &GridSet, z: u8, y: u32, x: u32) -> GsResult<B
         .matrices
         .iter()
         .find(|m| m.zoom == z)
-        .ok_or_else(|| {
-            GsError::not_found("tileMatrix", format!("{}/{z}", gridset.name))
-        })?;
+        .ok_or_else(|| GsError::not_found("tileMatrix", format!("{}/{z}", gridset.name)))?;
 
     if x >= matrix.matrix_width || y >= matrix.matrix_height {
         return Err(GsError::invalid_param(
@@ -176,9 +174,8 @@ pub fn compute_tile_bbox(gridset: &GridSet, z: u8, y: u32, x: u32) -> GsResult<B
     let max_y = matrix.top_left_y - f64::from(y) * tile_span_y;
     let min_y = max_y - tile_span_y;
 
-    BBox2D::new(min_x, min_y, max_x, max_y).ok_or_else(|| {
-        GsError::internal(format!("computed invalid bbox for tile {z}/{y}/{x}"))
-    })
+    BBox2D::new(min_x, min_y, max_x, max_y)
+        .ok_or_else(|| GsError::internal(format!("computed invalid bbox for tile {z}/{y}/{x}")))
 }
 
 /// Serialize a [`GridSet`] to OGC 2D TileMatrixSet v2.0 JSON (`TILE-02`, `OAT-01`).

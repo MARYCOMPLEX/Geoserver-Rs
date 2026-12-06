@@ -266,7 +266,10 @@ fn web_mercator_quad_exact_math_and_roundtrip() {
 
         let center_x = 0.5 * (bbox.min_x + bbox.max_x);
         let center_y = 0.5 * (bbox.min_y + bbox.max_y);
-        assert_eq!(gs.coord_for_point(z, center_x, center_y).unwrap(), Some(coord));
+        assert_eq!(
+            gs.coord_for_point(z, center_x, center_y).unwrap(),
+            Some(coord)
+        );
     }
 
     // Out-of-bounds coordinates return clean errors without panicking.
@@ -342,9 +345,11 @@ fn custom_gridset_builder_and_ogc_json_serialization() {
     assert!((custom.matrix_by_zoom(2).unwrap().resolution - 1024.0).abs() < 1e-12);
 
     // Invalid empty gridset rejected cleanly.
-    assert!(GridSet::builder("Empty", CrsRef::epsg(3857), BBox2D::world_wgs84())
-        .build()
-        .is_err());
+    assert!(
+        GridSet::builder("Empty", CrsRef::epsg(3857), BBox2D::world_wgs84())
+            .build()
+            .is_err()
+    );
 
     // OGC 17-083r4 TileMatrixSet JSON serialization.
     let reg = GridSetRegistry::with_builtins();
@@ -413,7 +418,9 @@ async fn singleflight_ten_concurrent_callers_execute_one_render() {
         let eng = engine.clone();
         let c = ctx.clone();
         let k = key.clone();
-        handles.push(tokio::spawn(async move { eng.get_or_render_tile(&c, &k).await }));
+        handles.push(tokio::spawn(
+            async move { eng.get_or_render_tile(&c, &k).await },
+        ));
     }
 
     let mut etags = Vec::new();
@@ -578,7 +585,10 @@ fn parameter_filters_validate_and_prevent_cache_explosion() {
     let ParameterEvalResult::Cacheable(canonical) = res else {
         panic!("expected cacheable params");
     };
-    assert_eq!(canonical.get("TIME").map(String::as_str), Some("2026-06-15"));
+    assert_eq!(
+        canonical.get("TIME").map(String::as_str),
+        Some("2026-06-15")
+    );
     assert_eq!(canonical.get("STYLES").map(String::as_str), Some("night"));
 
     // Unlisted CQL_FILTER bypasses cache by default to prevent cache-key DoS.
@@ -788,7 +798,11 @@ async fn local_fs_xyz_and_gwc_layouts_and_cloud_uri_parsing() {
 
 #[tokio::test]
 async fn mbtiles_l2_backend_and_empty_tile_deduplication() {
-    let mbtiles = Arc::new(MbtilesTileBackend::open_in_memory("test-cache").await.unwrap());
+    let mbtiles = Arc::new(
+        MbtilesTileBackend::open_in_memory("test-cache")
+            .await
+            .unwrap(),
+    );
     let renderer = CountingMockRenderer::blank();
     let engine = DefaultTileCacheEngine::builder(renderer.clone())
         .l2_store(mbtiles.clone())
@@ -1089,7 +1103,11 @@ async fn seed_truncate_and_cancel_resume_lifecycle() {
     );
     let z0_key = z2_key.with_coord(TileCoord::new(0, 0, 0));
     assert_eq!(
-        engine.get_or_render_tile(&ctx, &z2_key).await.unwrap().cache_tier,
+        engine
+            .get_or_render_tile(&ctx, &z2_key)
+            .await
+            .unwrap()
+            .cache_tier,
         TileCacheTier::L1Memory
     );
 
@@ -1105,11 +1123,19 @@ async fn seed_truncate_and_cancel_resume_lifecycle() {
 
     // z0 still cached; z2 was truncated and re-renders.
     assert_eq!(
-        engine.get_or_render_tile(&ctx, &z0_key).await.unwrap().cache_tier,
+        engine
+            .get_or_render_tile(&ctx, &z0_key)
+            .await
+            .unwrap()
+            .cache_tier,
         TileCacheTier::L1Memory
     );
     assert_eq!(
-        engine.get_or_render_tile(&ctx, &z2_key).await.unwrap().cache_tier,
+        engine
+            .get_or_render_tile(&ctx, &z2_key)
+            .await
+            .unwrap()
+            .cache_tier,
         TileCacheTier::RenderedMiss
     );
 
@@ -1157,8 +1183,7 @@ async fn seed_truncate_and_cancel_resume_lifecycle() {
     let resumed_id = slow_engine.resume_seed(&ctx, cancel_task_id).await.unwrap();
     let resumed_info = wait_for_task_terminal(&slow_engine, resumed_id).await;
     assert_eq!(resumed_info.status, TaskStatus::Succeeded);
-    let summary: TileJobSummary =
-        serde_json::from_value(resumed_info.result.unwrap()).unwrap();
+    let summary: TileJobSummary = serde_json::from_value(resumed_info.result.unwrap()).unwrap();
     assert!(summary.resumed_from_checkpoint);
 
     // Final tile at z=3 (7, 7) is now warm in L1.
@@ -1412,7 +1437,11 @@ struct StubMapRenderer {
 
 #[async_trait]
 impl MapRenderer for StubMapRenderer {
-    async fn render_map(&self, _: &RequestContext, req: &RenderRequest) -> GsResult<RenderedOutput> {
+    async fn render_map(
+        &self,
+        _: &RequestContext,
+        req: &RenderRequest,
+    ) -> GsResult<RenderedOutput> {
         self.map_calls.fetch_add(1, Ordering::SeqCst);
         let rgba = vec![200u8; (req.width * req.height * 4) as usize];
         let png = encode_rgba_png(req.width, req.height, &rgba)?;
@@ -1437,7 +1466,10 @@ impl MapRenderer for StubMapRenderer {
         _: &CrsRef,
     ) -> GsResult<Bytes> {
         self.mvt_calls.fetch_add(1, Ordering::SeqCst);
-        Ok(Bytes::from(format!("mvt-{}-{}-{}", coord.z, coord.x, coord.y)))
+        Ok(Bytes::from(format!(
+            "mvt-{}-{}-{}",
+            coord.z, coord.x, coord.y
+        )))
     }
 
     async fn get_feature_info(

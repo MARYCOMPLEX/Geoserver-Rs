@@ -293,7 +293,8 @@ fn has_wkt_keyword(upper_wkt: &str, keyword: &str) -> bool {
             while after < bytes.len() && bytes[after].is_ascii_whitespace() {
                 after += 1;
             }
-            let bracket_after = after < bytes.len() && (bytes[after] == b'[' || bytes[after] == b'(');
+            let bracket_after =
+                after < bytes.len() && (bytes[after] == b'[' || bytes[after] == b'(');
             if boundary_before && bracket_after {
                 return true;
             }

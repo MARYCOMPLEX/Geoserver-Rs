@@ -278,7 +278,9 @@ async fn sidecar_stdin_token_handshake_secret_scrubbing_and_clean_shutdown() {
     assert!(logs.iter().any(|l| l.contains("[REDACTED]")));
 
     // Verify lockfile written
-    let lock = read_engine_lock(&data_dir).unwrap().expect("engine.lock exists");
+    let lock = read_engine_lock(&data_dir)
+        .unwrap()
+        .expect("engine.lock exists");
     assert_eq!(lock.pid, hs.pid);
     assert_eq!(lock.port, hs.port);
 
@@ -301,7 +303,10 @@ async fn sidecar_startup_timeout_terminates_hung_child() {
     let sup = EngineSupervisor::new(cfg).unwrap();
 
     let err = sup.start_async().await.unwrap_err();
-    assert!(matches!(err, GsError::Timeout { .. }), "expected Timeout, got {err:?}");
+    assert!(
+        matches!(err, GsError::Timeout { .. }),
+        "expected Timeout, got {err:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -373,10 +378,7 @@ async fn sidecar_crash_auto_restart_rotates_token_and_records_crash_dump() {
 
     // Crash dump JSON saved in logs/crashes/
     let crashes_dir = data_dir.join("logs").join("crashes");
-    let crash_files: Vec<_> = fs::read_dir(&crashes_dir)
-        .unwrap()
-        .flatten()
-        .collect();
+    let crash_files: Vec<_> = fs::read_dir(&crashes_dir).unwrap().flatten().collect();
     assert!(!crash_files.is_empty());
 
     sup.stop_async().await.unwrap();
@@ -442,7 +444,10 @@ async fn keep_running_on_close_detaches_and_next_shell_attaches_via_lockfile() {
     let hs1 = sup1.start_async().await.unwrap();
     let orig_token = sup1.current_session().unwrap().token;
     let audit = fs::read_to_string(data_dir.join("audit_run_1.txt")).unwrap();
-    assert!(audit.contains("DETACHED=true"), "expected --detached flag in child argv");
+    assert!(
+        audit.contains("DETACHED=true"),
+        "expected --detached flag in child argv"
+    );
 
     // Close shell #1 -> engine detaches and remains alive (`DSK-26`)
     sup1.shutdown_for_app_close_async().await.unwrap();
@@ -453,7 +458,9 @@ async fn keep_running_on_close_detaches_and_next_shell_attaches_via_lockfile() {
         "detached engine pid={} should stay alive after shell close",
         hs1.pid
     );
-    let lock = read_engine_lock(&data_dir).unwrap().expect("engine.lock kept");
+    let lock = read_engine_lock(&data_dir)
+        .unwrap()
+        .expect("engine.lock kept");
     assert!(lock.detached);
     assert_eq!(lock.pid, hs1.pid);
 
@@ -622,7 +629,8 @@ async fn desktop_shell_controller_end_to_end_ipc_surface() {
     );
     assert_eq!(ctrl.list_remote_profiles().len(), 1);
     ctrl.delete_remote_profile("staging").unwrap();
-    ctrl.keyring_delete("geoserver-rs-studio", "staging").unwrap();
+    ctrl.keyring_delete("geoserver-rs-studio", "staging")
+        .unwrap();
     assert_eq!(
         ctrl.keyring_get("geoserver-rs-studio", "staging").unwrap(),
         None

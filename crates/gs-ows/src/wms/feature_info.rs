@@ -47,7 +47,11 @@ pub async fn handle_get_feature_info(
 
     let mut query_layer_ids = BTreeSet::new();
     let mut allowed_attrs_by_layer: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for raw_name in raw_query_layers.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+    for raw_name in raw_query_layers
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         let expanded = expand_published_layer(snapshot, ctx, raw_name, None, &mut BTreeSet::new())?;
         for (layer_info, _, _) in expanded {
             if !layer_info.queryable {
@@ -59,7 +63,9 @@ pub async fn handle_get_feature_info(
             let ws = snapshot
                 .workspaces_by_id
                 .get(&layer_info.workspace_id)
-                .ok_or_else(|| GsError::not_found("Workspace", layer_info.workspace_id.to_string()))?;
+                .ok_or_else(|| {
+                    GsError::not_found("Workspace", layer_info.workspace_id.to_string())
+                })?;
             let acl = enforce_layer_acl(
                 state,
                 snapshot,
@@ -100,12 +106,12 @@ pub async fn handle_get_feature_info(
         .ok_or_else(|| {
             GsError::missing_param(py_key, format!("{py_key} coordinate is required"))
         })?;
-    let pixel_x: u32 = px_raw
-        .parse()
-        .map_err(|_| GsError::invalid_param(px_key, format!("invalid pixel coordinate '{px_raw}'")))?;
-    let pixel_y: u32 = py_raw
-        .parse()
-        .map_err(|_| GsError::invalid_param(py_key, format!("invalid pixel coordinate '{py_raw}'")))?;
+    let pixel_x: u32 = px_raw.parse().map_err(|_| {
+        GsError::invalid_param(px_key, format!("invalid pixel coordinate '{px_raw}'"))
+    })?;
+    let pixel_y: u32 = py_raw.parse().map_err(|_| {
+        GsError::invalid_param(py_key, format!("invalid pixel coordinate '{py_raw}'"))
+    })?;
 
     if pixel_x >= parsed_map.render_request.width || pixel_y >= parsed_map.render_request.height {
         return Err(GsError::invalid_param(
@@ -180,8 +186,9 @@ pub async fn handle_get_feature_info(
                     native_crs,
                     state.crs_registry.as_deref(),
                 ) {
-                    if let Ok(Some(sample)) =
-                        reader.sample_point(ctx, native_coord, &spec.dimensions).await
+                    if let Ok(Some(sample)) = reader
+                        .sample_point(ctx, native_coord, &spec.dimensions)
+                        .await
                     {
                         let mut props = BTreeMap::new();
                         for (bname, val) in sample.band_names.iter().zip(sample.values.iter()) {
@@ -208,9 +215,8 @@ pub async fn handle_get_feature_info(
     if !allowed_attrs_by_layer.is_empty() {
         for hit in &mut hits {
             if let Some(allowed) = allowed_attrs_by_layer.get(&hit.layer_name) {
-                hit.properties.retain(|k, _| {
-                    allowed.iter().any(|a| a.eq_ignore_ascii_case(k))
-                });
+                hit.properties
+                    .retain(|k, _| allowed.iter().any(|a| a.eq_ignore_ascii_case(k)));
             }
         }
     }
@@ -256,11 +262,10 @@ pub fn format_feature_info_response(
     if lower == "text/html" {
         let tpl_src = state.feature_info_template.read().clone();
         let mut env = minijinja::Environment::new();
-        env.add_template("feature_info", &tpl_src).map_err(|e| {
-            GsError::Internal {
+        env.add_template("feature_info", &tpl_src)
+            .map_err(|e| GsError::Internal {
                 message: format!("invalid GetFeatureInfo HTML template: {e}"),
-            }
-        })?;
+            })?;
         let template_hits: Vec<serde_json::Value> = hits
             .iter()
             .map(|h| {
@@ -345,15 +350,16 @@ pub fn format_feature_info_response(
         xml.push_str("</wfs:FeatureCollection>\n");
         return Ok((
             StatusCode::OK,
-            [(header::CONTENT_TYPE, "application/vnd.ogc.gml; charset=utf-8")],
+            [(
+                header::CONTENT_TYPE,
+                "application/vnd.ogc.gml; charset=utf-8",
+            )],
             xml,
         )
             .into_response());
     }
 
-    if lower == "application/vnd.ogc.gml/3.1.1"
-        || lower == "text/xml"
-        || lower == "application/xml"
+    if lower == "application/vnd.ogc.gml/3.1.1" || lower == "text/xml" || lower == "application/xml"
     {
         let mut xml = String::from(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\

@@ -753,16 +753,17 @@ async fn spawn_fresh_child(
     let child_pid = child.id().unwrap_or(0);
 
     // Bind OS parent-child lifecycle (Windows Job Object with KILL_ON_JOB_CLOSE) immediately (`DSK-25`).
-    let mut lifecycle_guard = match ChildLifecycleGuard::attach(child_pid, !cfg.keep_running_on_close) {
-        Ok(g) => Some(g),
-        Err(e) => {
-            core.logs.push(
-                LogStream::Supervisor,
-                &format!("warning: OS lifecycle binding degraded for pid={child_pid}: {e}"),
-            );
-            None
-        }
-    };
+    let mut lifecycle_guard =
+        match ChildLifecycleGuard::attach(child_pid, !cfg.keep_running_on_close) {
+            Ok(g) => Some(g),
+            Err(e) => {
+                core.logs.push(
+                    LogStream::Supervisor,
+                    &format!("warning: OS lifecycle binding degraded for pid={child_pid}: {e}"),
+                );
+                None
+            }
+        };
 
     // Deliver the 256-bit CSPRNG session token strictly over stdin (`B3`, `DSK-04`).
     let mut stdin = child.stdin.take().ok_or_else(|| {
@@ -976,7 +977,12 @@ async fn stop_locked(core: &Arc<SupervisorCore>, detach_instead: bool) -> GsResu
 
     let (Some(mut active), data_dir) = taken else {
         if !detach_instead {
-            emit_state_event(core, EngineEventKind::Stopped, None, Some("Engine stopped".to_owned()));
+            emit_state_event(
+                core,
+                EngineEventKind::Stopped,
+                None,
+                Some("Engine stopped".to_owned()),
+            );
         }
         return Ok(());
     };
@@ -1037,10 +1043,8 @@ async fn stop_locked(core: &Arc<SupervisorCore>, detach_instead: bool) -> GsResu
     }
 
     let _ = remove_engine_lock(&data_dir, Some(pid));
-    core.logs.push(
-        LogStream::Supervisor,
-        &format!("stopped sidecar pid={pid}"),
-    );
+    core.logs
+        .push(LogStream::Supervisor, &format!("stopped sidecar pid={pid}"));
     emit_state_event(
         core,
         EngineEventKind::Stopped,
@@ -1230,9 +1234,9 @@ async fn handle_unexpected_exit(
                     "Sidecar restart attempt failed ({err}); crash count={crashes}, circuit_broken={tripped}"
                 );
                 core.logs.push(LogStream::Supervisor, &crash_msg);
-                let _ = core
-                    .logs
-                    .write_crash_report(None, crash_msg.clone(), crashes, tripped, 100);
+                let _ =
+                    core.logs
+                        .write_crash_report(None, crash_msg.clone(), crashes, tripped, 100);
                 emit_state_event(&core, EngineEventKind::Crashed, None, Some(crash_msg));
 
                 if tripped {
@@ -1293,7 +1297,10 @@ fn save_detached_session_token(data_dir: &Path, key: &MasterKey, token: &str) ->
     let enc = key.encrypt_str(token)?;
     let path = data_dir.join(DETACHED_TOKEN_FILENAME);
     fs::write(&path, enc).map_err(|e| GsError::Config {
-        message: format!("failed to persist detached session token '{}': {e}", path.display()),
+        message: format!(
+            "failed to persist detached session token '{}': {e}",
+            path.display()
+        ),
     })
 }
 

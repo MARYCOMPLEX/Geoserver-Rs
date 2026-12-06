@@ -151,7 +151,9 @@ impl DatumFamily {
             Some(Self::Beijing54)
         } else if upper.contains("XIAN 1980") || upper.contains("XIAN_1980") {
             Some(Self::Xian80)
-        } else if upper.contains("CGCS2000") || upper.contains("CHINA GEODETIC COORDINATE SYSTEM 2000") {
+        } else if upper.contains("CGCS2000")
+            || upper.contains("CHINA GEODETIC COORDINATE SYSTEM 2000")
+        {
             Some(Self::Cgcs2000)
         } else {
             None
@@ -319,7 +321,10 @@ impl fmt::Debug for OfflineCrsRegistry {
             .field("embedded_count", &embedded_index().ordered.len())
             .field("custom_count", &self.custom_crs.len())
             .field("towgs84_override_count", &self.towgs84_overrides.len())
-            .field("datum_family_override_count", &self.datum_family_towgs84.len())
+            .field(
+                "datum_family_override_count",
+                &self.datum_family_towgs84.len(),
+            )
             .field("nadgrid_override_count", &self.nadgrid_overrides.len())
             .field("loaded_ntv2_grids", &self.loaded_ntv2_grids.len())
             .field("cached_transforms", &self.transform_cache.len())
@@ -368,9 +373,8 @@ impl OfflineCrsRegistry {
     #[must_use]
     pub fn all_definitions(&self) -> Vec<CrsDefinition> {
         let idx = embedded_index();
-        let mut map: HashMap<CrsRef, CrsDefinition> = HashMap::with_capacity(
-            idx.ordered.len() + self.custom_crs.len(),
-        );
+        let mut map: HashMap<CrsRef, CrsDefinition> =
+            HashMap::with_capacity(idx.ordered.len() + self.custom_crs.len());
         for def in &idx.ordered {
             map.insert(def.crs.clone(), self.apply_datum_overrides(def.clone()));
         }
@@ -485,7 +489,8 @@ impl OfflineCrsRegistry {
             };
 
             if val_trim.starts_with('+') {
-                let is_geo = val_trim.contains("+proj=longlat") || val_trim.contains("+proj=latlong");
+                let is_geo =
+                    val_trim.contains("+proj=longlat") || val_trim.contains("+proj=latlong");
                 let def = CrsDefinition {
                     crs: crs.clone(),
                     name: format!("User CRS {crs}"),
@@ -625,7 +630,11 @@ impl OfflineCrsRegistry {
     // ------------------------------------------------------------------------
 
     /// Load an NTv2 `.gsb` shift grid from raw bytes into the `proj4rs` grid catalog (`CRS-14`).
-    pub fn register_ntv2_grid_bytes(&self, grid_name: &str, bytes: &[u8]) -> GsResult<Ntv2GridInfo> {
+    pub fn register_ntv2_grid_bytes(
+        &self,
+        grid_name: &str,
+        bytes: &[u8],
+    ) -> GsResult<Ntv2GridInfo> {
         let key = grid_name.trim();
         if key.is_empty() {
             return Err(GsError::InvalidParameter {
@@ -712,7 +721,8 @@ impl OfflineCrsRegistry {
             ),
             code: Some(crs.as_auth_code()),
         })?;
-        self.nadgrid_overrides.insert(crs.clone(), trimmed.to_owned());
+        self.nadgrid_overrides
+            .insert(crs.clone(), trimmed.to_owned());
         self.invalidate_cache_for_crs(&crs);
         Ok(())
     }
@@ -797,9 +807,7 @@ impl OfflineCrsRegistry {
                 }
             }
             if let Some(req_bbox) = filter.intersects_bbox {
-                let intersects = def
-                    .area_bbox
-                    .is_some_and(|area| area.intersects(&req_bbox));
+                let intersects = def.area_bbox.is_some_and(|area| area.intersects(&req_bbox));
                 if !intersects {
                     continue;
                 }

@@ -148,10 +148,7 @@ fn write_description(
             out.push_str(&format!("{indent}<Title>{}</Title>\n", xml_escape(t)));
         }
         if let Some(a) = abstract_text {
-            out.push_str(&format!(
-                "{indent}<Abstract>{}</Abstract>\n",
-                xml_escape(a)
-            ));
+            out.push_str(&format!("{indent}<Abstract>{}</Abstract>\n", xml_escape(a)));
         }
     }
 }
@@ -478,9 +475,9 @@ fn write_core_symbolizer(
                 placement: TextPlacement::default(),
                 follow_line: *follow_line,
                 priority_expr: if priority.abs() > f32::EPSILON {
-                    Some(StyleExpr::Literal(crate::ir::StyleValue::Number(f64::from(
-                        *priority,
-                    ))))
+                    Some(StyleExpr::Literal(crate::ir::StyleValue::Number(
+                        f64::from(*priority),
+                    )))
                 } else {
                     None
                 },
@@ -825,12 +822,17 @@ fn write_graphic(
                 "{child}  <{se_p}InlineContent encoding=\"xml\">{}</{se_p}InlineContent>\n",
                 xml_escape(svg)
             ));
-            out.push_str(&format!("{child}  <{se_p}Format>image/svg+xml</{se_p}Format>\n"));
+            out.push_str(&format!(
+                "{child}  <{se_p}Format>image/svg+xml</{se_p}Format>\n"
+            ));
             out.push_str(&format!("{child}</{se_p}ExternalGraphic>\n"));
         }
     }
     if (g.opacity - 1.0).abs() > 1e-4 {
-        out.push_str(&format!("{child}<{se_p}Opacity>{}</{se_p}Opacity>\n", g.opacity));
+        out.push_str(&format!(
+            "{child}<{se_p}Opacity>{}</{se_p}Opacity>\n",
+            g.opacity
+        ));
     }
     out.push_str(&format!("{child}<{se_p}Size>{}</{se_p}Size>\n", g.size));
     if g.rotation_deg.abs() > f32::EPSILON {
@@ -924,7 +926,9 @@ fn write_text_spec(
                 lp.perpendicular_offset
             ));
             if is_se11 && lp.is_repeated {
-                out.push_str(&format!("{child}    <{se_p}IsRepeated>true</{se_p}IsRepeated>\n"));
+                out.push_str(&format!(
+                    "{child}    <{se_p}IsRepeated>true</{se_p}IsRepeated>\n"
+                ));
             }
             out.push_str(&format!("{child}  </{se_p}LinePlacement>\n"));
         }
@@ -1026,13 +1030,7 @@ fn write_text_spec(
     out.push_str(&format!("{indent}</{se_p}TextSymbolizer>\n"));
 }
 
-fn write_raster_spec(
-    r: &RasterSpec,
-    is_se11: bool,
-    se_p: &str,
-    indent: &str,
-    out: &mut String,
-) {
+fn write_raster_spec(r: &RasterSpec, is_se11: bool, se_p: &str, indent: &str, out: &mut String) {
     let child = format!("{indent}  ");
     out.push_str(&format!("{indent}<{se_p}RasterSymbolizer>\n"));
     out.push_str(&format!(
@@ -1161,13 +1159,7 @@ fn write_contrast_enhancement(
     out.push_str(&format!("{indent}</{se_p}ContrastEnhancement>\n"));
 }
 
-fn write_color_map(
-    cm: &ColorMapSpec,
-    is_se11: bool,
-    se_p: &str,
-    indent: &str,
-    out: &mut String,
-) {
+fn write_color_map(cm: &ColorMapSpec, is_se11: bool, se_p: &str, indent: &str, out: &mut String) {
     if is_se11 && cm.kind == ColorMapType::Ramp {
         out.push_str(&format!("{indent}<{se_p}ColorMap>\n"));
         out.push_str(&format!(
@@ -1191,7 +1183,11 @@ fn write_color_map(
         out.push_str(&format!("{indent}  </{se_p}Interpolate>\n"));
         out.push_str(&format!("{indent}</{se_p}ColorMap>\n"));
     } else {
-        let ext_attr = if cm.extended { " extended=\"true\"" } else { "" };
+        let ext_attr = if cm.extended {
+            " extended=\"true\""
+        } else {
+            ""
+        };
         out.push_str(&format!(
             "{indent}<{se_p}ColorMap type=\"{}\"{ext_attr}>\n",
             cm.kind.as_str()

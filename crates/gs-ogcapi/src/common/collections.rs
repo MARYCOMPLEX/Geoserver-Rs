@@ -203,34 +203,33 @@ pub fn resolve_collection(
 ) -> GsResult<ResolvedCollection> {
     let scope_ws_id = scope_ws.map(|w| w.id);
 
-    let layer_id = if let Some(PublishedRef::Layer(lid)) =
-        snapshot.resolve_published(scope_ws_id, raw_id)
-    {
-        lid
-    } else if let Some(ws_id) = scope_ws_id {
-        snapshot
-            .published_by_qname
-            .get(&(ws_id, CompactString::new(raw_id)))
-            .and_then(|r| match *r {
-                PublishedRef::Layer(lid) => Some(lid),
-                PublishedRef::LayerGroup(_) => None,
-            })
-            .ok_or_else(|| GsError::not_found("collection", raw_id))?
-    } else {
-        // Fallback: search by unique local layer name across non-isolated workspaces.
-        let mut matched = None;
-        for layer in snapshot.layers_by_id.values() {
-            if layer.name == raw_id {
-                if let Some(ws) = snapshot.workspaces_by_id.get(&layer.workspace_id) {
-                    if !ws.isolated {
-                        matched = Some(layer.id);
-                        break;
+    let layer_id =
+        if let Some(PublishedRef::Layer(lid)) = snapshot.resolve_published(scope_ws_id, raw_id) {
+            lid
+        } else if let Some(ws_id) = scope_ws_id {
+            snapshot
+                .published_by_qname
+                .get(&(ws_id, CompactString::new(raw_id)))
+                .and_then(|r| match *r {
+                    PublishedRef::Layer(lid) => Some(lid),
+                    PublishedRef::LayerGroup(_) => None,
+                })
+                .ok_or_else(|| GsError::not_found("collection", raw_id))?
+        } else {
+            // Fallback: search by unique local layer name across non-isolated workspaces.
+            let mut matched = None;
+            for layer in snapshot.layers_by_id.values() {
+                if layer.name == raw_id {
+                    if let Some(ws) = snapshot.workspaces_by_id.get(&layer.workspace_id) {
+                        if !ws.isolated {
+                            matched = Some(layer.id);
+                            break;
+                        }
                     }
                 }
             }
-        }
-        matched.ok_or_else(|| GsError::not_found("collection", raw_id))?
-    };
+            matched.ok_or_else(|| GsError::not_found("collection", raw_id))?
+        };
 
     let layer = snapshot
         .layers_by_id
@@ -479,7 +478,10 @@ pub async fn load_collection_schema(
     let StoreHandle::Vector(vs) = handle else {
         return Err(GsError::UnsupportedOperation {
             operation: "schema".to_owned(),
-            message: format!("collection '{}' is not a vector feature collection", col.collection_id),
+            message: format!(
+                "collection '{}' is not a vector feature collection",
+                col.collection_id
+            ),
         });
     };
     let schema = vs.schema(ctx, &col.resource.native_name).await?;
@@ -492,10 +494,17 @@ pub async fn load_collection_schema(
 
 /// Generate OGC API `/queryables` JSON Schema 2020-12 document (`OAC-10`).
 #[must_use]
-pub fn build_queryables_schema(collection_id: &str, schema_href: &str, schema: &FeatureSchema) -> Value {
+pub fn build_queryables_schema(
+    collection_id: &str,
+    schema_href: &str,
+    schema: &FeatureSchema,
+) -> Value {
     let mut properties = Map::new();
     for field in &schema.fields {
-        properties.insert(field.name.clone(), field_type_to_json_schema(&field.field_type, field.description.as_deref()));
+        properties.insert(
+            field.name.clone(),
+            field_type_to_json_schema(&field.field_type, field.description.as_deref()),
+        );
     }
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -509,15 +518,25 @@ pub fn build_queryables_schema(collection_id: &str, schema_href: &str, schema: &
 
 /// Generate OGC API `/sortables` JSON Schema 2020-12 document (`OAC-10`, excluding non-sortable geometry/binary fields).
 #[must_use]
-pub fn build_sortables_schema(collection_id: &str, schema_href: &str, schema: &FeatureSchema) -> Value {
+pub fn build_sortables_schema(
+    collection_id: &str,
+    schema_href: &str,
+    schema: &FeatureSchema,
+) -> Value {
     let mut properties = Map::new();
     for field in &schema.fields {
         if field.field_type.is_geometry()
-            || matches!(field.field_type, FieldType::Binary | FieldType::Json | FieldType::Array { .. })
+            || matches!(
+                field.field_type,
+                FieldType::Binary | FieldType::Json | FieldType::Array { .. }
+            )
         {
             continue;
         }
-        properties.insert(field.name.clone(), field_type_to_json_schema(&field.field_type, field.description.as_deref()));
+        properties.insert(
+            field.name.clone(),
+            field_type_to_json_schema(&field.field_type, field.description.as_deref()),
+        );
     }
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -531,15 +550,20 @@ pub fn build_sortables_schema(collection_id: &str, schema_href: &str, schema: &F
 
 /// Generate OGC API - Features Part 5 `/schema` JSON Schema 2020-12 document (`OAF-06`).
 #[must_use]
-pub fn build_part5_feature_schema(collection_id: &str, schema_href: &str, schema: &FeatureSchema) -> Value {
+pub fn build_part5_feature_schema(
+    collection_id: &str,
+    schema_href: &str,
+    schema: &FeatureSchema,
+) -> Value {
     let mut properties = Map::new();
     let mut required = Vec::new();
 
     for (seq, field) in (1u32..).zip(schema.fields.iter()) {
-        let mut prop = match field_type_to_json_schema(&field.field_type, field.description.as_deref()) {
-            Value::Object(m) => m,
-            _ => Map::new(),
-        };
+        let mut prop =
+            match field_type_to_json_schema(&field.field_type, field.description.as_deref()) {
+                Value::Object(m) => m,
+                _ => Map::new(),
+            };
         prop.insert("x-ogc-propertySeq".to_owned(), json!(seq));
 
         if schema.primary_key.as_deref() == Some(field.name.as_str()) {

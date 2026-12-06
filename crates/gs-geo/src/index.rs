@@ -146,10 +146,7 @@ impl<T> SpatialIndex<T> {
     #[must_use]
     pub fn query_contained_in(&self, bbox: BBox2D) -> Vec<&T> {
         let env = bbox_to_aabb(bbox);
-        self.tree
-            .locate_in_envelope(env)
-            .map(|e| &e.item)
-            .collect()
+        self.tree.locate_in_envelope(env).map(|e| &e.item).collect()
     }
 
     /// Find all items whose bounding box contains `(x, y)`.
@@ -168,7 +165,10 @@ impl<T> SpatialIndex<T> {
     #[must_use]
     pub fn intersects_any(&self, bbox: BBox2D) -> bool {
         let env = bbox_to_aabb(bbox);
-        self.tree.locate_in_envelope_intersecting(env).next().is_some()
+        self.tree
+            .locate_in_envelope_intersecting(env)
+            .next()
+            .is_some()
     }
 
     /// Return the nearest neighbor to `(x, y)` by minimum Euclidean distance to entry bbox.
@@ -217,11 +217,7 @@ impl<T> SpatialIndex<T> {
         T: PartialEq,
     {
         let before = self.len();
-        let kept: Vec<SpatialEntry<T>> = self
-            .tree
-            .drain()
-            .filter(|e| predicate(e))
-            .collect();
+        let kept: Vec<SpatialEntry<T>> = self.tree.drain().filter(|e| predicate(e)).collect();
         let after = kept.len();
         self.tree = RTree::bulk_load(kept);
         before.saturating_sub(after)

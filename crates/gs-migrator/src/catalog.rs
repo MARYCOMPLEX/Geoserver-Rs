@@ -21,7 +21,9 @@ use crate::remap::{is_path_like_param, AppliedPathRemapping, PathRemapper};
 use crate::styles::{
     discover_style_assets, parse_styles_in_dir, MigratedStyle, MigratedStyleAsset,
 };
-use crate::xml_util::{parse_bbox_node, parse_crs_lenient, parse_xml_file, relative_display, XmlNode};
+use crate::xml_util::{
+    parse_bbox_node, parse_crs_lenient, parse_xml_file, relative_display, XmlNode,
+};
 use crate::{MigrationFinding, MigrationSeverity};
 use gs_catalog::{
     InternationalString, LayerGroupInfo, LayerGroupMode, LayerGroupTarget, LayerInfo,
@@ -455,7 +457,9 @@ fn parse_store_and_layers(
                                 severity: MigrationSeverity::Warning,
                                 source_path: rel_store.clone(),
                                 entity: entity.clone(),
-                                message: format!("master password prompt hook returned error: {err}"),
+                                message: format!(
+                                    "master password prompt hook returned error: {err}"
+                                ),
                             });
                         }
                     }
@@ -1009,7 +1013,9 @@ fn parse_resource_and_layer(
                 severity: MigrationSeverity::Warning,
                 source_path: rel_res.clone(),
                 entity: entity.clone(),
-                message: "No valid <srs> or <nativeCRS> found; defaulting declared CRS to EPSG:4326".to_owned(),
+                message:
+                    "No valid <srs> or <nativeCRS> found; defaulting declared CRS to EPSG:4326"
+                        .to_owned(),
             });
             CrsRef::epsg(4326)
         });
@@ -1270,9 +1276,10 @@ fn parse_dimensions_metadata(res_root: &XmlNode) -> Vec<DimensionDomain> {
         if info.child_bool("enabled") == Some(false) {
             continue;
         }
-        let default_value = info
-            .child("defaultValue")
-            .and_then(|dv| dv.child_text("strategy").or_else(|| dv.child_text("referenceValue")));
+        let default_value = info.child("defaultValue").and_then(|dv| {
+            dv.child_text("strategy")
+                .or_else(|| dv.child_text("referenceValue"))
+        });
         let extent_values = info
             .child_text("presentation")
             .into_iter()

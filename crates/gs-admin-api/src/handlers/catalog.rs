@@ -16,9 +16,7 @@ use crate::pagination::{
     paginated_json_response, ListQuery,
 };
 use crate::security::AdminCaller;
-use crate::state::{
-    AdminState, LayerGroupMeta, LayerMeta, StoreMeta, WorkspaceMeta,
-};
+use crate::state::{AdminState, LayerGroupMeta, LayerMeta, StoreMeta, WorkspaceMeta};
 use axum::extract::{Extension, Path, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -372,10 +370,7 @@ pub fn resolve_layer_id(snap: &CatalogSnapshot, id_or_name: &str) -> ApiResult<L
 }
 
 /// Resolve layer group by UUID or name.
-pub fn resolve_layer_group_id(
-    snap: &CatalogSnapshot,
-    id_or_name: &str,
-) -> ApiResult<LayerGroupId> {
+pub fn resolve_layer_group_id(snap: &CatalogSnapshot, id_or_name: &str) -> ApiResult<LayerGroupId> {
     if let Ok(id) = LayerGroupId::parse_str(id_or_name) {
         if snap.layer_groups_by_id.contains_key(&id) {
             return Ok(id);
@@ -796,7 +791,11 @@ pub async fn delete_workspace(
 
     let before = workspace_to_dto(&state, existing);
     for lid in &child_layers {
-        let _ = state.catalog.repository().delete_layer(&caller.ctx, *lid).await?;
+        let _ = state
+            .catalog
+            .repository()
+            .delete_layer(&caller.ctx, *lid)
+            .await?;
     }
     for rid in &child_resources {
         let _ = state
@@ -806,7 +805,11 @@ pub async fn delete_workspace(
             .await?;
     }
     for sid in &child_stores {
-        let _ = state.catalog.repository().delete_store(&caller.ctx, *sid).await?;
+        let _ = state
+            .catalog
+            .repository()
+            .delete_store(&caller.ctx, *sid)
+            .await?;
     }
     for gid in &child_groups {
         let _ = state
@@ -816,7 +819,11 @@ pub async fn delete_workspace(
             .await?;
     }
     for stid in &child_styles {
-        let _ = state.catalog.repository().delete_style(&caller.ctx, *stid).await?;
+        let _ = state
+            .catalog
+            .repository()
+            .delete_style(&caller.ctx, *stid)
+            .await?;
     }
     let rev = state
         .catalog
@@ -887,7 +894,10 @@ pub async fn delete_workspace(
         "workspace",
         Some(ws_id.to_string()),
         Some(caller.client_ip_str()),
-        format!("Deleted workspace '{}' (cascade={})", existing.name, q.cascade),
+        format!(
+            "Deleted workspace '{}' (cascade={})",
+            existing.name, q.cascade
+        ),
         serde_json::to_value(&before).ok(),
         None,
     );
@@ -1218,8 +1228,11 @@ pub async fn update_store(
             .get(&existing.store_type)
             .map(|f| f.descriptor().secret_fields)
             .unwrap_or_default();
-        let encrypted =
-            state.encrypt_secret_params(params, Some(&existing.connection_params), &extra_secrets)?;
+        let encrypted = state.encrypt_secret_params(
+            params,
+            Some(&existing.connection_params),
+            &extra_secrets,
+        )?;
         updated.connection_params = encrypted.clone();
         if let Some(meta) = state.catalog_meta.write().stores.get_mut(&store_id) {
             meta.encrypted_params = encrypted;
@@ -1236,7 +1249,8 @@ pub async fn update_store(
 
     let mut next = (*snap).clone();
     next.revision = rev;
-    next.stores_by_id.insert(store_id, Arc::new(updated.clone()));
+    next.stores_by_id
+        .insert(store_id, Arc::new(updated.clone()));
     let next_arc = Arc::new(next);
     state.catalog.swap_snapshot((*next_arc).clone());
 
@@ -1317,7 +1331,11 @@ pub async fn delete_store(
 
     let before = store_to_dto(&state, &snap, existing);
     for lid in &layer_ids {
-        let _ = state.catalog.repository().delete_layer(&caller.ctx, *lid).await?;
+        let _ = state
+            .catalog
+            .repository()
+            .delete_layer(&caller.ctx, *lid)
+            .await?;
     }
     for rid in &res_ids {
         let _ = state
@@ -1452,7 +1470,10 @@ pub async fn test_store_connection(
                     ConnectionTestResultDto {
                         ok: true,
                         latency_ms: elapsed,
-                        message: format!("Remote endpoint '{}' passed SSRF & URL checks", parsed.host_str().unwrap_or("")),
+                        message: format!(
+                            "Remote endpoint '{}' passed SSRF & URL checks",
+                            parsed.host_str().unwrap_or("")
+                        ),
                         server_version: None,
                         detected_layers: None,
                     }
@@ -1640,7 +1661,10 @@ pub async fn list_store_native_layers(
                     if ep.is_file() {
                         if let Some(stem) = ep.file_stem().and_then(|s| s.to_str()) {
                             let name = stem.to_owned();
-                            if !out.iter().any(|x: &NativeLayerMetaDto| x.native_name == name) {
+                            if !out
+                                .iter()
+                                .any(|x: &NativeLayerMetaDto| x.native_name == name)
+                            {
                                 out.push(NativeLayerMetaDto {
                                     already_published: Some(published_names.contains(&name)),
                                     native_name: name,
@@ -1710,9 +1734,13 @@ pub async fn batch_publish_store_layers(
     let idem_path = format!("/api/v1/stores/{id}/batch-publish");
     let payload_bytes = serde_json::to_vec(&req).unwrap_or_default();
     if let Some(idem_key) = extract_idempotency_key(&headers) {
-        if let Some(cached) =
-            state.check_idempotency(caller.actor(), "POST", &idem_path, &idem_key, &payload_bytes)?
-        {
+        if let Some(cached) = state.check_idempotency(
+            caller.actor(),
+            "POST",
+            &idem_path,
+            &idem_key,
+            &payload_bytes,
+        )? {
             return Ok(replay_cached_response(cached));
         }
     }
@@ -2182,9 +2210,7 @@ pub async fn update_layer(
 
     if let Some(name) = &req.name {
         validate_layer_name(name)?;
-        if name != &existing.name
-            && next_name_exists(&snap, existing.workspace_id, name)
-        {
+        if name != &existing.name && next_name_exists(&snap, existing.workspace_id, name) {
             return Err(ApiError::conflict(format!(
                 "layer '{name}' already exists in workspace"
             )));
@@ -2289,7 +2315,8 @@ pub async fn update_layer(
     if let Some(res) = updated_res {
         next.resources_by_id.insert(res.id, Arc::new(res));
     }
-    next.layers_by_id.insert(layer_id, Arc::new(updated.clone()));
+    next.layers_by_id
+        .insert(layer_id, Arc::new(updated.clone()));
     let next_arc = Arc::new(next);
     state.catalog.swap_snapshot((*next_arc).clone());
 
@@ -3109,9 +3136,7 @@ pub async fn update_settings(
 /* Internal Conversion & Validation Helpers                                   */
 /* -------------------------------------------------------------------------- */
 
-pub(crate) fn replay_cached_response(
-    cached: crate::state::CachedIdempotentResponse,
-) -> Response {
+pub(crate) fn replay_cached_response(cached: crate::state::CachedIdempotentResponse) -> Response {
     let mut resp = Response::new(axum::body::Body::from(cached.body));
     *resp.status_mut() = cached.status;
     if let Ok(ct) = HeaderValue::from_str(&cached.content_type) {
@@ -3122,10 +3147,8 @@ pub(crate) fn replay_cached_response(
             resp.headers_mut().insert(header::ETAG, hv);
         }
     }
-    resp.headers_mut().insert(
-        "idempotency-replayed",
-        HeaderValue::from_static("true"),
-    );
+    resp.headers_mut()
+        .insert("idempotency-replayed", HeaderValue::from_static("true"));
     resp
 }
 
@@ -3178,7 +3201,9 @@ fn validate_and_convert_sql_view(
     let mut params = Vec::with_capacity(sv.params.len());
     for p in &sv.params {
         if p.name.trim().is_empty() {
-            return Err(ApiError::bad_request("SQL view parameter name must not be empty"));
+            return Err(ApiError::bad_request(
+                "SQL view parameter name must not be empty",
+            ));
         }
         // SEC-10: validate regex compiles and default value satisfies regex
         let re = regex::Regex::new(&p.validation_regex).map_err(|e| {
@@ -3220,10 +3245,11 @@ fn parse_layer_group_targets(
             "LAYER" => {
                 let lid = resolve_layer_id(snap, &item.target_id)?;
                 let override_style_id = match &item.override_style_id {
-                    Some(s) if !s.trim().is_empty() => Some(
-                        StyleId::parse_str(s)
-                            .map_err(|_| ApiError::bad_request(format!("invalid style id '{s}'")))?,
-                    ),
+                    Some(s) if !s.trim().is_empty() => {
+                        Some(StyleId::parse_str(s).map_err(|_| {
+                            ApiError::bad_request(format!("invalid style id '{s}'"))
+                        })?)
+                    }
                     _ => None,
                 };
                 out.push(LayerGroupTarget::Layer {
@@ -3352,7 +3378,11 @@ fn resource_kind_to_str(kind: ResourceKind) -> &'static str {
 }
 
 fn parse_projection_policy(raw: Option<&str>) -> ProjectionPolicy {
-    match raw.unwrap_or("FORCE_DECLARED").to_ascii_uppercase().as_str() {
+    match raw
+        .unwrap_or("FORCE_DECLARED")
+        .to_ascii_uppercase()
+        .as_str()
+    {
         "REPROJECT_TO_DECLARED" => ProjectionPolicy::ReprojectToDeclared,
         "KEEP_NATIVE" => ProjectionPolicy::KeepNative,
         _ => ProjectionPolicy::ForceDeclared,
@@ -3393,7 +3423,8 @@ fn builtin_store_type_descriptors() -> Vec<StoreTypeDescriptorDto> {
             kind: "POSTGIS".to_owned(),
             name: "PostGIS".to_owned(),
             category: "vector".to_owned(),
-            description: "PostgreSQL / PostGIS spatial database with ST_AsMVT & WFS-T support".to_owned(),
+            description: "PostgreSQL / PostGIS spatial database with ST_AsMVT & WFS-T support"
+                .to_owned(),
             available: true,
             requires_feature: None,
             supports_transactions: true,
@@ -3435,7 +3466,8 @@ fn builtin_store_type_descriptors() -> Vec<StoreTypeDescriptorDto> {
             kind: "SHP".to_owned(),
             name: "Shapefile".to_owned(),
             category: "vector".to_owned(),
-            description: "ESRI Shapefile (.shp/.dbf/.prj/.cpg) with automatic GBK/UTF-8 detection".to_owned(),
+            description: "ESRI Shapefile (.shp/.dbf/.prj/.cpg) with automatic GBK/UTF-8 detection"
+                .to_owned(),
             available: true,
             requires_feature: None,
             supports_transactions: false,
@@ -3526,7 +3558,8 @@ fn builtin_store_type_descriptors() -> Vec<StoreTypeDescriptorDto> {
             kind: "CSV".to_owned(),
             name: "CSV (XY / WKT)".to_owned(),
             category: "vector".to_owned(),
-            description: "Delimited CSV table with longitude/latitude or WKT geometry column".to_owned(),
+            description: "Delimited CSV table with longitude/latitude or WKT geometry column"
+                .to_owned(),
             available: true,
             requires_feature: None,
             supports_transactions: false,
@@ -3583,7 +3616,8 @@ fn builtin_store_type_descriptors() -> Vec<StoreTypeDescriptorDto> {
             kind: "PMTILES".to_owned(),
             name: "PMTiles".to_owned(),
             category: "tile".to_owned(),
-            description: "Single-file cloud-native vector/raster tile archive (.pmtiles)".to_owned(),
+            description: "Single-file cloud-native vector/raster tile archive (.pmtiles)"
+                .to_owned(),
             available: true,
             requires_feature: None,
             supports_transactions: false,
@@ -3696,7 +3730,8 @@ fn builtin_store_type_descriptors() -> Vec<StoreTypeDescriptorDto> {
             kind: "MEMORY".to_owned(),
             name: "In-Memory Store".to_owned(),
             category: "vector".to_owned(),
-            description: "Ephemeral in-memory feature store for local previews and testing".to_owned(),
+            description: "Ephemeral in-memory feature store for local previews and testing"
+                .to_owned(),
             available: true,
             requires_feature: None,
             supports_transactions: true,

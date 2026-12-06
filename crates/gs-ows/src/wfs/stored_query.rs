@@ -39,12 +39,13 @@ pub fn handle_list_stored_queries(state: &OwsAppState) -> GsResult<Response> {
 }
 
 /// Handle `DescribeStoredQueries` (WFS 2.0 §14.4).
-pub fn handle_describe_stored_queries(
-    state: &OwsAppState,
-    req: &OwsRequest,
-) -> GsResult<Response> {
+pub fn handle_describe_stored_queries(state: &OwsAppState, req: &OwsRequest) -> GsResult<Response> {
     let mut requested_ids: Vec<String> = Vec::new();
-    if let Some(raw) = req.kvp.get("STOREDQUERY_ID").filter(|s| !s.trim().is_empty()) {
+    if let Some(raw) = req
+        .kvp
+        .get("STOREDQUERY_ID")
+        .filter(|s| !s.trim().is_empty())
+    {
         for id in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
             requested_ids.push(id.to_owned());
         }
@@ -202,9 +203,13 @@ fn parse_drop_stored_query_id(xml: &str) -> Option<String> {
                     .eq_ignore_ascii_case("DropStoredQuery")
                 {
                     for attr in e.attributes().flatten() {
-                        if attr.key.local_name().into_inner().eq_ignore_ascii_case("id") {
-                            if let Ok(v) =
-                                attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                        if attr
+                            .key
+                            .local_name()
+                            .into_inner()
+                            .eq_ignore_ascii_case("id")
+                        {
+                            if let Ok(v) = attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
                             {
                                 return Some(v.into_owned());
                             }
@@ -301,10 +306,8 @@ fn parse_create_stored_query_xml(xml: &str) -> GsResult<Vec<StoredQueryDefinitio
                                     if let Ok(v) =
                                         attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
                                     {
-                                        def.return_feature_types = v
-                                            .split_whitespace()
-                                            .map(ToOwned::to_owned)
-                                            .collect();
+                                        def.return_feature_types =
+                                            v.split_whitespace().map(ToOwned::to_owned).collect();
                                     }
                                 }
                             }
@@ -338,8 +341,7 @@ fn parse_create_stored_query_xml(xml: &str) -> GsResult<Vec<StoredQueryDefinitio
                         let mut ptype = "xs:string".to_owned();
                         for attr in e.attributes().flatten() {
                             let k = attr.key.local_name().into_inner();
-                            if let Ok(v) =
-                                attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                            if let Ok(v) = attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
                             {
                                 if k == "name" {
                                     pname = v.into_owned();

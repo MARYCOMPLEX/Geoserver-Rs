@@ -80,7 +80,8 @@ pub trait VectorStore: Send + Sync + 'static {
     async fn list_native_layers(&self, ctx: &RequestContext) -> GsResult<Vec<NativeLayerMeta>>;
 
     /// Inspect the schema of a single native layer (`SAPI-03`).
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>>;
+    async fn schema(&self, ctx: &RequestContext, native_name: &str)
+        -> GsResult<Arc<FeatureSchema>>;
 
     /// Stream features matching [`VectorQuery`] in bounded batches (`SAPI-01`, `SAPI-04`).
     async fn query_features(

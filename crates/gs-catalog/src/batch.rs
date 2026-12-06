@@ -872,8 +872,8 @@ fn build_cascade_delete_batch(
                         if del_layers.contains(&layer_id) {
                             None
                         } else {
-                            let override_style_id = override_style_id
-                                .filter(|s| !del_styles.contains(s));
+                            let override_style_id =
+                                override_style_id.filter(|s| !del_styles.contains(s));
                             Some(LayerGroupTarget::Layer {
                                 layer_id,
                                 override_style_id,
@@ -1258,10 +1258,7 @@ fn stage_mutation(
                 .remove_service_config(workspace_id, service_type)
                 .is_none()
             {
-                return Err(GsError::not_found(
-                    "service_config",
-                    service_type.as_str(),
-                ));
+                return Err(GsError::not_found("service_config", service_type.as_str()));
             }
             Ok((
                 CatalogMutation::DeleteServiceConfig {

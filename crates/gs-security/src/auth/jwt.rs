@@ -440,7 +440,10 @@ impl JwtService {
 
     /// Rotate a refresh token: validates the refresh token, revokes its `jti` immediately
     /// (preventing replay), and issues a brand-new [`TokenPair`].
-    pub fn refresh_tokens(&self, raw_refresh_token: &str) -> GsResult<(TokenPair, SecurityPrincipal)> {
+    pub fn refresh_tokens(
+        &self,
+        raw_refresh_token: &str,
+    ) -> GsResult<(TokenPair, SecurityPrincipal)> {
         let claims = self.decode_and_verify(raw_refresh_token, JwtTokenType::Refresh)?;
         let exp_dt = DateTime::from_timestamp(claims.exp, 0).unwrap_or_else(Utc::now);
         // Single-use refresh token rotation.
@@ -493,8 +496,8 @@ impl JwtService {
 
         let token_data = jsonwebtoken::decode::<JwtClaims>(raw_token, &key.decoding, &validation)
             .map_err(|e| GsError::Unauthorized {
-                message: format!("JWT verification failed: {e}"),
-            })?;
+            message: format!("JWT verification failed: {e}"),
+        })?;
 
         let claims = token_data.claims;
         if claims.token_type != expected_type {

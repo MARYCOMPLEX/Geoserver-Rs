@@ -2,9 +2,7 @@
 
 use crate::cascade::{auth_from_params, CascadeAuth, CascadeHttpOptions, GuardedHttpClient};
 use crate::common::query_eval::{apply_query_pipeline, features_to_stream};
-use crate::common::{
-    geojson_feature_to_gs, infer_schema_fields, DefaultOutboundUrlGuard,
-};
+use crate::common::{geojson_feature_to_gs, infer_schema_fields, DefaultOutboundUrlGuard};
 use crate::store_types;
 use async_trait::async_trait;
 use geojson::GeoJson;
@@ -13,8 +11,8 @@ use gs_kernel::{BBox2D, GsError, GsResult, KeyRing, RequestContext};
 use gs_security::OutboundUrlGuard;
 use gs_store_api::{
     ConnectionTestResult, Feature, FeatureSchema, FeatureStream, JsonSchemaParamBuilder,
-    NativeLayerMeta, ParamFieldDescriptor, StoreCapabilities, StoreFactory,
-    StoreFactoryDescriptor, StoreHandle, StoreKind, VectorQuery, VectorStore,
+    NativeLayerMeta, ParamFieldDescriptor, StoreCapabilities, StoreFactory, StoreFactoryDescriptor,
+    StoreHandle, StoreKind, VectorQuery, VectorStore,
 };
 use quick_xml::events::Event;
 use quick_xml::Reader as XmlReader;
@@ -177,7 +175,10 @@ impl CascadingWfsStore {
                 );
             }
             if let Some(limit) = query.limit {
-                pairs.append_pair(if is_v2 { "COUNT" } else { "MAXFEATURES" }, &limit.to_string());
+                pairs.append_pair(
+                    if is_v2 { "COUNT" } else { "MAXFEATURES" },
+                    &limit.to_string(),
+                );
             }
             if let Some(offset) = query.offset {
                 pairs.append_pair("STARTINDEX", &offset.to_string());
@@ -272,7 +273,11 @@ impl VectorStore for CascadingWfsStore {
             .collect())
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         let sample_q = VectorQuery::new(native_name).with_limit(1);
         let (schema, _) = self.fetch_remote_features(ctx, &sample_q).await?;
         Ok(Arc::new(schema))
@@ -288,7 +293,11 @@ impl VectorStore for CascadingWfsStore {
         local_q.offset = None;
         local_q.limit = None;
         let (out_schema, matched) = apply_query_pipeline(ctx, &schema, features, &local_q)?;
-        Ok(features_to_stream(out_schema, matched, query.hints.batch_size))
+        Ok(features_to_stream(
+            out_schema,
+            matched,
+            query.hints.batch_size,
+        ))
     }
 
     async fn count_features(&self, ctx: &RequestContext, query: &VectorQuery) -> GsResult<u64> {
@@ -324,7 +333,8 @@ impl StoreFactory for CascadingWfsFactory {
             .field(ParamFieldDescriptor {
                 name: "url".to_owned(),
                 title: "WFS Endpoint URL".to_owned(),
-                description: "Base HTTP/HTTPS URL of the upstream WFS 1.1.0/2.0.0 server".to_owned(),
+                description: "Base HTTP/HTTPS URL of the upstream WFS 1.1.0/2.0.0 server"
+                    .to_owned(),
                 json_type: "string".to_owned(),
                 required: true,
                 secret: false,

@@ -10,9 +10,7 @@ use crate::ir::{
 use crate::maplibre::expr::{emit_maplibre_expr, emit_maplibre_filter};
 use crate::maplibre::rewrite::{rewrite_maplibre_urls, MapLibreRewriteConfig};
 use crate::scale::{scale_range_to_zoom_range, ScaleConversionConfig};
-use crate::{
-    ConversionReport, ConversionSeverity, StyleFormat, StyleIR, Symbolizer,
-};
+use crate::{ConversionReport, ConversionSeverity, StyleFormat, StyleIR, Symbolizer};
 use gs_kernel::{GsError, GsResult};
 use serde_json::{json, Map, Value};
 
@@ -163,17 +161,13 @@ pub fn emit_maplibre_with_options(
             let source_id = rich_rule
                 .and_then(|r| r.source_id.clone())
                 .unwrap_or_else(|| default_source_id.clone());
-            let source_layer = rich_rule
-                .and_then(|r| r.source_layer.clone())
-                .or_else(|| {
-                    // Only attach source-layer for vector sources (not geojson/raster).
-                    match ext.sources.get(&source_id).map(|s| &s.kind) {
-                        Some(SourceKind::Geojson | SourceKind::Raster | SourceKind::RasterDem) => {
-                            None
-                        }
-                        _ => Some(source_id.clone()),
-                    }
-                });
+            let source_layer = rich_rule.and_then(|r| r.source_layer.clone()).or_else(|| {
+                // Only attach source-layer for vector sources (not geojson/raster).
+                match ext.sources.get(&source_id).map(|s| &s.kind) {
+                    Some(SourceKind::Geojson | SourceKind::Raster | SourceKind::RasterDem) => None,
+                    _ => Some(source_id.clone()),
+                }
+            });
 
             // ScaleRange -> minzoom / maxzoom (`STY-07`, `B5`)
             let (minzoom, maxzoom) = if let Some((rz_min, rz_max)) = rich_rule
@@ -226,7 +220,8 @@ pub fn emit_maplibre_with_options(
                     None
                 }
             } else if let Some(filter) = &rule.filter {
-                let f_val = emit_maplibre_filter(filter, &format!("{rule_path}/Filter"), &mut report);
+                let f_val =
+                    emit_maplibre_filter(filter, &format!("{rule_path}/Filter"), &mut report);
                 if let Some(fv) = &f_val {
                     prior_filters.push(fv.clone());
                 }
@@ -249,7 +244,11 @@ pub fn emit_maplibre_with_options(
                     match rich {
                         RichSymbolizer::Polygon(p) => {
                             needs_vector_source = true;
-                            if p.fill.as_ref().and_then(|f| f.graphic_fill.as_ref()).is_some() {
+                            if p.fill
+                                .as_ref()
+                                .and_then(|f| f.graphic_fill.as_ref())
+                                .is_some()
+                            {
                                 has_sprite_ref = true;
                             }
                             let produced = emit_polygon_layers(
@@ -611,10 +610,12 @@ pub fn emit_maplibre_with_options(
                                         contrast_enhancement: None,
                                     },
                                 }),
-                                [g] => Some(crate::ir::ChannelSelection::Gray(crate::ir::BandRef {
-                                    source_channel_name: g.to_string(),
-                                    contrast_enhancement: None,
-                                })),
+                                [g] => {
+                                    Some(crate::ir::ChannelSelection::Gray(crate::ir::BandRef {
+                                        source_channel_name: g.to_string(),
+                                        contrast_enhancement: None,
+                                    }))
+                                }
                                 _ => None,
                             };
                             let r = RasterSpec {
@@ -706,9 +707,10 @@ pub fn emit_maplibre_with_options(
         Value::String(style.title.clone().unwrap_or_else(|| style.name.clone())),
     );
     root.insert("metadata".into(), Value::Object(metadata));
-    if let Some(sp) = ext.sprite_url.or_else(|| {
-        has_sprite_ref.then(|| format!("/sprites/{}", style.name))
-    }) {
+    if let Some(sp) = ext
+        .sprite_url
+        .or_else(|| has_sprite_ref.then(|| format!("/sprites/{}", style.name)))
+    {
         root.insert("sprite".into(), Value::String(sp));
     }
     let glyphs = ext

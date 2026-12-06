@@ -26,7 +26,10 @@ pub fn parse_cql2_filter(input: &str) -> GsResult<Expr> {
     let expr = parser.parse_or()?;
     if !parser.is_eof() {
         return Err(GsError::Filter {
-            message: format!("unexpected trailing token in ACL CQL2 filter at position {}", parser.pos),
+            message: format!(
+                "unexpected trailing token in ACL CQL2 filter at position {}",
+                parser.pos
+            ),
         });
     }
     if expr.node_count() > MAX_ACL_CQL_NODES {
@@ -86,13 +89,20 @@ fn eval_value(expr: &Expr, props: &BTreeMap<String, PropertyValue>) -> GsResult<
                 let r = matches!(eval_value(right, props)?, Literal::Bool(true));
                 Ok(Literal::Bool(r))
             }
-            BinaryOp::Eq | BinaryOp::Neq | BinaryOp::Lt | BinaryOp::Lte | BinaryOp::Gt | BinaryOp::Gte => {
+            BinaryOp::Eq
+            | BinaryOp::Neq
+            | BinaryOp::Lt
+            | BinaryOp::Lte
+            | BinaryOp::Gt
+            | BinaryOp::Gte => {
                 let l = eval_value(left, props)?;
                 let r = eval_value(right, props)?;
                 Ok(Literal::Bool(compare_literals(*op, &l, &r)))
             }
             _ => Err(GsError::Filter {
-                message: format!("unsupported arithmetic operator {op:?} in built-in ACL evaluator"),
+                message: format!(
+                    "unsupported arithmetic operator {op:?} in built-in ACL evaluator"
+                ),
             }),
         },
         Expr::IsNull { expr, negated } => {
@@ -127,8 +137,8 @@ fn eval_value(expr: &Expr, props: &BTreeMap<String, PropertyValue>) -> GsResult<
             let val = eval_value(expr, props)?;
             let lo = eval_value(low, props)?;
             let hi = eval_value(high, props)?;
-            let inside =
-                compare_literals(BinaryOp::Gte, &val, &lo) && compare_literals(BinaryOp::Lte, &val, &hi);
+            let inside = compare_literals(BinaryOp::Gte, &val, &lo)
+                && compare_literals(BinaryOp::Lte, &val, &hi);
             Ok(Literal::Bool(if *negated { !inside } else { inside }))
         }
         Expr::Like {
@@ -399,7 +409,9 @@ fn tokenize(input: &str) -> GsResult<Vec<Token>> {
                 }
                 out.push(Token::Ident(ident));
             }
-            c if c.is_ascii_digit() || (c == '-' && i + 1 < chars.len() && chars[i + 1].is_ascii_digit()) => {
+            c if c.is_ascii_digit()
+                || (c == '-' && i + 1 < chars.len() && chars[i + 1].is_ascii_digit()) =>
+            {
                 let start = i;
                 if c == '-' {
                     i += 1;

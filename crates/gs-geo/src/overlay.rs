@@ -197,12 +197,11 @@ pub fn clip_to_bbox(
             }
         }
         GeoTypesGeometry::MultiPoint(mp) => {
-            let kept: Vec<Point<f64>> = mp
-                .0
-                .iter()
-                .copied()
-                .filter(|p| !is_empty_point(p) && point_in_bbox(p.0, bbox))
-                .collect();
+            let kept: Vec<Point<f64>> =
+                mp.0.iter()
+                    .copied()
+                    .filter(|p| !is_empty_point(p) && point_in_bbox(p.0, bbox))
+                    .collect();
             if kept.is_empty() {
                 Ok(None)
             } else {
@@ -225,7 +224,9 @@ pub fn clip_to_bbox(
             if all.is_empty() {
                 Ok(None)
             } else {
-                Ok(Some(GeoTypesGeometry::MultiLineString(MultiLineString(all))))
+                Ok(Some(GeoTypesGeometry::MultiLineString(MultiLineString(
+                    all,
+                ))))
             }
         }
         GeoTypesGeometry::Polygon(_)
@@ -234,7 +235,11 @@ pub fn clip_to_bbox(
         | GeoTypesGeometry::Triangle(_) => {
             let subj = geom_to_areal_shapes(geom).unwrap_or_default();
             let clip_shape = vec![polygon_to_shape(&bbox_to_polygon(bbox))];
-            Ok(run_polygon_overlay(&subj, &clip_shape, OverlayRule::Intersect))
+            Ok(run_polygon_overlay(
+                &subj,
+                &clip_shape,
+                OverlayRule::Intersect,
+            ))
         }
         GeoTypesGeometry::GeometryCollection(gc) => {
             let mut out = Vec::new();
@@ -309,12 +314,11 @@ pub fn clip_to_multipolygon(
             }
         }
         GeoTypesGeometry::MultiPoint(mp) => {
-            let kept: Vec<Point<f64>> = mp
-                .0
-                .iter()
-                .copied()
-                .filter(|p| !is_empty_point(p) && clip_mp.covers(p))
-                .collect();
+            let kept: Vec<Point<f64>> =
+                mp.0.iter()
+                    .copied()
+                    .filter(|p| !is_empty_point(p) && clip_mp.covers(p))
+                    .collect();
             if kept.is_empty() {
                 Ok(None)
             } else {
@@ -338,7 +342,9 @@ pub fn clip_to_multipolygon(
             if all.is_empty() {
                 Ok(None)
             } else {
-                Ok(Some(GeoTypesGeometry::MultiLineString(MultiLineString(all))))
+                Ok(Some(GeoTypesGeometry::MultiLineString(MultiLineString(
+                    all,
+                ))))
             }
         }
         GeoTypesGeometry::Polygon(_)
@@ -346,7 +352,11 @@ pub fn clip_to_multipolygon(
         | GeoTypesGeometry::Rect(_)
         | GeoTypesGeometry::Triangle(_) => {
             let subj = geom_to_areal_shapes(geom).unwrap_or_default();
-            Ok(run_polygon_overlay(&subj, &clip_shapes, OverlayRule::Intersect))
+            Ok(run_polygon_overlay(
+                &subj,
+                &clip_shapes,
+                OverlayRule::Intersect,
+            ))
         }
         GeoTypesGeometry::GeometryCollection(gc) => {
             let mut out = Vec::new();
@@ -674,12 +684,11 @@ pub fn boolean_difference(
                 });
             }
             GeoTypesGeometry::MultiPoint(mp) => {
-                let kept: Vec<Point<f64>> = mp
-                    .0
-                    .iter()
-                    .copied()
-                    .filter(|p| !is_empty_point(p) && !clip_mp.covers(p))
-                    .collect();
+                let kept: Vec<Point<f64>> =
+                    mp.0.iter()
+                        .copied()
+                        .filter(|p| !is_empty_point(p) && !clip_mp.covers(p))
+                        .collect();
                 return Ok(if kept.is_empty() {
                     None
                 } else {

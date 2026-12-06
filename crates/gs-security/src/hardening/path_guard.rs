@@ -21,6 +21,7 @@ pub struct LocalPathGuardConfig {
 #[derive(Debug, Clone)]
 pub struct LocalPathGuard {
     canonical_roots: Vec<PathBuf>,
+    configured_roots: Vec<PathBuf>,
     allow_symlinks: bool,
     allowed_extensions: Option<BTreeSet<String>>,
 }
@@ -29,6 +30,7 @@ impl LocalPathGuard {
     /// Construct a [`LocalPathGuard`], canonicalizing all configured existing root directories.
     pub fn new(config: LocalPathGuardConfig) -> GsResult<Self> {
         let mut canonical_roots = Vec::with_capacity(config.allowed_roots.len());
+        let mut configured_roots = Vec::with_capacity(config.allowed_roots.len());
         for root in &config.allowed_roots {
             let canon = std::fs::canonicalize(root).map_err(|e| GsError::Config {
                 message: format!(
@@ -45,6 +47,7 @@ impl LocalPathGuard {
                 });
             }
             canonical_roots.push(canon);
+            configured_roots.push(root.clone());
         }
         let allowed_extensions = config.allowed_extensions.map(|exts| {
             exts.into_iter()
@@ -54,6 +57,7 @@ impl LocalPathGuard {
         });
         Ok(Self {
             canonical_roots,
+            configured_roots,
             allow_symlinks: config.allow_symlinks,
             allowed_extensions,
         })
@@ -75,7 +79,7 @@ impl LocalPathGuard {
         }
 
         if !self.allow_symlinks {
-            reject_if_symlink_component(candidate)?;
+            self.reject_if_symlink_below_root(candidate)?;
         }
 
         let canonical = std::fs::canonicalize(candidate).map_err(|e| GsError::Security {
@@ -123,7 +127,7 @@ impl LocalPathGuard {
         }
 
         if !self.allow_symlinks {
-            reject_if_symlink_component(&existing)?;
+            self.reject_if_symlink_below_root(&existing)?;
         }
 
         let mut resolved = std::fs::canonicalize(&existing).map_err(|e| GsError::Security {
@@ -139,6 +143,40 @@ impl LocalPathGuard {
         self.ensure_within_roots(&resolved)?;
         self.check_extension(&resolved)?;
         Ok(resolved)
+    }
+
+    /// Check symlink components strictly below the matching allowed root so OS-level
+    /// symlink prefixes above a configured root (such as macOS `/var -> /private/var`
+    /// or `/tmp -> /private/tmp`) do not cause false positives while every symlink inside
+    /// an allowed root (or outside any allowed root) remains strictly blocked.
+    fn reject_if_symlink_below_root(&self, candidate: &Path) -> GsResult<()> {
+        let matched_root = self
+            .canonical_roots
+            .iter()
+            .chain(self.configured_roots.iter())
+            .filter(|root| candidate.starts_with(root))
+            .max_by_key(|root| root.components().count());
+
+        if let Some(root) = matched_root {
+            let rel = candidate.strip_prefix(root).unwrap_or(Path::new(""));
+            let mut prefix = root.to_path_buf();
+            for comp in rel.components() {
+                prefix.push(comp);
+                if std::fs::symlink_metadata(&prefix)
+                    .is_ok_and(|meta| meta.file_type().is_symlink())
+                {
+                    return Err(GsError::Security {
+                        message: format!(
+                            "symlink component '{}' is forbidden by local path policy",
+                            prefix.display()
+                        ),
+                    });
+                }
+            }
+            Ok(())
+        } else {
+            reject_if_symlink_component(candidate)
+        }
     }
 
     fn check_basic_syntax(&self, candidate: &Path) -> GsResult<()> {

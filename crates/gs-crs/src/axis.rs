@@ -138,9 +138,10 @@ impl AxisOrderRules {
 
         match protocol {
             OgcProtocol::Wms111 | OgcProtocol::Wfs100 => AxisOrder::En,
-            OgcProtocol::Wms130 | OgcProtocol::Wcs20 | OgcProtocol::Wmts10 | OgcProtocol::OgcApi => {
-                authority_order
-            }
+            OgcProtocol::Wms130
+            | OgcProtocol::Wcs20
+            | OgcProtocol::Wmts10
+            | OgcProtocol::OgcApi => authority_order,
             OgcProtocol::Wfs110 => {
                 if format.mandates_authority_axis_order() {
                     authority_order
@@ -264,11 +265,13 @@ where
                 .map(|p| map_polygon_infallible(p, f))
                 .collect(),
         )),
-        Geometry::GeometryCollection(gc) => Geometry::GeometryCollection(GeometryCollection::new_from(
-            gc.0.iter()
-                .map(|g| map_geometry_coords_infallible(g, f))
-                .collect(),
-        )),
+        Geometry::GeometryCollection(gc) => {
+            Geometry::GeometryCollection(GeometryCollection::new_from(
+                gc.0.iter()
+                    .map(|g| map_geometry_coords_infallible(g, f))
+                    .collect(),
+            ))
+        }
         Geometry::Rect(r) => Geometry::Rect(Rect::new(f(r.min()), f(r.max()))),
         Geometry::Triangle(t) => Geometry::Triangle(Triangle::new(f(t.v1()), f(t.v2()), f(t.v3()))),
     }

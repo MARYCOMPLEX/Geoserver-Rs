@@ -119,10 +119,7 @@ impl RoleHierarchy {
                 if !visited.insert(curr.to_owned()) {
                     break;
                 }
-                cursor = self
-                    .roles
-                    .get(curr)
-                    .and_then(|r| r.parent_role.as_deref());
+                cursor = self.roles.get(curr).and_then(|r| r.parent_role.as_deref());
             }
         }
         self.roles.insert(def.name.clone(), def);

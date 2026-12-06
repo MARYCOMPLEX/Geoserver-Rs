@@ -132,7 +132,10 @@ impl HealthRegistry {
             .any(|c| c.status == HealthStatus::Unhealthy)
         {
             HealthStatus::Unhealthy
-        } else if components.iter().any(|c| c.status == HealthStatus::Degraded) {
+        } else if components
+            .iter()
+            .any(|c| c.status == HealthStatus::Degraded)
+        {
             HealthStatus::Degraded
         } else {
             HealthStatus::Healthy
@@ -247,7 +250,11 @@ mod tests {
         let health = HealthRegistry::new();
         health.set_component("db", HealthStatus::Healthy, None);
         assert_eq!(health.report().status, HealthStatus::Healthy);
-        health.set_component("cluster", HealthStatus::Degraded, Some("reconnecting".into()));
+        health.set_component(
+            "cluster",
+            HealthStatus::Degraded,
+            Some("reconnecting".into()),
+        );
         assert_eq!(health.report().status, HealthStatus::Degraded);
     }
 

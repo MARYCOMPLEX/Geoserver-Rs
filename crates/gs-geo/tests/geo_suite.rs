@@ -109,7 +109,9 @@ fn geo01_model_types_zm_retention_and_serde_compat() {
     assert_eq!(stripped.srid, Some(4326));
 
     assert!(gs.apply_zm_policy(ZmRetentionPolicy::RejectZm).is_err());
-    assert!(stripped.apply_zm_policy(ZmRetentionPolicy::RejectZm).is_ok());
+    assert!(stripped
+        .apply_zm_policy(ZmRetentionPolicy::RejectZm)
+        .is_ok());
 
     // Mismatched Z count rejected
     assert!(GsGeometry::with_z(ls.clone(), None, vec![1.0]).is_err());
@@ -117,7 +119,10 @@ fn geo01_model_types_zm_retention_and_serde_compat() {
     // Normalize non-OGC geo_types variants
     let rect = Geometry::Rect(Rect::new(coord!(x: 0.0, y: 0.0), coord!(x: 2.0, y: 3.0)));
     assert_eq!(GeometryType::of_geometry(&rect), GeometryType::Polygon);
-    assert!(matches!(normalize_ogc_geometry(&rect), Geometry::Polygon(_)));
+    assert!(matches!(
+        normalize_ogc_geometry(&rect),
+        Geometry::Polygon(_)
+    ));
 
     let tri = Geometry::Triangle(Triangle::new(
         coord!(x: 0.0, y: 0.0),
@@ -127,7 +132,10 @@ fn geo01_model_types_zm_retention_and_serde_compat() {
     assert!(matches!(normalize_ogc_geometry(&tri), Geometry::Polygon(_)));
 
     let line = Geometry::Line(Line::new(coord!(x: 0.0, y: 0.0), coord!(x: 1.0, y: 1.0)));
-    assert!(matches!(normalize_ogc_geometry(&line), Geometry::LineString(_)));
+    assert!(matches!(
+        normalize_ogc_geometry(&line),
+        Geometry::LineString(_)
+    ));
 
     // Serde JSON backward compatibility when z_values / m_values are omitted
     let legacy_json = serde_json::json!({
@@ -288,9 +296,7 @@ fn geo02_wkb_rejects_crafted_oom_counts() {
     assert!(from_wkb(&malicious).is_err());
 
     // Little-endian GeometryCollection claiming 1_000_000 children
-    let malicious_gc = [
-        0x01u8, 0x07, 0x00, 0x00, 0x00, 0x40, 0x42, 0x0F, 0x00,
-    ];
+    let malicious_gc = [0x01u8, 0x07, 0x00, 0x00, 0x00, 0x40, 0x42, 0x0F, 0x00];
     assert!(from_wkb(&malicious_gc).is_err());
 }
 
@@ -367,8 +373,7 @@ fn geo04_geojson_round_trip_zm_bbox_and_rhr() {
         (x: 0.0, y: 0.0),
     ]);
     assert!(planar_signed_area(&cw_poly) < 0.0);
-    let cw_poly_z =
-        GsGeometry::with_z(cw_poly, None, vec![1.0, 2.0, 3.0, 4.0, 1.0]).unwrap();
+    let cw_poly_z = GsGeometry::with_z(cw_poly, None, vec![1.0, 2.0, 3.0, 4.0, 1.0]).unwrap();
     let rhr_json = to_geojson_gs(
         &cw_poly_z,
         GeoJsonWriteOptions {
@@ -451,7 +456,10 @@ fn geo05_gml_2_31_32_round_trip_axis_order_and_xxe_rejection() {
 
     // SRID extraction from various srsName formats (and CRS:84 must NOT parse as EPSG:84)
     assert_eq!(parse_srid_from_srs_name("EPSG:4326"), Some(4326));
-    assert_eq!(parse_srid_from_srs_name("urn:ogc:def:crs:EPSG::4490"), Some(4490));
+    assert_eq!(
+        parse_srid_from_srs_name("urn:ogc:def:crs:EPSG::4490"),
+        Some(4490)
+    );
     assert_eq!(
         parse_srid_from_srs_name("http://www.opengis.net/def/crs/EPSG/0/3857"),
         Some(3857)
@@ -729,7 +737,10 @@ fn geo11_polylabel_inside_concave_c_shape_and_donut() {
     ];
     let c_geom = Geometry::Polygon(c_poly.clone());
     let cent = centroid(&c_geom).unwrap();
-    assert!(!c_poly.contains(&Point(cent)), "centroid should be outside C-shape");
+    assert!(
+        !c_poly.contains(&Point(cent)),
+        "centroid should be outside C-shape"
+    );
 
     let anchor = ops.label_anchor(&c_geom).unwrap();
     assert!(
@@ -808,7 +819,10 @@ fn geo13_batch_transform_and_helpers() {
         Ok(())
     })
     .unwrap();
-    assert_eq!(batch_calls, 1, "entire batch should transform in one slice call");
+    assert_eq!(
+        batch_calls, 1,
+        "entire batch should transform in one slice call"
+    );
 
     for (orig, got) in geoms.iter().zip(transformed.iter()) {
         let single = transform_geometry(orig, |c| {
@@ -839,7 +853,10 @@ fn geo13_batch_transform_and_helpers() {
 
     // Axis swap & rounding
     let p = Geometry::Point(Point::new(116.123456, 39.987654));
-    assert_eq!(swap_xy(&p), Geometry::Point(Point::new(39.987654, 116.123456)));
+    assert_eq!(
+        swap_xy(&p),
+        Geometry::Point(Point::new(39.987654, 116.123456))
+    );
     assert_eq!(
         round_coordinates(&p, 3),
         Geometry::Point(Point::new(116.123, 39.988))
@@ -914,8 +931,8 @@ fn geo15_curve_linearization_accuracy_and_wkt_wkb() {
         Coord { x: cx + r, y: cy },
     ])
     .unwrap();
-    let lin = linearize_circular_string(&cs, LinearizationOptions::with_max_chord_error(0.01))
-        .unwrap();
+    let lin =
+        linearize_circular_string(&cs, LinearizationOptions::with_max_chord_error(0.01)).unwrap();
     assert!(lin.0.len() >= 16);
     for c in &lin.0 {
         let dist = (c.x - cx).hypot(c.y - cy);

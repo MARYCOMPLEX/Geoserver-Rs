@@ -61,9 +61,7 @@ pub fn validate_identifier(kind: &str, name: &str) -> GsResult<()> {
     let first = chars.next().expect("checked non-empty");
     if !(first.is_ascii_alphabetic() || first == '_') {
         return Err(GsError::Validation {
-            message: format!(
-                "{kind} name '{name}' must start with an ASCII letter or underscore"
-            ),
+            message: format!("{kind} name '{name}' must start with an ASCII letter or underscore"),
             locator: Some("name".to_owned()),
         });
     }

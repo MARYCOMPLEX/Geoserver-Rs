@@ -115,7 +115,8 @@ fn validate_remote_profile(profile: &RemoteInstanceProfile) -> GsResult<()> {
     }
     if !parsed.username().is_empty() || parsed.password().is_some() {
         return Err(GsError::Security {
-            message: "credentials must not be embedded in baseUrl; store them in keyring".to_owned(),
+            message: "credentials must not be embedded in baseUrl; store them in keyring"
+                .to_owned(),
         });
     }
     Ok(())
@@ -294,7 +295,10 @@ impl OsKeyringBackend {
             message: "Windows DPAPI keyring directory not configured".to_owned(),
         })?;
         fs::create_dir_all(dir).map_err(|e| GsError::Crypto {
-            message: format!("failed to create DPAPI credential dir '{}': {e}", dir.display()),
+            message: format!(
+                "failed to create DPAPI credential dir '{}': {e}",
+                dir.display()
+            ),
         })?;
         let mut hasher = Sha256::new();
         hasher.update(service.as_bytes());

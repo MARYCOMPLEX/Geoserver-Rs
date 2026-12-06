@@ -172,10 +172,7 @@ impl HostOriginConfig {
 
     /// Strict `ServerHeadless` posture with explicit allowed `Host` and admin `Origin` lists.
     #[must_use]
-    pub fn server_headless(
-        allowed_hosts: Vec<String>,
-        allowed_admin_origins: Vec<String>,
-    ) -> Self {
+    pub fn server_headless(allowed_hosts: Vec<String>, allowed_admin_origins: Vec<String>) -> Self {
         Self {
             mode: RuntimeMode::ServerHeadless,
             lan_sharing_enabled: false,
@@ -313,11 +310,10 @@ impl HostOriginGuard {
             let raw_ref = referer.to_str().map_err(|_| GsError::Security {
                 message: "Referer header contains invalid UTF-8".to_owned(),
             })?;
-            let origin_from_ref = extract_origin_from_url(raw_ref).ok_or_else(|| {
-                GsError::Security {
+            let origin_from_ref =
+                extract_origin_from_url(raw_ref).ok_or_else(|| GsError::Security {
                     message: "malformed Referer header on management API".to_owned(),
-                }
-            })?;
+                })?;
             if !self.is_allowed_admin_origin(&origin_from_ref) {
                 return Err(GsError::Security {
                     message: format!(
@@ -359,8 +355,9 @@ impl HostOriginGuard {
             }
             if endpoint_kind == EndpointKind::AdminApi && key.eq_ignore_ascii_case("authkey") {
                 return Err(GsError::Security {
-                    message: "passing authkey in URL query parameter is forbidden on management API"
-                        .to_owned(),
+                    message:
+                        "passing authkey in URL query parameter is forbidden on management API"
+                            .to_owned(),
                 });
             }
         }
@@ -450,7 +447,11 @@ impl HostOriginGuard {
             if allowed == "*" && !self.config.ogc_cors.allow_credentials {
                 return Some("*".to_owned());
             }
-            if allowed.trim().trim_end_matches('/').eq_ignore_ascii_case(&norm) {
+            if allowed
+                .trim()
+                .trim_end_matches('/')
+                .eq_ignore_ascii_case(&norm)
+            {
                 return Some(origin.to_owned());
             }
         }
@@ -536,11 +537,7 @@ where
                     }));
                 };
                 let mut resp = StatusCode::NO_CONTENT.into_response();
-                apply_ogc_cors_headers(
-                    resp.headers_mut(),
-                    &allow_origin,
-                    &guard.config().ogc_cors,
-                );
+                apply_ogc_cors_headers(resp.headers_mut(), &allow_origin, &guard.config().ogc_cors);
                 return Ok(resp);
             }
 
@@ -565,7 +562,11 @@ where
     }
 }
 
-pub(crate) fn apply_ogc_cors_headers(headers: &mut HeaderMap, allow_origin: &str, cfg: &OgcCorsConfig) {
+pub(crate) fn apply_ogc_cors_headers(
+    headers: &mut HeaderMap,
+    allow_origin: &str,
+    cfg: &OgcCorsConfig,
+) {
     if let Ok(val) = HeaderValue::from_str(allow_origin) {
         headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, val);
     }
@@ -594,7 +595,8 @@ pub(crate) fn error_to_problem_response(err: &GsError) -> Response {
     let status = err.http_status();
     let problem = err.to_problem_details(None, None);
     let body = serde_json::to_string(&problem).unwrap_or_else(|_| {
-        "{\"title\":\"Error\",\"status\":500,\"detail\":\"internal serialization error\"}".to_owned()
+        "{\"title\":\"Error\",\"status\":500,\"detail\":\"internal serialization error\"}"
+            .to_owned()
     });
     let mut resp = (status, body).into_response();
     resp.headers_mut().insert(

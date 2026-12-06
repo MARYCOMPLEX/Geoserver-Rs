@@ -779,7 +779,13 @@ impl AdminState {
         };
         let prefix = store_name
             .chars()
-            .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' })
+            .map(|c| {
+                if c.is_ascii_alphanumeric() {
+                    c.to_ascii_uppercase()
+                } else {
+                    '_'
+                }
+            })
             .collect::<String>();
         let mut out = serde_json::Map::with_capacity(map.len());
         for (k, v) in map {
@@ -849,12 +855,7 @@ impl AdminState {
     }
 
     /// Publish a catalog event on the `EventBus` and record it in the SSE ring buffer.
-    pub fn emit_catalog_event(
-        &self,
-        revision: u64,
-        actor: impl Into<String>,
-        event: CatalogEvent,
-    ) {
+    pub fn emit_catalog_event(&self, revision: u64, actor: impl Into<String>, event: CatalogEvent) {
         let actor_str = actor.into();
         let envelope = EventEnvelope::new(revision, actor_str.clone(), event.clone());
         let sse_event = catalog_event_to_sse(&envelope);
@@ -935,9 +936,8 @@ impl AdminState {
             ));
         }
         let candidate = Path::new(raw_path);
-        let canonical = std::fs::canonicalize(candidate).map_err(|e| {
-            ApiError::not_found("local_path", format!("{raw_path} ({e})"))
-        })?;
+        let canonical = std::fs::canonicalize(candidate)
+            .map_err(|e| ApiError::not_found("local_path", format!("{raw_path} ({e})")))?;
         for root in &self.config.allowed_local_roots {
             if let Ok(canon_root) = std::fs::canonicalize(root) {
                 if canonical.starts_with(&canon_root) {
@@ -1086,9 +1086,7 @@ pub fn catalog_event_to_sse(env: &EventEnvelope) -> CatalogSseEventDto {
             ("layer", layer_id.to_string(), op_str(*op))
         }
         CatalogEvent::LayerGroupChanged {
-            op,
-            layer_group_id,
-            ..
+            op, layer_group_id, ..
         } => ("layer_group", layer_group_id.to_string(), op_str(*op)),
         CatalogEvent::StyleChanged { op, style_id, .. } => {
             ("style", style_id.to_string(), op_str(*op))
@@ -1130,9 +1128,11 @@ pub fn hash_password(password: &str) -> ApiResult<String> {
     Argon2::default()
         .hash_password(password.as_bytes(), &salt)
         .map(|h| h.to_string())
-        .map_err(|e| ApiError::new(GsError::Security {
-            message: format!("password hashing failed: {e}"),
-        }))
+        .map_err(|e| {
+            ApiError::new(GsError::Security {
+                message: format!("password hashing failed: {e}"),
+            })
+        })
 }
 
 /// Verify a plaintext password against a stored Argon2id PHC hash.
@@ -1154,10 +1154,7 @@ fn dto_to_core_acl_rule(r: &AclRuleDto) -> CoreAclRule {
     } else {
         AclEffect::Allow
     };
-    let ip_range = r
-        .ip_cidr
-        .as_deref()
-        .and_then(|s| s.parse::<IpNet>().ok());
+    let ip_range = r.ip_cidr.as_deref().and_then(|s| s.parse::<IpNet>().ok());
     let allowed_area = r
         .allowed_area_wkt
         .as_deref()
@@ -1222,15 +1219,60 @@ pub fn module_status_to_dto(m: &ModuleStatus) -> ModuleStatusDto {
 fn seed_default_modules(reg: &ModuleRegistry) {
     let version = env!("CARGO_PKG_VERSION").to_owned();
     let entries = [
-        ("gs-kernel", "GeoServer-RS Micro-Kernel", ModuleCategory::Core, "RequestContext, crypto, tasks, events"),
-        ("gs-catalog", "Lock-Free RCU Catalog", ModuleCategory::Core, "ArcSwap + imbl snapshot catalog"),
-        ("gs-security", "Security & Spatial ACL", ModuleCategory::Security, "Dual-mode auth & row/column/fence ACL"),
-        ("gs-style", "Unified StyleIR Engine", ModuleCategory::Style, "SLD 1.0/1.1 & MapLibre Style JSON"),
-        ("gs-render", "CPU Cartographic Renderer", ModuleCategory::Render, "tiny-skia + cosmic-text + MVT"),
-        ("gs-tilecache", "Built-in Tile Cache", ModuleCategory::Cache, "Singleflight 3x3 metatile L1/L2 cache"),
-        ("gs-ows", "Classic OGC OWS Stack", ModuleCategory::Protocol, "WMS 1.1/1.3, WFS 1.1/2.0, WMTS, WCS 2.0"),
-        ("gs-ogcapi", "Modern OGC API Stack", ModuleCategory::Protocol, "Features, Tiles, Maps, Styles, Coverages, Processes"),
-        ("gs-admin-api", "Control Plane REST API", ModuleCategory::Core, "/api/v1/* OpenAPI 3.1, upload, sync, SSE"),
+        (
+            "gs-kernel",
+            "GeoServer-RS Micro-Kernel",
+            ModuleCategory::Core,
+            "RequestContext, crypto, tasks, events",
+        ),
+        (
+            "gs-catalog",
+            "Lock-Free RCU Catalog",
+            ModuleCategory::Core,
+            "ArcSwap + imbl snapshot catalog",
+        ),
+        (
+            "gs-security",
+            "Security & Spatial ACL",
+            ModuleCategory::Security,
+            "Dual-mode auth & row/column/fence ACL",
+        ),
+        (
+            "gs-style",
+            "Unified StyleIR Engine",
+            ModuleCategory::Style,
+            "SLD 1.0/1.1 & MapLibre Style JSON",
+        ),
+        (
+            "gs-render",
+            "CPU Cartographic Renderer",
+            ModuleCategory::Render,
+            "tiny-skia + cosmic-text + MVT",
+        ),
+        (
+            "gs-tilecache",
+            "Built-in Tile Cache",
+            ModuleCategory::Cache,
+            "Singleflight 3x3 metatile L1/L2 cache",
+        ),
+        (
+            "gs-ows",
+            "Classic OGC OWS Stack",
+            ModuleCategory::Protocol,
+            "WMS 1.1/1.3, WFS 1.1/2.0, WMTS, WCS 2.0",
+        ),
+        (
+            "gs-ogcapi",
+            "Modern OGC API Stack",
+            ModuleCategory::Protocol,
+            "Features, Tiles, Maps, Styles, Coverages, Processes",
+        ),
+        (
+            "gs-admin-api",
+            "Control Plane REST API",
+            ModuleCategory::Core,
+            "/api/v1/* OpenAPI 3.1, upload, sync, SSE",
+        ),
     ];
     for (id, name, category, msg) in entries {
         reg.register(ModuleStatus {
@@ -1333,7 +1375,13 @@ fn seed_default_auth_providers() -> BTreeMap<String, AuthProviderConfigDto> {
         ("api-key", "API Keys (X-API-Key)", "API_KEY", true, 30),
         ("basic", "HTTP Basic Auth", "BASIC", true, 40),
         ("oidc", "OpenID Connect / OAuth2", "OIDC", false, 50),
-        ("proxy-header", "Trusted Proxy Header", "PROXY_HEADER", false, 60),
+        (
+            "proxy-header",
+            "Trusted Proxy Header",
+            "PROXY_HEADER",
+            false,
+            60,
+        ),
     ] {
         map.insert(
             id.to_owned(),

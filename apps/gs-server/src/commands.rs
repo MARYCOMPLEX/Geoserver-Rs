@@ -15,7 +15,9 @@ use crate::config::{
     parse_path_remappings, upsert_admin_user, ServerConfig,
 };
 use crate::logging::{init_tracing, redact_secrets};
-use crate::router::{build_app_router, register_workspace_modules, AppState, BuildInfo, ExtensionHooks};
+use crate::router::{
+    build_app_router, register_workspace_modules, AppState, BuildInfo, ExtensionHooks,
+};
 use crate::service_mgr::execute_service_command;
 use crate::tls::{ReloadableTlsAcceptor, TlsTcpListener};
 use anyhow::{Context, Result};
@@ -81,10 +83,9 @@ pub async fn run_serve(
     // Child-process mode: read CSPRNG session token from stdin (NEVER CLI args! `B3`, `D-13`, `§2.3`).
     let (session_token, stdin_reader_opt) = if args.child {
         let reader = async_stdin_reader();
-        let (token, remaining_reader) =
-            read_session_token_async(reader, Duration::from_secs(15))
-                .await
-                .context("failed reading desktop session token from stdin")?;
+        let (token, remaining_reader) = read_session_token_async(reader, Duration::from_secs(15))
+            .await
+            .context("failed reading desktop session token from stdin")?;
         (Some(token), Some(remaining_reader))
     } else {
         (None, None)
@@ -163,8 +164,7 @@ pub async fn run_serve(
             .context("failed initializing built-in rustls TLS acceptor")?;
         if config.tls.auto_reload {
             let interval = Duration::from_secs(config.tls.reload_interval_secs.max(1));
-            let _reload_task =
-                acceptor.spawn_reload_watcher(interval, Arc::clone(&state.shutdown));
+            let _reload_task = acceptor.spawn_reload_watcher(interval, Arc::clone(&state.shutdown));
         }
         Some(acceptor)
     } else {
@@ -301,7 +301,10 @@ async fn run_config_command(config_path: Option<&Path>, action: ConfigCommand) -
             print_schema,
         } => {
             if print_schema {
-                println!("{}", serde_json::to_string_pretty(&ServerConfig::json_schema())?);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&ServerConfig::json_schema())?
+                );
                 return Ok(());
             }
             let cfg = ServerConfig::load(config_path, None)?;
@@ -335,11 +338,16 @@ async fn run_config_command(config_path: Option<&Path>, action: ConfigCommand) -
             if let Some(dir) = data_dir {
                 cfg.data_dir = dir;
             }
-            let exported = export_config_snapshot(&cfg, workspace.as_deref(), format, redact).await?;
+            let exported =
+                export_config_snapshot(&cfg, workspace.as_deref(), format, redact).await?;
             if let Some(out_path) = output {
-                fs::write(&out_path, exported.as_bytes())
-                    .with_context(|| format!("failed writing snapshot to '{}'", out_path.display()))?;
-                println!("Exported configuration snapshot to '{}'", out_path.display());
+                fs::write(&out_path, exported.as_bytes()).with_context(|| {
+                    format!("failed writing snapshot to '{}'", out_path.display())
+                })?;
+                println!(
+                    "Exported configuration snapshot to '{}'",
+                    out_path.display()
+                );
             } else {
                 println!("{exported}");
             }
@@ -545,8 +553,9 @@ async fn run_migrate_geoserver(args: MigrateGeoserverArgs) -> Result<()> {
     let remappings = parse_path_remappings(&args.remap_path)?;
     let legacy_master_password = match args.master_password_env {
         Some(ref var) => {
-            let val = std::env::var(var)
-                .with_context(|| format!("environment variable '{var}' for legacy master password is not set"))?;
+            let val = std::env::var(var).with_context(|| {
+                format!("environment variable '{var}' for legacy master password is not set")
+            })?;
             Some(SecretString::new(val))
         }
         None => None,
@@ -692,9 +701,9 @@ async fn run_db_command(config_path: Option<&Path>, action: DbCommand) -> Result
             if let Some(u) = database_url {
                 cfg.database_url = Some(u);
             }
-            let db_path = cfg
-                .sqlite_db_path()
-                .ok_or_else(|| anyhow::anyhow!("non-SQLite database_url migrations require PostgreSQL driver pool"))?;
+            let db_path = cfg.sqlite_db_path().ok_or_else(|| {
+                anyhow::anyhow!("non-SQLite database_url migrations require PostgreSQL driver pool")
+            })?;
             if let Some(reason) = detect_network_filesystem(&db_path) {
                 anyhow::bail!("refusing SQLite WAL migration on network filesystem ({reason})");
             }
@@ -712,11 +721,14 @@ async fn run_db_command(config_path: Option<&Path>, action: DbCommand) -> Result
             if let Some(u) = database_url {
                 cfg.database_url = Some(u);
             }
-            let db_path = cfg
-                .sqlite_db_path()
-                .ok_or_else(|| anyhow::anyhow!("db check currently checks SQLite database paths"))?;
+            let db_path = cfg.sqlite_db_path().ok_or_else(|| {
+                anyhow::anyhow!("db check currently checks SQLite database paths")
+            })?;
             if let Some(reason) = detect_network_filesystem(&db_path) {
-                anyhow::bail!("R10 check failed: SQLite path '{}' is on network filesystem ({reason})", db_path.display());
+                anyhow::bail!(
+                    "R10 check failed: SQLite path '{}' is on network filesystem ({reason})",
+                    db_path.display()
+                );
             }
             let pool = open_sqlite_pool(&db_path, true).await?;
             let integrity: String = sqlx::query("PRAGMA integrity_check")
@@ -757,7 +769,9 @@ async fn run_db_command(config_path: Option<&Path>, action: DbCommand) -> Result
                 .bind(&dest_str)
                 .execute(&pool)
                 .await
-                .with_context(|| format!("SQLite online backup (VACUUM INTO) to '{dest_str}' failed"))?;
+                .with_context(|| {
+                    format!("SQLite online backup (VACUUM INTO) to '{dest_str}' failed")
+                })?;
             println!("Backed up SQLite catalog to '{}'", output.display());
             Ok(())
         }
@@ -813,9 +827,9 @@ async fn run_db_command(config_path: Option<&Path>, action: DbCommand) -> Result
             println!("{}", serde_json::to_string_pretty(&plan)?);
 
             if !dry_run {
-                let pg_pool = sqlx::PgPool::connect(&target_url)
-                    .await
-                    .with_context(|| format!("failed connecting to PostgreSQL target '{redacted_target}'"))?;
+                let pg_pool = sqlx::PgPool::connect(&target_url).await.with_context(|| {
+                    format!("failed connecting to PostgreSQL target '{redacted_target}'")
+                })?;
                 sqlx::query("SELECT 1").execute(&pg_pool).await?;
                 println!("Verified PostgreSQL connectivity for '{redacted_target}'.");
             }
@@ -839,15 +853,16 @@ async fn run_user_command(config_path: Option<&Path>, action: UserCommand) -> Re
             if let Some(d) = data_dir {
                 cfg.data_dir = d;
             }
-            let db_path = cfg
-                .sqlite_db_path()
-                .ok_or_else(|| anyhow::anyhow!("user reset-admin requires SQLite catalog database"))?;
+            let db_path = cfg.sqlite_db_path().ok_or_else(|| {
+                anyhow::anyhow!("user reset-admin requires SQLite catalog database")
+            })?;
             let pool = open_sqlite_pool(&db_path, false).await?;
 
             let (password, generated) = match password_env {
                 Some(var) => {
-                    let raw = std::env::var(&var)
-                        .with_context(|| format!("password environment variable '{var}' is not set"))?;
+                    let raw = std::env::var(&var).with_context(|| {
+                        format!("password environment variable '{var}' is not set")
+                    })?;
                     if raw.len() < 12 {
                         anyhow::bail!("administrator password must be at least 12 characters long");
                     }
@@ -996,11 +1011,16 @@ fn parse_bbox_csv(raw: &str) -> GsResult<BBox2D> {
         .split(',')
         .map(|s| s.trim().parse::<f64>())
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| GsError::invalid_param("bbox", format!("invalid float in bbox '{raw}': {e}")))?;
+        .map_err(|e| {
+            GsError::invalid_param("bbox", format!("invalid float in bbox '{raw}': {e}"))
+        })?;
     if parts.len() != 4 {
         return Err(GsError::invalid_param(
             "bbox",
-            format!("expected 4 comma-separated numbers (minx,miny,maxx,maxy), got {}", parts.len()),
+            format!(
+                "expected 4 comma-separated numbers (minx,miny,maxx,maxy), got {}",
+                parts.len()
+            ),
         ));
     }
     BBox2D::new(parts[0], parts[1], parts[2], parts[3]).ok_or_else(|| {
@@ -1028,9 +1048,15 @@ fn run_crs_command(action: CrsCommand) -> Result<()> {
                 }
                 CrsOutputFormat::Table => {
                     if matches.is_empty() {
-                        println!("No CRS definitions matching '{query}' (searched {} entries).", index.len());
+                        println!(
+                            "No CRS definitions matching '{query}' (searched {} entries).",
+                            index.len()
+                        );
                     } else {
-                        println!("{:<14} {:<6} {:<8} {:<36} PROJ4", "CODE", "AXIS", "UNIT", "NAME");
+                        println!(
+                            "{:<14} {:<6} {:<8} {:<36} PROJ4",
+                            "CODE", "AXIS", "UNIT", "NAME"
+                        );
                         println!("{}", "-".repeat(100));
                         for def in &matches {
                             println!(

@@ -32,7 +32,8 @@ impl PublicUrlBuilder {
                 format!("{trimmed}/geoserver")
             }
         } else {
-            let (scheme, host, prefix) = derive_origin_from_headers(headers, config.trust_forwarded_headers);
+            let (scheme, host, prefix) =
+                derive_origin_from_headers(headers, config.trust_forwarded_headers);
             let p = prefix.trim_end_matches('/');
             if p.ends_with("/geoserver") {
                 format!("{scheme}://{host}{p}")
@@ -91,7 +92,10 @@ impl PublicUrlBuilder {
     }
 }
 
-fn derive_origin_from_headers(headers: &HeaderMap, trust_forwarded: bool) -> (String, String, String) {
+fn derive_origin_from_headers(
+    headers: &HeaderMap,
+    trust_forwarded: bool,
+) -> (String, String, String) {
     let mut scheme = "http".to_owned();
     let mut host = headers
         .get("host")

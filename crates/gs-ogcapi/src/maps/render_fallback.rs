@@ -68,8 +68,17 @@ pub async fn render_collections_fallback(
     crs_registry: Option<&Arc<dyn CrsRegistry>>,
 ) -> GsResult<Vec<u8>> {
     if format == ResponseFormat::Svg {
-        return render_collections_svg(ctx, stores, bbox, target_crs, width, height, bg_color, crs_registry)
-            .await;
+        return render_collections_svg(
+            ctx,
+            stores,
+            bbox,
+            target_crs,
+            width,
+            height,
+            bg_color,
+            crs_registry,
+        )
+        .await;
     }
 
     let mut img: RgbaImage = ImageBuffer::from_pixel(width, height, Rgba(bg_color));
@@ -189,8 +198,14 @@ pub fn render_legend_fallback(
             );
             for (i, entry) in entries.iter().enumerate() {
                 let y = 8 + (i as u32) * row_h;
-                let fill = format!("#{:02x}{:02x}{:02x}", entry.fill[0], entry.fill[1], entry.fill[2]);
-                let stroke = format!("#{:02x}{:02x}{:02x}", entry.stroke[0], entry.stroke[1], entry.stroke[2]);
+                let fill = format!(
+                    "#{:02x}{:02x}{:02x}",
+                    entry.fill[0], entry.fill[1], entry.fill[2]
+                );
+                let stroke = format!(
+                    "#{:02x}{:02x}{:02x}",
+                    entry.stroke[0], entry.stroke[1], entry.stroke[2]
+                );
                 svg.push_str(&format!(
                     "<rect x=\"10\" y=\"{y}\" width=\"18\" height=\"16\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>\
                      <text x=\"36\" y=\"{}\" font-family=\"sans-serif\" font-size=\"12\" fill=\"#0f172a\">{}</text>",
@@ -204,7 +219,9 @@ pub fn render_legend_fallback(
         _ => {
             let row_h = 24u32;
             let w = width.clamp(32, 1024);
-            let h = height.max((entries.len() as u32).max(1) * row_h + 12).clamp(24, 1024);
+            let h = height
+                .max((entries.len() as u32).max(1) * row_h + 12)
+                .clamp(24, 1024);
             let mut img: RgbaImage = ImageBuffer::from_pixel(w, h, Rgba([255, 255, 255, 255]));
             for (i, entry) in entries.iter().enumerate() {
                 let y0 = 6 + (i as u32) * row_h;
@@ -219,7 +236,14 @@ pub fn render_legend_fallback(
                     }
                 }
             }
-            encode_rgba_image(&img, if format == ResponseFormat::Jpeg { ResponseFormat::Jpeg } else { ResponseFormat::Png })
+            encode_rgba_image(
+                &img,
+                if format == ResponseFormat::Jpeg {
+                    ResponseFormat::Jpeg
+                } else {
+                    ResponseFormat::Png
+                },
+            )
         }
     }
 }
@@ -623,7 +647,9 @@ async fn render_collections_svg(
         let fill_hex = format!("#{:02x}{:02x}{:02x}", fill[0], fill[1], fill[2]);
         let stroke_hex = format!("#{:02x}{:02x}{:02x}", stroke[0], stroke[1], stroke[2]);
         if let StoreHandle::Vector(vs) = handle {
-            let mut stream = vs.query_features(ctx, &VectorQuery::new(native_name)).await?;
+            let mut stream = vs
+                .query_features(ctx, &VectorQuery::new(native_name))
+                .await?;
             while let Some(batch) = stream.next().await {
                 for feat in batch?.features {
                     if let Some(ref g) = feat.geometry {
@@ -633,7 +659,15 @@ async fn render_collections_svg(
                         } else {
                             g.clone()
                         };
-                        append_svg_geometry(&mut svg, &projected, bbox, width, height, &fill_hex, &stroke_hex);
+                        append_svg_geometry(
+                            &mut svg,
+                            &projected,
+                            bbox,
+                            width,
+                            height,
+                            &fill_hex,
+                            &stroke_hex,
+                        );
                     }
                 }
             }
@@ -663,7 +697,9 @@ fn append_svg_geometry(
         Geometry::LineString(ls) => {
             let d = ls_to_svg_d(ls, bbox, w, h, false);
             if !d.is_empty() {
-                svg.push_str(&format!("<path d=\"{d}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>"));
+                svg.push_str(&format!(
+                    "<path d=\"{d}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>"
+                ));
             }
         }
         Geometry::Polygon(poly) => {
@@ -681,12 +717,28 @@ fn append_svg_geometry(
         }
         Geometry::MultiLineString(mls) => {
             for ls in &mls.0 {
-                append_svg_geometry(svg, &Geometry::LineString(ls.clone()), bbox, w, h, fill, stroke);
+                append_svg_geometry(
+                    svg,
+                    &Geometry::LineString(ls.clone()),
+                    bbox,
+                    w,
+                    h,
+                    fill,
+                    stroke,
+                );
             }
         }
         Geometry::MultiPolygon(mp) => {
             for poly in &mp.0 {
-                append_svg_geometry(svg, &Geometry::Polygon(poly.clone()), bbox, w, h, fill, stroke);
+                append_svg_geometry(
+                    svg,
+                    &Geometry::Polygon(poly.clone()),
+                    bbox,
+                    w,
+                    h,
+                    fill,
+                    stroke,
+                );
             }
         }
         _ => {}
@@ -805,13 +857,27 @@ fn encode_mvt_geometry(
         }
         Geometry::Polygon(poly) => {
             let (mut cx, mut cy) = (0i32, 0i32);
-            encode_mvt_line(&poly.exterior().0, true, to_tile, &mut cmds, &mut cx, &mut cy);
+            encode_mvt_line(
+                &poly.exterior().0,
+                true,
+                to_tile,
+                &mut cmds,
+                &mut cx,
+                &mut cy,
+            );
             (3, cmds)
         }
         Geometry::MultiPolygon(mp) => {
             let (mut cx, mut cy) = (0i32, 0i32);
             for poly in &mp.0 {
-                encode_mvt_line(&poly.exterior().0, true, to_tile, &mut cmds, &mut cx, &mut cy);
+                encode_mvt_line(
+                    &poly.exterior().0,
+                    true,
+                    to_tile,
+                    &mut cmds,
+                    &mut cx,
+                    &mut cy,
+                );
             }
             (3, cmds)
         }

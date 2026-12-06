@@ -108,7 +108,10 @@ impl CascadeAuth {
                         GsError::invalid_param("headers", format!("invalid header name '{k}': {e}"))
                     })?;
                     let hv = HeaderValue::from_str(&dec).map_err(|e| {
-                        GsError::invalid_param("headers", format!("invalid header value for '{k}': {e}"))
+                        GsError::invalid_param(
+                            "headers",
+                            format!("invalid header value for '{k}': {e}"),
+                        )
                     })?;
                     map.insert(hn, hv);
                 }

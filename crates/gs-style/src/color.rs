@@ -136,13 +136,19 @@ impl RgbaColor {
             return Self::from_hex(s);
         }
         let lower = s.to_ascii_lowercase();
-        if let Some(inner) = lower.strip_prefix("rgba(").and_then(|v| v.strip_suffix(')')) {
+        if let Some(inner) = lower
+            .strip_prefix("rgba(")
+            .and_then(|v| v.strip_suffix(')'))
+        {
             return parse_rgb_fn(inner);
         }
         if let Some(inner) = lower.strip_prefix("rgb(").and_then(|v| v.strip_suffix(')')) {
             return parse_rgb_fn(inner);
         }
-        if let Some(inner) = lower.strip_prefix("hsla(").and_then(|v| v.strip_suffix(')')) {
+        if let Some(inner) = lower
+            .strip_prefix("hsla(")
+            .and_then(|v| v.strip_suffix(')'))
+        {
             return parse_hsl_fn(inner);
         }
         if let Some(inner) = lower.strip_prefix("hsl(").and_then(|v| v.strip_suffix(')')) {
@@ -230,7 +236,11 @@ fn parse_alpha(part: &str) -> GsResult<f32> {
 fn parse_rgb_fn(inner: &str) -> GsResult<RgbaColor> {
     let normalized = inner.replace('/', ",");
     let parts: Vec<&str> = if normalized.contains(',') {
-        normalized.split(',').map(str::trim).filter(|s| !s.is_empty()).collect()
+        normalized
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect()
     } else {
         normalized.split_whitespace().collect()
     };
@@ -253,7 +263,11 @@ fn parse_rgb_fn(inner: &str) -> GsResult<RgbaColor> {
 fn parse_hsl_fn(inner: &str) -> GsResult<RgbaColor> {
     let normalized = inner.replace('/', ",");
     let parts: Vec<&str> = if normalized.contains(',') {
-        normalized.split(',').map(str::trim).filter(|s| !s.is_empty()).collect()
+        normalized
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect()
     } else {
         normalized.split_whitespace().collect()
     };

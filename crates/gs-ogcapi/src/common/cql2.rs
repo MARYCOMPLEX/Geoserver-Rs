@@ -107,9 +107,12 @@ pub fn evaluate_filter(
     props.insert("id".to_owned(), Literal::String(feature.id.clone()));
 
     let transformed_geom = match &feature.geometry {
-        Some(g) if feature_crs != filter_crs => {
-            Some(transform_geometry(g, feature_crs, filter_crs, crs_registry)?)
-        }
+        Some(g) if feature_crs != filter_crs => Some(transform_geometry(
+            g,
+            feature_crs,
+            filter_crs,
+            crs_registry,
+        )?),
         Some(g) => Some(g.clone()),
         None => None,
     };
@@ -184,16 +187,19 @@ fn parse_json_node(val: &Value, depth: usize) -> GsResult<Expr> {
                 if bbox.len() == 4 {
                     let nums: Vec<f64> = bbox.iter().filter_map(Value::as_f64).collect();
                     if nums.len() == 4 {
-                        let b = BBox2D::new(nums[0], nums[1], nums[2], nums[3]).ok_or_else(
-                            || GsError::Filter {
-                                message: "invalid bbox literal in CQL2-JSON".to_owned(),
-                            },
-                        )?;
+                        let b =
+                            BBox2D::new(nums[0], nums[1], nums[2], nums[3]).ok_or_else(|| {
+                                GsError::Filter {
+                                    message: "invalid bbox literal in CQL2-JSON".to_owned(),
+                                }
+                            })?;
                         return Ok(Expr::Literal(Literal::BBox(b)));
                     }
                 }
             }
-            if map.contains_key("type") && (map.contains_key("coordinates") || map.contains_key("geometries")) {
+            if map.contains_key("type")
+                && (map.contains_key("coordinates") || map.contains_key("geometries"))
+            {
                 let gj: geojson::Geometry =
                     serde_json::from_value(val.clone()).map_err(|e| GsError::Filter {
                         message: format!("invalid GeoJSON geometry in CQL2-JSON: {e}"),
@@ -208,12 +214,12 @@ fn parse_json_node(val: &Value, depth: usize) -> GsResult<Expr> {
                     message: "CQL2-JSON object missing 'op' or 'property'".to_owned(),
                 });
             };
-            let args = map
-                .get("args")
-                .and_then(Value::as_array)
-                .ok_or_else(|| GsError::Filter {
-                    message: format!("CQL2-JSON operator '{op}' requires 'args' array"),
-                })?;
+            let args =
+                map.get("args")
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| GsError::Filter {
+                        message: format!("CQL2-JSON operator '{op}' requires 'args' array"),
+                    })?;
             let op_lc = op.to_ascii_lowercase();
             match op_lc.as_str() {
                 "and" | "or" => {
@@ -747,7 +753,11 @@ impl CqlParser {
                 case_insensitive,
                 escape: Some('\\'),
             };
-            return Ok(if negated { Expr::Not(Box::new(expr)) } else { expr });
+            return Ok(if negated {
+                Expr::Not(Box::new(expr))
+            } else {
+                expr
+            });
         }
 
         if self.peek_kw("BETWEEN") {
@@ -989,11 +999,10 @@ fn build_call_expr(upper: &str, args: Vec<Expr>) -> GsResult<Expr> {
                     message: "BBOX() coordinates must be numeric literals".to_owned(),
                 });
             }
-            let bbox = BBox2D::new(nums[0], nums[1], nums[2], nums[3]).ok_or_else(|| {
-                GsError::Filter {
+            let bbox =
+                BBox2D::new(nums[0], nums[1], nums[2], nums[3]).ok_or_else(|| GsError::Filter {
                     message: "invalid BBOX() bounds".to_owned(),
-                }
-            })?;
+                })?;
             Ok(Expr::Spatial {
                 op: SpatialOp::BBox,
                 left: Box::new(args[0].clone()),

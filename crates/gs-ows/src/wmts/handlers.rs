@@ -164,8 +164,10 @@ pub async fn wmts_rest_get_tile_global(
     headers: HeaderMap,
     extensions: http::Extensions,
 ) -> Response {
-    wmts_rest_get_tile_inner(state, None, layer, style, tms, tm, row, col, uri, headers, extensions)
-        .await
+    wmts_rest_get_tile_inner(
+        state, None, layer, style, tms, tm, row, col, uri, headers, extensions,
+    )
+    .await
 }
 
 /// RESTful WMTS GetTile (workspace virtual service).
@@ -219,7 +221,12 @@ async fn wmts_rest_get_tile_inner(
     let scope = match resolve_virtual_scope(&snapshot, workspace.as_deref(), None) {
         Ok(s) => s,
         Err(err) => {
-            return format_exception_response(&err, ExceptionFormat::Ows11, uuid::Uuid::now_v7(), true);
+            return format_exception_response(
+                &err,
+                ExceptionFormat::Ows11,
+                uuid::Uuid::now_v7(),
+                true,
+            );
         }
     };
     let (ctx, _guard) = build_request_context(
@@ -317,7 +324,12 @@ async fn wmts_rest_feature_info_inner(
     let scope = match resolve_virtual_scope(&snapshot, workspace.as_deref(), None) {
         Ok(s) => s,
         Err(err) => {
-            return format_exception_response(&err, ExceptionFormat::Ows11, uuid::Uuid::now_v7(), true);
+            return format_exception_response(
+                &err,
+                ExceptionFormat::Ows11,
+                uuid::Uuid::now_v7(),
+                true,
+            );
         }
     };
     let (ctx, _guard) = build_request_context(
@@ -370,7 +382,10 @@ pub async fn xyz_tile_global(
     headers: HeaderMap,
     extensions: http::Extensions,
 ) -> Response {
-    xyz_or_tms_tile_inner(state, None, layer, z, x, y_ext, false, uri, headers, extensions).await
+    xyz_or_tms_tile_inner(
+        state, None, layer, z, x, y_ext, false, uri, headers, extensions,
+    )
+    .await
 }
 
 /// Workspace-scoped XYZ tile endpoint `/geoserver/{workspace}/tiles/{layer}/{z}/{x}/{y}.{ext}`.
@@ -404,7 +419,10 @@ pub async fn tms_tile_global(
     headers: HeaderMap,
     extensions: http::Extensions,
 ) -> Response {
-    xyz_or_tms_tile_inner(state, None, layer, z, x, y_ext, true, uri, headers, extensions).await
+    xyz_or_tms_tile_inner(
+        state, None, layer, z, x, y_ext, true, uri, headers, extensions,
+    )
+    .await
 }
 
 /// Workspace-scoped TMS 1.0 tile endpoint.
@@ -448,7 +466,12 @@ async fn xyz_or_tms_tile_inner(
     let scope = match resolve_virtual_scope(&snapshot, workspace.as_deref(), None) {
         Ok(s) => s,
         Err(err) => {
-            return format_exception_response(&err, ExceptionFormat::Json, uuid::Uuid::now_v7(), true);
+            return format_exception_response(
+                &err,
+                ExceptionFormat::Json,
+                uuid::Uuid::now_v7(),
+                true,
+            );
         }
     };
     let (ctx, _guard) = build_request_context(
@@ -529,7 +552,12 @@ async fn tms_root_inner(
     let scope = match resolve_virtual_scope(&snapshot, workspace.as_deref(), None) {
         Ok(s) => s,
         Err(err) => {
-            return format_exception_response(&err, ExceptionFormat::Ows11, uuid::Uuid::now_v7(), true);
+            return format_exception_response(
+                &err,
+                ExceptionFormat::Ows11,
+                uuid::Uuid::now_v7(),
+                true,
+            );
         }
     };
     let (ctx, _guard) = build_request_context(
@@ -611,7 +639,12 @@ async fn tms_layer_inner(
     let scope = match resolve_virtual_scope(&snapshot, workspace.as_deref(), None) {
         Ok(s) => s,
         Err(err) => {
-            return format_exception_response(&err, ExceptionFormat::Ows11, uuid::Uuid::now_v7(), true);
+            return format_exception_response(
+                &err,
+                ExceptionFormat::Ows11,
+                uuid::Uuid::now_v7(),
+                true,
+            );
         }
     };
     let (ctx, _guard) = build_request_context(
@@ -624,20 +657,26 @@ async fn tms_layer_inner(
         &snapshot,
     );
     let clean_name = layer_name.split('@').next().unwrap_or(&layer_name);
-    let expanded = match expand_published_layer(&snapshot, &ctx, clean_name, None, &mut BTreeSet::new()) {
-        Ok(v) if !v.is_empty() => v,
-        Ok(_) => {
-            return format_exception_response(
-                &GsError::not_found("Layer", clean_name),
-                ExceptionFormat::Ows11,
-                ctx.request_id,
-                true,
-            );
-        }
-        Err(err) => {
-            return format_exception_response(&err, ExceptionFormat::Ows11, ctx.request_id, true);
-        }
-    };
+    let expanded =
+        match expand_published_layer(&snapshot, &ctx, clean_name, None, &mut BTreeSet::new()) {
+            Ok(v) if !v.is_empty() => v,
+            Ok(_) => {
+                return format_exception_response(
+                    &GsError::not_found("Layer", clean_name),
+                    ExceptionFormat::Ows11,
+                    ctx.request_id,
+                    true,
+                );
+            }
+            Err(err) => {
+                return format_exception_response(
+                    &err,
+                    ExceptionFormat::Ows11,
+                    ctx.request_id,
+                    true,
+                );
+            }
+        };
     let (layer_info, _, _) = expanded[0];
     let cfg = state.config.read().clone();
     let url_builder = PublicUrlBuilder::from_request(&cfg, &headers, scope, &snapshot);
@@ -727,7 +766,12 @@ async fn tilejson_inner(
     let scope = match resolve_virtual_scope(&snapshot, workspace.as_deref(), None) {
         Ok(s) => s,
         Err(err) => {
-            return format_exception_response(&err, ExceptionFormat::Json, uuid::Uuid::now_v7(), true);
+            return format_exception_response(
+                &err,
+                ExceptionFormat::Json,
+                uuid::Uuid::now_v7(),
+                true,
+            );
         }
     };
     let (ctx, _guard) = build_request_context(
@@ -1145,7 +1189,10 @@ fn tile_http_response(
     cache_tier: Option<&str>,
 ) -> Response {
     let cache_ctrl = format!("public, max-age={max_age_secs}");
-    if let Some(inm) = headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()) {
+    if let Some(inm) = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+    {
         if inm
             .split(',')
             .any(|tag| tag.trim() == etag || tag.trim() == "*")
@@ -1160,7 +1207,12 @@ fn tile_http_response(
             return resp;
         }
     }
-    let mut resp = (StatusCode::OK, [(header::CONTENT_TYPE, content_type)], bytes).into_response();
+    let mut resp = (
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, content_type)],
+        bytes,
+    )
+        .into_response();
     if let Ok(hv) = HeaderValue::from_str(etag) {
         resp.headers_mut().insert(header::ETAG, hv);
     }
@@ -1223,10 +1275,7 @@ fn compute_wmts_params_hash(
     hex::encode(hasher.finalize())[..16].to_owned()
 }
 
-fn check_wmts_enabled(
-    state: &OwsAppState,
-    ws_id: Option<gs_kernel::WorkspaceId>,
-) -> GsResult<()> {
+fn check_wmts_enabled(state: &OwsAppState, ws_id: Option<gs_kernel::WorkspaceId>) -> GsResult<()> {
     let cfg = state
         .config
         .read()

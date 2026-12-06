@@ -13,10 +13,7 @@ use std::fmt::Write as _;
 
 /// Resolve preferred language from KVP `LANGUAGE` or HTTP `Accept-Language` (`WMS-03`).
 #[must_use]
-pub fn resolve_preferred_language(
-    kvp_lang: Option<&str>,
-    ctx: &RequestContext,
-) -> Option<String> {
+pub fn resolve_preferred_language(kvp_lang: Option<&str>, ctx: &RequestContext) -> Option<String> {
     if let Some(l) = kvp_lang.map(str::trim).filter(|s| !s.is_empty()) {
         return Some(l.to_owned());
     }
@@ -67,11 +64,9 @@ pub fn check_update_sequence(requested: Option<&str>, current_revision: u64) -> 
     let Some(raw) = requested.map(str::trim).filter(|s| !s.is_empty()) else {
         return Ok(());
     };
-    let parsed = raw.parse::<u64>().map_err(|_| {
-        GsError::InvalidParameter {
-            locator: "UPDATESEQUENCE".to_owned(),
-            message: format!("InvalidUpdateSequence: '{raw}' is not a valid revision integer"),
-        }
+    let parsed = raw.parse::<u64>().map_err(|_| GsError::InvalidParameter {
+        locator: "UPDATESEQUENCE".to_owned(),
+        message: format!("InvalidUpdateSequence: '{raw}' is not a valid revision integer"),
     })?;
     if parsed == current_revision {
         return Err(GsError::InvalidParameter {
@@ -100,7 +95,10 @@ pub fn capabilities_xml_response(
     etag: &str,
     ctx: &RequestContext,
 ) -> Response {
-    if let Some(inm) = headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()) {
+    if let Some(inm) = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+    {
         if inm
             .split(',')
             .any(|tag| tag.trim() == etag || tag.trim() == "*")
@@ -174,7 +172,11 @@ pub fn write_ows_service_identification(
     for prof in profiles {
         let _ = writeln!(out, "    <ows:Profile>{}</ows:Profile>", xml_escape(prof));
     }
-    let _ = writeln!(out, "    <ows:Fees>{}</ows:Fees>", xml_escape(&provider.fees));
+    let _ = writeln!(
+        out,
+        "    <ows:Fees>{}</ows:Fees>",
+        xml_escape(&provider.fees)
+    );
     let _ = writeln!(
         out,
         "    <ows:AccessConstraints>{}</ows:AccessConstraints>",
@@ -260,11 +262,7 @@ pub fn write_ows_operation(
 /// Determine whether a layer is within the active [`VirtualServiceScope`] and respects
 /// isolated workspace semantics (`CAT-17`).
 #[must_use]
-pub fn layer_in_scope(
-    scope: VirtualServiceScope,
-    ws: &WorkspaceInfo,
-    layer: &LayerInfo,
-) -> bool {
+pub fn layer_in_scope(scope: VirtualServiceScope, ws: &WorkspaceInfo, layer: &LayerInfo) -> bool {
     match scope {
         VirtualServiceScope::Global => !ws.isolated,
         VirtualServiceScope::Workspace { workspace_id } => layer.workspace_id == workspace_id,
@@ -356,7 +354,10 @@ pub fn enforce_layer_acl(
         return Ok(decision);
     }
     match decision.catalog_mode {
-        CatalogMode::Hide => Err(GsError::not_found("Layer", format!("{}:{}", ws.name, layer.name))),
+        CatalogMode::Hide => Err(GsError::not_found(
+            "Layer",
+            format!("{}:{}", ws.name, layer.name),
+        )),
         CatalogMode::Mixed | CatalogMode::Challenge => {
             if ctx.principal.is_anonymous() {
                 Err(GsError::Unauthorized {

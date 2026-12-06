@@ -229,7 +229,10 @@ async fn global_ows(
     extensions: http::Extensions,
     body: Bytes,
 ) -> Response {
-    dispatch_ows(state, None, None, None, method, uri, headers, extensions, body).await
+    dispatch_ows(
+        state, None, None, None, method, uri, headers, extensions, body,
+    )
+    .await
 }
 
 async fn global_wms(
@@ -545,24 +548,21 @@ async fn dispatch_ows(
     let fallback_service = route_service.unwrap_or(OwsServiceType::Wms);
 
     // 1. Resolve virtual service scope
-    let scope = match resolve_virtual_scope(
-        &snapshot,
-        workspace_path.as_deref(),
-        layer_path.as_deref(),
-    ) {
-        Ok(s) => s,
-        Err(err) => {
-            let req_id = uuid::Uuid::now_v7();
-            let fmt = ExceptionFormat::resolve(
-                fallback_service,
-                parsed_kvp.get("VERSION"),
-                parsed_kvp.get("EXCEPTIONS"),
-                None,
-                None,
-            );
-            return format_exception_response(&err, fmt, req_id, true);
-        }
-    };
+    let scope =
+        match resolve_virtual_scope(&snapshot, workspace_path.as_deref(), layer_path.as_deref()) {
+            Ok(s) => s,
+            Err(err) => {
+                let req_id = uuid::Uuid::now_v7();
+                let fmt = ExceptionFormat::resolve(
+                    fallback_service,
+                    parsed_kvp.get("VERSION"),
+                    parsed_kvp.get("EXCEPTIONS"),
+                    None,
+                    None,
+                );
+                return format_exception_response(&err, fmt, req_id, true);
+            }
+        };
 
     // 2. Parse request envelope (GET KVP / POST form / POST XML)
     let (max_xml_bytes, max_xml_depth, cite_strict, cfg_snapshot) = {
@@ -638,17 +638,10 @@ async fn dispatch_ows(
     if !svc_cfg.enabled {
         let err = GsError::UnsupportedOperation {
             operation: format!("{:?}", ows_req.service),
-            message: format!(
-                "service {:?} is disabled for this scope",
-                ows_req.service
-            ),
+            message: format!("service {:?} is disabled for this scope", ows_req.service),
         };
-        let resp = format_exception_response(
-            &err,
-            exc_format,
-            ctx.request_id,
-            svc_cfg.verbose_exceptions,
-        );
+        let resp =
+            format_exception_response(&err, exc_format, ctx.request_id, svc_cfg.verbose_exceptions);
         for cb in &callbacks {
             cb.on_finished(&ctx, &ows_req, resp.status().as_u16()).await;
         }
@@ -687,7 +680,10 @@ async fn dispatch_ows(
         Some(&negotiated_version),
         dispatched_req.kvp.get("EXCEPTIONS").map(String::as_str),
         dispatched_req.kvp.get("WIDTH").and_then(|s| s.parse().ok()),
-        dispatched_req.kvp.get("HEIGHT").and_then(|s| s.parse().ok()),
+        dispatched_req
+            .kvp
+            .get("HEIGHT")
+            .and_then(|s| s.parse().ok()),
     );
 
     // 7. DispatcherCallback::on_dispatched
@@ -767,12 +763,9 @@ async fn dispatch_ows(
 
     let mut resp = match result {
         Ok(r) => r,
-        Err(err) => format_exception_response(
-            &err,
-            exc_format,
-            ctx.request_id,
-            svc_cfg.verbose_exceptions,
-        ),
+        Err(err) => {
+            format_exception_response(&err, exc_format, ctx.request_id, svc_cfg.verbose_exceptions)
+        }
     };
 
     if let Ok(hv) = HeaderValue::from_str(&ctx.request_id.to_string()) {
@@ -815,10 +808,14 @@ fn parse_incoming_request(
         })?;
         let trimmed = xml_str.trim();
         if trimmed.starts_with('<') {
-            let env = parse_xml_post_envelope(trimmed, route_service, max_xml_bytes, max_xml_depth)?;
+            let env =
+                parse_xml_post_envelope(trimmed, route_service, max_xml_bytes, max_xml_depth)?;
             let mut merged_kvp = query_kvp.clone();
             for (k, v) in env.kvp {
-                merged_kvp.single.entry(k.clone()).or_insert_with(|| v.clone());
+                merged_kvp
+                    .single
+                    .entry(k.clone())
+                    .or_insert_with(|| v.clone());
                 merged_kvp.multi.entry(k).or_default().push(v);
             }
             let version = env
@@ -867,11 +864,9 @@ fn parse_incoming_request(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(ToOwned::to_owned)
-        .ok_or_else(|| {
-            GsError::MissingParameter {
-                locator: "REQUEST".to_owned(),
-                message: "REQUEST parameter is required".to_owned(),
-            }
+        .ok_or_else(|| GsError::MissingParameter {
+            locator: "REQUEST".to_owned(),
+            message: "REQUEST parameter is required".to_owned(),
         })?;
 
     let version = kvp

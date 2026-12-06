@@ -82,7 +82,10 @@ impl ShapefileStore {
         let mut layers = BTreeMap::new();
         if root_path.is_dir() {
             let entries = fs::read_dir(&root_path).map_err(|e| GsError::Store {
-                message: format!("failed to scan shapefile directory '{}': {e}", root_path.display()),
+                message: format!(
+                    "failed to scan shapefile directory '{}': {e}",
+                    root_path.display()
+                ),
             })?;
             for entry in entries {
                 let entry = entry.map_err(|e| GsError::Store {
@@ -162,17 +165,16 @@ impl ShapefileStore {
     }
 
     /// Return the resolved character encoding name used to decode the DBF of `native_name`.
-    pub fn detected_encoding(
-        &self,
-        ctx: &RequestContext,
-        native_name: &str,
-    ) -> GsResult<String> {
+    pub fn detected_encoding(&self, ctx: &RequestContext, native_name: &str) -> GsResult<String> {
         Ok(self.load_layer(ctx, native_name)?.encoding_used.clone())
     }
 }
 
 fn resolve_encoding_label(label: &str) -> Option<&'static encoding_rs::Encoding> {
-    let norm = label.trim().trim_start_matches('\u{feff}').to_ascii_uppercase();
+    let norm = label
+        .trim()
+        .trim_start_matches('\u{feff}')
+        .to_ascii_uppercase();
     match norm.as_str() {
         "UTF-8" | "UTF8" | "65001" | "CP65001" => Some(encoding_rs::UTF_8),
         "GBK" | "CP936" | "936" | "MS936" | "WINDOWS-936" | "GB2312" | "GB_2312" => {
@@ -393,7 +395,12 @@ fn read_shapefile_layer(
     let items: Vec<IndexedFeatureBBox> = features
         .iter()
         .enumerate()
-        .filter_map(|(idx, f)| f.bbox().map(|bb| IndexedFeatureBBox { index: idx, bbox: bb }))
+        .filter_map(|(idx, f)| {
+            f.bbox().map(|bb| IndexedFeatureBBox {
+                index: idx,
+                bbox: bb,
+            })
+        })
         .collect();
     let rtree = RTree::bulk_load(items);
 
@@ -516,10 +523,9 @@ fn shape_to_geo_geometry(shape: Shape) -> Option<Geometry<f64>> {
             poly.rings()
                 .iter()
                 .map(|r| match r {
-                    PolygonRing::Outer(pts) => (
-                        true,
-                        pts.iter().map(|p| Coord { x: p.x, y: p.y }).collect(),
-                    ),
+                    PolygonRing::Outer(pts) => {
+                        (true, pts.iter().map(|p| Coord { x: p.x, y: p.y }).collect())
+                    }
                     PolygonRing::Inner(pts) => (
                         false,
                         pts.iter().map(|p| Coord { x: p.x, y: p.y }).collect(),
@@ -531,10 +537,9 @@ fn shape_to_geo_geometry(shape: Shape) -> Option<Geometry<f64>> {
             poly.rings()
                 .iter()
                 .map(|r| match r {
-                    PolygonRing::Outer(pts) => (
-                        true,
-                        pts.iter().map(|p| Coord { x: p.x, y: p.y }).collect(),
-                    ),
+                    PolygonRing::Outer(pts) => {
+                        (true, pts.iter().map(|p| Coord { x: p.x, y: p.y }).collect())
+                    }
                     PolygonRing::Inner(pts) => (
                         false,
                         pts.iter().map(|p| Coord { x: p.x, y: p.y }).collect(),
@@ -546,10 +551,9 @@ fn shape_to_geo_geometry(shape: Shape) -> Option<Geometry<f64>> {
             poly.rings()
                 .iter()
                 .map(|r| match r {
-                    PolygonRing::Outer(pts) => (
-                        true,
-                        pts.iter().map(|p| Coord { x: p.x, y: p.y }).collect(),
-                    ),
+                    PolygonRing::Outer(pts) => {
+                        (true, pts.iter().map(|p| Coord { x: p.x, y: p.y }).collect())
+                    }
                     PolygonRing::Inner(pts) => (
                         false,
                         pts.iter().map(|p| Coord { x: p.x, y: p.y }).collect(),
@@ -584,7 +588,9 @@ fn polyline_parts_to_geo(parts: Vec<Vec<Coord<f64>>>) -> Option<Geometry<f64>> {
     }
     if parts.len() == 1 {
         let mut iter = parts.into_iter();
-        return iter.next().map(|c| Geometry::LineString(LineString::new(c)));
+        return iter
+            .next()
+            .map(|c| Geometry::LineString(LineString::new(c)));
     }
     Some(Geometry::MultiLineString(MultiLineString::new(
         parts.into_iter().map(LineString::new).collect(),
@@ -666,7 +672,11 @@ impl VectorStore for ShapefileStore {
         Ok(out)
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         let layer = self.load_layer(ctx, native_name)?;
         Ok(Arc::clone(&layer.schema))
     }
@@ -694,7 +704,11 @@ impl VectorStore for ShapefileStore {
             _ => layer.features.clone(),
         };
         let (out_schema, matched) = apply_query_pipeline(ctx, &layer.schema, candidates, query)?;
-        Ok(features_to_stream(out_schema, matched, query.hints.batch_size))
+        Ok(features_to_stream(
+            out_schema,
+            matched,
+            query.hints.batch_size,
+        ))
     }
 
     async fn count_features(&self, ctx: &RequestContext, query: &VectorQuery) -> GsResult<u64> {

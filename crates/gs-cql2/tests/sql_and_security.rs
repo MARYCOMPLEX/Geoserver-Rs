@@ -105,10 +105,9 @@ fn sqlite_geopackage_parameterized_sql_and_rtree_pushdown() {
         .contains("SELECT id FROM \"rtree_cities_geom\" WHERE maxx >= ?1 AND minx <= ?2 AND maxy >= ?3 AND miny <= ?4"));
     assert_eq!(bbox_sql.params.len(), 4);
 
-    let inter_expr = parse_cql2_text(
-        "pop > 100 AND S_INTERSECTS(geom, POLYGON((0 0, 10 0, 10 10, 0 10, 0 0)))",
-    )
-    .unwrap();
+    let inter_expr =
+        parse_cql2_text("pop > 100 AND S_INTERSECTS(geom, POLYGON((0 0, 10 0, 10 10, 0 10, 0 0)))")
+            .unwrap();
     let inter_sql = compile_sql_with_config(&rtree_cfg, &inter_expr, &cols).unwrap();
     assert!(inter_sql.sql.contains("\"population\" > ?1"));
     assert!(inter_sql.sql.contains("rtree_cities_geom"));
@@ -118,7 +117,8 @@ fn sqlite_geopackage_parameterized_sql_and_rtree_pushdown() {
     );
 
     // S_DISJOINT must NOT push down a BBOX prefilter (would falsely exclude disjoint rows!)
-    let disj_expr = parse_cql2_text("S_DISJOINT(geom, POLYGON((0 0, 1 0, 1 1, 0 1, 0 0)))").unwrap();
+    let disj_expr =
+        parse_cql2_text("S_DISJOINT(geom, POLYGON((0 0, 1 0, 1 1, 0 1, 0 0)))").unwrap();
     let disj_plan = split_pushdown(&disj_expr, &rtree_cfg, &cols);
     assert!(disj_plan.pushdown.is_none());
     assert_eq!(disj_plan.residual, Some(disj_expr));
@@ -157,7 +157,10 @@ fn pushdown_splitting_soundness_for_and_or_not_and_env() {
             .unwrap();
     let pg_during = compile_sql(SqlDialect::PostGis, &during_expr, &cols).unwrap();
     assert!(pg_during.residual.is_none());
-    assert_eq!(pg_during.sql, "(\"observed_at\" > $1 AND \"observed_at\" < $2)");
+    assert_eq!(
+        pg_during.sql,
+        "(\"observed_at\" > $1 AND \"observed_at\" < $2)"
+    );
     assert_eq!(pg_during.params.len(), 2);
 
     let meets_expr =
@@ -295,9 +298,8 @@ fn dos_caps_max_depth_max_nodes_max_input_bytes_all_dialects() {
     for _ in 0..15 {
         deep_xml = format!("<fes:Not>{deep_xml}</fes:Not>");
     }
-    let wrapped_xml = format!(
-        "<fes:Filter xmlns:fes=\"http://www.opengis.net/fes/2.0\">{deep_xml}</fes:Filter>"
-    );
+    let wrapped_xml =
+        format!("<fes:Filter xmlns:fes=\"http://www.opengis.net/fes/2.0\">{deep_xml}</fes:Filter>");
     assert!(parse_with_limits(FilterDialect::Fes20Xml, &wrapped_xml, &tight).is_err());
 
     // Overlong LIKE pattern rejected

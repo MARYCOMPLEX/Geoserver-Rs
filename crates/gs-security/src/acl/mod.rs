@@ -10,7 +10,9 @@ pub use area::{
     intersect_allowed_areas, parse_allowed_area, rasterize_allowed_area_mask,
     reproject_area_if_needed, to_multipolygon,
 };
-pub use cql_parser::{evaluate_boolean_expr, parse_cql2_filter, MAX_ACL_CQL_DEPTH, MAX_ACL_CQL_NODES};
+pub use cql_parser::{
+    evaluate_boolean_expr, parse_cql2_filter, MAX_ACL_CQL_DEPTH, MAX_ACL_CQL_NODES,
+};
 pub use engine::{
     compute_acl_cache_key, decision_to_access_error, visible_in_capabilities, AclRuleTrace,
     AclTestReport, AdminPathAcl, AdminPathDecision, AdminPathRule, AnonymousPolicy,

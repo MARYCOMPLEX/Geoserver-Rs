@@ -153,14 +153,11 @@ pub fn format_windows_dialog_filter(filters: &[FileDialogFilter]) -> String {
 
 #[cfg(target_os = "windows")]
 fn pick_files_windows(request: &PickFilesRequest) -> GsResult<Option<Vec<PathBuf>>> {
-    let title = request
-        .title
-        .as_deref()
-        .unwrap_or(if request.directory {
-            "Select Folder"
-        } else {
-            "Select Files"
-        });
+    let title = request.title.as_deref().unwrap_or(if request.directory {
+        "Select Folder"
+    } else {
+        "Select Files"
+    });
     let filter_str = format_windows_dialog_filter(&request.filters);
     let script = if request.directory {
         r#"

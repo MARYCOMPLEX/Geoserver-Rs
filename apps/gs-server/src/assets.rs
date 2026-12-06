@@ -917,13 +917,10 @@ impl CoordTransform for IdentityTransform {
 impl CrsRegistry for EmbeddedCrsIndex {
     fn lookup(&self, crs: &CrsRef) -> GsResult<CrsDefinition> {
         let key = crs.as_auth_code();
-        self.entries
-            .get(&key)
-            .cloned()
-            .ok_or_else(|| GsError::Crs {
-                message: format!("CRS '{key}' not found in embedded registry"),
-                code: Some(key),
-            })
+        self.entries.get(&key).cloned().ok_or_else(|| GsError::Crs {
+            message: format!("CRS '{key}' not found in embedded registry"),
+            code: Some(key),
+        })
     }
 
     fn search(&self, query: &str, limit: usize) -> Vec<CrsDefinition> {
@@ -942,7 +939,10 @@ impl CrsRegistry for EmbeddedCrsIndex {
                 partial.push(def.clone());
             } else if auth_code == q || code_only == q {
                 exact.push(def.clone());
-            } else if auth_code.contains(&q) || name_lower.contains(&q) || def.proj4.to_ascii_lowercase().contains(&q) {
+            } else if auth_code.contains(&q)
+                || name_lower.contains(&q)
+                || def.proj4.to_ascii_lowercase().contains(&q)
+            {
                 partial.push(def.clone());
             }
         }

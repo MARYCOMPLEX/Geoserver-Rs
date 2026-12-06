@@ -198,8 +198,10 @@ async fn vector_pipeline_polygon_line_point_svg_and_metatile_pixel_snapshot() {
     provider.insert_vector(
         poly_layer,
         "parcels",
-        vec![Feature::new("p1", Some(Geometry::Polygon(Polygon::new(ext, vec![hole]))))
-            .with_property("name", "Zone A")],
+        vec![
+            Feature::new("p1", Some(Geometry::Polygon(Polygon::new(ext, vec![hole]))))
+                .with_property("name", "Zone A"),
+        ],
     );
 
     // Horizontal highway across y = 50 from x = 50 to x = 95
@@ -277,7 +279,10 @@ async fn vector_pipeline_polygon_line_point_svg_and_metatile_pixel_snapshot() {
         format_options: BTreeMap::new(),
     };
 
-    let out = renderer.render_map(&ctx, &req).await.expect("render succeeds");
+    let out = renderer
+        .render_map(&ctx, &req)
+        .await
+        .expect("render succeeds");
     assert_eq!(out.content_type, "image/png");
     assert!(!out.is_empty);
     assert_eq!(&out.bytes[0..8], b"\x89PNG\r\n\x1a\n");
@@ -292,7 +297,10 @@ async fn vector_pipeline_polygon_line_point_svg_and_metatile_pixel_snapshot() {
     // Pixel snapshot assertions!
     // (1) Inside red polygon at world (15, 50) -> pixel (30, 100): high red, low green/blue, opaque
     let red_px = px_at(30, 100);
-    assert!(red_px[0] > 200 && red_px[1] < 40 && red_px[3] == 255, "got {red_px:?}");
+    assert!(
+        red_px[0] > 200 && red_px[1] < 40 && red_px[3] == 255,
+        "got {red_px:?}"
+    );
 
     // (2) Inside polygon hole at world (25, 50) -> pixel (50, 100): transparent!
     let hole_px = px_at(50, 100);
@@ -300,14 +308,23 @@ async fn vector_pipeline_polygon_line_point_svg_and_metatile_pixel_snapshot() {
 
     // (3) On SVG hospital icon at world (75, 25) -> pixel (150, 150): white cross center & green border
     let svg_center = px_at(150, 150);
-    assert!(svg_center[0] > 220 && svg_center[1] > 220 && svg_center[3] == 255, "got {svg_center:?}");
+    assert!(
+        svg_center[0] > 220 && svg_center[1] > 220 && svg_center[3] == 255,
+        "got {svg_center:?}"
+    );
     let svg_corner = px_at(142, 142);
-    assert!(svg_corner[1] > 180 && svg_corner[0] < 40, "expected SVG green corner, got {svg_corner:?}");
+    assert!(
+        svg_corner[1] > 180 && svg_corner[0] < 40,
+        "expected SVG green corner, got {svg_corner:?}"
+    );
     assert!(icons.cached_count() >= 1, "SVG icon should be cached");
 
     // (4) On blue star mark at world (75, 75) -> pixel (150, 50): high blue, opaque
     let star_px = px_at(150, 50);
-    assert!(star_px[2] > 200 && star_px[3] == 255, "expected blue star, got {star_px:?}");
+    assert!(
+        star_px[2] > 200 && star_px[3] == 255,
+        "expected blue star, got {star_px:?}"
+    );
 
     // (5) 3x3 metatile render & crop (`RND-11`)
     let meta_tiles = renderer
@@ -461,12 +478,7 @@ fn multilingual_cjk_labels_collision_shield_and_curved_text_on_path() {
     });
 
     // 3. Sharp hairpin V-bend (150-degree corner) -> MUST be rejected by maxAngleDelta!
-    let hairpin = vec![
-        (40.0, 260.0),
-        (160.0, 260.0),
-        (170.0, 260.0),
-        (50.0, 275.0),
-    ];
+    let hairpin = vec![(40.0, 260.0), (160.0, 260.0), (170.0, 260.0), (50.0, 275.0)];
     cands.push(LabelCandidate {
         text: "Sharp Hairpin Bend Road".to_owned(),
         font_family: vec!["Noto Sans".to_owned()],
@@ -531,7 +543,10 @@ fn multilingual_cjk_labels_collision_shield_and_curved_text_on_path() {
         .iter()
         .filter(|p| p.red() < 250 || p.green() < 250 || p.blue() < 250)
         .count();
-    assert!(non_white_px > 100, "expected rendered label/shield pixels, got {non_white_px}");
+    assert!(
+        non_white_px > 100,
+        "expected rendered label/shield pixels, got {non_white_px}"
+    );
 }
 
 #[test]
@@ -561,8 +576,8 @@ fn direct_raster_pipeline_colormap_hillshade_contrast_acl_mask_and_mosaic() {
         alpha_mask: None,
     };
 
-    let vp = ViewportTransform::new(bounds, CrsRef::epsg(3857), 64, 64, OGC_STANDARD_DPI, 0.0)
-        .unwrap();
+    let vp =
+        ViewportTransform::new(bounds, CrsRef::epsg(3857), 64, 64, OGC_STANDARD_DPI, 0.0).unwrap();
 
     // 1. ColorMap Ramp + Hillshade + ACL polygon mask (only right half x >= 32 allowed)
     let cfg = RasterRenderConfig {
@@ -640,8 +655,14 @@ fn direct_raster_pipeline_colormap_hillshade_contrast_acl_mask_and_mosaic() {
 
     // 2. Contrast stretch modes on 3-band RGB raster + mosaic compositing
     for stretch in [
-        ContrastStretch::MinMax { min: None, max: None },
-        ContrastStretch::Percentile { low_pct: 2.0, high_pct: 98.0 },
+        ContrastStretch::MinMax {
+            min: None,
+            max: None,
+        },
+        ContrastStretch::Percentile {
+            low_pct: 2.0,
+            high_pct: 98.0,
+        },
         ContrastStretch::StdDev { factor: 2.0 },
         ContrastStretch::Gamma { gamma: 1.8 },
         ContrastStretch::HistogramEqualize,
@@ -725,7 +746,11 @@ fn rendering_transforms_heatmap_cluster_contours_polygons_wind_thinning() {
 
     // 2. Point Clustering
     let clusters = cluster_points(&pts, bbox, 100, 100, 20.0, None, &limits, &cancel).unwrap();
-    assert_eq!(clusters.len(), 2, "20 clustered pts + 1 far pt => 2 clusters");
+    assert_eq!(
+        clusters.len(),
+        2,
+        "20 clustered pts + 1 far pt => 2 clusters"
+    );
     let total_count: i64 = clusters
         .iter()
         .filter_map(|c| c.get("count").and_then(PropertyValue::as_i64))
@@ -734,14 +759,23 @@ fn rendering_transforms_heatmap_cluster_contours_polygons_wind_thinning() {
 
     // 3. Raster Contours (Marching Squares) & Raster-to-Polygons
     let contours = raster_contours(&heat, 0, &[0.3, 0.6], None, &limits, &cancel).unwrap();
-    assert!(!contours.is_empty(), "marching squares must produce isolines");
+    assert!(
+        !contours.is_empty(),
+        "marching squares must produce isolines"
+    );
     let rpolys = raster_to_polygons(&heat, 0, &[0.25, 0.5, 0.75], &limits, &cancel).unwrap();
     assert!(!rpolys.is_empty());
 
     // 4. Wind Barbs from points and from 2-band raster
     let barbs = wind_barbs_from_points(&pts, "u", "v", 1.0, &cancel).unwrap();
     assert_eq!(barbs.len(), pts.len());
-    assert!(barbs[0].get("knots").and_then(PropertyValue::as_f64).unwrap() > 10.0);
+    assert!(
+        barbs[0]
+            .get("knots")
+            .and_then(PropertyValue::as_f64)
+            .unwrap()
+            > 10.0
+    );
 
     let uv_raster = RasterTileBuffer {
         width: 16,
@@ -812,19 +846,23 @@ fn legends_and_wms_decorations() {
     assert!(ras_leg.height() >= 80);
 
     // Group composite & JSON legend
-    let grouped = composite_group_legends(&[vec_leg, ras_leg], false, 6, false, [255, 255, 255, 255]).unwrap();
+    let grouped =
+        composite_group_legends(&[vec_leg, ras_leg], false, 6, false, [255, 255, 255, 255])
+            .unwrap();
     assert!(grouped.height() > 100);
 
     let leg_json = build_legend_json(&vec_style, None);
     assert_eq!(leg_json.legend.len(), 1);
     assert_eq!(leg_json.legend[0].rules.len(), 1);
     let json_bytes = render_legend_json_bytes(&vec_style, None).unwrap();
-    assert!(std::str::from_utf8(&json_bytes).unwrap().contains("Highway"));
+    assert!(std::str::from_utf8(&json_bytes)
+        .unwrap()
+        .contains("Highway"));
 
     // WMS Map Decorations (ScaleBar, NorthArrow, TextWatermark, ImageWatermark, InsetLegend)
     let bbox = BBox2D::new(0.0, 0.0, 10_000.0, 10_000.0).unwrap();
-    let vp = ViewportTransform::new(bbox, CrsRef::epsg(3857), 320, 240, OGC_STANDARD_DPI, 10.0)
-        .unwrap();
+    let vp =
+        ViewportTransform::new(bbox, CrsRef::epsg(3857), 320, 240, OGC_STANDARD_DPI, 10.0).unwrap();
     let mut canvas = create_canvas(320, 240, false, [240, 248, 255, 255]).unwrap();
     let decos = vec![
         MapDecoration::ScaleBar {
@@ -933,9 +971,18 @@ fn all_image_svg_pdf_utfgrid_encoders_produce_valid_bytes() {
     let tif_bytes = encode_geotiff(&opaque_pm, bbox, &crs).unwrap();
     let mut tdec = tiff::decoder::Decoder::new(Cursor::new(&tif_bytes)).unwrap();
     assert_eq!(tdec.dimensions().unwrap(), (64, 64));
-    assert!(tdec.find_tag(tiff::tags::Tag::ModelPixelScaleTag).unwrap().is_some());
-    assert!(tdec.find_tag(tiff::tags::Tag::ModelTiepointTag).unwrap().is_some());
-    assert!(tdec.find_tag(tiff::tags::Tag::GeoKeyDirectoryTag).unwrap().is_some());
+    assert!(tdec
+        .find_tag(tiff::tags::Tag::ModelPixelScaleTag)
+        .unwrap()
+        .is_some());
+    assert!(tdec
+        .find_tag(tiff::tags::Tag::ModelTiepointTag)
+        .unwrap()
+        .is_some());
+    assert!(tdec
+        .find_tag(tiff::tags::Tag::GeoKeyDirectoryTag)
+        .unwrap()
+        .is_some());
 
     // Vector SVG
     let feat = Feature::new(
@@ -1058,10 +1105,16 @@ fn mvt_protobuf_v2_clipping_zigzag_and_roundtrip() {
     // Feature "2" (outside tile) was clipped away -> 3 remaining features!
     assert_eq!(layer.features.len(), 3);
     assert_eq!(layer.features[0].r#type, Some(MvtGeomType::Point as i32));
-    assert_eq!(layer.features[1].r#type, Some(MvtGeomType::Linestring as i32));
+    assert_eq!(
+        layer.features[1].r#type,
+        Some(MvtGeomType::Linestring as i32)
+    );
     assert_eq!(layer.features[2].r#type, Some(MvtGeomType::Polygon as i32));
     assert!(layer.keys.contains(&"name".to_owned()));
-    assert!(layer.values.iter().any(|v| v.string_value.as_deref() == Some("Center")));
+    assert!(layer
+        .values
+        .iter()
+        .any(|v| v.string_value.as_deref() == Some("Center")));
 }
 
 #[test]
@@ -1069,33 +1122,72 @@ fn vector_exporters_geojson_gml_csv_shapefile_zip_flatgeobuf() {
     let cancel = CancellationToken::new();
     let crs = CrsRef::epsg(4326);
     let features = vec![
-        Feature::new("city.1", Some(Geometry::Point(Point::new(116.4074, 39.9042))))
-            .with_property("name", "Beijing")
-            .with_property("pop", 21_540_000i64)
-            .with_property("capital", true),
-        Feature::new("city.2", Some(Geometry::Point(Point::new(121.4737, 31.2304))))
-            .with_property("name", "Shanghai")
-            .with_property("pop", 24_870_000i64)
-            .with_property("capital", false),
+        Feature::new(
+            "city.1",
+            Some(Geometry::Point(Point::new(116.4074, 39.9042))),
+        )
+        .with_property("name", "Beijing")
+        .with_property("pop", 21_540_000i64)
+        .with_property("capital", true),
+        Feature::new(
+            "city.2",
+            Some(Geometry::Point(Point::new(121.4737, 31.2304))),
+        )
+        .with_property("name", "Shanghai")
+        .with_property("pop", 24_870_000i64)
+        .with_property("capital", false),
     ];
 
     // 1. Streaming GeoJSON
-    let gj = encode_geojson(&features, BBox2D::new(116.0, 31.0, 122.0, 40.0), Some(4), &cancel).unwrap();
+    let gj = encode_geojson(
+        &features,
+        BBox2D::new(116.0, 31.0, 122.0, 40.0),
+        Some(4),
+        &cancel,
+    )
+    .unwrap();
     let gj_val: serde_json::Value = serde_json::from_slice(&gj).unwrap();
     assert_eq!(gj_val["type"], "FeatureCollection");
     assert_eq!(gj_val["features"].as_array().unwrap().len(), 2);
     assert_eq!(gj_val["features"][0]["properties"]["name"], "Beijing");
 
     // 2. GML 2 / 3.1 / 3.2
-    let gml2 = encode_gml("cities", "gs", "http://example.org/gs", &crs, &features, GmlVersion::Gml2, &cancel).unwrap();
+    let gml2 = encode_gml(
+        "cities",
+        "gs",
+        "http://example.org/gs",
+        &crs,
+        &features,
+        GmlVersion::Gml2,
+        &cancel,
+    )
+    .unwrap();
     let gml2_s = std::str::from_utf8(&gml2).unwrap();
     assert!(gml2_s.contains("gml:coordinates") && gml2_s.contains("fid=\"city.1\""));
 
-    let gml31 = encode_gml("cities", "gs", "http://example.org/gs", &crs, &features, GmlVersion::Gml31, &cancel).unwrap();
+    let gml31 = encode_gml(
+        "cities",
+        "gs",
+        "http://example.org/gs",
+        &crs,
+        &features,
+        GmlVersion::Gml31,
+        &cancel,
+    )
+    .unwrap();
     let gml31_s = std::str::from_utf8(&gml31).unwrap();
     assert!(gml31_s.contains("gml:pos") && gml31_s.contains("gml:id=\"city.1\""));
 
-    let gml32 = encode_gml("cities", "gs", "http://example.org/gs", &crs, &features, GmlVersion::Gml32, &cancel).unwrap();
+    let gml32 = encode_gml(
+        "cities",
+        "gs",
+        "http://example.org/gs",
+        &crs,
+        &features,
+        GmlVersion::Gml32,
+        &cancel,
+    )
+    .unwrap();
     let gml32_s = std::str::from_utf8(&gml32).unwrap();
     assert!(gml32_s.contains("http://www.opengis.net/gml/3.2") && gml32_s.contains("wfs:member"));
 
@@ -1126,9 +1218,13 @@ fn vector_exporters_geojson_gml_csv_shapefile_zip_flatgeobuf() {
     );
     // Read .shp back via shapefile::ShapeReader
     let mut shp_bytes = Vec::new();
-    std::io::Read::read_to_end(&mut archive.by_name("cities.shp").unwrap(), &mut shp_bytes).unwrap();
+    std::io::Read::read_to_end(&mut archive.by_name("cities.shp").unwrap(), &mut shp_bytes)
+        .unwrap();
     let mut sr = shapefile::ShapeReader::new(Cursor::new(&shp_bytes)).unwrap();
-    let shapes: Vec<shapefile::Point> = sr.iter_shapes_as::<shapefile::Point>().map(|s| s.unwrap()).collect();
+    let shapes: Vec<shapefile::Point> = sr
+        .iter_shapes_as::<shapefile::Point>()
+        .map(|s| s.unwrap())
+        .collect();
     assert_eq!(shapes.len(), 2);
     assert!((shapes[0].x - 116.4074).abs() < 1e-4);
 
@@ -1153,8 +1249,10 @@ async fn style_aware_get_feature_info_and_cancellation() {
     provider.insert_vector(
         pt_layer,
         "stations",
-        vec![Feature::new("st_1", Some(Geometry::Point(Point::new(50.0, 50.0))))
-            .with_property("station", "Central")],
+        vec![
+            Feature::new("st_1", Some(Geometry::Point(Point::new(50.0, 50.0))))
+                .with_property("station", "Central"),
+        ],
     );
 
     let dem_buf = RasterTileBuffer {
@@ -1239,12 +1337,19 @@ async fn style_aware_get_feature_info_and_cancellation() {
     };
 
     let hits = renderer.get_feature_info(&ctx, &req).await.unwrap();
-    assert_eq!(hits.len(), 2, "should hit top vector station + underlying raster band");
+    assert_eq!(
+        hits.len(),
+        2,
+        "should hit top vector station + underlying raster band"
+    );
     assert_eq!(hits[0].layer_name, "stations");
     assert_eq!(hits[0].feature_id.as_deref(), Some("st_1"));
     assert_eq!(hits[1].layer_name, "elevation");
     assert_eq!(
-        hits[1].properties.get("band_0").and_then(PropertyValue::as_f64),
+        hits[1]
+            .properties
+            .get("band_0")
+            .and_then(PropertyValue::as_f64),
         Some(123.5)
     );
 
@@ -1283,7 +1388,10 @@ async fn style_aware_get_feature_info_and_cancellation() {
     cancelled_tok.cancel();
     let cancelled_ctx = ctx.with_cancel_token(cancelled_tok);
 
-    let err_map = renderer.render_map(&cancelled_ctx, &req.render).await.unwrap_err();
+    let err_map = renderer
+        .render_map(&cancelled_ctx, &req.render)
+        .await
+        .unwrap_err();
     assert!(matches!(err_map, GsError::Cancelled));
 
     let err_mvt = renderer
@@ -1302,7 +1410,10 @@ async fn style_aware_get_feature_info_and_cancellation() {
     let mut huge = req.render.clone();
     huge.width = 50_000;
     let err_dim = renderer
-        .render_map(&RequestContext::anonymous(RuntimeMode::ServerHeadless), &huge)
+        .render_map(
+            &RequestContext::anonymous(RuntimeMode::ServerHeadless),
+            &huge,
+        )
         .await
         .unwrap_err();
     assert!(matches!(err_dim, GsError::InvalidParameter { .. }));

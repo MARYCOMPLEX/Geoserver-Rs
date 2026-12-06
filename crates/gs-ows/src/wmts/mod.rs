@@ -36,9 +36,7 @@ pub async fn handle_wmts(
             provider,
         ),
         "gettile" => handlers::handle_kvp_get_tile(state, snapshot, ctx, req, headers).await,
-        "getfeatureinfo" => {
-            handlers::handle_kvp_get_feature_info(state, snapshot, ctx, req).await
-        }
+        "getfeatureinfo" => handlers::handle_kvp_get_feature_info(state, snapshot, ctx, req).await,
         other => Err(GsError::UnsupportedOperation {
             operation: other.to_owned(),
             message: format!("unsupported WMTS operation '{}'", req.operation),

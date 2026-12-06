@@ -14,9 +14,8 @@ use compact_str::CompactString;
 use futures::stream;
 use geo_types::{Coord, Geometry, LineString, Point, Polygon};
 use gs_catalog::{
-    CatalogSnapshot, LayerGroupInfo, LayerGroupMode, LayerGroupTarget, LayerInfo,
-    ProjectionPolicy, PublishedRef, ResourceInfo, ResourceKind, StoreInfo, StyleInfo,
-    WorkspaceInfo,
+    CatalogSnapshot, LayerGroupInfo, LayerGroupMode, LayerGroupTarget, LayerInfo, ProjectionPolicy,
+    PublishedRef, ResourceInfo, ResourceKind, StoreInfo, StyleInfo, WorkspaceInfo,
 };
 use gs_cql2::{BinaryOp, Expr, Literal};
 use gs_crs::CrsRef;
@@ -26,9 +25,8 @@ use gs_kernel::{
     ResourceId, RuleId, SecurityPrincipal, StoreId, StyleId, TaskId, WorkspaceId,
 };
 use gs_ows::{
-    ows_router, DispatcherCallback, InjectedPrincipal, OwsAppState, OwsDataProvider,
-    OwsRequest, OwsServiceType, StaticCatalogProvider, TransactionHook,
-    STORED_QUERY_GET_FEATURE_BY_ID,
+    ows_router, DispatcherCallback, InjectedPrincipal, OwsAppState, OwsDataProvider, OwsRequest,
+    OwsServiceType, StaticCatalogProvider, TransactionHook, STORED_QUERY_GET_FEATURE_BY_ID,
 };
 use gs_render::{
     FeatureInfoHit, FeatureInfoRequest, LegendRequest, MapRenderer, RenderFormat, RenderLayerSpec,
@@ -37,11 +35,11 @@ use gs_render::{
 use gs_security::{AccessMode, AclEffect, AclRule, CatalogMode, CompiledAclIndex};
 use gs_store_api::{
     BandMetadata, ColorInterpretation, ConnectionTestResult, CoverageMetadata, CoverageReader,
-    DimensionDomain, DimensionSlice, Feature, FeatureBatch, FeatureSchema, FeatureStream,
-    FieldDef, FieldType, NativeLayerMeta, OverviewMeta, OverviewPolicy, PropertyValue,
-    RasterDataType, RasterPixelSample, RasterReadPlan, RasterSampleData, RasterTileBuffer,
-    ResamplingMethod, StoreCapabilities, StoreKind, TileCoord, TransactionOp, TransactionResult,
-    VectorQuery, VectorStore, VectorTransactionalStore,
+    DimensionDomain, DimensionSlice, Feature, FeatureBatch, FeatureSchema, FeatureStream, FieldDef,
+    FieldType, NativeLayerMeta, OverviewMeta, OverviewPolicy, PropertyValue, RasterDataType,
+    RasterPixelSample, RasterReadPlan, RasterSampleData, RasterTileBuffer, ResamplingMethod,
+    StoreCapabilities, StoreKind, TileCoord, TransactionOp, TransactionResult, VectorQuery,
+    VectorStore, VectorTransactionalStore,
 };
 use gs_style::StyleFormat;
 use gs_tilecache::{TileCacheEngine, TileCacheKey, TileCacheTier, TileFetchResult, TileJobRequest};
@@ -75,27 +73,18 @@ impl MockVectorStore {
             ],
         ));
         let features = vec![
-            Feature::new(
-                "cities.1",
-                Some(Geometry::Point(Point::new(116.4, 39.9))),
-            )
-            .with_property("name", "Beijing")
-            .with_property("pop", 21_540_000_i64)
-            .with_property("secret_tag", "internal-bj"),
-            Feature::new(
-                "cities.2",
-                Some(Geometry::Point(Point::new(121.5, 31.2))),
-            )
-            .with_property("name", "Shanghai")
-            .with_property("pop", 24_870_000_i64)
-            .with_property("secret_tag", "internal-sh"),
-            Feature::new(
-                "cities.3",
-                Some(Geometry::Point(Point::new(113.3, 23.1))),
-            )
-            .with_property("name", "Guangzhou")
-            .with_property("pop", 18_680_000_i64)
-            .with_property("secret_tag", "internal-gz"),
+            Feature::new("cities.1", Some(Geometry::Point(Point::new(116.4, 39.9))))
+                .with_property("name", "Beijing")
+                .with_property("pop", 21_540_000_i64)
+                .with_property("secret_tag", "internal-bj"),
+            Feature::new("cities.2", Some(Geometry::Point(Point::new(121.5, 31.2))))
+                .with_property("name", "Shanghai")
+                .with_property("pop", 24_870_000_i64)
+                .with_property("secret_tag", "internal-sh"),
+            Feature::new("cities.3", Some(Geometry::Point(Point::new(113.3, 23.1))))
+                .with_property("name", "Guangzhou")
+                .with_property("pop", 18_680_000_i64)
+                .with_property("secret_tag", "internal-gz"),
         ];
         Arc::new(Self {
             writable,
@@ -128,8 +117,14 @@ impl MockVectorStore {
 
         if let Some(spec) = query.sort_by.first() {
             rows.sort_by(|a, b| {
-                let va = a.get(&spec.field).and_then(PropertyValue::as_str).unwrap_or("");
-                let vb = b.get(&spec.field).and_then(PropertyValue::as_str).unwrap_or("");
+                let va = a
+                    .get(&spec.field)
+                    .and_then(PropertyValue::as_str)
+                    .unwrap_or("");
+                let vb = b
+                    .get(&spec.field)
+                    .and_then(PropertyValue::as_str)
+                    .unwrap_or("");
                 let ord = va.cmp(vb);
                 match spec.direction {
                     gs_store_api::SortDirection::Asc => ord,
@@ -195,7 +190,11 @@ fn eval_simple_expr(expr: &Expr, feat: &Feature) -> bool {
                 }
                 _ => false,
             });
-            if *negated { !hit } else { hit }
+            if *negated {
+                !hit
+            } else {
+                hit
+            }
         }
         _ => true,
     }
@@ -288,7 +287,11 @@ impl VectorTransactionalStore for MockVectorStore {
 #[async_trait]
 impl VectorStore for MockVectorStore {
     fn store_type(&self) -> &'static str {
-        if self.writable { "gpkg" } else { "shapefile" }
+        if self.writable {
+            "gpkg"
+        } else {
+            "shapefile"
+        }
     }
 
     fn capabilities(&self) -> StoreCapabilities {
@@ -333,12 +336,20 @@ impl VectorStore for MockVectorStore {
         Ok(self.filter_features(&q).len() as u64)
     }
 
-    async fn bounds(&self, _ctx: &RequestContext, _query: &VectorQuery) -> GsResult<Option<BBox2D>> {
+    async fn bounds(
+        &self,
+        _ctx: &RequestContext,
+        _query: &VectorQuery,
+    ) -> GsResult<Option<BBox2D>> {
         Ok(BBox2D::new(113.0, 23.0, 122.0, 40.0))
     }
 
     fn transaction_cap(&self) -> Option<&dyn VectorTransactionalStore> {
-        if self.writable { Some(self) } else { None }
+        if self.writable {
+            Some(self)
+        } else {
+            None
+        }
     }
 }
 
@@ -429,7 +440,10 @@ impl CoverageReader for MockCoverageReader {
             height: h,
             band_count,
             bounds: plan.bbox,
-            crs: plan.target_crs.clone().unwrap_or_else(|| self.meta.crs.clone()),
+            crs: plan
+                .target_crs
+                .clone()
+                .unwrap_or_else(|| self.meta.crs.clone()),
             nodata: vec![Some(-9999.0); band_count],
             data: RasterSampleData::F32(samples),
             alpha_mask: None,
@@ -443,7 +457,10 @@ impl CoverageReader for MockCoverageReader {
         _dimensions: &DimensionSlice,
     ) -> GsResult<Option<RasterPixelSample>> {
         let mut rat = BTreeMap::new();
-        rat.insert("landcover".to_owned(), PropertyValue::String("alpine".to_owned()));
+        rat.insert(
+            "landcover".to_owned(),
+            PropertyValue::String("alpine".to_owned()),
+        );
         Ok(Some(RasterPixelSample {
             coord: coord_native,
             col: 50,
@@ -510,10 +527,8 @@ impl MapRenderer for MockMapRenderer {
         req: &RenderRequest,
     ) -> GsResult<RenderedOutput> {
         *self.last_render.lock() = Some(req.clone());
-        let png_bytes = gs_ows::common::exception::encode_blank_png(
-            req.width.min(16),
-            req.height.min(16),
-        );
+        let png_bytes =
+            gs_ows::common::exception::encode_blank_png(req.width.min(16), req.height.min(16));
         Ok(RenderedOutput {
             content_type: req.format.mime_type().to_owned(),
             bytes: Bytes::from(png_bytes),
@@ -547,7 +562,10 @@ impl MapRenderer for MockMapRenderer {
             return Ok(Vec::new());
         }
         let mut props = BTreeMap::new();
-        props.insert("name".to_owned(), PropertyValue::String("Beijing".to_owned()));
+        props.insert(
+            "name".to_owned(),
+            PropertyValue::String("Beijing".to_owned()),
+        );
         props.insert("pop".to_owned(), PropertyValue::Int(21_540_000));
         props.insert("px".to_owned(), PropertyValue::Int(i64::from(req.pixel_x)));
         Ok(vec![FeatureInfoHit {
@@ -603,11 +621,7 @@ impl TileCacheEngine for MockTileCache {
         })
     }
 
-    async fn invalidate_bbox(
-        &self,
-        layer_id: LayerId,
-        bbox: Option<BBox2D>,
-    ) -> GsResult<u64> {
+    async fn invalidate_bbox(&self, layer_id: LayerId, bbox: Option<BBox2D>) -> GsResult<u64> {
         self.invalidated.lock().push((layer_id, bbox));
         Ok(1)
     }
@@ -616,7 +630,11 @@ impl TileCacheEngine for MockTileCache {
         Ok(TaskId::new())
     }
 
-    async fn start_truncate(&self, _ctx: &RequestContext, _req: TileJobRequest) -> GsResult<TaskId> {
+    async fn start_truncate(
+        &self,
+        _ctx: &RequestContext,
+        _req: TileJobRequest,
+    ) -> GsResult<TaskId> {
         Ok(TaskId::new())
     }
 }
@@ -1110,7 +1128,8 @@ async fn ows_virtual_service_scoping_and_isolated_workspace() {
 async fn ows_callbacks_service_disable_and_cite_strict() {
     let env = build_test_env();
     let cb = Arc::new(RecordingCallback::default());
-    env.state.add_callback(Arc::clone(&cb) as Arc<dyn DispatcherCallback>);
+    env.state
+        .add_callback(Arc::clone(&cb) as Arc<dyn DispatcherCallback>);
     let app = ows_router(env.state.clone());
 
     let resp = app
@@ -1151,7 +1170,10 @@ async fn ows_callbacks_service_disable_and_cite_strict() {
     assert!(cite_body.contains("MissingParameterValue"));
 
     // Disable WMS service globally
-    env.state.config.write().set_service_enabled(OwsServiceType::Wms, false);
+    env.state
+        .config
+        .write()
+        .set_service_enabled(OwsServiceType::Wms, false);
     let disabled_resp = app
         .oneshot(
             Request::builder()
@@ -1187,7 +1209,10 @@ async fn ows_rejects_excluded_d14_protocols_and_xxe() {
             resp.status()
         );
         let body = body_string(resp).await;
-        assert!(body.contains("D-14"), "expected D-14 explanation for {uri}, got {body}");
+        assert!(
+            body.contains("D-14"),
+            "expected D-14 explanation for {uri}, got {body}"
+        );
     }
 
     // XXE DOCTYPE rejection
@@ -1225,7 +1250,10 @@ async fn ows_exception_formats_inimage_blank_json_and_schemas() {
         .await
         .unwrap();
     assert_eq!(r_inimg.status(), StatusCode::OK);
-    assert_eq!(r_inimg.headers().get(header::CONTENT_TYPE).unwrap(), "image/png");
+    assert_eq!(
+        r_inimg.headers().get(header::CONTENT_TYPE).unwrap(),
+        "image/png"
+    );
     let png_bytes = body_bytes(r_inimg).await;
     assert_eq!(&png_bytes[..4], b"\x89PNG");
 
@@ -1403,7 +1431,12 @@ async fn wms_getmap_all_params_and_tiled_cache_routing() {
         -ext, -ext, ext, ext
     );
     let r_tiled = app
-        .oneshot(Request::builder().uri(tiled_uri).body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri(tiled_uri)
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(r_tiled.status(), StatusCode::OK);
@@ -1436,7 +1469,10 @@ async fn wms_getfeatureinfo_formats_legend_and_describelayer() {
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK, "failed format {fmt}");
         let body = body_string(resp).await;
-        assert!(body.contains(needle), "format {fmt} missing '{needle}': {body}");
+        assert!(
+            body.contains(needle),
+            "format {fmt} missing '{needle}': {body}"
+        );
     }
 
     // Raster GetFeatureInfo fallback -> CoverageReader::sample_point with RAT
@@ -1832,7 +1868,10 @@ async fn wfst_transaction_crud_events_cache_invalidation_and_write_fence() {
     // Verify TransactionHooks fired!
     assert_eq!(
         *tx_hook.log.lock(),
-        vec!["before:4".to_owned(), "after:ins=1,upd=1,rep=1,del=1".to_owned()]
+        vec![
+            "before:4".to_owned(),
+            "after:ins=1,upd=1,rep=1,del=1".to_owned()
+        ]
     );
 
     // 2. Read-only store (`topp:cities_ro`) must reject Transaction!
@@ -2136,7 +2175,10 @@ async fn wcs_201_capabilities_describe_and_getcoverage_kvp_and_post() {
         .await
         .unwrap();
     assert_eq!(r_cov.status(), StatusCode::OK);
-    assert_eq!(r_cov.headers().get(header::CONTENT_TYPE).unwrap(), "image/tiff");
+    assert_eq!(
+        r_cov.headers().get(header::CONTENT_TYPE).unwrap(),
+        "image/tiff"
+    );
     let tif_bytes = body_bytes(r_cov).await;
 
     let plan = env.dem_reader.last_plan.lock().clone().unwrap();
@@ -2151,10 +2193,22 @@ async fn wcs_201_capabilities_describe_and_getcoverage_kvp_and_post() {
     // Decode returned GeoTIFF with `tiff::decoder::Decoder` & verify GeoTIFF tags!
     let mut decoder = tiff::decoder::Decoder::new(Cursor::new(tif_bytes)).expect("valid GeoTIFF");
     assert_eq!(decoder.dimensions().unwrap(), (32, 32));
-    assert!(decoder.find_tag(tiff::tags::Tag::Unknown(33550)).unwrap().is_some()); // ModelPixelScaleTag
-    assert!(decoder.find_tag(tiff::tags::Tag::Unknown(33922)).unwrap().is_some()); // ModelTiepointTag
-    assert!(decoder.find_tag(tiff::tags::Tag::Unknown(34735)).unwrap().is_some()); // GeoKeyDirectoryTag
-    assert!(decoder.find_tag(tiff::tags::Tag::Unknown(42113)).unwrap().is_some()); // GDAL_NODATA
+    assert!(decoder
+        .find_tag(tiff::tags::Tag::Unknown(33550))
+        .unwrap()
+        .is_some()); // ModelPixelScaleTag
+    assert!(decoder
+        .find_tag(tiff::tags::Tag::Unknown(33922))
+        .unwrap()
+        .is_some()); // ModelTiepointTag
+    assert!(decoder
+        .find_tag(tiff::tags::Tag::Unknown(34735))
+        .unwrap()
+        .is_some()); // GeoKeyDirectoryTag
+    assert!(decoder
+        .find_tag(tiff::tags::Tag::Unknown(42113))
+        .unwrap()
+        .is_some()); // GDAL_NODATA
 
     // XML POST GetCoverage
     let post_xml = r#"<wcs:GetCoverage service="WCS" version="2.0.1"

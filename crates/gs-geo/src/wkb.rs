@@ -117,14 +117,18 @@ pub fn from_wkb_with_limits(bytes: &[u8], limits: &GeometryLimits) -> GsResult<G
 /// Encode a 2D [`geo_types::Geometry<f64>`] as little-endian ISO WKB.
 #[must_use]
 pub fn to_wkb(geom: &GeoTypesGeometry<f64>) -> Vec<u8> {
-    to_wkb_gs(&GsGeometry::from_2d(geom.clone()), WkbWriteOptions::default())
+    to_wkb_gs(
+        &GsGeometry::from_2d(geom.clone()),
+        WkbWriteOptions::default(),
+    )
 }
 
 /// Encode a [`GsGeometry`] as WKB or EWKB using `options`.
 #[must_use]
 pub fn to_wkb_gs(gs: &GsGeometry, options: WkbWriteOptions) -> Vec<u8> {
     let norm = gs.normalize_ogc();
-    let mut buf = BytesMut::with_capacity(64 + norm.vertex_count() * norm.dimension.coord_len() * 8);
+    let mut buf =
+        BytesMut::with_capacity(64 + norm.vertex_count() * norm.dimension.coord_len() * 8);
     let mut zm_cursor = 0usize;
     write_wkb_geometry(
         &norm.geom,
@@ -146,7 +150,10 @@ pub fn to_wkb_gs(gs: &GsGeometry, options: WkbWriteOptions) -> Vec<u8> {
 /// Encode a 2D [`geo_types::Geometry<f64>`] with optional SRID as little-endian PostGIS EWKB.
 #[must_use]
 pub fn to_ewkb(geom: &GeoTypesGeometry<f64>, srid: Option<i32>) -> Vec<u8> {
-    to_ewkb_gs(&GsGeometry::new(geom.clone(), srid), ByteOrder::LittleEndian)
+    to_ewkb_gs(
+        &GsGeometry::new(geom.clone(), srid),
+        ByteOrder::LittleEndian,
+    )
 }
 
 /// Encode a [`GsGeometry`] (including SRID and Z/M ordinates) as PostGIS EWKB.
@@ -1277,31 +1284,66 @@ fn write_twkb_geometry(
     let mut body_geom = Vec::with_capacity(64);
     match geom {
         GeoTypesGeometry::Point(p) => {
-            write_pt(p.0, z_values, m_values, zm_cursor, &mut body_geom, &mut ref_pt)?;
+            write_pt(
+                p.0,
+                z_values,
+                m_values,
+                zm_cursor,
+                &mut body_geom,
+                &mut ref_pt,
+            )?;
         }
         GeoTypesGeometry::LineString(ls) => {
             write_uvarint(&mut body_geom, ls.0.len() as u64);
             for &c in &ls.0 {
-                write_pt(c, z_values, m_values, zm_cursor, &mut body_geom, &mut ref_pt)?;
+                write_pt(
+                    c,
+                    z_values,
+                    m_values,
+                    zm_cursor,
+                    &mut body_geom,
+                    &mut ref_pt,
+                )?;
             }
         }
         GeoTypesGeometry::Polygon(poly) => {
             write_uvarint(&mut body_geom, (1 + poly.interiors().len()) as u64);
             write_uvarint(&mut body_geom, poly.exterior().0.len() as u64);
             for &c in &poly.exterior().0 {
-                write_pt(c, z_values, m_values, zm_cursor, &mut body_geom, &mut ref_pt)?;
+                write_pt(
+                    c,
+                    z_values,
+                    m_values,
+                    zm_cursor,
+                    &mut body_geom,
+                    &mut ref_pt,
+                )?;
             }
             for ring in poly.interiors() {
                 write_uvarint(&mut body_geom, ring.0.len() as u64);
                 for &c in &ring.0 {
-                    write_pt(c, z_values, m_values, zm_cursor, &mut body_geom, &mut ref_pt)?;
+                    write_pt(
+                        c,
+                        z_values,
+                        m_values,
+                        zm_cursor,
+                        &mut body_geom,
+                        &mut ref_pt,
+                    )?;
                 }
             }
         }
         GeoTypesGeometry::MultiPoint(mp) => {
             write_uvarint(&mut body_geom, mp.0.len() as u64);
             for p in &mp.0 {
-                write_pt(p.0, z_values, m_values, zm_cursor, &mut body_geom, &mut ref_pt)?;
+                write_pt(
+                    p.0,
+                    z_values,
+                    m_values,
+                    zm_cursor,
+                    &mut body_geom,
+                    &mut ref_pt,
+                )?;
             }
         }
         GeoTypesGeometry::MultiLineString(mls) => {
@@ -1309,7 +1351,14 @@ fn write_twkb_geometry(
             for ls in &mls.0 {
                 write_uvarint(&mut body_geom, ls.0.len() as u64);
                 for &c in &ls.0 {
-                    write_pt(c, z_values, m_values, zm_cursor, &mut body_geom, &mut ref_pt)?;
+                    write_pt(
+                        c,
+                        z_values,
+                        m_values,
+                        zm_cursor,
+                        &mut body_geom,
+                        &mut ref_pt,
+                    )?;
                 }
             }
         }
@@ -1322,7 +1371,14 @@ fn write_twkb_geometry(
                     write_uvarint(&mut body_geom, (1 + poly.interiors().len()) as u64);
                     write_uvarint(&mut body_geom, poly.exterior().0.len() as u64);
                     for &c in &poly.exterior().0 {
-                        write_pt(c, z_values, m_values, zm_cursor, &mut body_geom, &mut ref_pt)?;
+                        write_pt(
+                            c,
+                            z_values,
+                            m_values,
+                            zm_cursor,
+                            &mut body_geom,
+                            &mut ref_pt,
+                        )?;
                     }
                     for ring in poly.interiors() {
                         write_uvarint(&mut body_geom, ring.0.len() as u64);
@@ -1379,14 +1435,30 @@ fn write_twkb_geometry(
         write_svarint(&mut body, bbox_min[1]);
         write_svarint(&mut body, bbox_max[1] - bbox_min[1]);
         if dim.has_z() {
-            let zmin = if bbox_min[2] == i64::MAX { 0 } else { bbox_min[2] };
-            let zmax = if bbox_max[2] == i64::MIN { 0 } else { bbox_max[2] };
+            let zmin = if bbox_min[2] == i64::MAX {
+                0
+            } else {
+                bbox_min[2]
+            };
+            let zmax = if bbox_max[2] == i64::MIN {
+                0
+            } else {
+                bbox_max[2]
+            };
             write_svarint(&mut body, zmin);
             write_svarint(&mut body, zmax - zmin);
         }
         if dim.has_m() {
-            let mmin = if bbox_min[3] == i64::MAX { 0 } else { bbox_min[3] };
-            let mmax = if bbox_max[3] == i64::MIN { 0 } else { bbox_max[3] };
+            let mmin = if bbox_min[3] == i64::MAX {
+                0
+            } else {
+                bbox_min[3]
+            };
+            let mmax = if bbox_max[3] == i64::MIN {
+                0
+            } else {
+                bbox_max[3]
+            };
             write_svarint(&mut body, mmin);
             write_svarint(&mut body, mmax - mmin);
         }
@@ -1431,7 +1503,10 @@ impl<'a> TwkbReader<'a> {
 
     fn read_u8(&mut self) -> GsResult<u8> {
         if self.pos >= self.data.len() {
-            return Err(GsError::invalid_param("twkb", "unexpected end of TWKB input"));
+            return Err(GsError::invalid_param(
+                "twkb",
+                "unexpected end of TWKB input",
+            ));
         }
         let b = self.data[self.pos];
         self.pos += 1;
@@ -1594,7 +1669,9 @@ impl<'a> TwkbReader<'a> {
             return Ok(match geom_type {
                 1 => GeoTypesGeometry::Point(empty_point()),
                 2 => GeoTypesGeometry::LineString(LineString::new(Vec::new())),
-                3 => GeoTypesGeometry::Polygon(Polygon::new(LineString::new(Vec::new()), Vec::new())),
+                3 => {
+                    GeoTypesGeometry::Polygon(Polygon::new(LineString::new(Vec::new()), Vec::new()))
+                }
                 4 => GeoTypesGeometry::MultiPoint(MultiPoint(Vec::new())),
                 5 => GeoTypesGeometry::MultiLineString(MultiLineString(Vec::new())),
                 6 => GeoTypesGeometry::MultiPolygon(MultiPolygon(Vec::new())),
@@ -1641,8 +1718,9 @@ impl<'a> TwkbReader<'a> {
                         Vec::new(),
                     )));
                 }
-                let ext =
-                    LineString::new(self.read_coord_seq(&mut prev, xy_scale, z_scale, m_scale, dim)?);
+                let ext = LineString::new(
+                    self.read_coord_seq(&mut prev, xy_scale, z_scale, m_scale, dim)?,
+                );
                 let mut interiors = Vec::with_capacity(nrings.saturating_sub(1).min(256));
                 for _ in 1..nrings {
                     interiors.push(LineString::new(
@@ -1661,9 +1739,9 @@ impl<'a> TwkbReader<'a> {
                 }
                 let mut pts = Vec::with_capacity(n.min(4096));
                 for _ in 0..n {
-                    pts.push(Point(self.read_point(
-                        &mut prev, xy_scale, z_scale, m_scale, dim,
-                    )?));
+                    pts.push(Point(
+                        self.read_point(&mut prev, xy_scale, z_scale, m_scale, dim)?,
+                    ));
                 }
                 Ok(GeoTypesGeometry::MultiPoint(MultiPoint(pts)))
             }
@@ -1677,9 +1755,9 @@ impl<'a> TwkbReader<'a> {
                 }
                 let mut lines = Vec::with_capacity(n.min(1024));
                 for _ in 0..n {
-                    lines.push(LineString::new(self.read_coord_seq(
-                        &mut prev, xy_scale, z_scale, m_scale, dim,
-                    )?));
+                    lines.push(LineString::new(
+                        self.read_coord_seq(&mut prev, xy_scale, z_scale, m_scale, dim)?,
+                    ));
                 }
                 Ok(GeoTypesGeometry::MultiLineString(MultiLineString(lines)))
             }
@@ -1704,14 +1782,14 @@ impl<'a> TwkbReader<'a> {
                     if nrings == 0 {
                         polys.push(Polygon::new(LineString::new(Vec::new()), Vec::new()));
                     } else {
-                        let ext = LineString::new(self.read_coord_seq(
-                            &mut prev, xy_scale, z_scale, m_scale, dim,
-                        )?);
+                        let ext = LineString::new(
+                            self.read_coord_seq(&mut prev, xy_scale, z_scale, m_scale, dim)?,
+                        );
                         let mut interiors = Vec::with_capacity(nrings.saturating_sub(1).min(256));
                         for _ in 1..nrings {
-                            interiors.push(LineString::new(self.read_coord_seq(
-                                &mut prev, xy_scale, z_scale, m_scale, dim,
-                            )?));
+                            interiors.push(LineString::new(
+                                self.read_coord_seq(&mut prev, xy_scale, z_scale, m_scale, dim)?,
+                            ));
                         }
                         polys.push(Polygon::new(ext, interiors));
                     }

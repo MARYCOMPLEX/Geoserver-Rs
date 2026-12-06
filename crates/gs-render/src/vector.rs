@@ -17,7 +17,9 @@ use geo_types::{Coord, Geometry, LineString, MultiPolygon, Polygon};
 use gs_cql2::Expr;
 use gs_kernel::{GsError, GsResult};
 use gs_store_api::{Feature, PropertyValue};
-use gs_style::{GraphicFillSpec, MarkKind, RgbaColor, RichSymbolizer, StyleIR, StyleRule, Symbolizer};
+use gs_style::{
+    GraphicFillSpec, MarkKind, RgbaColor, RichSymbolizer, StyleIR, StyleRule, Symbolizer,
+};
 use serde_json::Value;
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -399,13 +401,7 @@ fn draw_symbolizer(
                                 dash_array,
                                 dpi_scale,
                             );
-                            pixmap.stroke_path(
-                                &path,
-                                &paint,
-                                &stroke,
-                                Transform::identity(),
-                                None,
-                            );
+                            pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
                             drew = true;
                         }
                     }
@@ -538,7 +534,8 @@ fn draw_symbolizer(
             let scaled_font_size = (*font_size * dpi_scale).max(4.0);
             let scaled_halo = (*halo_radius * dpi_scale).max(0.0);
 
-            let placements = build_label_placements(geom, params.viewport, *follow_line, vendor_options);
+            let placements =
+                build_label_placements(geom, params.viewport, *follow_line, vendor_options);
             let mut added = false;
             for placement in placements {
                 let cand = LabelCandidate::from_symbolizer(
@@ -685,7 +682,8 @@ fn build_star_path(points: usize, outer_r: f32, inner_r: f32) -> Option<Path> {
     let mut pb = PathBuilder::new();
     let total = points * 2;
     for i in 0..total {
-        let angle = -std::f32::consts::FRAC_PI_2 + (i as f32) * std::f32::consts::PI / (points as f32);
+        let angle =
+            -std::f32::consts::FRAC_PI_2 + (i as f32) * std::f32::consts::PI / (points as f32);
         let r = if i % 2 == 0 { outer_r } else { inner_r };
         let x = r * angle.cos();
         let y = r * angle.sin();
@@ -702,7 +700,8 @@ fn build_star_path(points: usize, outer_r: f32, inner_r: f32) -> Option<Path> {
 fn build_regular_polygon_path(sides: usize, radius: f32) -> Option<Path> {
     let mut pb = PathBuilder::new();
     for i in 0..sides {
-        let angle = -std::f32::consts::FRAC_PI_2 + (i as f32) * std::f32::consts::TAU / (sides as f32);
+        let angle =
+            -std::f32::consts::FRAC_PI_2 + (i as f32) * std::f32::consts::TAU / (sides as f32);
         let x = radius * angle.cos();
         let y = radius * angle.sin();
         if i == 0 {
@@ -1110,28 +1109,24 @@ fn build_label_placements(
                 rotation_deg,
             }]
         }
-        Geometry::MultiPoint(mp) => mp
-            .0
-            .iter()
-            .map(|p| {
-                let (x, y) = vp.world_to_pixel(p.x(), p.y());
-                LabelPlacement::Point {
-                    x,
-                    y,
-                    anchor_x,
-                    anchor_y,
-                    offset_x,
-                    offset_y,
-                    rotation_deg,
-                }
-            })
-            .collect(),
+        Geometry::MultiPoint(mp) => {
+            mp.0.iter()
+                .map(|p| {
+                    let (x, y) = vp.world_to_pixel(p.x(), p.y());
+                    LabelPlacement::Point {
+                        x,
+                        y,
+                        anchor_x,
+                        anchor_y,
+                        offset_x,
+                        offset_y,
+                        rotation_deg,
+                    }
+                })
+                .collect()
+        }
         Geometry::LineString(ls) => {
-            let pts: Vec<(f32, f32)> = ls
-                .0
-                .iter()
-                .map(|c| vp.world_to_pixel(c.x, c.y))
-                .collect();
+            let pts: Vec<(f32, f32)> = ls.0.iter().map(|c| vp.world_to_pixel(c.x, c.y)).collect();
             if pts.len() < 2 {
                 return Vec::new();
             }
@@ -1145,11 +1140,8 @@ fn build_label_placements(
             .0
             .iter()
             .filter_map(|ls| {
-                let pts: Vec<(f32, f32)> = ls
-                    .0
-                    .iter()
-                    .map(|c| vp.world_to_pixel(c.x, c.y))
-                    .collect();
+                let pts: Vec<(f32, f32)> =
+                    ls.0.iter().map(|c| vp.world_to_pixel(c.x, c.y)).collect();
                 if pts.len() < 2 {
                     return None;
                 }
@@ -1175,9 +1167,9 @@ fn build_label_placements(
             })
             .unwrap_or_default(),
         Geometry::MultiPolygon(mp) => {
-            let label_all = vendor_options
-                .get("labelAllGroup")
-                .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "true" | "yes" | "1"));
+            let label_all = vendor_options.get("labelAllGroup").is_some_and(|v| {
+                matches!(v.trim().to_ascii_lowercase().as_str(), "true" | "yes" | "1")
+            });
             if label_all {
                 mp.0.iter()
                     .filter_map(polygon_interior_anchor)
@@ -1247,11 +1239,11 @@ fn build_label_placements(
                 LabelPlacement::StraightLine { polyline: pts }
             }]
         }
-        Geometry::GeometryCollection(gc) => gc
-            .0
-            .iter()
-            .flat_map(|g| build_label_placements(g, vp, follow_line, vendor_options))
-            .collect(),
+        Geometry::GeometryCollection(gc) => {
+            gc.0.iter()
+                .flat_map(|g| build_label_placements(g, vp, follow_line, vendor_options))
+                .collect()
+        }
     }
 }
 
@@ -1315,9 +1307,7 @@ fn extract_point_anchors(geom: &Geometry<f64>) -> Vec<Coord<f64>> {
             x: (l.start.x + l.end.x) * 0.5,
             y: (l.start.y + l.end.y) * 0.5,
         }],
-        Geometry::GeometryCollection(gc) => {
-            gc.0.iter().flat_map(extract_point_anchors).collect()
-        }
+        Geometry::GeometryCollection(gc) => gc.0.iter().flat_map(extract_point_anchors).collect(),
     }
 }
 
@@ -1377,12 +1367,8 @@ fn simplify_if_large(geom: &Geometry<f64>, tol: f64) -> Geometry<f64> {
         return geom.clone();
     }
     match geom {
-        Geometry::LineString(ls) if ls.0.len() > 64 => {
-            Geometry::LineString(ls.simplify(tol))
-        }
-        Geometry::Polygon(p) if p.exterior().0.len() > 64 => {
-            Geometry::Polygon(p.simplify(tol))
-        }
+        Geometry::LineString(ls) if ls.0.len() > 64 => Geometry::LineString(ls.simplify(tol)),
+        Geometry::Polygon(p) if p.exterior().0.len() > 64 => Geometry::Polygon(p.simplify(tol)),
         _ => geom.clone(),
     }
 }

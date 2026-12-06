@@ -170,13 +170,7 @@ impl BinaryOp {
     pub const fn is_arithmetic(self) -> bool {
         matches!(
             self,
-            Self::Add
-                | Self::Sub
-                | Self::Mul
-                | Self::Div
-                | Self::IntDiv
-                | Self::Mod
-                | Self::Pow
+            Self::Add | Self::Sub | Self::Mul | Self::Div | Self::IntDiv | Self::Mod | Self::Pow
         )
     }
 
@@ -547,9 +541,7 @@ impl Expr {
                     .max(expr.depth());
                 1 + child_max
             }
-            Self::Function { args, .. } => {
-                1 + args.iter().map(Self::depth).max().unwrap_or(0)
-            }
+            Self::Function { args, .. } => 1 + args.iter().map(Self::depth).max().unwrap_or(0),
         }
     }
 

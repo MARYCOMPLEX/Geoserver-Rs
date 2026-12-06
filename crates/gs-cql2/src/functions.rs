@@ -185,7 +185,9 @@ impl FunctionRegistry {
     /// Query metadata for a function by name (case-insensitive).
     #[must_use]
     pub fn get_meta(&self, name: &str) -> Option<&FunctionMeta> {
-        self.functions.get(&name.to_ascii_lowercase()).map(|f| &f.meta)
+        self.functions
+            .get(&name.to_ascii_lowercase())
+            .map(|f| &f.meta)
     }
 
     /// Check whether a function is deterministic (safe for constant folding).
@@ -201,12 +203,7 @@ impl FunctionRegistry {
     }
 
     /// Invoke a registered function with evaluated arguments.
-    pub fn invoke(
-        &self,
-        name: &str,
-        args: &[Literal],
-        ctx: &EvalContext<'_>,
-    ) -> GsResult<Literal> {
+    pub fn invoke(&self, name: &str, args: &[Literal], ctx: &EvalContext<'_>) -> GsResult<Literal> {
         let key = name.to_ascii_lowercase();
         let func = self.functions.get(&key).ok_or_else(|| GsError::Filter {
             message: format!("unknown filter function '{name}'"),
@@ -276,9 +273,13 @@ fn require_f64(arg: &Literal, fn_name: &str) -> GsResult<Option<f64>> {
         Literal::Null => Ok(None),
         Literal::Int(i) => Ok(Some(*i as f64)),
         Literal::Float(f) => Ok(Some(*f)),
-        Literal::String(s) => s.trim().parse::<f64>().map(Some).map_err(|_| GsError::Filter {
-            message: format!("function '{fn_name}' cannot coerce '{s}' to number"),
-        }),
+        Literal::String(s) => s
+            .trim()
+            .parse::<f64>()
+            .map(Some)
+            .map_err(|_| GsError::Filter {
+                message: format!("function '{fn_name}' cannot coerce '{s}' to number"),
+            }),
         other => Err(GsError::Filter {
             message: format!("function '{fn_name}' expects numeric argument, got {other:?}"),
         }),
@@ -325,11 +326,11 @@ fn geometry_length(geom: &Geometry<f64>) -> f64 {
         }
         Geometry::Rect(r) => geometry_length(&Geometry::Polygon(r.to_polygon())),
         Geometry::Triangle(t) => geometry_length(&Geometry::Polygon(t.to_polygon())),
-        Geometry::MultiPolygon(mp) => mp
-            .0
-            .iter()
-            .map(|p| geometry_length(&Geometry::Polygon(p.clone())))
-            .sum(),
+        Geometry::MultiPolygon(mp) => {
+            mp.0.iter()
+                .map(|p| geometry_length(&Geometry::Polygon(p.clone())))
+                .sum()
+        }
         Geometry::GeometryCollection(gc) => gc.0.iter().map(geometry_length).sum(),
     }
 }
@@ -346,11 +347,11 @@ fn geometry_num_points(geom: &Geometry<f64>) -> usize {
         }
         Geometry::MultiPoint(mp) => mp.0.len(),
         Geometry::MultiLineString(mls) => mls.0.iter().map(|l| l.0.len()).sum(),
-        Geometry::MultiPolygon(mp) => mp
-            .0
-            .iter()
-            .map(|p| geometry_num_points(&Geometry::Polygon(p.clone())))
-            .sum(),
+        Geometry::MultiPolygon(mp) => {
+            mp.0.iter()
+                .map(|p| geometry_num_points(&Geometry::Polygon(p.clone())))
+                .sum()
+        }
         Geometry::GeometryCollection(gc) => gc.0.iter().map(geometry_num_points).sum(),
     }
 }
@@ -653,10 +654,8 @@ fn register_math_functions(reg: &mut FunctionRegistry) {
         Ok(Literal::Float(v.sqrt()))
     });
     reg.register("pow", 2, Some(2), true, "math", |args, _| {
-        let (Some(a), Some(b)) = (
-            require_f64(&args[0], "pow")?,
-            require_f64(&args[1], "pow")?,
-        ) else {
+        let (Some(a), Some(b)) = (require_f64(&args[0], "pow")?, require_f64(&args[1], "pow")?)
+        else {
             return Ok(Literal::Null);
         };
         let r = a.powf(b);
@@ -813,7 +812,9 @@ fn extract_datetime(arg: &Literal, fn_name: &str) -> GsResult<Option<chrono::Dat
         Literal::Timestamp(dt) => Ok(Some(*dt)),
         Literal::Date(d) => {
             let naive = d.and_hms_opt(0, 0, 0).expect("valid midnight");
-            Ok(Some(chrono::DateTime::from_naive_utc_and_offset(naive, Utc)))
+            Ok(Some(chrono::DateTime::from_naive_utc_and_offset(
+                naive, Utc,
+            )))
         }
         Literal::String(s) => parse_timestamp_literal(s).map(Some),
         other => Err(GsError::Filter {
@@ -846,9 +847,9 @@ fn register_date_functions(reg: &mut FunctionRegistry) {
             Literal::Timestamp(dt) => Ok(Literal::Timestamp(*dt)),
             Literal::Date(d) => {
                 let naive = d.and_hms_opt(0, 0, 0).expect("valid midnight");
-                Ok(Literal::Timestamp(chrono::DateTime::from_naive_utc_and_offset(
-                    naive, Utc,
-                )))
+                Ok(Literal::Timestamp(
+                    chrono::DateTime::from_naive_utc_and_offset(naive, Utc),
+                ))
             }
             Literal::String(s) => Ok(Literal::Timestamp(parse_timestamp_literal(s)?)),
             other => Err(GsError::Filter {
@@ -1082,14 +1083,21 @@ fn register_geometry_functions(reg: &mut FunctionRegistry) {
 }
 
 fn register_conditional_functions(reg: &mut FunctionRegistry) {
-    reg.register("if_then_else", 3, Some(3), true, "conditional", |args, _| {
-        let truthy = matches!(args[0], Literal::Bool(true));
-        Ok(if truthy {
-            args[1].clone()
-        } else {
-            args[2].clone()
-        })
-    });
+    reg.register(
+        "if_then_else",
+        3,
+        Some(3),
+        true,
+        "conditional",
+        |args, _| {
+            let truthy = matches!(args[0], Literal::Bool(true));
+            Ok(if truthy {
+                args[1].clone()
+            } else {
+                args[2].clone()
+            })
+        },
+    );
     reg.register_alias("iff", "if_then_else");
     reg.register_alias("if", "if_then_else");
 
@@ -1231,15 +1239,20 @@ fn register_env_and_conversion_functions(reg: &mut FunctionRegistry) {
     reg.register("array", 0, None, true, "array", |args, _| {
         Ok(Literal::Array(args.to_vec()))
     });
-    reg.register("array_length", 1, Some(1), true, "array", |args, _| {
-        match &args[0] {
+    reg.register(
+        "array_length",
+        1,
+        Some(1),
+        true,
+        "array",
+        |args, _| match &args[0] {
             Literal::Null => Ok(Literal::Null),
             Literal::Array(items) => Ok(Literal::Int(items.len() as i64)),
             other => Err(GsError::Filter {
                 message: format!("array_length() expects array, got {other:?}"),
             }),
-        }
-    });
+        },
+    );
     reg.register_alias("cardinality", "array_length");
 
     // Type conversions
@@ -1252,24 +1265,30 @@ fn register_env_and_conversion_functions(reg: &mut FunctionRegistry) {
     });
     reg.register_alias("str", "to_string");
 
-    reg.register("to_int", 1, Some(1), true, "conversion", |args, _| {
-        match &args[0] {
+    reg.register(
+        "to_int",
+        1,
+        Some(1),
+        true,
+        "conversion",
+        |args, _| match &args[0] {
             Literal::Null => Ok(Literal::Null),
             Literal::Int(i) => Ok(Literal::Int(*i)),
             Literal::Float(f) => Ok(Literal::Int(*f as i64)),
             Literal::Bool(b) => Ok(Literal::Int(i64::from(*b))),
-            Literal::String(s) => s
-                .trim()
-                .parse::<i64>()
-                .map(Literal::Int)
-                .map_err(|_| GsError::Filter {
-                    message: format!("to_int() cannot parse '{s}'"),
-                }),
+            Literal::String(s) => {
+                s.trim()
+                    .parse::<i64>()
+                    .map(Literal::Int)
+                    .map_err(|_| GsError::Filter {
+                        message: format!("to_int() cannot parse '{s}'"),
+                    })
+            }
             other => Err(GsError::Filter {
                 message: format!("to_int() unsupported for {other:?}"),
             }),
-        }
-    });
+        },
+    );
     reg.register_alias("int", "to_int");
 
     reg.register("to_float", 1, Some(1), true, "conversion", |args, _| {
@@ -1280,8 +1299,13 @@ fn register_env_and_conversion_functions(reg: &mut FunctionRegistry) {
     });
     reg.register_alias("double", "to_float");
 
-    reg.register("to_bool", 1, Some(1), true, "conversion", |args, _| {
-        match &args[0] {
+    reg.register(
+        "to_bool",
+        1,
+        Some(1),
+        true,
+        "conversion",
+        |args, _| match &args[0] {
             Literal::Null => Ok(Literal::Null),
             Literal::Bool(b) => Ok(Literal::Bool(*b)),
             Literal::Int(i) => Ok(Literal::Bool(*i != 0)),
@@ -1296,8 +1320,8 @@ fn register_env_and_conversion_functions(reg: &mut FunctionRegistry) {
             other => Err(GsError::Filter {
                 message: format!("to_bool() unsupported for {other:?}"),
             }),
-        }
-    });
+        },
+    );
 }
 
 /// Compare two literals for semantic equality (including `Int(5) == Float(5.0)`).

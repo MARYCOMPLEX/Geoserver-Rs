@@ -321,7 +321,11 @@ impl StyleExpr {
             }
             Self::Case { branches, fallback } => {
                 for (cond, out) in branches {
-                    if cond.evaluate(ctx).and_then(|v| v.as_bool()).unwrap_or(false) {
+                    if cond
+                        .evaluate(ctx)
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false)
+                    {
                         return out.evaluate(ctx);
                     }
                 }
@@ -668,11 +672,13 @@ fn values_equal(a: &StyleValue, b: &StyleValue) -> bool {
             s.trim().parse::<f64>().is_ok_and(|p| (p - n).abs() < 1e-9)
         }
         (StyleValue::Bool(bv), StyleValue::String(s))
-        | (StyleValue::String(s), StyleValue::Bool(bv)) => match s.trim().to_ascii_lowercase().as_str() {
-            "true" => *bv,
-            "false" => !*bv,
-            _ => false,
-        },
+        | (StyleValue::String(s), StyleValue::Bool(bv)) => {
+            match s.trim().to_ascii_lowercase().as_str() {
+                "true" => *bv,
+                "false" => !*bv,
+                _ => false,
+            }
+        }
         _ => false,
     }
 }
@@ -1192,17 +1198,9 @@ pub enum ContrastMethod {
     None,
     Normalize,
     Histogram,
-    MinMax {
-        min: Option<f64>,
-        max: Option<f64>,
-    },
-    Percentile {
-        low: f64,
-        high: f64,
-    },
-    StdDev {
-        factor: f64,
-    },
+    MinMax { min: Option<f64>, max: Option<f64> },
+    Percentile { low: f64, high: f64 },
+    StdDev { factor: f64 },
 }
 
 /// Raster contrast enhancement specification (`SLD-07`).
@@ -1510,8 +1508,12 @@ pub fn project_rich_to_core_symbolizer(rich: &RichSymbolizer) -> Option<Symboliz
     match rich {
         RichSymbolizer::Polygon(p) => {
             let fill_color = p.fill.as_ref().and_then(|f| {
-                f.color
-                    .or_else(|| f.color_expr.as_ref().and_then(StyleExpr::static_fallback).and_then(|v| v.as_color()))
+                f.color.or_else(|| {
+                    f.color_expr
+                        .as_ref()
+                        .and_then(StyleExpr::static_fallback)
+                        .and_then(|v| v.as_color())
+                })
             });
             let fill_opacity = p.fill.as_ref().map_or(1.0, |f| f.opacity);
             let stroke_color = p.stroke.as_ref().map(|s| s.color);
@@ -1620,13 +1622,13 @@ pub fn project_rich_to_core_symbolizer(rich: &RichSymbolizer) -> Option<Symboliz
                     .or_insert_with(|| "bold".into());
             }
             if !matches!(t.font_style, FontStyle::Normal) {
-                vendor_options.entry("fontStyle".into()).or_insert_with(|| {
-                    match t.font_style {
+                vendor_options
+                    .entry("fontStyle".into())
+                    .or_insert_with(|| match t.font_style {
                         FontStyle::Italic => "italic".into(),
                         FontStyle::Oblique => "oblique".into(),
                         FontStyle::Normal => "normal".into(),
-                    }
-                });
+                    });
             }
             match &t.placement {
                 TextPlacement::Point(pp) => {
@@ -1661,9 +1663,7 @@ pub fn project_rich_to_core_symbolizer(rich: &RichSymbolizer) -> Option<Symboliz
                     MarkKind::Wkt(w) => format!("wkt://{w}"),
                     MarkKind::SvgInline(_) => "inline-svg".into(),
                 };
-                vendor_options
-                    .entry("shield".into())
-                    .or_insert(shield_ref);
+                vendor_options.entry("shield".into()).or_insert(shield_ref);
             }
             Some(Symbolizer::Text {
                 label_expr,
@@ -1744,10 +1744,7 @@ pub fn expr_to_label_string(expr: &StyleExpr) -> String {
                     return name.clone();
                 }
             }
-            items
-                .first()
-                .map(expr_to_label_string)
-                .unwrap_or_default()
+            items.first().map(expr_to_label_string).unwrap_or_default()
         }
         StyleExpr::Concat(parts) => parts
             .iter()

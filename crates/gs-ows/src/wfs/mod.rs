@@ -62,9 +62,7 @@ pub async fn handle_wfs(
         "describestoredqueries" => stored_query::handle_describe_stored_queries(state, req),
         "createstoredquery" => stored_query::handle_create_stored_query(state, req),
         "dropstoredquery" => stored_query::handle_drop_stored_query(state, req),
-        "transaction" => {
-            transaction::handle_transaction(state, snapshot, ctx, req, svc_cfg).await
-        }
+        "transaction" => transaction::handle_transaction(state, snapshot, ctx, req, svc_cfg).await,
         "lockfeature" | "getfeaturewithlock" => Err(GsError::UnsupportedOperation {
             operation: req.operation.clone(),
             message: "WFS Locking is not enabled (ImplementsLockingWFS=FALSE)".to_owned(),

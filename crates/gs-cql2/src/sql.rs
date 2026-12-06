@@ -8,7 +8,9 @@
 //! - Column identifiers are strictly resolved through a whitelist `column_map` and
 //!   validated against [`validate_sql_identifier`] before double-quoting.
 
-use crate::ast::{ArrayOp, BinaryOp, CompiledSql, Expr, Literal, SpatialOp, SqlDialect, TemporalOp};
+use crate::ast::{
+    ArrayOp, BinaryOp, CompiledSql, Expr, Literal, SpatialOp, SqlDialect, TemporalOp,
+};
 use crate::geom::{format_wkt, geometry_bbox, normalize_distance};
 use gs_kernel::{BBox2D, GsError, GsResult};
 use std::collections::{BTreeMap, BTreeSet};
@@ -271,15 +273,13 @@ pub fn split_pushdown(
         // Special GeoPackage R-tree pre-filter: for topological spatial ops (except Disjoint/Beyond),
         // push a conservative BBOX pre-filter to SQLite R-tree AND keep exact predicate in residual!
         Expr::Spatial {
-            op,
-            left,
-            right,
-            ..
+            op, left, right, ..
         } if config.dialect == SqlDialect::SqliteGeoPackage
             && !config.supports_spatial
             && config.gpkg_rtree.is_some() =>
         {
-            if *op == SpatialOp::BBox && can_push_sqlite_rtree_bbox(left, right, config, column_map) {
+            if *op == SpatialOp::BBox && can_push_sqlite_rtree_bbox(left, right, config, column_map)
+            {
                 return PushdownPlan {
                     pushdown: Some(expr.clone()),
                     residual: None,
@@ -461,7 +461,9 @@ fn is_fully_pushable(
         Expr::Function { name, args } => {
             let lower = name.to_ascii_lowercase();
             config.pushable_functions.contains(&lower)
-                && args.iter().all(|a| is_fully_pushable(a, config, column_map))
+                && args
+                    .iter()
+                    .all(|a| is_fully_pushable(a, config, column_map))
         }
     }
 }
@@ -558,14 +560,15 @@ impl<'a> SqlBuilder<'a> {
                 Ok(())
             }
             Expr::ResourceId(ids) => {
-                let col = self
-                    .config
-                    .resource_id_column
-                    .as_deref()
-                    .ok_or_else(|| GsError::Filter {
-                        message: "resource_id_column not configured for ResourceId SQL pushdown"
-                            .to_owned(),
-                    })?;
+                let col =
+                    self.config
+                        .resource_id_column
+                        .as_deref()
+                        .ok_or_else(|| GsError::Filter {
+                            message:
+                                "resource_id_column not configured for ResourceId SQL pushdown"
+                                    .to_owned(),
+                        })?;
                 let quoted = quote_sql_identifier(col)?;
                 if ids.is_empty() {
                     self.sql.push_str("1 = 0");
@@ -603,24 +606,22 @@ impl<'a> SqlBuilder<'a> {
                         self.emit_expr(right)?;
                         self.sql.push(')');
                     }
-                    BinaryOp::IntDiv => {
-                        match self.config.dialect {
-                            SqlDialect::PostGis => {
-                                self.sql.push_str("DIV((");
-                                self.emit_expr(left)?;
-                                self.sql.push_str(")::numeric, (");
-                                self.emit_expr(right)?;
-                                self.sql.push_str(")::numeric)");
-                            }
-                            SqlDialect::SqliteGeoPackage => {
-                                self.sql.push_str("CAST((");
-                                self.emit_expr(left)?;
-                                self.sql.push_str(" / ");
-                                self.emit_expr(right)?;
-                                self.sql.push_str(") AS INTEGER)");
-                            }
+                    BinaryOp::IntDiv => match self.config.dialect {
+                        SqlDialect::PostGis => {
+                            self.sql.push_str("DIV((");
+                            self.emit_expr(left)?;
+                            self.sql.push_str(")::numeric, (");
+                            self.emit_expr(right)?;
+                            self.sql.push_str(")::numeric)");
                         }
-                    }
+                        SqlDialect::SqliteGeoPackage => {
+                            self.sql.push_str("CAST((");
+                            self.emit_expr(left)?;
+                            self.sql.push_str(" / ");
+                            self.emit_expr(right)?;
+                            self.sql.push_str(") AS INTEGER)");
+                        }
+                    },
                     _ => {
                         let sql_op = match op {
                             BinaryOp::And => " AND ",

@@ -420,8 +420,8 @@ fn validate_origin_header(state: &AdminState, headers: &HeaderMap) -> ApiResult<
     }
 
     // Parse origin URL and require exact match with Host header (or loopback in DesktopLocal)
-    let parsed = url::Url::parse(origin)
-        .map_err(|_| ApiError::forbidden("invalid Origin header URL"))?;
+    let parsed =
+        url::Url::parse(origin).map_err(|_| ApiError::forbidden("invalid Origin header URL"))?;
     let origin_host = parsed.host_str().unwrap_or("");
     let origin_authority = match parsed.port() {
         Some(p) => format!("{origin_host}:{p}"),

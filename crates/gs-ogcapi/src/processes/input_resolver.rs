@@ -143,7 +143,10 @@ impl ProcessRuntimeEnv {
                     .get("features")
                     .and_then(Value::as_array)
                     .ok_or_else(|| {
-                        GsError::invalid_param(param_name, "FeatureCollection missing 'features' array")
+                        GsError::invalid_param(
+                            param_name,
+                            "FeatureCollection missing 'features' array",
+                        )
                     })?;
                 if arr.len() > self.max_features {
                     return Err(GsError::PayloadTooLarge {
@@ -228,10 +231,9 @@ impl ProcessRuntimeEnv {
             ));
         }
 
-        let bounds_arr = obj
-            .get("bounds")
-            .and_then(Value::as_array)
-            .ok_or_else(|| GsError::invalid_param(param_name, "raster missing 'bounds' [minx,miny,maxx,maxy]"))?;
+        let bounds_arr = obj.get("bounds").and_then(Value::as_array).ok_or_else(|| {
+            GsError::invalid_param(param_name, "raster missing 'bounds' [minx,miny,maxx,maxy]")
+        })?;
         let b_nums: Vec<f64> = bounds_arr.iter().filter_map(Value::as_f64).collect();
         if b_nums.len() != 4 {
             return Err(GsError::invalid_param(

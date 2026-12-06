@@ -35,10 +35,7 @@ pub fn geojson_value_to_geometry(val: &Value) -> GsResult<Geometry<f64>> {
 
 /// Convert a [`Feature`] into a GeoJSON Feature object.
 #[must_use]
-pub fn feature_to_geojson(
-    feature: &Feature,
-    links: Option<&[OgcLink]>,
-) -> Value {
+pub fn feature_to_geojson(feature: &Feature, links: Option<&[OgcLink]>) -> Value {
     let mut props = Map::new();
     for (k, v) in &feature.properties {
         props.insert(k.clone(), v.to_json_value());
@@ -120,9 +117,10 @@ pub fn feature_to_jsonfg(
             if is_wgs84_geographic(target_crs) {
                 (geometry_to_geojson_value(g), Value::Null)
             } else {
-                let wgs84_fallback = transform_geometry(g, target_crs, &CrsRef::crs84(), crs_registry)
-                    .ok()
-                    .map_or(Value::Null, |wg| geometry_to_geojson_value(&wg));
+                let wgs84_fallback =
+                    transform_geometry(g, target_crs, &CrsRef::crs84(), crs_registry)
+                        .ok()
+                        .map_or(Value::Null, |wg| geometry_to_geojson_value(&wg));
                 (wgs84_fallback, geometry_to_geojson_value(g))
             }
         }
@@ -195,12 +193,7 @@ pub fn encode_features_csv(
     for f in features {
         let mut row = Vec::with_capacity(columns.len() + 2);
         row.push(f.id.clone());
-        row.push(
-            f.geometry
-                .as_ref()
-                .map(to_wkt)
-                .unwrap_or_default(),
-        );
+        row.push(f.geometry.as_ref().map(to_wkt).unwrap_or_default());
         for col in &columns {
             let cell = f
                 .properties
@@ -492,10 +485,7 @@ fn emit_polygon(
 
 /// Collect ordered non-geometry attribute column names from schema or feature union.
 #[must_use]
-pub fn collect_column_names(
-    features: &[Feature],
-    schema: Option<&FeatureSchema>,
-) -> Vec<String> {
+pub fn collect_column_names(features: &[Feature], schema: Option<&FeatureSchema>) -> Vec<String> {
     if let Some(s) = schema {
         let cols: Vec<String> = s
             .fields
@@ -517,13 +507,10 @@ pub fn collect_column_names(
 }
 
 /// Parse an incoming GeoJSON / JSON-FG Feature payload for Part 4 POST/PUT/PATCH (`OAF-05`).
-pub fn parse_incoming_feature(
-    payload: &Value,
-    forced_id: Option<&str>,
-) -> GsResult<Feature> {
-    let obj = payload.as_object().ok_or_else(|| {
-        GsError::invalid_param("body", "feature payload must be a JSON object")
-    })?;
+pub fn parse_incoming_feature(payload: &Value, forced_id: Option<&str>) -> GsResult<Feature> {
+    let obj = payload
+        .as_object()
+        .ok_or_else(|| GsError::invalid_param("body", "feature payload must be a JSON object"))?;
 
     if let Some(ty) = obj.get("type").and_then(Value::as_str) {
         if ty != "Feature" {
@@ -586,9 +573,7 @@ pub fn json_value_to_property(val: &Value) -> PropertyValue {
             }
         }
         Value::String(s) => PropertyValue::String(s.clone()),
-        Value::Array(arr) => {
-            PropertyValue::Array(arr.iter().map(json_value_to_property).collect())
-        }
+        Value::Array(arr) => PropertyValue::Array(arr.iter().map(json_value_to_property).collect()),
         Value::Object(_) => PropertyValue::Json(val.clone()),
     }
 }

@@ -11,7 +11,7 @@ use crate::ir::{
 use crate::sld::dom::{XmlElement, XmlNode};
 use crate::{ConversionReport, ConversionSeverity, RgbaColor};
 use gs_cql2::{BinaryOp, Expr, Literal, SpatialOp};
-use gs_kernel::{BBox2D, xml_escape};
+use gs_kernel::{xml_escape, BBox2D};
 
 /// Parse an `<ogc:Filter>` / `<fes:Filter>` XML element into a [`gs_cql2::Expr`].
 pub fn parse_filter_element(
@@ -368,7 +368,10 @@ pub fn parse_parameter_expr(
 
     match parts.len() {
         0 => StyleExpr::Literal(StyleValue::String(String::new())),
-        1 => parts.into_iter().next().unwrap_or(StyleExpr::Literal(StyleValue::Null)),
+        1 => parts
+            .into_iter()
+            .next()
+            .unwrap_or(StyleExpr::Literal(StyleValue::Null)),
         _ => StyleExpr::Concat(parts),
     }
 }
@@ -477,9 +480,7 @@ fn parse_ogc_function_expr(
             let mut entries = Vec::new();
             let mut idx = 1;
             while idx + 1 < args.len() {
-                let key = args[idx]
-                    .static_fallback()
-                    .unwrap_or(StyleValue::Null);
+                let key = args[idx].static_fallback().unwrap_or(StyleValue::Null);
                 let val = args[idx + 1].clone();
                 entries.push((key, val));
                 idx += 2;
@@ -630,7 +631,10 @@ fn parse_se_categorize(
         .child("LookupValue")
         .map(|lv| parse_parameter_expr(lv, path, source, report))
         .unwrap_or(StyleExpr::Literal(StyleValue::Null));
-    let belongs_to = match el.attr("threshholdsBelongTo").or_else(|| el.attr("thresholdsBelongTo")) {
+    let belongs_to = match el
+        .attr("threshholdsBelongTo")
+        .or_else(|| el.attr("thresholdsBelongTo"))
+    {
         Some(v) if v.eq_ignore_ascii_case("preceding") => CategorizeMode::Preceding,
         _ => CategorizeMode::Succeeding,
     };
@@ -678,7 +682,12 @@ fn parse_se_interpolate(
         .child("LookupValue")
         .map(|lv| parse_parameter_expr(lv, path, source, report))
         .unwrap_or(StyleExpr::Literal(StyleValue::Null));
-    let method = match el.attr("mode").unwrap_or("linear").to_ascii_lowercase().as_str() {
+    let method = match el
+        .attr("mode")
+        .unwrap_or("linear")
+        .to_ascii_lowercase()
+        .as_str()
+    {
         "cosine" => InterpolationMethod::Cosine,
         "cubic" => InterpolationMethod::Cubic,
         _ => InterpolationMethod::Linear,
@@ -897,9 +906,17 @@ fn write_ogc_predicate(expr: &Expr, indent: &str, out: &mut String) {
             out.push_str(&format!("{indent}<{tag}>\n"));
             write_ogc_value(left, &next, out);
             if let Expr::Literal(Literal::BBox(b)) = right.as_ref() {
-                out.push_str(&format!("{next}<gml:Envelope xmlns:gml=\"http://www.opengis.net/gml\">\n"));
-                out.push_str(&format!("{next}  <gml:lowerCorner>{} {}</gml:lowerCorner>\n", b.min_x, b.min_y));
-                out.push_str(&format!("{next}  <gml:upperCorner>{} {}</gml:upperCorner>\n", b.max_x, b.max_y));
+                out.push_str(&format!(
+                    "{next}<gml:Envelope xmlns:gml=\"http://www.opengis.net/gml\">\n"
+                ));
+                out.push_str(&format!(
+                    "{next}  <gml:lowerCorner>{} {}</gml:lowerCorner>\n",
+                    b.min_x, b.min_y
+                ));
+                out.push_str(&format!(
+                    "{next}  <gml:upperCorner>{} {}</gml:upperCorner>\n",
+                    b.max_x, b.max_y
+                ));
                 out.push_str(&format!("{next}</gml:Envelope>\n"));
             } else {
                 write_ogc_value(right, &next, out);

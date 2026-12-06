@@ -59,7 +59,10 @@ pub fn write_engine_lock_atomic(data_dir: &Path, lock: &EngineLockFile) -> GsRes
         ),
     })?;
     let target = engine_lock_path(data_dir);
-    let tmp = data_dir.join(format!("{ENGINE_LOCK_FILENAME}.{}.tmp", uuid::Uuid::now_v7()));
+    let tmp = data_dir.join(format!(
+        "{ENGINE_LOCK_FILENAME}.{}.tmp",
+        uuid::Uuid::now_v7()
+    ));
     let json = serde_json::to_string_pretty(lock)
         .map_err(|e| GsError::internal(format!("failed to serialize engine lockfile: {e}")))?;
 
@@ -84,7 +87,10 @@ pub fn write_engine_lock_atomic(data_dir: &Path, lock: &EngineLockFile) -> GsRes
     fs::rename(&tmp, &target).map_err(|e| {
         let _ = fs::remove_file(&tmp);
         GsError::Config {
-            message: format!("failed to install engine lockfile '{}': {e}", target.display()),
+            message: format!(
+                "failed to install engine lockfile '{}': {e}",
+                target.display()
+            ),
         }
     })?;
     Ok(target)
@@ -194,12 +200,13 @@ impl SingleInstanceGuard {
                     let body = serde_json::to_string_pretty(&record).map_err(|e| {
                         GsError::internal(format!("failed to serialize instance lock: {e}"))
                     })?;
-                    file.write_all(body.as_bytes()).map_err(|e| GsError::Config {
-                        message: format!(
-                            "failed to write single-instance lock '{}': {e}",
-                            lock_path.display()
-                        ),
-                    })?;
+                    file.write_all(body.as_bytes())
+                        .map_err(|e| GsError::Config {
+                            message: format!(
+                                "failed to write single-instance lock '{}': {e}",
+                                lock_path.display()
+                            ),
+                        })?;
                     let _ = file.sync_all();
                     return Ok(Self {
                         lock_path,

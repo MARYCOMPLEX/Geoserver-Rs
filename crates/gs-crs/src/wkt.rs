@@ -261,7 +261,10 @@ fn tokenize_wkt(input: &str) -> GsResult<Vec<Token>> {
             }
             other => {
                 return Err(GsError::Crs {
-                    message: format!("unexpected character '{}' in WKT at byte {i}", other as char),
+                    message: format!(
+                        "unexpected character '{}' in WKT at byte {i}",
+                        other as char
+                    ),
                     code: None,
                 });
             }
@@ -524,7 +527,10 @@ fn infer_wkt1_axis_order(node: &WktNode, crs: Option<&CrsRef>, is_geographic: bo
 }
 
 fn parse_wkt1_geogcs(root: &WktNode) -> GsResult<ParsedWktCrs> {
-    let name = root.first_str().unwrap_or("Unnamed Geographic CRS").to_owned();
+    let name = root
+        .first_str()
+        .unwrap_or("Unnamed Geographic CRS")
+        .to_owned();
     let crs = extract_wkt1_authority(root);
     let de = parse_wkt1_datum_and_pm(root)?;
     let axis_order = infer_wkt1_axis_order(root, crs.as_ref(), true);
@@ -547,7 +553,10 @@ fn parse_wkt1_geogcs(root: &WktNode) -> GsResult<ParsedWktCrs> {
 }
 
 fn parse_wkt1_projcs(root: &WktNode) -> GsResult<ParsedWktCrs> {
-    let name = root.first_str().unwrap_or("Unnamed Projected CRS").to_owned();
+    let name = root
+        .first_str()
+        .unwrap_or("Unnamed Projected CRS")
+        .to_owned();
     let crs = extract_wkt1_authority(root);
     let geogcs = root.find_child("GEOGCS").ok_or_else(|| GsError::Crs {
         message: "WKT1 PROJCS is missing GEOGCS node".to_owned(),
@@ -727,17 +736,17 @@ struct ParsedWkt2Axis {
     unit: Option<(CrsUnit, f64)>,
 }
 
-fn infer_wkt2_axis_order_and_unit(node: &WktNode, is_geographic: bool) -> (AxisOrder, CrsUnit, f64) {
+fn infer_wkt2_axis_order_and_unit(
+    node: &WktNode,
+    is_geographic: bool,
+) -> (AxisOrder, CrsUnit, f64) {
     let mut axes: Vec<ParsedWkt2Axis> = Vec::new();
     for (idx, ax) in node.find_children("AXIS").enumerate() {
         let order = ax
             .find_child("ORDER")
             .and_then(|o| o.num_at(0))
             .map_or((idx + 1) as u32, |n| n as u32);
-        let dir = ax
-            .ident_or_str_at(1)
-            .unwrap_or("")
-            .to_ascii_uppercase();
+        let dir = ax.ident_or_str_at(1).unwrap_or("").to_ascii_uppercase();
         let unit = ax
             .find_child_any(&["LENGTHUNIT", "ANGLEUNIT", "UNIT"])
             .map(|u| {
@@ -791,7 +800,10 @@ fn infer_wkt2_axis_order_and_unit(node: &WktNode, is_geographic: bool) -> (AxisO
 }
 
 fn parse_wkt2_geogcrs(root: &WktNode) -> GsResult<ParsedWktCrs> {
-    let name = root.first_str().unwrap_or("Unnamed Geographic CRS").to_owned();
+    let name = root
+        .first_str()
+        .unwrap_or("Unnamed Geographic CRS")
+        .to_owned();
     let crs = extract_wkt2_id(root);
     let area_bbox = extract_wkt2_bbox(root);
     let de = extract_wkt2_datum_and_pm(root)?;
@@ -815,7 +827,10 @@ fn parse_wkt2_geogcrs(root: &WktNode) -> GsResult<ParsedWktCrs> {
 }
 
 fn parse_wkt2_projcrs(root: &WktNode) -> GsResult<ParsedWktCrs> {
-    let name = root.first_str().unwrap_or("Unnamed Projected CRS").to_owned();
+    let name = root
+        .first_str()
+        .unwrap_or("Unnamed Projected CRS")
+        .to_owned();
     let crs = extract_wkt2_id(root);
     let area_bbox = extract_wkt2_bbox(root);
     let base = root
@@ -1006,9 +1021,17 @@ fn build_projected_proj4(
             .unwrap_or(0.0)
             * ang_to_deg;
         let x_0 = get_param(params, &["false_easting"]).unwrap_or(0.0)
-            * if params_already_in_meters { 1.0 } else { to_meter };
+            * if params_already_in_meters {
+                1.0
+            } else {
+                to_meter
+            };
         let y_0 = get_param(params, &["false_northing"]).unwrap_or(0.0)
-            * if params_already_in_meters { 1.0 } else { to_meter };
+            * if params_already_in_meters {
+                1.0
+            } else {
+                to_meter
+            };
         return Ok(format!(
             "+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0={} +x_0={} +y_0={} +k=1 +units=m +nadgrids=@null +no_defs",
             fmt_num(lon_0),
@@ -1085,7 +1108,11 @@ fn build_projected_proj4(
         ],
     );
 
-    let linear_scale = if params_already_in_meters { 1.0 } else { to_meter };
+    let linear_scale = if params_already_in_meters {
+        1.0
+    } else {
+        to_meter
+    };
     let x_0 = get_param(
         params,
         &[
@@ -1107,8 +1134,8 @@ fn build_projected_proj4(
     .unwrap_or(0.0)
         * linear_scale;
 
-    let alpha = get_param(params, &["azimuth", "azimuth_at_projection_centre"])
-        .map(|v| v * ang_to_deg);
+    let alpha =
+        get_param(params, &["azimuth", "azimuth_at_projection_centre"]).map(|v| v * ang_to_deg);
     let gamma = get_param(
         params,
         &["rectified_grid_angle", "angle_from_rectified_to_skew_grid"],
@@ -1126,7 +1153,11 @@ fn build_projected_proj4(
             } else if method.contains("north") {
                 90.0
             } else if let Some(lts) = effective_lat_ts {
-                if lts < 0.0 { -90.0 } else { 90.0 }
+                if lts < 0.0 {
+                    -90.0
+                } else {
+                    90.0
+                }
             } else {
                 90.0
             };
@@ -1516,27 +1547,31 @@ fn resolve_ellipsoid_meta(def: &CrsDefinition, spec: &Proj4Spec) -> EllipsoidMet
     if let Some(ellps) = spec.params.get("ellps") {
         match ellps.to_ascii_lowercase().as_str() {
             "grs80" => {
-                let (dname, edname, gname, egname) = if name_upper.contains("CGCS2000")
-                    || name_upper.contains("CHINA GEODETIC")
-                {
-                    (
-                        "China_2000",
-                        "D_China_2000",
-                        "China Geodetic Coordinate System 2000",
-                        "GCS_China_Geodetic_Coordinate_System_2000",
-                    )
-                } else if name_upper.contains("ETRS89") {
-                    (
-                        "European_Terrestrial_Reference_System_1989",
-                        "D_ETRS_1989",
-                        "ETRS89",
-                        "GCS_ETRS_1989",
-                    )
-                } else if name_upper.contains("RGF93") {
-                    ("Reseau_Geodesique_Francais_1993", "D_RGF_1993", "RGF93", "GCS_RGF_1993")
-                } else {
-                    ("GRS_1980", "D_GRS_1980", "GRS 1980", "GCS_GRS_1980")
-                };
+                let (dname, edname, gname, egname) =
+                    if name_upper.contains("CGCS2000") || name_upper.contains("CHINA GEODETIC") {
+                        (
+                            "China_2000",
+                            "D_China_2000",
+                            "China Geodetic Coordinate System 2000",
+                            "GCS_China_Geodetic_Coordinate_System_2000",
+                        )
+                    } else if name_upper.contains("ETRS89") {
+                        (
+                            "European_Terrestrial_Reference_System_1989",
+                            "D_ETRS_1989",
+                            "ETRS89",
+                            "GCS_ETRS_1989",
+                        )
+                    } else if name_upper.contains("RGF93") {
+                        (
+                            "Reseau_Geodesique_Francais_1993",
+                            "D_RGF_1993",
+                            "RGF93",
+                            "GCS_RGF_1993",
+                        )
+                    } else {
+                        ("GRS_1980", "D_GRS_1980", "GRS 1980", "GCS_GRS_1980")
+                    };
                 return EllipsoidMeta {
                     datum_name: dname.to_owned(),
                     esri_datum_name: edname.to_owned(),
@@ -1601,7 +1636,9 @@ fn resolve_ellipsoid_meta(def: &CrsDefinition, spec: &Proj4Spec) -> EllipsoidMet
         }
     });
 
-    if name_upper.contains("XIAN") || ((a - 6_378_140.0).abs() < 1e-3 && (rf - 298.257).abs() < 1e-4) {
+    if name_upper.contains("XIAN")
+        || ((a - 6_378_140.0).abs() < 1e-3 && (rf - 298.257).abs() < 1e-4)
+    {
         return EllipsoidMeta {
             datum_name: "Xian_1980".to_owned(),
             esri_datum_name: "D_Xian_1980".to_owned(),
@@ -1738,7 +1775,10 @@ pub fn to_wkt2(def: &CrsDefinition) -> GsResult<String> {
     let meta = resolve_ellipsoid_meta(def, &spec);
     let pm = spec.f64("pm").unwrap_or(0.0);
     let pm_clause = if pm.abs() > 1e-12 {
-        format!(",PRIMEM[\"Prime Meridian\",{},ANGLEUNIT[\"degree\",0.0174532925199433]]", fmt_num(pm))
+        format!(
+            ",PRIMEM[\"Prime Meridian\",{},ANGLEUNIT[\"degree\",0.0174532925199433]]",
+            fmt_num(pm)
+        )
     } else {
         String::new()
     };
@@ -1918,10 +1958,7 @@ fn proj4_to_wkt_projection(
         ));
     }
 
-    let k = spec
-        .f64("k_0")
-        .or_else(|| spec.f64("k"))
-        .unwrap_or(1.0);
+    let k = spec.f64("k_0").or_else(|| spec.f64("k")).unwrap_or(1.0);
     let lat0 = spec.f64("lat_0").unwrap_or(0.0);
     let lon0 = spec.f64("lon_0").unwrap_or(0.0);
 
@@ -1929,7 +1966,11 @@ fn proj4_to_wkt_projection(
         "utm" => {
             let zone = spec.f64("zone").unwrap_or(1.0);
             let cm = (zone - 1.0) * 6.0 - 177.0;
-            let fn_m = if spec.has_flag("south") { 10_000_000.0 } else { 0.0 };
+            let fn_m = if spec.has_flag("south") {
+                10_000_000.0
+            } else {
+                0.0
+            };
             Ok((
                 "Transverse_Mercator",
                 vec![
@@ -2026,10 +2067,7 @@ fn proj4_to_wkt_projection(
             ],
         )),
         "stere" => {
-            let mut params = vec![
-                ("latitude_of_origin", lat0),
-                ("central_meridian", lon0),
-            ];
+            let mut params = vec![("latitude_of_origin", lat0), ("central_meridian", lon0)];
             if let Some(lat_ts) = spec.f64("lat_ts") {
                 params.push(("standard_parallel_1", lat_ts));
             } else {
@@ -2072,10 +2110,7 @@ type Wkt2ConversionSpec = (&'static str, Vec<Wkt2Param>);
 fn proj4_to_wkt2_conversion(spec: &Proj4Spec, to_meter: f64) -> GsResult<Wkt2ConversionSpec> {
     let x0 = spec.f64("x_0").unwrap_or(0.0) / to_meter;
     let y0 = spec.f64("y_0").unwrap_or(0.0) / to_meter;
-    let k = spec
-        .f64("k_0")
-        .or_else(|| spec.f64("k"))
-        .unwrap_or(1.0);
+    let k = spec.f64("k_0").or_else(|| spec.f64("k")).unwrap_or(1.0);
     let lat0 = spec.f64("lat_0").unwrap_or(0.0);
     let lon0 = spec.f64("lon_0").unwrap_or(0.0);
 
@@ -2095,13 +2130,21 @@ fn proj4_to_wkt2_conversion(spec: &Proj4Spec, to_meter: f64) -> GsResult<Wkt2Con
         "utm" => {
             let zone = spec.f64("zone").unwrap_or(1.0);
             let cm = (zone - 1.0) * 6.0 - 177.0;
-            let fn_m = if spec.has_flag("south") { 10_000_000.0 } else { 0.0 };
+            let fn_m = if spec.has_flag("south") {
+                10_000_000.0
+            } else {
+                0.0
+            };
             Ok((
                 "Transverse Mercator",
                 vec![
                     ("Latitude of natural origin", 0.0, Wkt2ParamUnit::Degree),
                     ("Longitude of natural origin", cm, Wkt2ParamUnit::Degree),
-                    ("Scale factor at natural origin", 0.9996, Wkt2ParamUnit::Scale),
+                    (
+                        "Scale factor at natural origin",
+                        0.9996,
+                        Wkt2ParamUnit::Scale,
+                    ),
                     ("False easting", 500_000.0 / to_meter, Wkt2ParamUnit::Linear),
                     ("False northing", fn_m / to_meter, Wkt2ParamUnit::Linear),
                 ],
@@ -2122,7 +2165,11 @@ fn proj4_to_wkt2_conversion(spec: &Proj4Spec, to_meter: f64) -> GsResult<Wkt2Con
                 Ok((
                     "Mercator (variant B)",
                     vec![
-                        ("Latitude of 1st standard parallel", lat_ts, Wkt2ParamUnit::Degree),
+                        (
+                            "Latitude of 1st standard parallel",
+                            lat_ts,
+                            Wkt2ParamUnit::Degree,
+                        ),
                         ("Longitude of natural origin", lon0, Wkt2ParamUnit::Degree),
                         ("False easting", x0, Wkt2ParamUnit::Linear),
                         ("False northing", y0, Wkt2ParamUnit::Linear),
@@ -2149,8 +2196,16 @@ fn proj4_to_wkt2_conversion(spec: &Proj4Spec, to_meter: f64) -> GsResult<Wkt2Con
                     vec![
                         ("Latitude of false origin", lat0, Wkt2ParamUnit::Degree),
                         ("Longitude of false origin", lon0, Wkt2ParamUnit::Degree),
-                        ("Latitude of 1st standard parallel", lat1, Wkt2ParamUnit::Degree),
-                        ("Latitude of 2nd standard parallel", lat2, Wkt2ParamUnit::Degree),
+                        (
+                            "Latitude of 1st standard parallel",
+                            lat1,
+                            Wkt2ParamUnit::Degree,
+                        ),
+                        (
+                            "Latitude of 2nd standard parallel",
+                            lat2,
+                            Wkt2ParamUnit::Degree,
+                        ),
                         ("Easting at false origin", x0, Wkt2ParamUnit::Linear),
                         ("Northing at false origin", y0, Wkt2ParamUnit::Linear),
                     ],
@@ -2201,7 +2256,11 @@ fn proj4_to_wkt2_conversion(spec: &Proj4Spec, to_meter: f64) -> GsResult<Wkt2Con
                 Ok((
                     "Polar Stereographic (variant B)",
                     vec![
-                        ("Latitude of standard parallel", lat_ts, Wkt2ParamUnit::Degree),
+                        (
+                            "Latitude of standard parallel",
+                            lat_ts,
+                            Wkt2ParamUnit::Degree,
+                        ),
                         ("Longitude of origin", lon0, Wkt2ParamUnit::Degree),
                         ("False easting", x0, Wkt2ParamUnit::Linear),
                         ("False northing", y0, Wkt2ParamUnit::Linear),

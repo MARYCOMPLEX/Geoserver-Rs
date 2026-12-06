@@ -41,6 +41,6 @@ pub use temporal::{parse_iso8601_instant, Iso8601Temporal, IsoDuration};
 pub use tokio_util::sync::{CancellationToken, DropGuard};
 pub use validation::{
     validate_identifier, validate_layer_group_name, validate_layer_name,
-    validate_safe_relative_path, validate_store_name, validate_style_name,
-    validate_workspace_name, MAX_ENTITY_NAME_LEN, RESERVED_WORKSPACE_NAMES,
+    validate_safe_relative_path, validate_store_name, validate_style_name, validate_workspace_name,
+    MAX_ENTITY_NAME_LEN, RESERVED_WORKSPACE_NAMES,
 };

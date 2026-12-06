@@ -28,8 +28,7 @@ pub mod codes {
     pub const LABEL_SHIELD_APPROXIMATED: &str = "LABEL_SHIELD_APPROXIMATED";
     pub const RASTER_COLORMAP_UNSUPPORTED_IN_MAPLIBRE: &str =
         "RASTER_COLORMAP_UNSUPPORTED_IN_MAPLIBRE";
-    pub const RASTER_CHANNEL_SELECTION_SERVER_ONLY: &str =
-        "RASTER_CHANNEL_SELECTION_SERVER_ONLY";
+    pub const RASTER_CHANNEL_SELECTION_SERVER_ONLY: &str = "RASTER_CHANNEL_SELECTION_SERVER_ONLY";
     pub const RASTER_CONTRAST_ENHANCEMENT_SERVER_ONLY: &str =
         "RASTER_CONTRAST_ENHANCEMENT_SERVER_ONLY";
     pub const HILLSHADE_APPROXIMATED: &str = "HILLSHADE_APPROXIMATED";
@@ -279,7 +278,10 @@ impl ConversionReport {
     /// Convert all conversion issues into structured [`StyleDiagnostic`] entries.
     #[must_use]
     pub fn to_diagnostics(&self) -> Vec<StyleDiagnostic> {
-        self.issues.iter().map(ConversionIssue::to_diagnostic).collect()
+        self.issues
+            .iter()
+            .map(ConversionIssue::to_diagnostic)
+            .collect()
     }
 
     /// Produce the structured JSON representation documented in `STYLE_COMPATIBILITY.md §3`.

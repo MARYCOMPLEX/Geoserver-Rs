@@ -2,19 +2,19 @@
 
 use gs_cql2::{BinaryOp, Expr, Literal, SpatialOp};
 use gs_style::{
-    classify_numeric, codes, default_style_for_geometry, emit_maplibre,
-    emit_maplibre_with_options, emit_sld, generate_classified_style, generate_unique_values_style,
-    goodness_of_variance_fit, pack_sld_zip, pack_sprites_from_dir, parse_maplibre, parse_sld,
-    parse_sld_with_limits, rewrite_maplibre_urls, sample_palette, scale_range_to_zoom_range,
-    scale_to_zoom, unpack_sld_zip, validate_style_ir, zoom_range_to_scale_range, zoom_to_scale,
+    classify_numeric, codes, default_style_for_geometry, emit_maplibre, emit_maplibre_with_options,
+    emit_sld, generate_classified_style, generate_unique_values_style, goodness_of_variance_fit,
+    pack_sld_zip, pack_sprites_from_dir, parse_maplibre, parse_sld, parse_sld_with_limits,
+    rewrite_maplibre_urls, sample_palette, scale_range_to_zoom_range, scale_to_zoom,
+    unpack_sld_zip, validate_style_ir, zoom_range_to_scale_range, zoom_to_scale,
     zoom_to_scale_denominator, CategorizeMode, ClassificationMethod, ColorPalette,
     CompiledStyleCache, ConversionSeverity, DiagnosticSeverity, GeometryKind, GlyphRange,
     InterpolationMethod, MapLibreEmitOptions, MapLibreRewriteConfig, OfflineGlyphResponder,
     PbfGlyphs, RgbaColor, ScaleConversionConfig, ScaleRange, SldPackage, SldSecurityLimits,
     SldZipLimits, StyleCompiler, StyleEvalContext, StyleExpr, StyleFormat, StyleIR, StyleValue,
     StyleVersionHistory, Symbolizer, TileUrlProtocol, UnifiedStyleCompiler,
-    DEFAULT_LOCAL_IDEOGRAPH_FONT_FAMILY, LOCAL_IDEOGRAPH_FONT_META_KEY,
-    OGC_STANDARD_PIXEL_METRES, TILE_SIZE_256, TILE_SIZE_512,
+    DEFAULT_LOCAL_IDEOGRAPH_FONT_FAMILY, LOCAL_IDEOGRAPH_FONT_META_KEY, OGC_STANDARD_PIXEL_METRES,
+    TILE_SIZE_256, TILE_SIZE_512,
 };
 use proptest::prelude::*;
 use prost::Message;
@@ -66,13 +66,21 @@ fn parses_all_11_sample_styles_and_round_trips_compiled_json() {
         };
 
         let raw = fs::read_to_string(dir.join(file)).expect("read sample style");
-        assert_eq!(StyleFormat::detect(&raw), Some(format), "format detect for {id}");
+        assert_eq!(
+            StyleFormat::detect(&raw),
+            Some(format),
+            "format detect for {id}"
+        );
 
         let (ir, report) = compiler
             .parse(format, &raw)
             .unwrap_or_else(|e| panic!("failed to parse sample style '{id}' ({file}): {e}"));
 
-        assert_eq!(report.source_format, Some(format), "report source_format for {id}");
+        assert_eq!(
+            report.source_format,
+            Some(format),
+            "report source_format for {id}"
+        );
         assert!(!ir.name.is_empty(), "style name empty for {id}");
 
         // Validate zero semantic errors on every sample style.
@@ -85,8 +93,12 @@ fn parses_all_11_sample_styles_and_round_trips_compiled_json() {
 
         // Round-trip StyleIR through compiled_ir_json (`STY-15`).
         let compiled = ir.to_compiled_json().expect("serialize compiled_ir_json");
-        let restored = StyleIR::from_compiled_json(&compiled).expect("deserialize compiled_ir_json");
-        assert_eq!(ir, restored, "compiled_ir_json round-trip mismatch for {id}");
+        let restored =
+            StyleIR::from_compiled_json(&compiled).expect("deserialize compiled_ir_json");
+        assert_eq!(
+            ir, restored,
+            "compiled_ir_json round-trip mismatch for {id}"
+        );
 
         // Verify cross-format emission succeeds cleanly with a structured ConversionReport.
         let (ml_json, ml_report) = compiler
@@ -145,7 +157,10 @@ fn verifies_detailed_semantics_of_key_sample_styles() {
         } => {
             assert_eq!(label_expr, "code");
             assert!(*follow_line);
-            assert_eq!(vendor_options.get("repeat").map(String::as_str), Some("250"));
+            assert_eq!(
+                vendor_options.get("repeat").map(String::as_str),
+                Some("250")
+            );
             assert_eq!(vendor_options.get("group").map(String::as_str), Some("yes"));
             assert_eq!(
                 vendor_options.get("maxDisplacement").map(String::as_str),
@@ -526,9 +541,15 @@ fn maplibre_special_layers_heatmap_hillshade_fill_extrusion_and_url_rewriter() {
         ..MapLibreEmitOptions::default()
     };
     let (rewritten_str, _) = emit_maplibre_with_options(&ir, &opts).unwrap();
-    assert!(!rewritten_str.contains("cdn.example.com"), "external CDN leaked");
+    assert!(
+        !rewritten_str.contains("cdn.example.com"),
+        "external CDN leaked"
+    );
     let rewritten: Value = serde_json::from_str(&rewritten_str).unwrap();
-    assert_eq!(rewritten["sprite"], "http://127.0.0.1:18080/sprites/city_3d");
+    assert_eq!(
+        rewritten["sprite"],
+        "http://127.0.0.1:18080/sprites/city_3d"
+    );
     assert_eq!(
         rewritten["glyphs"],
         "http://127.0.0.1:18080/fonts/{fontstack}/{range}.pbf"
@@ -720,7 +741,9 @@ fn auto_default_styles_and_all_color_palettes_valid() {
         let style = default_style_for_geometry("demo_layer", kind);
         let diags = validate_style_ir(&style);
         assert!(
-            diags.iter().all(|d| d.severity != DiagnosticSeverity::Error),
+            diags
+                .iter()
+                .all(|d| d.severity != DiagnosticSeverity::Error),
             "default style for {kind:?} had validation errors: {diags:?}"
         );
         let (sld, _) = emit_sld(&style, StyleFormat::Sld10).unwrap();
@@ -928,9 +951,12 @@ fn evaluates_dynamic_style_expressions_and_version_history_and_cache() {
     };
 
     let mut ctx = StyleEvalContext::default();
-    ctx.properties.insert("pop".into(), StyleValue::Number(250.0));
+    ctx.properties
+        .insert("pop".into(), StyleValue::Number(250.0));
     assert_eq!(
-        expr.evaluate(&ctx).and_then(|v| v.as_color()).map(RgbaColor::to_hex),
+        expr.evaluate(&ctx)
+            .and_then(|v| v.as_color())
+            .map(RgbaColor::to_hex),
         Some("#3B82F6".to_owned())
     );
 
@@ -950,7 +976,8 @@ fn evaluates_dynamic_style_expressions_and_version_history_and_cache() {
         default: Some(Box::new(StyleExpr::Literal(StyleValue::Number(2.0)))),
     };
     assert_eq!(env_expr.evaluate(&ctx).and_then(|v| v.as_f64()), Some(2.0));
-    ctx.env.insert("theme_width".into(), StyleValue::Number(4.5));
+    ctx.env
+        .insert("theme_width".into(), StyleValue::Number(4.5));
     assert_eq!(env_expr.evaluate(&ctx).and_then(|v| v.as_f64()), Some(4.5));
 
     // Version history & rollback (`STY-13`)
@@ -958,7 +985,12 @@ fn evaluates_dynamic_style_expressions_and_version_history_and_cache() {
     let s1 = default_style_for_geometry("roads", GeometryKind::LineString);
     let s2 = default_style_for_geometry("cities", GeometryKind::Point);
     let v1 = history
-        .record(StyleFormat::Sld10, "<v1/>", s1.clone(), Some("initial".into()))
+        .record(
+            StyleFormat::Sld10,
+            "<v1/>",
+            s1.clone(),
+            Some("initial".into()),
+        )
         .version;
     let v2 = history
         .record(StyleFormat::Sld10, "<v2/>", s2, Some("update".into()))
@@ -972,7 +1004,8 @@ fn evaluates_dynamic_style_expressions_and_version_history_and_cache() {
     // Pre-compile cache (`STY-14`)
     let cache = CompiledStyleCache::new(16);
     let compiler = UnifiedStyleCompiler::new();
-    let sample = fs::read_to_string(sample_styles_dir().join("provinces_polygon_sld10.sld")).unwrap();
+    let sample =
+        fs::read_to_string(sample_styles_dir().join("provinces_polygon_sld10.sld")).unwrap();
     let mut compiles = 0usize;
     let a = cache
         .get_or_compile(StyleFormat::Sld10, &sample, |f, r| {

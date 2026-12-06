@@ -584,8 +584,7 @@ impl GridSet {
         let tiles_y = mh.min(matrix.matrix_height - origin.y);
 
         let top_left_bbox = matrix.tile_bbox(origin.x, origin.y)?;
-        let bottom_right_bbox =
-            matrix.tile_bbox(origin.x + tiles_x - 1, origin.y + tiles_y - 1)?;
+        let bottom_right_bbox = matrix.tile_bbox(origin.x + tiles_x - 1, origin.y + tiles_y - 1)?;
         let core_bbox = BBox2D {
             min_x: top_left_bbox.min_x,
             min_y: bottom_right_bbox.min_y,
@@ -644,10 +643,7 @@ impl GridSet {
                 Some("http://www.opengis.net/def/tilematrixset/OGC/1.0/WorldCRS84Quad".to_owned()),
                 Some("http://www.opengis.net/def/wkss/OGC/1.0/GoogleCRS84Quad".to_owned()),
             ),
-            GRIDSET_CGCS2000 => (
-                Some("urn:ogc:def:tms:CGCS2000:Tianditu".to_owned()),
-                None,
-            ),
+            GRIDSET_CGCS2000 => (Some("urn:ogc:def:tms:CGCS2000:Tianditu".to_owned()), None),
             _ => (None, None),
         };
 
@@ -803,7 +799,10 @@ impl GridSetBuilder {
     /// Validate and construct the [`GridSet`].
     pub fn build(self) -> GsResult<GridSet> {
         if self.name.trim().is_empty() {
-            return Err(GsError::invalid_param("name", "gridset name cannot be empty"));
+            return Err(GsError::invalid_param(
+                "name",
+                "gridset name cannot be empty",
+            ));
         }
         if self.tile_width == 0 || self.tile_height == 0 {
             return Err(GsError::invalid_param(
@@ -855,9 +854,7 @@ impl GridSetBuilder {
                     .checked_add(u8::try_from(idx).map_err(|_| {
                         GsError::invalid_param("resolutions", "zoom level exceeds u8::MAX")
                     })?)
-                    .ok_or_else(|| {
-                        GsError::invalid_param("resolutions", "zoom level overflow")
-                    })?;
+                    .ok_or_else(|| GsError::invalid_param("resolutions", "zoom level overflow"))?;
                 let span_x = f64::from(self.tile_width) * resolution;
                 let span_y = f64::from(self.tile_height) * resolution;
                 let mw = ((self.extent.max_x - top_left_x) / span_x).ceil().max(1.0);
@@ -1042,7 +1039,8 @@ impl GridSetRegistry {
 
     /// Register or replace a [`GridSet`] by its canonical name.
     pub fn register(&self, gridset: GridSet) {
-        self.gridsets.insert(gridset.name.clone(), Arc::new(gridset));
+        self.gridsets
+            .insert(gridset.name.clone(), Arc::new(gridset));
     }
 
     /// Register a lookup alias pointing to an existing canonical gridset name.
@@ -1100,12 +1098,10 @@ pub fn crs_equivalent(a: &CrsRef, b: &CrsRef) -> bool {
         return true;
     }
     let is_wgs84 = |c: &CrsRef| {
-        (c.authority == "EPSG" && c.code == "4326")
-            || (c.authority == "OGC" && c.code == "CRS84")
+        (c.authority == "EPSG" && c.code == "4326") || (c.authority == "OGC" && c.code == "CRS84")
     };
-    let is_web_merc = |c: &CrsRef| {
-        c.authority == "EPSG" && (c.code == "3857" || c.code == "900913")
-    };
+    let is_web_merc =
+        |c: &CrsRef| c.authority == "EPSG" && (c.code == "3857" || c.code == "900913");
     (is_wgs84(a) && is_wgs84(b)) || (is_web_merc(a) && is_web_merc(b))
 }
 

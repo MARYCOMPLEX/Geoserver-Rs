@@ -151,7 +151,9 @@ pub fn render_legend_pixmap(
                 colormap,
                 colormap_mode,
                 ..
-            } if !colormap.is_empty() => Some((colormap.as_slice(), ColorMapMode::parse(colormap_mode))),
+            } if !colormap.is_empty() => {
+                Some((colormap.as_slice(), ColorMapMode::parse(colormap_mode)))
+            }
             _ => None,
         })
     });
@@ -160,17 +162,22 @@ pub fn render_legend_pixmap(
         return render_raster_colormap_legend(style, colormap, mode, opts, fonts);
     }
 
-    let show_labels = opts.force_labels || (opts.show_labels && (visible_rules.len() > 1 || opts.show_title));
+    let show_labels =
+        opts.force_labels || (opts.show_labels && (visible_rules.len() > 1 || opts.show_title));
     let sw = opts.swatch_width.max(8);
     let sh = opts.swatch_height.max(8);
     let pad = opts.padding;
     let gap = opts.row_gap;
 
-    let mut entries: Vec<(usize, usize, &StyleRule, String, f32)> = Vec::with_capacity(visible_rules.len());
+    let mut entries: Vec<(usize, usize, &StyleRule, String, f32)> =
+        Vec::with_capacity(visible_rules.len());
     for &(fts_idx, rule_idx, r) in &visible_rules {
         let label = r.title.clone().unwrap_or_else(|| r.name.clone());
         let label_w = if show_labels && !label.is_empty() {
-            fonts.measure_text(&label, &opts.font_family, opts.font_size, None).0 + 8.0
+            fonts
+                .measure_text(&label, &opts.font_family, opts.font_size, None)
+                .0
+                + 8.0
         } else {
             0.0
         };
@@ -370,13 +377,17 @@ fn render_raster_colormap_legend(
             if let Some(rgba) = eval_colormap(val, &sorted, ColorMapMode::Ramp) {
                 let mut paint = Paint::default();
                 paint.set_color(Color::from_rgba8(rgba[0], rgba[1], rgba[2], rgba[3]));
-                if let Some(rect) = Rect::from_xywh(pad as f32, (y0 + row) as f32, bar_w as f32, 1.0) {
+                if let Some(rect) =
+                    Rect::from_xywh(pad as f32, (y0 + row) as f32, bar_w as f32, 1.0)
+                {
                     pm.fill_rect(rect, &paint, Transform::identity(), None);
                 }
             }
         }
         // Border around ramp bar
-        if let Some(border_rect) = Rect::from_xywh(pad as f32, y0 as f32, bar_w as f32, bar_h as f32) {
+        if let Some(border_rect) =
+            Rect::from_xywh(pad as f32, y0 as f32, bar_w as f32, bar_h as f32)
+        {
             let path = PathBuilder::from_rect(border_rect);
             let mut bp = Paint::default();
             bp.set_color(Color::from_rgba8(60, 60, 60, 255));
@@ -385,9 +396,42 @@ fn render_raster_colormap_legend(
 
         if opts.show_labels || opts.force_labels {
             let tx = (pad + bar_w + 6) as f32;
-            fonts.draw_simple_text(&mut pm, &max_lbl, tx, y0 as f32, &opts.font_family, opts.font_size, text_color, None, 0.0, None);
-            fonts.draw_simple_text(&mut pm, &mid_lbl, tx, (y0 + bar_h / 2) as f32 - opts.font_size * 0.6, &opts.font_family, opts.font_size, text_color, None, 0.0, None);
-            fonts.draw_simple_text(&mut pm, &min_lbl, tx, (y0 + bar_h) as f32 - opts.font_size * 1.2, &opts.font_family, opts.font_size, text_color, None, 0.0, None);
+            fonts.draw_simple_text(
+                &mut pm,
+                &max_lbl,
+                tx,
+                y0 as f32,
+                &opts.font_family,
+                opts.font_size,
+                text_color,
+                None,
+                0.0,
+                None,
+            );
+            fonts.draw_simple_text(
+                &mut pm,
+                &mid_lbl,
+                tx,
+                (y0 + bar_h / 2) as f32 - opts.font_size * 0.6,
+                &opts.font_family,
+                opts.font_size,
+                text_color,
+                None,
+                0.0,
+                None,
+            );
+            fonts.draw_simple_text(
+                &mut pm,
+                &min_lbl,
+                tx,
+                (y0 + bar_h) as f32 - opts.font_size * 1.2,
+                &opts.font_family,
+                opts.font_size,
+                text_color,
+                None,
+                0.0,
+                None,
+            );
         }
         Ok(pm)
     } else {
@@ -397,12 +441,18 @@ fn render_raster_colormap_legend(
         let labels: Vec<String> = sorted.iter().map(|(q, _)| format!("{q:.2}")).collect();
         let max_lw = labels
             .iter()
-            .map(|l| fonts.measure_text(l, &opts.font_family, opts.font_size, None).0.ceil() as u32)
+            .map(|l| {
+                fonts
+                    .measure_text(l, &opts.font_family, opts.font_size, None)
+                    .0
+                    .ceil() as u32
+            })
             .max()
             .unwrap_or(24);
         let w = pad * 2 + bar_w + 8 + max_lw;
         let h = pad * 2 + (sorted.len() as u32) * (sh + gap);
-        let mut pm = crate::vector::create_canvas(w.max(32), h.max(24), opts.transparent, opts.bg_color)?;
+        let mut pm =
+            crate::vector::create_canvas(w.max(32), h.max(24), opts.transparent, opts.bg_color)?;
         for (i, ((_, col), lbl)) in sorted.iter().zip(labels.iter()).enumerate() {
             let y = pad + (i as u32) * (sh + gap);
             let rgba = rgba_to_u8(*col, 1.0);
@@ -452,7 +502,9 @@ fn draw_rule_swatch(
                 stroke_width,
                 dash_array,
             } => {
-                if let Some(rect) = Rect::from_xywh(x + 2.0, y + 2.0, (w - 4.0).max(2.0), (h - 4.0).max(2.0)) {
+                if let Some(rect) =
+                    Rect::from_xywh(x + 2.0, y + 2.0, (w - 4.0).max(2.0), (h - 4.0).max(2.0))
+                {
                     let path = PathBuilder::from_rect(rect);
                     if let Some(fc) = fill_color {
                         let mut p = Paint::default();
@@ -538,11 +590,16 @@ fn draw_rule_swatch(
                 if let Some(href) = icon_href {
                     let dim = draw_size.round() as u32;
                     if let Ok(sprite) = icons.get_or_rasterize(href, dim, dim) {
-                        let tf = Transform::from_translate(
-                            cx - dim as f32 * 0.5,
-                            cy - dim as f32 * 0.5,
+                        let tf =
+                            Transform::from_translate(cx - dim as f32 * 0.5, cy - dim as f32 * 0.5);
+                        pm.draw_pixmap(
+                            0,
+                            0,
+                            Pixmap::as_ref(&sprite),
+                            &PixmapPaint::default(),
+                            tf,
+                            None,
                         );
-                        pm.draw_pixmap(0, 0, Pixmap::as_ref(&sprite), &PixmapPaint::default(), tf, None);
                         continue;
                     }
                 }
@@ -779,12 +836,9 @@ pub fn apply_decorations(
                     None,
                 );
                 // Crisp border around inset legend
-                if let Some(rect) = Rect::from_xywh(
-                    ox,
-                    oy,
-                    legend_pm.width() as f32,
-                    legend_pm.height() as f32,
-                ) {
+                if let Some(rect) =
+                    Rect::from_xywh(ox, oy, legend_pm.width() as f32, legend_pm.height() as f32)
+                {
                     let path = PathBuilder::from_rect(rect);
                     let mut bp = Paint::default();
                     bp.set_color(Color::from_rgba8(80, 80, 80, 220));
@@ -807,7 +861,8 @@ fn draw_scalebar(
     bar_height_px: f32,
     font_family: &[String],
 ) {
-    let metres_per_px = vp.scale_denominator() * gs_style::OGC_STANDARD_PIXEL_METRES
+    let metres_per_px = vp.scale_denominator()
+        * gs_style::OGC_STANDARD_PIXEL_METRES
         * (crate::context::OGC_STANDARD_DPI / vp.dpi);
     let max_m = (f64::from(max_width_px.max(40.0)) * metres_per_px).max(1.0);
     let nice_m = nice_round_distance(max_m);
@@ -865,7 +920,18 @@ fn draw_scalebar(
         b: 0.1,
         a: 1.0,
     };
-    fonts.draw_simple_text(canvas, "0", ox + pad, oy + pad, font_family, 10.0, dark, None, 0.0, None);
+    fonts.draw_simple_text(
+        canvas,
+        "0",
+        ox + pad,
+        oy + pad,
+        font_family,
+        10.0,
+        dark,
+        None,
+        0.0,
+        None,
+    );
     let lw = fonts.measure_text(&label, font_family, 10.0, None).0;
     fonts.draw_simple_text(
         canvas,

@@ -43,7 +43,9 @@ pub async fn tile_cache_stats(State(state): State<Arc<AdminState>>) -> Json<Tile
     security(("bearerAuth" = []), ("apiKeyAuth" = [])),
     responses((status = 200, description = "Tile cache layer configs", body = [TileLayerConfigDto]))
 )]
-pub async fn list_tile_layers(State(state): State<Arc<AdminState>>) -> Json<Vec<TileLayerConfigDto>> {
+pub async fn list_tile_layers(
+    State(state): State<Arc<AdminState>>,
+) -> Json<Vec<TileLayerConfigDto>> {
     let snap = state.catalog.snapshot();
     let stored = state.tile_layers.read();
     let mut out = Vec::new();
@@ -122,20 +124,22 @@ pub async fn update_tile_layer(
 
     let updated = {
         let mut map = state.tile_layers.write();
-        let cfg = map.entry(key.clone()).or_insert_with(|| TileLayerConfigDto {
-            layer_id: key.clone(),
-            layer_name: qname,
-            enabled: true,
-            gridsets: vec!["WebMercatorQuad".to_owned()],
-            formats: vec!["image/png".to_owned()],
-            meta_tiling_x: 3,
-            meta_tiling_y: 3,
-            gutter_px: 0,
-            expire_cache_secs: 0,
-            expire_client_secs: 3600,
-            parameter_filters: Vec::new(),
-            disk_usage_bytes: 0,
-        });
+        let cfg = map
+            .entry(key.clone())
+            .or_insert_with(|| TileLayerConfigDto {
+                layer_id: key.clone(),
+                layer_name: qname,
+                enabled: true,
+                gridsets: vec!["WebMercatorQuad".to_owned()],
+                formats: vec!["image/png".to_owned()],
+                meta_tiling_x: 3,
+                meta_tiling_y: 3,
+                gutter_px: 0,
+                expire_cache_secs: 0,
+                expire_client_secs: 3600,
+                parameter_filters: Vec::new(),
+                disk_usage_bytes: 0,
+            });
         if let Some(v) = req.enabled {
             cfg.enabled = v;
         }
@@ -234,7 +238,9 @@ pub async fn create_gridset(
     {
         let mut map = state.gridsets.write();
         if map.contains_key(name) {
-            return Err(ApiError::conflict(format!("gridset '{name}' already exists")));
+            return Err(ApiError::conflict(format!(
+                "gridset '{name}' already exists"
+            )));
         }
         map.insert(name.to_owned(), dto.clone());
     }

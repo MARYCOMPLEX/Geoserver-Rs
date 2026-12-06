@@ -183,10 +183,22 @@ pub fn transform_bbox(
         }
     }
     let corners = [
-        Coord { x: bbox.min_x, y: bbox.min_y },
-        Coord { x: bbox.max_x, y: bbox.min_y },
-        Coord { x: bbox.max_x, y: bbox.max_y },
-        Coord { x: bbox.min_x, y: bbox.max_y },
+        Coord {
+            x: bbox.min_x,
+            y: bbox.min_y,
+        },
+        Coord {
+            x: bbox.max_x,
+            y: bbox.min_y,
+        },
+        Coord {
+            x: bbox.max_x,
+            y: bbox.max_y,
+        },
+        Coord {
+            x: bbox.min_x,
+            y: bbox.max_y,
+        },
     ];
     let mut min_x = f64::INFINITY;
     let mut min_y = f64::INFINITY;
@@ -249,6 +261,7 @@ pub fn lonlat_to_mercator(c: Coord<f64>) -> Coord<f64> {
 #[must_use]
 pub fn mercator_to_lonlat(c: Coord<f64>) -> Coord<f64> {
     let lon = (c.x / MERCATOR_RADIUS).to_degrees();
-    let lat = (2.0 * (c.y / MERCATOR_RADIUS).exp().atan() - std::f64::consts::FRAC_PI_2).to_degrees();
+    let lat =
+        (2.0 * (c.y / MERCATOR_RADIUS).exp().atan() - std::f64::consts::FRAC_PI_2).to_degrees();
     Coord { x: lon, y: lat }
 }

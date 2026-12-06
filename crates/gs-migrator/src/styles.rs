@@ -206,9 +206,7 @@ fn parse_single_style(
                         severity: MigrationSeverity::Warning,
                         source_path: rel_xml.clone(),
                         entity: entity.clone(),
-                        message: format!(
-                            "companion style file '{fname}' could not be read: {err}"
-                        ),
+                        message: format!("companion style file '{fname}' could not be read: {err}"),
                     });
                     (None, String::new())
                 }
@@ -434,7 +432,11 @@ fn detect_legacy_style_format(
     LegacyStyleFormat::Unknown
 }
 
-fn collect_sld_diagnostics(node: &XmlNode, vendor_options: &mut Vec<String>, has_transform: &mut bool) {
+fn collect_sld_diagnostics(
+    node: &XmlNode,
+    vendor_options: &mut Vec<String>,
+    has_transform: &mut bool,
+) {
     if node.name == "VendorOption" {
         if let Some(opt_name) = node.attr("name") {
             vendor_options.push(opt_name.to_owned());

@@ -267,8 +267,8 @@ pub async fn upload_chunk(
     headers: HeaderMap,
     body: Bytes,
 ) -> ApiResult<Json<UploadChunkResponse>> {
-    let upload_id =
-        Uuid::parse_str(&upload_id_str).map_err(|_| ApiError::not_found("upload", &upload_id_str))?;
+    let upload_id = Uuid::parse_str(&upload_id_str)
+        .map_err(|_| ApiError::not_found("upload", &upload_id_str))?;
 
     // Optional per-chunk SHA-256 integrity check (IMP-03)
     if let Some(expected_chunk_sha) = headers
@@ -298,7 +298,9 @@ pub async fn upload_chunk(
         }));
     }
 
-    let chunk_path = session.staging_dir.join(format!("chunk_{chunk_index:08}.part"));
+    let chunk_path = session
+        .staging_dir
+        .join(format!("chunk_{chunk_index:08}.part"));
     std::fs::write(&chunk_path, &body).map_err(|e| {
         ApiError::new(gs_kernel::GsError::internal(format!(
             "failed to write chunk {chunk_index}: {e}"
@@ -335,8 +337,8 @@ pub async fn complete_upload(
     body: Option<Json<UploadCompleteRequest>>,
 ) -> ApiResult<Json<ImportReportDto>> {
     let opts = body.map(|Json(v)| v).unwrap_or_default();
-    let upload_id =
-        Uuid::parse_str(&upload_id_str).map_err(|_| ApiError::not_found("upload", &upload_id_str))?;
+    let upload_id = Uuid::parse_str(&upload_id_str)
+        .map_err(|_| ApiError::not_found("upload", &upload_id_str))?;
 
     let session_snapshot = state
         .uploads
@@ -570,9 +572,8 @@ pub fn safe_extract_zip(
     max_entries: usize,
     max_ratio: u64,
 ) -> ApiResult<Vec<PathBuf>> {
-    let file = File::open(zip_path).map_err(|e| {
-        ApiError::bad_request(format!("failed to open zip archive: {e}"))
-    })?;
+    let file = File::open(zip_path)
+        .map_err(|e| ApiError::bad_request(format!("failed to open zip archive: {e}")))?;
     let mut archive = zip::ZipArchive::new(file)
         .map_err(|e| ApiError::bad_request(format!("invalid zip archive: {e}")))?;
 
@@ -622,9 +623,8 @@ pub fn safe_extract_zip(
         }
 
         if entry.is_dir() {
-            std::fs::create_dir_all(&out_path).map_err(|e| {
-                ApiError::new(gs_kernel::GsError::internal(e.to_string()))
-            })?;
+            std::fs::create_dir_all(&out_path)
+                .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
             continue;
         }
 
@@ -643,21 +643,19 @@ pub fn safe_extract_zip(
         }
 
         if let Some(parent) = out_path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| {
-                ApiError::new(gs_kernel::GsError::internal(e.to_string()))
-            })?;
+            std::fs::create_dir_all(parent)
+                .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
         }
 
         // Bounded streaming copy (never trusts ZIP header declared size alone!)
-        let mut out_f = File::create(&out_path).map_err(|e| {
-            ApiError::new(gs_kernel::GsError::internal(e.to_string()))
-        })?;
+        let mut out_f = File::create(&out_path)
+            .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
         let mut buf = [0u8; 16_384];
         let mut entry_bytes: u64 = 0;
         loop {
-            let n = entry
-                .read(&mut buf)
-                .map_err(|e| ApiError::bad_request(format!("failed decompressing '{raw_name}': {e}")))?;
+            let n = entry.read(&mut buf).map_err(|e| {
+                ApiError::bad_request(format!("failed decompressing '{raw_name}': {e}"))
+            })?;
             if n == 0 {
                 break;
             }
@@ -675,9 +673,9 @@ pub fn safe_extract_zip(
                     "zip bomb aborted while decompressing '{raw_name}': ratio exceeds {max_ratio}x"
                 )));
             }
-            out_f.write_all(&buf[..n]).map_err(|e| {
-                ApiError::new(gs_kernel::GsError::internal(e.to_string()))
-            })?;
+            out_f
+                .write_all(&buf[..n])
+                .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
         }
         extracted_files.push(out_path);
     }

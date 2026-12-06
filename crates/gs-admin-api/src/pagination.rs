@@ -201,7 +201,10 @@ pub fn format_etag(entity_kind: &str, id: &str, version: u64) -> String {
 #[must_use]
 fn normalize_etag(raw: &str) -> &str {
     let s = raw.trim();
-    let s = s.strip_prefix("W/").or_else(|| s.strip_prefix("w/")).unwrap_or(s);
+    let s = s
+        .strip_prefix("W/")
+        .or_else(|| s.strip_prefix("w/"))
+        .unwrap_or(s);
     s.trim().trim_matches('"')
 }
 

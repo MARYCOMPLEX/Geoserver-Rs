@@ -131,13 +131,16 @@ pub async fn run_sqlite_migrations(pool: &SqlitePool) -> GsResult<i64> {
             message: format!("failed to begin SQLite migration tx: {e}"),
         })?;
         for stmt in mig.sqlite_statements {
-            sqlx::query(stmt).execute(&mut *tx).await.map_err(|e| GsError::Store {
-                message: format!(
-                    "SQLite migration v{} failed on statement '{}': {e}",
-                    mig.version,
-                    stmt.lines().next().unwrap_or(stmt).trim()
-                ),
-            })?;
+            sqlx::query(stmt)
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| GsError::Store {
+                    message: format!(
+                        "SQLite migration v{} failed on statement '{}': {e}",
+                        mig.version,
+                        stmt.lines().next().unwrap_or(stmt).trim()
+                    ),
+                })?;
         }
         sqlx::query(
             "INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, ?, ?)",
@@ -248,13 +251,16 @@ async fn apply_postgres_migrations_locked(pool: &PgPool) -> GsResult<i64> {
             message: format!("failed starting PostgreSQL migration tx: {e}"),
         })?;
         for stmt in mig.postgres_statements {
-            sqlx::query(stmt).execute(&mut *tx).await.map_err(|e| GsError::Store {
-                message: format!(
-                    "PostgreSQL migration v{} failed on statement '{}': {e}",
-                    mig.version,
-                    stmt.lines().next().unwrap_or(stmt).trim()
-                ),
-            })?;
+            sqlx::query(stmt)
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| GsError::Store {
+                    message: format!(
+                        "PostgreSQL migration v{} failed on statement '{}': {e}",
+                        mig.version,
+                        stmt.lines().next().unwrap_or(stmt).trim()
+                    ),
+                })?;
         }
         sqlx::query(
             "INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES ($1, $2, $3, $4)",
@@ -270,7 +276,10 @@ async fn apply_postgres_migrations_locked(pool: &PgPool) -> GsResult<i64> {
         })?;
 
         tx.commit().await.map_err(|e| GsError::Store {
-            message: format!("failed committing PostgreSQL migration v{}: {e}", mig.version),
+            message: format!(
+                "failed committing PostgreSQL migration v{}: {e}",
+                mig.version
+            ),
         })?;
     }
 

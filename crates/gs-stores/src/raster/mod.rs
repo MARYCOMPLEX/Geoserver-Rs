@@ -5,9 +5,7 @@
 pub mod geotiff_cog;
 pub mod worldfile;
 
-pub use geotiff_cog::{
-    CogStoreFactory, GeoTiffCogReader, GeoTiffStoreFactory,
-};
+pub use geotiff_cog::{CogStoreFactory, GeoTiffCogReader, GeoTiffStoreFactory};
 pub use worldfile::{WorldFileReader, WorldFileStoreFactory};
 
 use geo::Contains;
@@ -84,9 +82,15 @@ impl AffineGeoTransform {
             self.pixel_to_map(w, h),
         ];
         let min_x = corners.iter().map(|c| c.0).fold(f64::INFINITY, f64::min);
-        let max_x = corners.iter().map(|c| c.0).fold(f64::NEG_INFINITY, f64::max);
+        let max_x = corners
+            .iter()
+            .map(|c| c.0)
+            .fold(f64::NEG_INFINITY, f64::max);
         let min_y = corners.iter().map(|c| c.1).fold(f64::INFINITY, f64::min);
-        let max_y = corners.iter().map(|c| c.1).fold(f64::NEG_INFINITY, f64::max);
+        let max_y = corners
+            .iter()
+            .map(|c| c.1)
+            .fold(f64::NEG_INFINITY, f64::max);
         BBox2D::new(min_x, min_y, max_x, max_y)
     }
 
@@ -127,11 +131,7 @@ pub struct RasterBandStats {
 
 /// Compute statistics and optional histogram over a single band of a [`RasterTileBuffer`] (`RAS-15`).
 #[must_use]
-pub fn compute_band_stats(
-    buf: &RasterTileBuffer,
-    band: usize,
-    num_bins: usize,
-) -> RasterBandStats {
+pub fn compute_band_stats(buf: &RasterTileBuffer, band: usize, num_bins: usize) -> RasterBandStats {
     let mut valid_vals = Vec::new();
     let mut nodata_count = 0u64;
     for y in 0..buf.height {
@@ -250,12 +250,13 @@ pub fn resample_window(
             locator: "dimensions".to_owned(),
             message: "output raster pixel count overflow".to_owned(),
         })?;
-    let total_samples = total_pixels
-        .checked_mul(out_bands)
-        .ok_or_else(|| GsError::InvalidParameter {
-            locator: "dimensions".to_owned(),
-            message: "output raster sample count overflow".to_owned(),
-        })?;
+    let total_samples =
+        total_pixels
+            .checked_mul(out_bands)
+            .ok_or_else(|| GsError::InvalidParameter {
+                locator: "dimensions".to_owned(),
+                message: "output raster sample count overflow".to_owned(),
+            })?;
 
     let mut out_f64 = vec![0.0f64; total_samples];
     let mut alpha_mask = vec![0u8; total_pixels];
@@ -274,8 +275,8 @@ pub fn resample_window(
         {
             return None;
         }
-        let idx = ((local_r as usize) * (src_width as usize) + (local_c as usize)) * src_bands
-            + band;
+        let idx =
+            ((local_r as usize) * (src_width as usize) + (local_c as usize)) * src_bands + band;
         let v = *src_samples.get(idx)?;
         let nd = nodata_per_band.get(band).copied().flatten();
         if is_nodata_value(v, nd) {
@@ -436,10 +437,14 @@ fn sample_bicubic<F: Fn(i64, i64, usize) -> Option<f64>>(
 pub fn f64_vec_to_sample_data(vals: &[f64], dt: RasterDataType) -> RasterSampleData {
     match dt {
         RasterDataType::UInt8 => RasterSampleData::U8(
-            vals.iter().map(|&v| v.round().clamp(0.0, 255.0) as u8).collect(),
+            vals.iter()
+                .map(|&v| v.round().clamp(0.0, 255.0) as u8)
+                .collect(),
         ),
         RasterDataType::Int8 => RasterSampleData::I8(
-            vals.iter().map(|&v| v.round().clamp(-128.0, 127.0) as i8).collect(),
+            vals.iter()
+                .map(|&v| v.round().clamp(-128.0, 127.0) as i8)
+                .collect(),
         ),
         RasterDataType::UInt16 => RasterSampleData::U16(
             vals.iter()

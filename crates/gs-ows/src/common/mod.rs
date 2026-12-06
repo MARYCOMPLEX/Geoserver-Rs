@@ -15,7 +15,9 @@ pub use capabilities::{
     layer_visible_in_capabilities, resolve_preferred_language, scoped_layer_name, select_localized,
 };
 pub use exception::{format_exception_response, ExceptionFormat};
-pub use kvp::{parse_dimensions, parse_env_param, parse_filter_expr, parse_semicolon_kv, ParsedKvp};
+pub use kvp::{
+    parse_dimensions, parse_env_param, parse_filter_expr, parse_semicolon_kv, ParsedKvp,
+};
 pub use router::{build_ows_router, InjectedPrincipal};
 pub use url_builder::PublicUrlBuilder;
 pub use version::{default_version, negotiate_version, supported_versions};

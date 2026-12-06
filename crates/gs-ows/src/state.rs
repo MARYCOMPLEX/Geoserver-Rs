@@ -292,7 +292,10 @@ impl Default for OwsGlobalConfig {
             OwsServiceType::Wmts,
             OwsServiceType::Wcs,
         ] {
-            global_services.insert(service_key(svc).to_owned(), OwsServiceConfig::default_for(svc));
+            global_services.insert(
+                service_key(svc).to_owned(),
+                OwsServiceConfig::default_for(svc),
+            );
         }
         Self {
             runtime_mode: RuntimeMode::ServerHeadless,

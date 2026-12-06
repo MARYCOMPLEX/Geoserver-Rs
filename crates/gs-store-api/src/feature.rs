@@ -79,12 +79,9 @@ impl PropertyValue {
             Self::Null => Value::Null,
             Self::Bool(b) => Value::Bool(*b),
             Self::Int(i) => Value::from(*i),
-            Self::Float(f) => serde_json::Number::from_f64(*f)
-                .map_or(Value::Null, Value::Number),
+            Self::Float(f) => serde_json::Number::from_f64(*f).map_or(Value::Null, Value::Number),
             Self::String(s) => Value::String(s.clone()),
-            Self::Bytes(b) => Value::String(
-                b.iter().map(|byte| format!("{byte:02x}")).collect(),
-            ),
+            Self::Bytes(b) => Value::String(b.iter().map(|byte| format!("{byte:02x}")).collect()),
             Self::Date(d) => Value::String(d.format("%Y-%m-%d").to_string()),
             Self::DateTime(dt) => Value::String(dt.to_rfc3339()),
             Self::Uuid(u) => Value::String(u.to_string()),
@@ -105,9 +102,9 @@ impl PropertyValue {
             Self::Date(d) => gs_cql2::Literal::String(d.format("%Y-%m-%d").to_string()),
             Self::DateTime(dt) => gs_cql2::Literal::Timestamp(*dt),
             Self::Uuid(u) => gs_cql2::Literal::String(u.to_string()),
-            Self::Bytes(b) => gs_cql2::Literal::String(
-                b.iter().map(|byte| format!("{byte:02x}")).collect(),
-            ),
+            Self::Bytes(b) => {
+                gs_cql2::Literal::String(b.iter().map(|byte| format!("{byte:02x}")).collect())
+            }
             Self::Json(v) => gs_cql2::Literal::String(v.to_string()),
             Self::Array(items) => {
                 gs_cql2::Literal::Array(items.iter().map(Self::to_cql_literal).collect())

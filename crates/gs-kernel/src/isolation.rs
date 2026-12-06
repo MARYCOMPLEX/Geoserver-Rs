@@ -84,7 +84,9 @@ mod tests {
         let res: GsResult<()> = run_isolated("render-test", || {
             panic!("simulated raster panic");
         });
-        assert!(matches!(res, Err(GsError::Internal { message }) if message.contains("simulated raster panic")));
+        assert!(
+            matches!(res, Err(GsError::Internal { message }) if message.contains("simulated raster panic"))
+        );
     }
 
     #[tokio::test]
@@ -99,7 +101,9 @@ mod tests {
             panic!("boom on rayon");
         })
         .await;
-        assert!(matches!(err, Err(GsError::Internal { message }) if message.contains("boom on rayon")));
+        assert!(
+            matches!(err, Err(GsError::Internal { message }) if message.contains("boom on rayon"))
+        );
     }
 
     #[tokio::test]

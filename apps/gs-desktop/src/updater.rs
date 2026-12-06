@@ -265,10 +265,11 @@ pub fn verify_offline_update_bundle(
         });
     }
 
-    let bundle_ver = parse_semver_triplet(&manifest.version).ok_or_else(|| GsError::Validation {
-        message: format!("invalid bundle SemVer '{}'", manifest.version),
-        locator: Some("version".to_owned()),
-    })?;
+    let bundle_ver =
+        parse_semver_triplet(&manifest.version).ok_or_else(|| GsError::Validation {
+            message: format!("invalid bundle SemVer '{}'", manifest.version),
+            locator: Some("version".to_owned()),
+        })?;
     let current_ver =
         parse_semver_triplet(&policy.current_version).ok_or_else(|| GsError::Validation {
             message: format!("invalid current SemVer '{}'", policy.current_version),

@@ -315,8 +315,8 @@ pub fn simplify_preserve_topology(
                 GeoTypesGeometry::LineString(ls.simplify_vw_preserve(area_eps))
             }
         }
-        GeoTypesGeometry::MultiLineString(mls) => GeoTypesGeometry::MultiLineString(
-            MultiLineString(
+        GeoTypesGeometry::MultiLineString(mls) => {
+            GeoTypesGeometry::MultiLineString(MultiLineString(
                 mls.0
                     .iter()
                     .map(|ls| {
@@ -327,8 +327,8 @@ pub fn simplify_preserve_topology(
                         }
                     })
                     .collect(),
-            ),
-        ),
+            ))
+        }
         GeoTypesGeometry::Polygon(poly) => {
             if poly.exterior().0.len() <= 4 && poly.interiors().is_empty() {
                 GeoTypesGeometry::Polygon(poly.clone())

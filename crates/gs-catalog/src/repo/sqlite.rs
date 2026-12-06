@@ -14,8 +14,8 @@ use crate::model::{
     change_op_as_str, parse_change_op, parse_store_kind, parse_style_format, store_kind_as_str,
     style_format_as_str, ChangelogEntry, ClusterNodeInfo, GlobalSettings, LayerGroupInfo,
     LayerGroupMode, LayerGroupTarget, LayerInfo, PersistedSecurityRole, PersistedSecurityUser,
-    ProjectionPolicy, ResourceInfo, ResourceKind, ServiceConfig, ServiceType, StoreInfo,
-    StyleInfo, StyleVersionInfo, WorkspaceInfo,
+    ProjectionPolicy, ResourceInfo, ResourceKind, ServiceConfig, ServiceType, StoreInfo, StyleInfo,
+    StyleVersionInfo, WorkspaceInfo,
 };
 use crate::repo::{
     CatalogRepository, LayerGroupMetadataBlob, LayerMetadataBlob, ResourceMetadataBlob,
@@ -26,8 +26,8 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use gs_crs::CrsRef;
 use gs_kernel::{
-    BBox2D, ChangeOp, GsError, GsResult, KeyRing, LayerGroupId, LayerId, MasterKey,
-    RequestContext, ResourceId, RuleId, StoreId, StyleId, WorkspaceId,
+    BBox2D, ChangeOp, GsError, GsResult, KeyRing, LayerGroupId, LayerId, MasterKey, RequestContext,
+    ResourceId, RuleId, StoreId, StyleId, WorkspaceId,
 };
 use gs_security::{AccessMode, AclEffect, AclRule, CatalogMode, CompiledAclIndex};
 use parking_lot::RwLock;
@@ -531,9 +531,12 @@ impl SqliteCatalogRepo {
             let native_srs: Option<String> = row.try_get("native_srs").map_err(sqlx_err)?;
             let declared_srs: String = row.try_get("declared_srs").map_err(sqlx_err)?;
             let policy_str: String = row.try_get("projection_policy").map_err(sqlx_err)?;
-            let native_bbox_s: Option<String> = row.try_get("native_bbox_json").map_err(sqlx_err)?;
-            let latlon_bbox_s: Option<String> = row.try_get("latlon_bbox_json").map_err(sqlx_err)?;
-            let schema_ov_s: Option<String> = row.try_get("schema_override_json").map_err(sqlx_err)?;
+            let native_bbox_s: Option<String> =
+                row.try_get("native_bbox_json").map_err(sqlx_err)?;
+            let latlon_bbox_s: Option<String> =
+                row.try_get("latlon_bbox_json").map_err(sqlx_err)?;
+            let schema_ov_s: Option<String> =
+                row.try_get("schema_override_json").map_err(sqlx_err)?;
             let dims_s: String = row.try_get("dimensions_json").map_err(sqlx_err)?;
             let sql_view_s: Option<String> = row.try_get("sql_view_json").map_err(sqlx_err)?;
             let meta_s: String = row.try_get("metadata_json").map_err(sqlx_err)?;
@@ -890,7 +893,8 @@ impl SqliteCatalogRepo {
             let eff_s: String = row.try_get("effect").map_err(sqlx_err)?;
             let mode_s: String = row.try_get("access_mode").map_err(sqlx_err)?;
             let cmode_s: String = row.try_get("catalog_mode").map_err(sqlx_err)?;
-            let attrs_s: Option<String> = row.try_get("allowed_attributes_json").map_err(sqlx_err)?;
+            let attrs_s: Option<String> =
+                row.try_get("allowed_attributes_json").map_err(sqlx_err)?;
             let area_crs_s: Option<String> = row.try_get("allowed_area_crs").map_err(sqlx_err)?;
             let ip_s: Option<String> = row.try_get("ip_range").map_err(sqlx_err)?;
             rules.push(AclRule {
@@ -955,9 +959,7 @@ impl SqliteCatalogRepo {
             CatalogMutation::UpsertLayerGroup { group, .. } => {
                 upsert_layer_group_tx(tx, actor, group).await
             }
-            CatalogMutation::DeleteLayerGroup { id } => {
-                delete_layer_group_tx(tx, actor, *id).await
-            }
+            CatalogMutation::DeleteLayerGroup { id } => delete_layer_group_tx(tx, actor, *id).await,
             CatalogMutation::UpsertStyle {
                 style,
                 version_comment,
@@ -1423,7 +1425,10 @@ async fn append_changelog_tx(
     actor: &str,
     payload: Option<&Value>,
 ) -> GsResult<u64> {
-    let payload_s = payload.map(serde_json::to_string).transpose().map_err(json_err)?;
+    let payload_s = payload
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(json_err)?;
     let row = sqlx::query(
         "INSERT INTO catalog_changelog (entity_type, entity_id, op, actor, payload_json, changed_at)
          VALUES (?, ?, ?, ?, ?, ?)
@@ -1597,11 +1602,31 @@ async fn upsert_resource_tx(
         authority_urls: res.authority_urls.clone(),
         manual_bbox_override: res.manual_bbox_override,
     };
-    let native_bbox_s = res.native_bbox.as_ref().map(serde_json::to_string).transpose().map_err(json_err)?;
-    let latlon_bbox_s = res.latlon_bbox.as_ref().map(serde_json::to_string).transpose().map_err(json_err)?;
-    let schema_ov_s = res.schema_override.as_ref().map(serde_json::to_string).transpose().map_err(json_err)?;
+    let native_bbox_s = res
+        .native_bbox
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(json_err)?;
+    let latlon_bbox_s = res
+        .latlon_bbox
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(json_err)?;
+    let schema_ov_s = res
+        .schema_override
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(json_err)?;
     let dims_s = serde_json::to_string(&res.dimensions).map_err(json_err)?;
-    let sql_view_s = res.sql_view.as_ref().map(serde_json::to_string).transpose().map_err(json_err)?;
+    let sql_view_s = res
+        .sql_view
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(json_err)?;
     let meta_s = serde_json::to_string(&meta).map_err(json_err)?;
 
     sqlx::query(
@@ -2072,7 +2097,15 @@ async fn upsert_service_config_tx(
     } else {
         ChangeOp::Added
     };
-    append_changelog_tx(tx, "service_config", &config.id.to_string(), op, actor, None).await
+    append_changelog_tx(
+        tx,
+        "service_config",
+        &config.id.to_string(),
+        op,
+        actor,
+        None,
+    )
+    .await
 }
 
 async fn delete_service_config_tx(
@@ -2125,7 +2158,15 @@ async fn upsert_global_settings_tx(
     .execute(&mut **tx)
     .await
     .map_err(sqlx_err)?;
-    append_changelog_tx(tx, "global_settings", "global", ChangeOp::Modified, actor, None).await
+    append_changelog_tx(
+        tx,
+        "global_settings",
+        "global",
+        ChangeOp::Modified,
+        actor,
+        None,
+    )
+    .await
 }
 
 async fn upsert_acl_rule_tx(
@@ -2243,7 +2284,15 @@ async fn upsert_security_role_tx(
     .await
     .map_err(sqlx_err)?;
 
-    append_changelog_tx(tx, "security_role", &role.name, ChangeOp::Added, actor, None).await
+    append_changelog_tx(
+        tx,
+        "security_role",
+        &role.name,
+        ChangeOp::Added,
+        actor,
+        None,
+    )
+    .await
 }
 
 async fn upsert_security_user_tx(

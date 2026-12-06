@@ -14,8 +14,8 @@ use crate::model::{
     change_op_as_str, parse_change_op, parse_store_kind, parse_style_format, store_kind_as_str,
     style_format_as_str, ChangelogEntry, ClusterNodeInfo, GlobalSettings, LayerGroupInfo,
     LayerGroupMode, LayerGroupTarget, LayerInfo, PersistedSecurityRole, PersistedSecurityUser,
-    ProjectionPolicy, ResourceInfo, ResourceKind, ServiceConfig, ServiceType, StoreInfo,
-    StyleInfo, StyleVersionInfo, WorkspaceInfo,
+    ProjectionPolicy, ResourceInfo, ResourceKind, ServiceConfig, ServiceType, StoreInfo, StyleInfo,
+    StyleVersionInfo, WorkspaceInfo,
 };
 use crate::repo::{
     CatalogRepository, LayerGroupMetadataBlob, LayerMetadataBlob, ResourceMetadataBlob,
@@ -178,11 +178,7 @@ impl PostgresCatalogRepo {
 
     /// Construct directly from existing `PgPool`s (useful when pool lifecycle is externally owned).
     #[must_use]
-    pub fn from_pools(
-        primary_pool: PgPool,
-        read_pool: Option<PgPool>,
-        keyring: KeyRing,
-    ) -> Self {
+    pub fn from_pools(primary_pool: PgPool, read_pool: Option<PgPool>, keyring: KeyRing) -> Self {
         Self {
             primary_pool,
             read_pool,
@@ -328,7 +324,9 @@ impl PostgresCatalogRepo {
                 settings: settings.0,
                 version: u64::try_from(row.try_get::<i64, _>("version").map_err(pg_err)?)
                     .unwrap_or(1),
-                updated_at: row.try_get::<DateTime<Utc>, _>("updated_at").map_err(pg_err)?,
+                updated_at: row
+                    .try_get::<DateTime<Utc>, _>("updated_at")
+                    .map_err(pg_err)?,
             });
         }
         Ok(out)
@@ -361,7 +359,9 @@ impl PostgresCatalogRepo {
                 description: row.try_get("description").map_err(pg_err)?,
                 version: u64::try_from(row.try_get::<i64, _>("version").map_err(pg_err)?)
                     .unwrap_or(1),
-                updated_at: row.try_get::<DateTime<Utc>, _>("updated_at").map_err(pg_err)?,
+                updated_at: row
+                    .try_get::<DateTime<Utc>, _>("updated_at")
+                    .map_err(pg_err)?,
             });
         }
         Ok(out)
@@ -396,8 +396,7 @@ impl PostgresCatalogRepo {
                 row.try_get("dimensions_json").map_err(pg_err)?;
             let sql_view: Option<Json<crate::model::SqlViewDef>> =
                 row.try_get("sql_view_json").map_err(pg_err)?;
-            let meta: Json<ResourceMetadataBlob> =
-                row.try_get("metadata_json").map_err(pg_err)?;
+            let meta: Json<ResourceMetadataBlob> = row.try_get("metadata_json").map_err(pg_err)?;
             out.push(ResourceInfo {
                 id: ResourceId::parse_str(&id_s).map_err(uuid_err)?,
                 workspace_id: WorkspaceId::parse_str(&ws_s).map_err(uuid_err)?,
@@ -425,7 +424,9 @@ impl PostgresCatalogRepo {
                 manual_bbox_override: meta.0.manual_bbox_override,
                 version: u64::try_from(row.try_get::<i64, _>("version").map_err(pg_err)?)
                     .unwrap_or(1),
-                updated_at: row.try_get::<DateTime<Utc>, _>("updated_at").map_err(pg_err)?,
+                updated_at: row
+                    .try_get::<DateTime<Utc>, _>("updated_at")
+                    .map_err(pg_err)?,
             });
         }
         Ok(out)
@@ -471,8 +472,7 @@ impl PostgresCatalogRepo {
                 row.try_get("localized_abstracts_json").map_err(pg_err)?;
             let kw: Json<Vec<String>> = row.try_get("keywords_json").map_err(pg_err)?;
             let def_s: Option<String> = row.try_get("default_style_id").map_err(pg_err)?;
-            let tc: Option<Json<Value>> =
-                row.try_get("tile_cache_config_json").map_err(pg_err)?;
+            let tc: Option<Json<Value>> = row.try_get("tile_cache_config_json").map_err(pg_err)?;
             let attr: Option<Json<Value>> = row.try_get("attribution_json").map_err(pg_err)?;
             let meta: Json<LayerMetadataBlob> = row.try_get("metadata_json").map_err(pg_err)?;
             out.push(LayerInfo {
@@ -503,7 +503,9 @@ impl PostgresCatalogRepo {
                 authority_urls: meta.0.authority_urls,
                 version: u64::try_from(row.try_get::<i64, _>("version").map_err(pg_err)?)
                     .unwrap_or(1),
-                updated_at: row.try_get::<DateTime<Utc>, _>("updated_at").map_err(pg_err)?,
+                updated_at: row
+                    .try_get::<DateTime<Utc>, _>("updated_at")
+                    .map_err(pg_err)?,
             });
         }
         Ok(out)
@@ -590,7 +592,9 @@ impl PostgresCatalogRepo {
                 root_layer_style_id: meta.0.root_layer_style_id,
                 version: u64::try_from(row.try_get::<i64, _>("version").map_err(pg_err)?)
                     .unwrap_or(1),
-                updated_at: row.try_get::<DateTime<Utc>, _>("updated_at").map_err(pg_err)?,
+                updated_at: row
+                    .try_get::<DateTime<Utc>, _>("updated_at")
+                    .map_err(pg_err)?,
             });
         }
         Ok(out)
@@ -612,8 +616,7 @@ impl PostgresCatalogRepo {
             let fmt_s: String = row.try_get("source_format").map_err(pg_err)?;
             let ir: Option<Json<gs_style::StyleIR>> =
                 row.try_get("compiled_ir_json").map_err(pg_err)?;
-            let legend: Option<Json<Value>> =
-                row.try_get("legend_config_json").map_err(pg_err)?;
+            let legend: Option<Json<Value>> = row.try_get("legend_config_json").map_err(pg_err)?;
             out.push(StyleInfo {
                 id: StyleId::parse_str(&id_s).map_err(uuid_err)?,
                 workspace_id: ws_s
@@ -629,7 +632,9 @@ impl PostgresCatalogRepo {
                 description: row.try_get("description").map_err(pg_err)?,
                 version: u64::try_from(row.try_get::<i64, _>("version").map_err(pg_err)?)
                     .unwrap_or(1),
-                updated_at: row.try_get::<DateTime<Utc>, _>("updated_at").map_err(pg_err)?,
+                updated_at: row
+                    .try_get::<DateTime<Utc>, _>("updated_at")
+                    .map_err(pg_err)?,
             });
         }
         Ok(out)
@@ -660,18 +665,21 @@ impl PostgresCatalogRepo {
             cfg.enabled = row.try_get("enabled").map_err(pg_err)?;
             cfg.version =
                 u64::try_from(row.try_get::<i64, _>("version").map_err(pg_err)?).unwrap_or(1);
-            cfg.updated_at = row.try_get::<DateTime<Utc>, _>("updated_at").map_err(pg_err)?;
+            cfg.updated_at = row
+                .try_get::<DateTime<Utc>, _>("updated_at")
+                .map_err(pg_err)?;
             out.push(cfg);
         }
         Ok(out)
     }
 
     async fn load_global_settings(&self) -> GsResult<GlobalSettings> {
-        let row = sqlx::query("SELECT value_json, version, updated_at FROM settings WHERE key = $1")
-            .bind("global")
-            .fetch_optional(self.read_pool())
-            .await
-            .map_err(pg_err)?;
+        let row =
+            sqlx::query("SELECT value_json, version, updated_at FROM settings WHERE key = $1")
+                .bind("global")
+                .fetch_optional(self.read_pool())
+                .await
+                .map_err(pg_err)?;
         let Some(row) = row else {
             return Ok(GlobalSettings::default());
         };
@@ -679,7 +687,9 @@ impl PostgresCatalogRepo {
         let mut settings = val.0;
         settings.version =
             u64::try_from(row.try_get::<i64, _>("version").map_err(pg_err)?).unwrap_or(1);
-        settings.updated_at = row.try_get::<DateTime<Utc>, _>("updated_at").map_err(pg_err)?;
+        settings.updated_at = row
+            .try_get::<DateTime<Utc>, _>("updated_at")
+            .map_err(pg_err)?;
         Ok(settings)
     }
 
@@ -1098,7 +1108,9 @@ impl CatalogRepository for PostgresCatalogRepo {
                 compiled_ir: ir.map(|j| j.0),
                 comment: row.try_get("comment").map_err(pg_err)?,
                 author: row.try_get("author").map_err(pg_err)?,
-                created_at: row.try_get::<DateTime<Utc>, _>("created_at").map_err(pg_err)?,
+                created_at: row
+                    .try_get::<DateTime<Utc>, _>("created_at")
+                    .map_err(pg_err)?,
             });
         }
         Ok(out)
@@ -1133,7 +1145,9 @@ impl CatalogRepository for PostgresCatalogRepo {
                 op: parse_change_op(&op_s)?,
                 actor: row.try_get("actor").map_err(pg_err)?,
                 payload: payload.map(|j| j.0),
-                changed_at: row.try_get::<DateTime<Utc>, _>("changed_at").map_err(pg_err)?,
+                changed_at: row
+                    .try_get::<DateTime<Utc>, _>("changed_at")
+                    .map_err(pg_err)?,
             });
         }
         Ok(out)
@@ -1238,10 +1252,7 @@ impl CatalogRepository for PostgresCatalogRepo {
 // Parameterized PostgreSQL transactional helpers (zero SQL interpolation, revision-only NOTIFY)
 // -----------------------------------------------------------------------------
 
-async fn pg_notify_revision_tx(
-    tx: &mut Transaction<'_, Postgres>,
-    revision: u64,
-) -> GsResult<()> {
+async fn pg_notify_revision_tx(tx: &mut Transaction<'_, Postgres>, revision: u64) -> GsResult<()> {
     // Strictly revision-only payload (`B6`, `CLU-01`) — avoids 8000-byte NOTIFY cap.
     sqlx::query("SELECT pg_notify($1, $2)")
         .bind(PG_CATALOG_NOTIFY_CHANNEL)
@@ -1291,11 +1302,13 @@ async fn pg_upsert_workspace_tx(
         .map_err(pg_err)?
         .map(|_| 1);
     if ws.is_default {
-        sqlx::query("UPDATE workspaces SET is_default = FALSE WHERE id != $1 AND is_default = TRUE")
-            .bind(&id_s)
-            .execute(&mut **tx)
-            .await
-            .map_err(pg_err)?;
+        sqlx::query(
+            "UPDATE workspaces SET is_default = FALSE WHERE id != $1 AND is_default = TRUE",
+        )
+        .bind(&id_s)
+        .execute(&mut **tx)
+        .await
+        .map_err(pg_err)?;
     }
     sqlx::query(
         "INSERT INTO workspaces (id, name, namespace_uri, is_default, isolated, settings_json, version, updated_at)
@@ -1861,7 +1874,15 @@ async fn pg_upsert_service_config_tx(
     } else {
         ChangeOp::Added
     };
-    pg_append_changelog_tx(tx, "service_config", &config.id.to_string(), op, actor, None).await
+    pg_append_changelog_tx(
+        tx,
+        "service_config",
+        &config.id.to_string(),
+        op,
+        actor,
+        None,
+    )
+    .await
 }
 
 async fn pg_delete_service_config_tx(
@@ -1913,7 +1934,15 @@ async fn pg_upsert_global_settings_tx(
     .execute(&mut **tx)
     .await
     .map_err(pg_err)?;
-    pg_append_changelog_tx(tx, "global_settings", "global", ChangeOp::Modified, actor, None).await
+    pg_append_changelog_tx(
+        tx,
+        "global_settings",
+        "global",
+        ChangeOp::Modified,
+        actor,
+        None,
+    )
+    .await
 }
 
 async fn pg_upsert_acl_rule_tx(
@@ -2026,7 +2055,15 @@ async fn pg_upsert_security_role_tx(
     .await
     .map_err(pg_err)?;
 
-    pg_append_changelog_tx(tx, "security_role", &role.name, ChangeOp::Added, actor, None).await
+    pg_append_changelog_tx(
+        tx,
+        "security_role",
+        &role.name,
+        ChangeOp::Added,
+        actor,
+        None,
+    )
+    .await
 }
 
 async fn pg_upsert_security_user_tx(

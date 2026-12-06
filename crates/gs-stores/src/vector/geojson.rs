@@ -55,7 +55,10 @@ impl GeoJsonStore {
     pub fn open(path: impl AsRef<Path>) -> GsResult<Self> {
         let root_path = path.as_ref().to_path_buf();
         if !root_path.exists() {
-            return Err(GsError::not_found("geojson_path", root_path.display().to_string()));
+            return Err(GsError::not_found(
+                "geojson_path",
+                root_path.display().to_string(),
+            ));
         }
 
         let mut layers = BTreeMap::new();
@@ -263,7 +266,12 @@ fn parse_geojson_or_seq(
     let items: Vec<IndexedFeatureBBox> = features
         .iter()
         .enumerate()
-        .filter_map(|(idx, f)| f.bbox().map(|bb| IndexedFeatureBBox { index: idx, bbox: bb }))
+        .filter_map(|(idx, f)| {
+            f.bbox().map(|bb| IndexedFeatureBBox {
+                index: idx,
+                bbox: bb,
+            })
+        })
         .collect();
     let rtree = RTree::bulk_load(items);
 
@@ -352,7 +360,11 @@ impl VectorStore for GeoJsonStore {
         Ok(out)
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         let layer = self.load_layer(ctx, native_name)?;
         Ok(Arc::clone(&layer.schema))
     }
@@ -368,10 +380,17 @@ impl VectorStore for GeoJsonStore {
             .get(&query.native_name)
             .ok_or_else(|| GsError::not_found("layer", &query.native_name))?;
 
-        if is_seq_path(&entry.path) && entry.loaded.read().is_none() && !query.hints.use_spatial_index {
+        if is_seq_path(&entry.path)
+            && entry.loaded.read().is_none()
+            && !query.hints.use_spatial_index
+        {
             let (out_schema, matched) =
                 Self::stream_geojsonseq_filtered(ctx, &entry.path, &query.native_name, query)?;
-            return Ok(features_to_stream(out_schema, matched, query.hints.batch_size));
+            return Ok(features_to_stream(
+                out_schema,
+                matched,
+                query.hints.batch_size,
+            ));
         }
 
         let layer = self.load_layer(ctx, &query.native_name)?;
@@ -394,7 +413,11 @@ impl VectorStore for GeoJsonStore {
         };
 
         let (out_schema, matched) = apply_query_pipeline(ctx, &layer.schema, candidates, query)?;
-        Ok(features_to_stream(out_schema, matched, query.hints.batch_size))
+        Ok(features_to_stream(
+            out_schema,
+            matched,
+            query.hints.batch_size,
+        ))
     }
 
     async fn count_features(&self, ctx: &RequestContext, query: &VectorQuery) -> GsResult<u64> {
@@ -467,18 +490,21 @@ pub struct GeoJsonStoreFactory;
 #[async_trait]
 impl StoreFactory for GeoJsonStoreFactory {
     fn descriptor(&self) -> StoreFactoryDescriptor {
-        let (param_schema, secret_fields) = JsonSchemaParamBuilder::new("GeoJSON / GeoJSONSeq Store")
-            .field(ParamFieldDescriptor {
-                name: "path".to_owned(),
-                title: "File or Directory Path".to_owned(),
-                description: "Path to a .geojson/.geojsonl/.ndjson file or a directory of GeoJSON files".to_owned(),
-                json_type: "string".to_owned(),
-                required: true,
-                secret: false,
-                default_value: None,
-                enum_values: Vec::new(),
-            })
-            .build();
+        let (param_schema, secret_fields) =
+            JsonSchemaParamBuilder::new("GeoJSON / GeoJSONSeq Store")
+                .field(ParamFieldDescriptor {
+                    name: "path".to_owned(),
+                    title: "File or Directory Path".to_owned(),
+                    description:
+                        "Path to a .geojson/.geojsonl/.ndjson file or a directory of GeoJSON files"
+                            .to_owned(),
+                    json_type: "string".to_owned(),
+                    required: true,
+                    secret: false,
+                    default_value: None,
+                    enum_values: Vec::new(),
+                })
+                .build();
         StoreFactoryDescriptor {
             type_id: store_types::GEOJSON.to_owned(),
             display_name: "GeoJSON / GeoJSONSeq".to_owned(),
@@ -502,8 +528,9 @@ impl StoreFactory for GeoJsonStoreFactory {
     }
 
     fn validate_params(&self, params: &Value) -> GsResult<()> {
-        let path = extract_path_param(params, &["path", "url", "file"])
-            .ok_or_else(|| GsError::missing_param("path", "GeoJSON 'path' parameter is required"))?;
+        let path = extract_path_param(params, &["path", "url", "file"]).ok_or_else(|| {
+            GsError::missing_param("path", "GeoJSON 'path' parameter is required")
+        })?;
         if path.trim().is_empty() {
             return Err(GsError::invalid_param("path", "path cannot be empty"));
         }

@@ -50,7 +50,10 @@ pub fn from_wkt_with_limits(input: &str, limits: &GeometryLimits) -> GsResult<Gs
     let (srid, body) = parse_ewkt_srid(trimmed)?;
     let body = body.trim();
     if body.is_empty() {
-        return Err(GsError::invalid_param("wkt", "WKT body after SRID is empty"));
+        return Err(GsError::invalid_param(
+            "wkt",
+            "WKT body after SRID is empty",
+        ));
     }
 
     // Detect curved WKT keywords and route to curve parser/linearizer.
@@ -87,9 +90,8 @@ pub fn from_wkt_with_limits(input: &str, limits: &GeometryLimits) -> GsResult<Gs
         return Ok(GsGeometry::new(geom, srid));
     }
 
-    let parsed = Wkt::<f64>::from_str(body).map_err(|e| {
-        GsError::invalid_param("wkt", format!("failed to parse WKT: {e}"))
-    })?;
+    let parsed = Wkt::<f64>::from_str(body)
+        .map_err(|e| GsError::invalid_param("wkt", format!("failed to parse WKT: {e}")))?;
 
     let mut acc = ZmAccumulator::new(map_wkt_dimension(parsed.dimension()));
     let geom = convert_wkt_to_geo(&parsed, &mut acc)?;

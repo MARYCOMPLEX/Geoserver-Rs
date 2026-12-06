@@ -56,9 +56,13 @@ pub use vector::{create_canvas, render_vector_layer, FillPatternKind, VectorLaye
 pub enum RenderFormat {
     Png,
     Png8,
-    Jpeg { quality: u8 },
+    Jpeg {
+        quality: u8,
+    },
     /// Adaptive JPEG/PNG selection based on pixel alpha channel (`ENC-03`).
-    JpegPng { quality: u8 },
+    JpegPng {
+        quality: u8,
+    },
     WebpLossless,
     Gif,
     GeoTiff,
@@ -97,10 +101,9 @@ impl RenderFormat {
             "image/gif" | "gif" => Some(Self::Gif),
             "image/tiff" | "image/geotiff" | "geotiff" | "tiff" => Some(Self::GeoTiff),
             "image/svg+xml" | "svg" => Some(Self::Svg),
-            "application/vnd.mapbox-vector-tile"
-            | "application/x-protobuf"
-            | "mvt"
-            | "pbf" => Some(Self::Mvt),
+            "application/vnd.mapbox-vector-tile" | "application/x-protobuf" | "mvt" | "pbf" => {
+                Some(Self::Mvt)
+            }
             _ => None,
         }
     }

@@ -98,7 +98,13 @@ pub fn format_exception_response(
 
     let mut resp = match format {
         ExceptionFormat::Ows10 => {
-            let body = render_ows_xml("1.0.0", "http://www.opengis.net/ows", ogc_code, locator, &message);
+            let body = render_ows_xml(
+                "1.0.0",
+                "http://www.opengis.net/ows",
+                ogc_code,
+                locator,
+                &message,
+            );
             let status = ows_http_status(err, false);
             (
                 status,
@@ -108,7 +114,13 @@ pub fn format_exception_response(
                 .into_response()
         }
         ExceptionFormat::Ows11 => {
-            let body = render_ows_xml("1.1.0", "http://www.opengis.net/ows/1.1", ogc_code, locator, &message);
+            let body = render_ows_xml(
+                "1.1.0",
+                "http://www.opengis.net/ows/1.1",
+                ogc_code,
+                locator,
+                &message,
+            );
             let status = ows_http_status(err, false);
             (
                 status,
@@ -118,7 +130,13 @@ pub fn format_exception_response(
                 .into_response()
         }
         ExceptionFormat::Ows20 => {
-            let body = render_ows_xml("2.0.0", "http://www.opengis.net/ows/2.0", ogc_code, locator, &message);
+            let body = render_ows_xml(
+                "2.0.0",
+                "http://www.opengis.net/ows/2.0",
+                ogc_code,
+                locator,
+                &message,
+            );
             let status = ows_http_status(err, true);
             (
                 status,
@@ -170,21 +188,11 @@ pub fn format_exception_response(
         }
         ExceptionFormat::Blank { width, height } => {
             let bytes = encode_blank_png(width, height);
-            (
-                StatusCode::OK,
-                [(header::CONTENT_TYPE, "image/png")],
-                bytes,
-            )
-                .into_response()
+            (StatusCode::OK, [(header::CONTENT_TYPE, "image/png")], bytes).into_response()
         }
         ExceptionFormat::InImage { width, height } => {
             let bytes = encode_inimage_error_png(width, height);
-            (
-                StatusCode::OK,
-                [(header::CONTENT_TYPE, "image/png")],
-                bytes,
-            )
-                .into_response()
+            (StatusCode::OK, [(header::CONTENT_TYPE, "image/png")], bytes).into_response()
         }
     };
 
@@ -206,7 +214,11 @@ fn derive_ogc_code(err: &GsError) -> OgcExceptionCode {
                 OgcExceptionCode::InvalidUpdateSequence
             };
         }
-        if locator.eq_ignore_ascii_case("I") || locator.eq_ignore_ascii_case("J") || locator.eq_ignore_ascii_case("X") || locator.eq_ignore_ascii_case("Y") {
+        if locator.eq_ignore_ascii_case("I")
+            || locator.eq_ignore_ascii_case("J")
+            || locator.eq_ignore_ascii_case("X")
+            || locator.eq_ignore_ascii_case("Y")
+        {
             return OgcExceptionCode::InvalidPoint;
         }
         if locator.eq_ignore_ascii_case("TIME") || locator.eq_ignore_ascii_case("ELEVATION") {

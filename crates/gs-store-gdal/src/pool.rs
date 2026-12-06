@@ -92,10 +92,7 @@ pub struct ThreadLocalDatasetPool {
 
 impl ThreadLocalDatasetPool {
     /// Construct a new [`ThreadLocalDatasetPool`], validating `config` and applying GDAL options.
-    pub fn new(
-        backend: Arc<dyn GdalDriverBackend>,
-        config: GdalRuntimeConfig,
-    ) -> GsResult<Self> {
+    pub fn new(backend: Arc<dyn GdalDriverBackend>, config: GdalRuntimeConfig) -> GsResult<Self> {
         config.validate()?;
         backend.apply_config(&config)?;
         Ok(Self {

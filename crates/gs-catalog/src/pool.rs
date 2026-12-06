@@ -124,7 +124,10 @@ pub fn normalize_connection_key(store_type: &str, params: &Value) -> SharedPoolK
         hasher.update(v.as_bytes());
         hasher.update(b"\0");
     }
-    SharedPoolKey(format!("{st_norm}:{}", hex::encode(&hasher.finalize()[..16])))
+    SharedPoolKey(format!(
+        "{st_norm}:{}",
+        hex::encode(&hasher.finalize()[..16])
+    ))
 }
 
 fn normalize_dsn_url(raw: &str) -> Option<String> {
@@ -362,8 +365,14 @@ pub struct ResourcePool {
 impl std::fmt::Debug for ResourcePool {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ResourcePool")
-            .field("active_connections", &self.active_connections.load(Ordering::Relaxed))
-            .field("global_max_connections", &self.config.global_max_connections)
+            .field(
+                "active_connections",
+                &self.active_connections.load(Ordering::Relaxed),
+            )
+            .field(
+                "global_max_connections",
+                &self.config.global_max_connections,
+            )
             .finish()
     }
 }
@@ -478,7 +487,8 @@ impl ResourcePool {
         // Fast path: check shared cache hit first
         if let Some(existing) = self.shared_stores.get(&shared_key).await {
             self.record_hit();
-            self.track_store_binding(store.id, store.version, &shared_key).await;
+            self.track_store_binding(store.id, store.version, &shared_key)
+                .await;
             self.record_circuit_success(store.id);
             return Ok(existing.handle.clone());
         }
@@ -508,7 +518,8 @@ impl ResourcePool {
                 } else {
                     self.record_hit();
                 }
-                self.track_store_binding(store.id, store.version, &shared_key).await;
+                self.track_store_binding(store.id, store.version, &shared_key)
+                    .await;
                 self.record_circuit_success(store.id);
                 Ok(pooled.handle.clone())
             }
@@ -519,7 +530,12 @@ impl ResourcePool {
         }
     }
 
-    async fn track_store_binding(&self, store_id: StoreId, version: u64, shared_key: &SharedPoolKey) {
+    async fn track_store_binding(
+        &self,
+        store_id: StoreId,
+        version: u64,
+        shared_key: &SharedPoolKey,
+    ) {
         self.store_bindings
             .insert((store_id, version), shared_key.clone())
             .await;
@@ -527,7 +543,10 @@ impl ResourcePool {
             .entry(store_id)
             .or_default()
             .insert(version);
-        if let Some(prev_key) = self.store_to_shared_key.insert(store_id, shared_key.clone()) {
+        if let Some(prev_key) = self
+            .store_to_shared_key
+            .insert(store_id, shared_key.clone())
+        {
             if prev_key != *shared_key {
                 if let Some(mut holders) = self.shared_key_holders.get_mut(&prev_key) {
                     holders.remove(&store_id);
@@ -830,7 +849,10 @@ impl ResourcePool {
                     message: format!(
                         "circuit breaker OPEN for store {store_id} (retry in {}ms): {}",
                         remaining.as_millis(),
-                        entry.last_error.as_deref().unwrap_or("consecutive failures")
+                        entry
+                            .last_error
+                            .as_deref()
+                            .unwrap_or("consecutive failures")
                     ),
                 })
             }
@@ -848,7 +870,12 @@ impl ResourcePool {
         entry.last_checked_at = Some(Utc::now());
         if entry.state == CircuitState::HalfOpen {
             entry.half_open_successes = entry.half_open_successes.saturating_add(1);
-            if entry.half_open_successes >= self.config.circuit_breaker.half_open_success_threshold.max(1)
+            if entry.half_open_successes
+                >= self
+                    .config
+                    .circuit_breaker
+                    .half_open_success_threshold
+                    .max(1)
             {
                 entry.state = CircuitState::Closed;
                 entry.opened_at = None;

@@ -75,7 +75,10 @@ impl CsvVectorStore {
     pub fn open_with_options(path: impl AsRef<Path>, opts: CsvStoreOptions) -> GsResult<Self> {
         let path_buf = path.as_ref().to_path_buf();
         if !path_buf.exists() {
-            return Err(GsError::not_found("csv_file", path_buf.display().to_string()));
+            return Err(GsError::not_found(
+                "csv_file",
+                path_buf.display().to_string(),
+            ));
         }
         let layer_name = path_buf
             .file_stem()
@@ -157,7 +160,12 @@ impl CsvVectorStore {
         let items: Vec<IndexedFeatureBBox> = features
             .iter()
             .enumerate()
-            .filter_map(|(idx, f)| f.bbox().map(|bb| IndexedFeatureBBox { index: idx, bbox: bb }))
+            .filter_map(|(idx, f)| {
+                f.bbox().map(|bb| IndexedFeatureBBox {
+                    index: idx,
+                    bbox: bb,
+                })
+            })
             .collect();
         let rtree = RTree::bulk_load(items);
 
@@ -311,7 +319,11 @@ impl VectorStore for CsvVectorStore {
         }])
     }
 
-    async fn schema(&self, ctx: &RequestContext, native_name: &str) -> GsResult<Arc<FeatureSchema>> {
+    async fn schema(
+        &self,
+        ctx: &RequestContext,
+        native_name: &str,
+    ) -> GsResult<Arc<FeatureSchema>> {
         ctx.check_cancelled()?;
         self.ensure_layer(native_name)?;
         Ok(Arc::clone(&self.schema))
@@ -341,7 +353,11 @@ impl VectorStore for CsvVectorStore {
             _ => self.features.clone(),
         };
         let (out_schema, matched) = apply_query_pipeline(ctx, &self.schema, candidates, query)?;
-        Ok(features_to_stream(out_schema, matched, query.hints.batch_size))
+        Ok(features_to_stream(
+            out_schema,
+            matched,
+            query.hints.batch_size,
+        ))
     }
 
     async fn count_features(&self, ctx: &RequestContext, query: &VectorQuery) -> GsResult<u64> {
@@ -405,7 +421,9 @@ impl StoreFactory for CsvStoreFactory {
             .field(ParamFieldDescriptor {
                 name: "path".to_owned(),
                 title: "CSV File Path".to_owned(),
-                description: "Path to a delimited text file containing lon/lat or WKT geometry columns".to_owned(),
+                description:
+                    "Path to a delimited text file containing lon/lat or WKT geometry columns"
+                        .to_owned(),
                 json_type: "string".to_owned(),
                 required: true,
                 secret: false,
@@ -425,7 +443,8 @@ impl StoreFactory for CsvStoreFactory {
             .field(ParamFieldDescriptor {
                 name: "lon_column".to_owned(),
                 title: "Longitude / X Column".to_owned(),
-                description: "Optional column name containing longitude or X coordinates".to_owned(),
+                description: "Optional column name containing longitude or X coordinates"
+                    .to_owned(),
                 json_type: "string".to_owned(),
                 required: false,
                 secret: false,

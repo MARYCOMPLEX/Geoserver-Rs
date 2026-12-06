@@ -5,7 +5,9 @@
 //! - OGC 21-065r2 (CQL2-Text BNF grammar)
 //! - OGC CSW 2.0.2 CQL / public ECQL predicate conventions
 
-use crate::ast::{ArrayOp, BinaryOp, Expr, FilterDialect, Literal, ParserLimits, SpatialOp, TemporalOp};
+use crate::ast::{
+    ArrayOp, BinaryOp, Expr, FilterDialect, Literal, ParserLimits, SpatialOp, TemporalOp,
+};
 use crate::geom::{
     make_interval, parse_date_literal, parse_interval_bound, parse_timestamp_literal, parse_wkt,
 };
@@ -161,7 +163,9 @@ impl<'a> Lexer<'a> {
                         TokenKind::Neq
                     } else {
                         return Err(GsError::Filter {
-                            message: format!("unexpected '!' at byte offset {start} (expected '!=')"),
+                            message: format!(
+                                "unexpected '!' at byte offset {start} (expected '!=')"
+                            ),
                         });
                     }
                 }
@@ -225,9 +229,12 @@ impl<'a> Lexer<'a> {
         self.pos += 1; // opening '
         let mut out = String::new();
         while self.pos < self.bytes.len() {
-            let ch = self.src[self.pos..].chars().next().ok_or_else(|| GsError::Filter {
-                message: "unexpected end of string literal".to_owned(),
-            })?;
+            let ch = self.src[self.pos..]
+                .chars()
+                .next()
+                .ok_or_else(|| GsError::Filter {
+                    message: "unexpected end of string literal".to_owned(),
+                })?;
             self.pos += ch.len_utf8();
             if ch == '\'' {
                 if self.peek() == Some(b'\'') {
@@ -250,9 +257,12 @@ impl<'a> Lexer<'a> {
         self.pos += 1; // opening "
         let mut out = String::new();
         while self.pos < self.bytes.len() {
-            let ch = self.src[self.pos..].chars().next().ok_or_else(|| GsError::Filter {
-                message: "unexpected end of quoted identifier".to_owned(),
-            })?;
+            let ch = self.src[self.pos..]
+                .chars()
+                .next()
+                .ok_or_else(|| GsError::Filter {
+                    message: "unexpected end of quoted identifier".to_owned(),
+                })?;
             self.pos += ch.len_utf8();
             if ch == '"' {
                 if self.peek() == Some(b'"') {
@@ -388,9 +398,12 @@ impl<'a> Lexer<'a> {
 
     fn lex_unicode_ident(&mut self) -> GsResult<TokenKind> {
         let start = self.pos;
-        let first = self.src[self.pos..].chars().next().ok_or_else(|| GsError::Filter {
-            message: "unexpected EOF".to_owned(),
-        })?;
+        let first = self.src[self.pos..]
+            .chars()
+            .next()
+            .ok_or_else(|| GsError::Filter {
+                message: "unexpected EOF".to_owned(),
+            })?;
         if !first.is_alphabetic() && first != '_' {
             return Err(GsError::Filter {
                 message: format!("unexpected character '{first}' at byte offset {start}"),
@@ -598,138 +611,138 @@ impl<'a> TextParser<'a> {
 
         let left = self.parse_additive()?;
 
-            // IS [NOT] NULL
-            if self.eat_keyword("IS") {
-                let negated = self.eat_keyword("NOT");
-                if !self.eat_keyword("NULL") {
-                    return Err(GsError::Filter {
-                        message: format!(
-                            "expected NULL after IS at byte offset {}",
-                            self.current().start
-                        ),
-                    });
-                }
-                self.bump_node()?;
-                return Ok(Expr::IsNull {
-                    expr: Box::new(left),
-                    negated,
+        // IS [NOT] NULL
+        if self.eat_keyword("IS") {
+            let negated = self.eat_keyword("NOT");
+            if !self.eat_keyword("NULL") {
+                return Err(GsError::Filter {
+                    message: format!(
+                        "expected NULL after IS at byte offset {}",
+                        self.current().start
+                    ),
                 });
             }
+            self.bump_node()?;
+            return Ok(Expr::IsNull {
+                expr: Box::new(left),
+                negated,
+            });
+        }
 
-            // [NOT] LIKE / ILIKE / BETWEEN / IN
-            if self.is_keyword("NOT") {
-                let next_is_pred = matches!(
-                    &self.peek_next().kind,
-                    TokenKind::Ident(s)
-                        if s.eq_ignore_ascii_case("LIKE")
-                            || s.eq_ignore_ascii_case("ILIKE")
-                            || s.eq_ignore_ascii_case("BETWEEN")
-                            || s.eq_ignore_ascii_case("IN")
-                );
-                if next_is_pred {
-                    self.advance(); // consume NOT
-                    return self.parse_postfix_predicate(left, true);
-                }
+        // [NOT] LIKE / ILIKE / BETWEEN / IN
+        if self.is_keyword("NOT") {
+            let next_is_pred = matches!(
+                &self.peek_next().kind,
+                TokenKind::Ident(s)
+                    if s.eq_ignore_ascii_case("LIKE")
+                        || s.eq_ignore_ascii_case("ILIKE")
+                        || s.eq_ignore_ascii_case("BETWEEN")
+                        || s.eq_ignore_ascii_case("IN")
+            );
+            if next_is_pred {
+                self.advance(); // consume NOT
+                return self.parse_postfix_predicate(left, true);
             }
+        }
 
-            if self.is_keyword("LIKE")
-                || self.is_keyword("ILIKE")
-                || self.is_keyword("BETWEEN")
-                || self.is_keyword("IN")
-            {
-                return self.parse_postfix_predicate(left, false);
-            }
+        if self.is_keyword("LIKE")
+            || self.is_keyword("ILIKE")
+            || self.is_keyword("BETWEEN")
+            || self.is_keyword("IN")
+        {
+            return self.parse_postfix_predicate(left, false);
+        }
 
-            // Classic CQL / ECQL infix temporal predicates: BEFORE, AFTER, DURING,
-            // BEFORE OR DURING, DURING OR AFTER
-            if self.is_cql_legacy() {
-                if self.eat_keyword("BEFORE") {
-                    if self.is_keyword("OR")
-                        && matches!(&self.peek_next().kind, TokenKind::Ident(s) if s.eq_ignore_ascii_case("DURING"))
-                    {
-                        self.advance(); // OR
-                        self.advance(); // DURING
-                        let rhs = self.parse_additive()?;
-                        self.bump_node()?;
-                        let a = Expr::Temporal {
-                            op: TemporalOp::TBefore,
-                            left: Box::new(left.clone()),
-                            right: Box::new(rhs.clone()),
-                        };
-                        let b = Expr::Temporal {
-                            op: TemporalOp::TDuring,
-                            left: Box::new(left),
-                            right: Box::new(rhs),
-                        };
-                        self.bump_node()?;
-                        return Ok(a.or(b));
-                    }
+        // Classic CQL / ECQL infix temporal predicates: BEFORE, AFTER, DURING,
+        // BEFORE OR DURING, DURING OR AFTER
+        if self.is_cql_legacy() {
+            if self.eat_keyword("BEFORE") {
+                if self.is_keyword("OR")
+                    && matches!(&self.peek_next().kind, TokenKind::Ident(s) if s.eq_ignore_ascii_case("DURING"))
+                {
+                    self.advance(); // OR
+                    self.advance(); // DURING
                     let rhs = self.parse_additive()?;
                     self.bump_node()?;
-                    return Ok(Expr::Temporal {
+                    let a = Expr::Temporal {
                         op: TemporalOp::TBefore,
-                        left: Box::new(left),
-                        right: Box::new(rhs),
-                    });
-                }
-                if self.eat_keyword("AFTER") {
-                    let rhs = self.parse_additive()?;
-                    self.bump_node()?;
-                    return Ok(Expr::Temporal {
-                        op: TemporalOp::TAfter,
-                        left: Box::new(left),
-                        right: Box::new(rhs),
-                    });
-                }
-                if self.eat_keyword("DURING") {
-                    if self.is_keyword("OR")
-                        && matches!(&self.peek_next().kind, TokenKind::Ident(s) if s.eq_ignore_ascii_case("AFTER"))
-                    {
-                        self.advance(); // OR
-                        self.advance(); // AFTER
-                        let rhs = self.parse_additive()?;
-                        self.bump_node()?;
-                        let a = Expr::Temporal {
-                            op: TemporalOp::TDuring,
-                            left: Box::new(left.clone()),
-                            right: Box::new(rhs.clone()),
-                        };
-                        let b = Expr::Temporal {
-                            op: TemporalOp::TAfter,
-                            left: Box::new(left),
-                            right: Box::new(rhs),
-                        };
-                        self.bump_node()?;
-                        return Ok(a.or(b));
-                    }
-                    let rhs = self.parse_additive()?;
-                    self.bump_node()?;
-                    return Ok(Expr::Temporal {
+                        left: Box::new(left.clone()),
+                        right: Box::new(rhs.clone()),
+                    };
+                    let b = Expr::Temporal {
                         op: TemporalOp::TDuring,
                         left: Box::new(left),
                         right: Box::new(rhs),
-                    });
+                    };
+                    self.bump_node()?;
+                    return Ok(a.or(b));
                 }
-            }
-
-            // Comparison operators: =, <>, !=, <, <=, >, >=
-            let cmp_op = match self.current().kind {
-                TokenKind::Eq => Some(BinaryOp::Eq),
-                TokenKind::Neq => Some(BinaryOp::Neq),
-                TokenKind::Lt => Some(BinaryOp::Lt),
-                TokenKind::Lte => Some(BinaryOp::Lte),
-                TokenKind::Gt => Some(BinaryOp::Gt),
-                TokenKind::Gte => Some(BinaryOp::Gte),
-                _ => None,
-            };
-            if let Some(op) = cmp_op {
-                self.advance();
-                let right = self.parse_additive()?;
+                let rhs = self.parse_additive()?;
                 self.bump_node()?;
-                return Ok(Expr::binary(op, left, right));
+                return Ok(Expr::Temporal {
+                    op: TemporalOp::TBefore,
+                    left: Box::new(left),
+                    right: Box::new(rhs),
+                });
             }
+            if self.eat_keyword("AFTER") {
+                let rhs = self.parse_additive()?;
+                self.bump_node()?;
+                return Ok(Expr::Temporal {
+                    op: TemporalOp::TAfter,
+                    left: Box::new(left),
+                    right: Box::new(rhs),
+                });
+            }
+            if self.eat_keyword("DURING") {
+                if self.is_keyword("OR")
+                    && matches!(&self.peek_next().kind, TokenKind::Ident(s) if s.eq_ignore_ascii_case("AFTER"))
+                {
+                    self.advance(); // OR
+                    self.advance(); // AFTER
+                    let rhs = self.parse_additive()?;
+                    self.bump_node()?;
+                    let a = Expr::Temporal {
+                        op: TemporalOp::TDuring,
+                        left: Box::new(left.clone()),
+                        right: Box::new(rhs.clone()),
+                    };
+                    let b = Expr::Temporal {
+                        op: TemporalOp::TAfter,
+                        left: Box::new(left),
+                        right: Box::new(rhs),
+                    };
+                    self.bump_node()?;
+                    return Ok(a.or(b));
+                }
+                let rhs = self.parse_additive()?;
+                self.bump_node()?;
+                return Ok(Expr::Temporal {
+                    op: TemporalOp::TDuring,
+                    left: Box::new(left),
+                    right: Box::new(rhs),
+                });
+            }
+        }
 
-            Ok(left)
+        // Comparison operators: =, <>, !=, <, <=, >, >=
+        let cmp_op = match self.current().kind {
+            TokenKind::Eq => Some(BinaryOp::Eq),
+            TokenKind::Neq => Some(BinaryOp::Neq),
+            TokenKind::Lt => Some(BinaryOp::Lt),
+            TokenKind::Lte => Some(BinaryOp::Lte),
+            TokenKind::Gt => Some(BinaryOp::Gt),
+            TokenKind::Gte => Some(BinaryOp::Gte),
+            _ => None,
+        };
+        if let Some(op) = cmp_op {
+            self.advance();
+            let right = self.parse_additive()?;
+            self.bump_node()?;
+            return Ok(Expr::binary(op, left, right));
+        }
+
+        Ok(left)
     }
 
     fn parse_postfix_predicate(&mut self, left: Expr, negated: bool) -> GsResult<Expr> {
@@ -839,7 +852,9 @@ impl<'a> TextParser<'a> {
                 TokenKind::String(s) => s,
                 other => {
                     return Err(GsError::Filter {
-                        message: format!("expected string pattern inside CASEI(...), found {other:?}"),
+                        message: format!(
+                            "expected string pattern inside CASEI(...), found {other:?}"
+                        ),
                     });
                 }
             };
@@ -977,10 +992,7 @@ impl<'a> TextParser<'a> {
             }
             TokenKind::Ident(ident) => self.parse_ident_or_call(ident, tok.start),
             other => Err(GsError::Filter {
-                message: format!(
-                    "unexpected token {other:?} at byte offset {}",
-                    tok.start
-                ),
+                message: format!("unexpected token {other:?} at byte offset {}", tok.start),
             }),
         }
     }
@@ -1119,7 +1131,8 @@ impl<'a> TextParser<'a> {
                         paren_depth += 1;
                         if paren_depth > self.limits.max_depth {
                             return Err(GsError::Filter {
-                                message: "WKT geometry parentheses nesting exceeded limit".to_owned(),
+                                message: "WKT geometry parentheses nesting exceeded limit"
+                                    .to_owned(),
                             });
                         }
                     }
@@ -1344,7 +1357,10 @@ impl<'a> TextParser<'a> {
             self.expect_token(&TokenKind::Comma, "','")?;
             let dist_expr = self.parse_additive()?;
             let distance = extract_numeric_literal(&dist_expr).ok_or_else(|| GsError::Filter {
-                message: format!("{} distance argument must be a numeric literal", op.fes_name()),
+                message: format!(
+                    "{} distance argument must be a numeric literal",
+                    op.fes_name()
+                ),
             })?;
             let units = if self.current().kind == TokenKind::Comma {
                 self.advance();
@@ -1430,39 +1446,46 @@ impl<'a> TextParser<'a> {
                 }
                 let mut iter = args.into_iter();
                 let geom_expr = iter.next().expect("6 args");
-                let min_x = extract_numeric_literal(&iter.next().expect("arg 2")).ok_or_else(
-                    || GsError::Filter {
-                        message: "BBOX min_x must be numeric".to_owned(),
-                    },
-                )?;
-                let min_y = extract_numeric_literal(&iter.next().expect("arg 3")).ok_or_else(
-                    || GsError::Filter {
-                        message: "BBOX min_y must be numeric".to_owned(),
-                    },
-                )?;
-                let max_x = extract_numeric_literal(&iter.next().expect("arg 4")).ok_or_else(
-                    || GsError::Filter {
-                        message: "BBOX max_x must be numeric".to_owned(),
-                    },
-                )?;
-                let max_y = extract_numeric_literal(&iter.next().expect("arg 5")).ok_or_else(
-                    || GsError::Filter {
-                        message: "BBOX max_y must be numeric".to_owned(),
-                    },
-                )?;
+                let min_x =
+                    extract_numeric_literal(&iter.next().expect("arg 2")).ok_or_else(|| {
+                        GsError::Filter {
+                            message: "BBOX min_x must be numeric".to_owned(),
+                        }
+                    })?;
+                let min_y =
+                    extract_numeric_literal(&iter.next().expect("arg 3")).ok_or_else(|| {
+                        GsError::Filter {
+                            message: "BBOX min_y must be numeric".to_owned(),
+                        }
+                    })?;
+                let max_x =
+                    extract_numeric_literal(&iter.next().expect("arg 4")).ok_or_else(|| {
+                        GsError::Filter {
+                            message: "BBOX max_x must be numeric".to_owned(),
+                        }
+                    })?;
+                let max_y =
+                    extract_numeric_literal(&iter.next().expect("arg 5")).ok_or_else(|| {
+                        GsError::Filter {
+                            message: "BBOX max_y must be numeric".to_owned(),
+                        }
+                    })?;
                 let crs = match iter.next().expect("arg 6") {
                     Expr::Literal(Literal::String(s)) => Some(s),
                     other => {
                         return Err(GsError::Filter {
-                            message: format!("BBOX 6th CRS argument must be string, found {other:?}"),
+                            message: format!(
+                                "BBOX 6th CRS argument must be string, found {other:?}"
+                            ),
                         });
                     }
                 };
-                let bbox = BBox2D::new(min_x, min_y, max_x, max_y).ok_or_else(|| {
-                    GsError::Filter {
-                        message: format!("invalid BBOX bounds ({min_x}, {min_y}, {max_x}, {max_y})"),
-                    }
-                })?;
+                let bbox =
+                    BBox2D::new(min_x, min_y, max_x, max_y).ok_or_else(|| GsError::Filter {
+                        message: format!(
+                            "invalid BBOX bounds ({min_x}, {min_y}, {max_x}, {max_y})"
+                        ),
+                    })?;
                 self.bump_node()?;
                 Ok(Expr::Spatial {
                     op: SpatialOp::BBox,
@@ -1476,31 +1499,36 @@ impl<'a> TextParser<'a> {
             5 => {
                 let mut iter = args.into_iter();
                 let geom_expr = iter.next().expect("5 args");
-                let min_x = extract_numeric_literal(&iter.next().expect("arg 2")).ok_or_else(
-                    || GsError::Filter {
-                        message: "BBOX min_x must be numeric".to_owned(),
-                    },
-                )?;
-                let min_y = extract_numeric_literal(&iter.next().expect("arg 3")).ok_or_else(
-                    || GsError::Filter {
-                        message: "BBOX min_y must be numeric".to_owned(),
-                    },
-                )?;
-                let max_x = extract_numeric_literal(&iter.next().expect("arg 4")).ok_or_else(
-                    || GsError::Filter {
-                        message: "BBOX max_x must be numeric".to_owned(),
-                    },
-                )?;
-                let max_y = extract_numeric_literal(&iter.next().expect("arg 5")).ok_or_else(
-                    || GsError::Filter {
-                        message: "BBOX max_y must be numeric".to_owned(),
-                    },
-                )?;
-                let bbox = BBox2D::new(min_x, min_y, max_x, max_y).ok_or_else(|| {
-                    GsError::Filter {
-                        message: format!("invalid BBOX bounds ({min_x}, {min_y}, {max_x}, {max_y})"),
-                    }
-                })?;
+                let min_x =
+                    extract_numeric_literal(&iter.next().expect("arg 2")).ok_or_else(|| {
+                        GsError::Filter {
+                            message: "BBOX min_x must be numeric".to_owned(),
+                        }
+                    })?;
+                let min_y =
+                    extract_numeric_literal(&iter.next().expect("arg 3")).ok_or_else(|| {
+                        GsError::Filter {
+                            message: "BBOX min_y must be numeric".to_owned(),
+                        }
+                    })?;
+                let max_x =
+                    extract_numeric_literal(&iter.next().expect("arg 4")).ok_or_else(|| {
+                        GsError::Filter {
+                            message: "BBOX max_x must be numeric".to_owned(),
+                        }
+                    })?;
+                let max_y =
+                    extract_numeric_literal(&iter.next().expect("arg 5")).ok_or_else(|| {
+                        GsError::Filter {
+                            message: "BBOX max_y must be numeric".to_owned(),
+                        }
+                    })?;
+                let bbox =
+                    BBox2D::new(min_x, min_y, max_x, max_y).ok_or_else(|| GsError::Filter {
+                        message: format!(
+                            "invalid BBOX bounds ({min_x}, {min_y}, {max_x}, {max_y})"
+                        ),
+                    })?;
                 self.bump_node()?;
                 Ok(Expr::Spatial {
                     op: SpatialOp::BBox,

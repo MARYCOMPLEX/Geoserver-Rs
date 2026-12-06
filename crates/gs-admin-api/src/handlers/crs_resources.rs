@@ -135,7 +135,12 @@ pub async fn list_resources(
     let root = resources_root(&state)?;
     let mut files = Vec::new();
     collect_resource_files(&root, &root, &mut files)?;
-    if let Some(cat) = q.category.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(cat) = q
+        .category
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         files.retain(|f| f.category.eq_ignore_ascii_case(cat));
     }
     files.sort_by(|a, b| a.path.cmp(&b.path));
@@ -185,7 +190,9 @@ pub async fn upload_resource(
         let canon_parent = std::fs::canonicalize(parent)
             .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
         if !canon_parent.starts_with(&canon_root) {
-            return Err(ApiError::forbidden("symlink escape outside resources directory"));
+            return Err(ApiError::forbidden(
+                "symlink escape outside resources directory",
+            ));
         }
     }
 
@@ -213,7 +220,10 @@ pub async fn upload_resource(
         "resource",
         Some(rel_str),
         Some(caller.client_ip_str()),
-        format!("Uploaded resource '{}' ({} bytes)", dto.path, dto.size_bytes),
+        format!(
+            "Uploaded resource '{}' ({} bytes)",
+            dto.path, dto.size_bytes
+        ),
         None,
         serde_json::to_value(&dto).ok(),
     );
@@ -261,8 +271,8 @@ fn download_resource_inner(state: &AdminState, raw_path: &str) -> ApiResult<Resp
     }
     let canon_root = std::fs::canonicalize(&root)
         .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
-    let canon_target = std::fs::canonicalize(&target)
-        .map_err(|_| ApiError::not_found("resource", raw_path))?;
+    let canon_target =
+        std::fs::canonicalize(&target).map_err(|_| ApiError::not_found("resource", raw_path))?;
     if !canon_target.starts_with(&canon_root) {
         return Err(ApiError::forbidden("path escapes resources directory"));
     }
@@ -302,8 +312,8 @@ pub async fn delete_resource(
     }
     let canon_root = std::fs::canonicalize(&root)
         .map_err(|e| ApiError::new(gs_kernel::GsError::internal(e.to_string())))?;
-    let canon_target = std::fs::canonicalize(&target)
-        .map_err(|_| ApiError::not_found("resource", &q.path))?;
+    let canon_target =
+        std::fs::canonicalize(&target).map_err(|_| ApiError::not_found("resource", &q.path))?;
     if !canon_target.starts_with(&canon_root) {
         return Err(ApiError::forbidden("path escapes resources directory"));
     }

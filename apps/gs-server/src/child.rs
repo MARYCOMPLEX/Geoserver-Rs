@@ -351,15 +351,17 @@ impl EngineLockGuard {
         for attempt in 0..2 {
             match OpenOptions::new().write(true).create_new(true).open(&path) {
                 Ok(mut file) => {
-                    let payload = serde_json::to_string_pretty(&lock).map_err(|e| {
-                        GsError::Internal {
+                    let payload =
+                        serde_json::to_string_pretty(&lock).map_err(|e| GsError::Internal {
                             message: format!("failed serializing engine.lock: {e}"),
-                        }
-                    })?;
+                        })?;
                     file.write_all(payload.as_bytes()).map_err(|e| {
                         let _ = fs::remove_file(&path);
                         GsError::Config {
-                            message: format!("failed writing engine.lock '{}': {e}", path.display()),
+                            message: format!(
+                                "failed writing engine.lock '{}': {e}",
+                                path.display()
+                            ),
                         }
                     })?;
                     let _ = file.sync_all();
@@ -431,10 +433,7 @@ impl EngineLockGuard {
         // Atomic write via sibling temp file + rename where possible
         let tmp_path = self.path.with_extension("lock.tmp");
         fs::write(&tmp_path, payload.as_bytes()).map_err(|e| GsError::Config {
-            message: format!(
-                "failed writing temp lockfile '{}': {e}",
-                tmp_path.display()
-            ),
+            message: format!("failed writing temp lockfile '{}': {e}", tmp_path.display()),
         })?;
         if fs::rename(&tmp_path, &self.path).is_err() {
             // Fallback overwrite on platforms where rename over existing file can fail

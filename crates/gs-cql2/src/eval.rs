@@ -391,10 +391,16 @@ fn eval_arithmetic_values(op: BinaryOp, left: &Literal, right: &Literal) -> GsRe
         }
         _ => {
             let a = left.as_f64().ok_or_else(|| GsError::Filter {
-                message: format!("arithmetic '{}' requires numeric left operand, got {left:?}", op.as_symbol()),
+                message: format!(
+                    "arithmetic '{}' requires numeric left operand, got {left:?}",
+                    op.as_symbol()
+                ),
             })?;
             let b = right.as_f64().ok_or_else(|| GsError::Filter {
-                message: format!("arithmetic '{}' requires numeric right operand, got {right:?}", op.as_symbol()),
+                message: format!(
+                    "arithmetic '{}' requires numeric right operand, got {right:?}",
+                    op.as_symbol()
+                ),
             })?;
             let res = match op {
                 BinaryOp::Add => a + b,

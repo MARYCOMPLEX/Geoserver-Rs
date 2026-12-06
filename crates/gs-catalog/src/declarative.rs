@@ -176,7 +176,11 @@ pub fn export_snapshot(
     let mut stores: Vec<StoreInfo> = snapshot
         .stores_by_id
         .values()
-        .filter(|s| filter_ws.as_ref().is_none_or(|f| f.contains(&s.workspace_id)))
+        .filter(|s| {
+            filter_ws
+                .as_ref()
+                .is_none_or(|f| f.contains(&s.workspace_id))
+        })
         .map(|s| {
             let mut cloned = (**s).clone();
             let ws_name = snapshot
@@ -194,7 +198,11 @@ pub fn export_snapshot(
             cloned
         })
         .collect();
-    stores.sort_by(|a, b| a.workspace_id.cmp(&b.workspace_id).then_with(|| a.name.cmp(&b.name)));
+    stores.sort_by(|a, b| {
+        a.workspace_id
+            .cmp(&b.workspace_id)
+            .then_with(|| a.name.cmp(&b.name))
+    });
 
     let mut styles: Vec<StyleInfo> = snapshot
         .styles_by_id
@@ -206,23 +214,43 @@ pub fn export_snapshot(
         })
         .map(|s| (**s).clone())
         .collect();
-    styles.sort_by(|a, b| a.workspace_id.cmp(&b.workspace_id).then_with(|| a.name.cmp(&b.name)));
+    styles.sort_by(|a, b| {
+        a.workspace_id
+            .cmp(&b.workspace_id)
+            .then_with(|| a.name.cmp(&b.name))
+    });
 
     let mut resources: Vec<ResourceInfo> = snapshot
         .resources_by_id
         .values()
-        .filter(|r| filter_ws.as_ref().is_none_or(|f| f.contains(&r.workspace_id)))
+        .filter(|r| {
+            filter_ws
+                .as_ref()
+                .is_none_or(|f| f.contains(&r.workspace_id))
+        })
         .map(|r| (**r).clone())
         .collect();
-    resources.sort_by(|a, b| a.workspace_id.cmp(&b.workspace_id).then_with(|| a.name.cmp(&b.name)));
+    resources.sort_by(|a, b| {
+        a.workspace_id
+            .cmp(&b.workspace_id)
+            .then_with(|| a.name.cmp(&b.name))
+    });
 
     let mut layers: Vec<LayerInfo> = snapshot
         .layers_by_id
         .values()
-        .filter(|l| filter_ws.as_ref().is_none_or(|f| f.contains(&l.workspace_id)))
+        .filter(|l| {
+            filter_ws
+                .as_ref()
+                .is_none_or(|f| f.contains(&l.workspace_id))
+        })
         .map(|l| (**l).clone())
         .collect();
-    layers.sort_by(|a, b| a.workspace_id.cmp(&b.workspace_id).then_with(|| a.name.cmp(&b.name)));
+    layers.sort_by(|a, b| {
+        a.workspace_id
+            .cmp(&b.workspace_id)
+            .then_with(|| a.name.cmp(&b.name))
+    });
 
     let mut layer_groups: Vec<LayerGroupInfo> = snapshot
         .layer_groups_by_id
@@ -234,7 +262,11 @@ pub fn export_snapshot(
         })
         .map(|g| (**g).clone())
         .collect();
-    layer_groups.sort_by(|a, b| a.workspace_id.cmp(&b.workspace_id).then_with(|| a.name.cmp(&b.name)));
+    layer_groups.sort_by(|a, b| {
+        a.workspace_id
+            .cmp(&b.workspace_id)
+            .then_with(|| a.name.cmp(&b.name))
+    });
 
     let mut service_configs: Vec<ServiceConfig> = snapshot
         .service_configs
@@ -411,17 +443,16 @@ where
 
     // 2. Stores (expand `${ENV}` placeholders in connection_params!)
     for st in &doc.stores {
-        let mapped_ws = ws_id_map.get(&st.workspace_id).copied().unwrap_or(st.workspace_id);
-        let existing_id = current
-            .stores_by_id
-            .get(&st.id)
-            .map(|s| s.id)
-            .or_else(|| {
-                current
-                    .stores_by_qname
-                    .get(&(mapped_ws, CompactString::new(&st.name)))
-                    .copied()
-            });
+        let mapped_ws = ws_id_map
+            .get(&st.workspace_id)
+            .copied()
+            .unwrap_or(st.workspace_id);
+        let existing_id = current.stores_by_id.get(&st.id).map(|s| s.id).or_else(|| {
+            current
+                .stores_by_qname
+                .get(&(mapped_ws, CompactString::new(&st.name)))
+                .copied()
+        });
         let expanded_params =
             expand_env_placeholders(&st.connection_params, &env_lookup, options.strict_env)?;
         match decide_action(existing_id.is_some(), options.conflict_mode) {
@@ -482,16 +513,12 @@ where
         let mapped_ws = sy
             .workspace_id
             .map(|wid| ws_id_map.get(&wid).copied().unwrap_or(wid));
-        let existing_id = current
-            .styles_by_id
-            .get(&sy.id)
-            .map(|s| s.id)
-            .or_else(|| {
-                current
-                    .styles_by_qname
-                    .get(&(mapped_ws, CompactString::new(&sy.name)))
-                    .copied()
-            });
+        let existing_id = current.styles_by_id.get(&sy.id).map(|s| s.id).or_else(|| {
+            current
+                .styles_by_qname
+                .get(&(mapped_ws, CompactString::new(&sy.name)))
+                .copied()
+        });
         match decide_action(existing_id.is_some(), options.conflict_mode) {
             ImportAction::Create => {
                 let mut cloned = sy.clone();
@@ -545,7 +572,10 @@ where
 
     // 4. Resources
     for r in &doc.resources {
-        let mapped_ws = ws_id_map.get(&r.workspace_id).copied().unwrap_or(r.workspace_id);
+        let mapped_ws = ws_id_map
+            .get(&r.workspace_id)
+            .copied()
+            .unwrap_or(r.workspace_id);
         let mapped_store = store_id_map.get(&r.store_id).copied().unwrap_or(r.store_id);
         let existing_id = current
             .resources_by_id
@@ -612,16 +642,23 @@ where
 
     // 5. Layers
     for l in &doc.layers {
-        let mapped_ws = ws_id_map.get(&l.workspace_id).copied().unwrap_or(l.workspace_id);
-        let mapped_res = res_id_map.get(&l.resource_id).copied().unwrap_or(l.resource_id);
-        let existing_id = current
-            .layers_by_id
-            .get(&l.id)
-            .map(|x| x.id)
-            .or_else(|| match current.published_by_qname.get(&(mapped_ws, CompactString::new(&l.name))) {
+        let mapped_ws = ws_id_map
+            .get(&l.workspace_id)
+            .copied()
+            .unwrap_or(l.workspace_id);
+        let mapped_res = res_id_map
+            .get(&l.resource_id)
+            .copied()
+            .unwrap_or(l.resource_id);
+        let existing_id = current.layers_by_id.get(&l.id).map(|x| x.id).or_else(|| {
+            match current
+                .published_by_qname
+                .get(&(mapped_ws, CompactString::new(&l.name)))
+            {
                 Some(crate::model::PublishedRef::Layer(id)) => Some(*id),
                 _ => None,
-            });
+            }
+        });
         let map_layer = |target_id: LayerId| {
             let mut cloned = l.clone();
             cloned.id = target_id;
@@ -693,11 +730,17 @@ where
             .get(&g.id)
             .map(|x| x.id)
             .or_else(|| match mapped_ws {
-                Some(ws) => match current.published_by_qname.get(&(ws, CompactString::new(&g.name))) {
+                Some(ws) => match current
+                    .published_by_qname
+                    .get(&(ws, CompactString::new(&g.name)))
+                {
                     Some(crate::model::PublishedRef::LayerGroup(id)) => Some(*id),
                     _ => None,
                 },
-                None => current.global_layer_groups_by_name.get(g.name.as_str()).copied(),
+                None => current
+                    .global_layer_groups_by_name
+                    .get(g.name.as_str())
+                    .copied(),
             });
         group_id_map.insert(g.id, existing_id.unwrap_or(g.id));
     }
@@ -997,7 +1040,9 @@ where
             let mut out = String::with_capacity(s.len());
             let mut last = 0usize;
             for cap in re.captures_iter(s) {
-                let full = cap.get(0).ok_or_else(|| GsError::internal("missing match"))?;
+                let full = cap
+                    .get(0)
+                    .ok_or_else(|| GsError::internal("missing match"))?;
                 let var = cap.get(1).map(|m| m.as_str()).unwrap_or("");
                 let default = cap.get(2).map(|m| m.as_str());
                 out.push_str(&s[last..full.start()]);
@@ -1022,7 +1067,10 @@ where
         Value::Object(map) => {
             let mut out = serde_json::Map::with_capacity(map.len());
             for (k, v) in map {
-                out.insert(k.clone(), expand_value_inner(v, env_lookup, strict_env, re)?);
+                out.insert(
+                    k.clone(),
+                    expand_value_inner(v, env_lookup, strict_env, re)?,
+                );
             }
             Ok(Value::Object(out))
         }
@@ -1038,8 +1086,7 @@ where
 }
 
 fn sort_declarative_groups(groups: &[LayerGroupInfo]) -> Vec<&LayerGroupInfo> {
-    let by_id: BTreeMap<LayerGroupId, &LayerGroupInfo> =
-        groups.iter().map(|g| (g.id, g)).collect();
+    let by_id: BTreeMap<LayerGroupId, &LayerGroupInfo> = groups.iter().map(|g| (g.id, g)).collect();
     let mut visited = BTreeSet::new();
     let mut ordered = Vec::with_capacity(groups.len());
 

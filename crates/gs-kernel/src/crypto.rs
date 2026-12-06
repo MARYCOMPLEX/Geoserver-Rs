@@ -134,9 +134,10 @@ impl MasterKey {
                 Self::parse_encoded("env", &val)
             }
             MasterKeySource::File(path) => Self::load_from_file(path),
-            MasterKeySource::Passphrase(pass) => {
-                Ok(Self::derive_from_passphrase("passphrase", pass.expose_secret()))
-            }
+            MasterKeySource::Passphrase(pass) => Ok(Self::derive_from_passphrase(
+                "passphrase",
+                pass.expose_secret(),
+            )),
             MasterKeySource::EphemeralRandom => Ok(Self::generate("ephemeral")),
         }
     }
@@ -332,7 +333,9 @@ mod tests {
     #[test]
     fn master_key_encrypt_decrypt_and_tamper_detection() {
         let key = MasterKey::generate("k1");
-        let ct = key.encrypt_str("postgres://user:pass@localhost/gis").unwrap();
+        let ct = key
+            .encrypt_str("postgres://user:pass@localhost/gis")
+            .unwrap();
         assert!(MasterKey::is_encrypted(&ct));
         assert!(!ct.contains("pass"));
 

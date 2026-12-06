@@ -13,9 +13,7 @@ use crate::security::{
     request_context_and_cancellation_middleware, security_headers_middleware,
     SecurityMiddlewareState,
 };
-use crate::wiring::{
-    ogc_principal_extraction_middleware, wire_integrated_runtime, OgcAuthState,
-};
+use crate::wiring::{ogc_principal_extraction_middleware, wire_integrated_runtime, OgcAuthState};
 use axum::extract::State;
 use axum::http::{header, HeaderValue, Method, StatusCode};
 use axum::middleware;
@@ -273,21 +271,103 @@ impl AppState {
 pub fn register_workspace_modules(registry: &ModuleRegistry, safe_mode: bool) {
     let ver = env!("CARGO_PKG_VERSION").to_owned();
     let core_modules: &[(&str, &str, ModuleCategory, &[&str])] = &[
-        ("gs-kernel", "GeoServer-RS Micro-Kernel", ModuleCategory::Core, &["RFC 7807", "RFC 9562", "ISO 8601"]),
-        ("gs-geo", "Geometry & Spatial Operators", ModuleCategory::Core, &["ISO 19125-1", "RFC 7946"]),
-        ("gs-crs", "Coordinate Reference System Registry", ModuleCategory::Core, &["ISO 19111", "EPSG"]),
-        ("gs-cql2", "CQL / ECQL / CQL2 / FES Filter Engine", ModuleCategory::Core, &["OGC API Features Part 3", "FES 2.0"]),
-        ("gs-catalog", "Lock-Free RCU Catalog Engine", ModuleCategory::Core, &["ArcSwap", "imbl"]),
-        ("gs-security", "Authentication & Streaming Spatial ACL", ModuleCategory::Security, &["JWT", "Argon2id", "OIDC"]),
-        ("gs-store-api", "Data Store Trait Contracts", ModuleCategory::Store, &["OGC SFA"]),
-        ("gs-style", "Unified StyleIR (SLD / MapLibre)", ModuleCategory::Style, &["OGC SLD 1.0", "OGC SE 1.1", "MapLibre Style v8"]),
-        ("gs-render", "CPU Cartographic Renderer & Encoders", ModuleCategory::Render, &["tiny-skia", "MVT 2.1"]),
-        ("gs-tilecache", "Built-in Metatile & Singleflight Cache", ModuleCategory::Cache, &["OGC 2D TileMatrixSet"]),
-        ("gs-ows", "Classic OGC Web Services (WMS/WFS/WCS/WMTS)", ModuleCategory::Protocol, &["WMS 1.1.1/1.3.0", "WFS 1.1/2.0", "WMTS 1.0", "WCS 2.0.1"]),
-        ("gs-ogcapi", "Modern OGC API Suite", ModuleCategory::Protocol, &["Features", "Tiles", "Maps", "Styles", "Coverages", "Processes"]),
-        ("gs-admin-api", "Control Plane REST API (/api/v1)", ModuleCategory::Protocol, &["OpenAPI 3.1"]),
-        ("gs-migrator", "Legacy GeoServer data_dir Importer", ModuleCategory::Extension, &["MIG-01"]),
-        ("gs-server", "Unified Headless Server & Desktop Sidecar", ModuleCategory::Core, &["HTTP/1.1", "HTTP/2", "rustls"]),
+        (
+            "gs-kernel",
+            "GeoServer-RS Micro-Kernel",
+            ModuleCategory::Core,
+            &["RFC 7807", "RFC 9562", "ISO 8601"],
+        ),
+        (
+            "gs-geo",
+            "Geometry & Spatial Operators",
+            ModuleCategory::Core,
+            &["ISO 19125-1", "RFC 7946"],
+        ),
+        (
+            "gs-crs",
+            "Coordinate Reference System Registry",
+            ModuleCategory::Core,
+            &["ISO 19111", "EPSG"],
+        ),
+        (
+            "gs-cql2",
+            "CQL / ECQL / CQL2 / FES Filter Engine",
+            ModuleCategory::Core,
+            &["OGC API Features Part 3", "FES 2.0"],
+        ),
+        (
+            "gs-catalog",
+            "Lock-Free RCU Catalog Engine",
+            ModuleCategory::Core,
+            &["ArcSwap", "imbl"],
+        ),
+        (
+            "gs-security",
+            "Authentication & Streaming Spatial ACL",
+            ModuleCategory::Security,
+            &["JWT", "Argon2id", "OIDC"],
+        ),
+        (
+            "gs-store-api",
+            "Data Store Trait Contracts",
+            ModuleCategory::Store,
+            &["OGC SFA"],
+        ),
+        (
+            "gs-style",
+            "Unified StyleIR (SLD / MapLibre)",
+            ModuleCategory::Style,
+            &["OGC SLD 1.0", "OGC SE 1.1", "MapLibre Style v8"],
+        ),
+        (
+            "gs-render",
+            "CPU Cartographic Renderer & Encoders",
+            ModuleCategory::Render,
+            &["tiny-skia", "MVT 2.1"],
+        ),
+        (
+            "gs-tilecache",
+            "Built-in Metatile & Singleflight Cache",
+            ModuleCategory::Cache,
+            &["OGC 2D TileMatrixSet"],
+        ),
+        (
+            "gs-ows",
+            "Classic OGC Web Services (WMS/WFS/WCS/WMTS)",
+            ModuleCategory::Protocol,
+            &["WMS 1.1.1/1.3.0", "WFS 1.1/2.0", "WMTS 1.0", "WCS 2.0.1"],
+        ),
+        (
+            "gs-ogcapi",
+            "Modern OGC API Suite",
+            ModuleCategory::Protocol,
+            &[
+                "Features",
+                "Tiles",
+                "Maps",
+                "Styles",
+                "Coverages",
+                "Processes",
+            ],
+        ),
+        (
+            "gs-admin-api",
+            "Control Plane REST API (/api/v1)",
+            ModuleCategory::Protocol,
+            &["OpenAPI 3.1"],
+        ),
+        (
+            "gs-migrator",
+            "Legacy GeoServer data_dir Importer",
+            ModuleCategory::Extension,
+            &["MIG-01"],
+        ),
+        (
+            "gs-server",
+            "Unified Headless Server & Desktop Sidecar",
+            ModuleCategory::Core,
+            &["HTTP/1.1", "HTTP/2", "rustls"],
+        ),
     ];
 
     for &(id, name, category, standards) in core_modules {
@@ -318,10 +398,7 @@ pub fn register_workspace_modules(registry: &ModuleRegistry, safe_mode: bool) {
 /// security middleware (`Host`/`Origin`/token), `DropGuard` cancellation, observability probes,
 /// offline cartographic assets, and the embedded Web UI SPA (`D-01`, `B3`, `B7`, `OFF-01`).
 pub fn build_app_router(state: Arc<AppState>) -> Router {
-    let trusted_proxies = state
-        .config
-        .parsed_trusted_proxies()
-        .unwrap_or_default();
+    let trusted_proxies = state.config.parsed_trusted_proxies().unwrap_or_default();
     let sec_state = Arc::new(SecurityMiddlewareState::new(
         Arc::clone(&state.config),
         trusted_proxies,
@@ -495,19 +572,34 @@ async fn metrics_handler(State(state): State<Arc<AppState>>) -> Response {
     let tile_stats = state.tile_cache.stats();
 
     let mut out = String::with_capacity(1536);
-    let _ = writeln!(out, "# HELP geoserver_rs_uptime_seconds Server uptime in seconds.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_uptime_seconds Server uptime in seconds."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_uptime_seconds counter");
     let _ = writeln!(out, "geoserver_rs_uptime_seconds {uptime}");
-    let _ = writeln!(out, "# HELP geoserver_rs_active_requests In-flight HTTP requests.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_active_requests In-flight HTTP requests."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_active_requests gauge");
     let _ = writeln!(out, "geoserver_rs_active_requests {in_flight}");
-    let _ = writeln!(out, "# HELP geoserver_rs_admin_requests_total Admin API requests handled.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_admin_requests_total Admin API requests handled."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_admin_requests_total counter");
     let _ = writeln!(out, "geoserver_rs_admin_requests_total {admin_reqs}");
-    let _ = writeln!(out, "# HELP geoserver_rs_catalog_revision Monotonic catalog revision.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_catalog_revision Monotonic catalog revision."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_catalog_revision gauge");
     let _ = writeln!(out, "geoserver_rs_catalog_revision {}", snap.revision);
-    let _ = writeln!(out, "# HELP geoserver_rs_catalog_entities Catalog entity counts.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_catalog_entities Catalog entity counts."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_catalog_entities gauge");
     let _ = writeln!(
         out,
@@ -529,7 +621,10 @@ async fn metrics_handler(State(state): State<Arc<AppState>>) -> Response {
         "geoserver_rs_catalog_entities{{entity=\"styles\"}} {}",
         snap.styles_by_id.len()
     );
-    let _ = writeln!(out, "# HELP geoserver_rs_tilecache_hits_total Tile cache L1/L2 hits.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_tilecache_hits_total Tile cache L1/L2 hits."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_tilecache_hits_total counter");
     let _ = writeln!(
         out,
@@ -541,9 +636,16 @@ async fn metrics_handler(State(state): State<Arc<AppState>>) -> Response {
         "geoserver_rs_tilecache_hits_total{{tier=\"l2\"}} {}",
         tile_stats.l2_hits
     );
-    let _ = writeln!(out, "# HELP geoserver_rs_tilecache_misses_total Tile cache misses.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_tilecache_misses_total Tile cache misses."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_tilecache_misses_total counter");
-    let _ = writeln!(out, "geoserver_rs_tilecache_misses_total {}", tile_stats.misses);
+    let _ = writeln!(
+        out,
+        "geoserver_rs_tilecache_misses_total {}",
+        tile_stats.misses
+    );
 
     if let Some(ref handle) = state.prometheus {
         let prom_body = handle.render();

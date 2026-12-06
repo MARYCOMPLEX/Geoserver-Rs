@@ -318,12 +318,17 @@ mod tests {
     #[tokio::test]
     async fn background_task_completes_with_progress_and_logs() {
         let reg = BackgroundTaskRegistry::new(CancellationToken::new());
-        let id = reg.spawn(TaskKind::TileSeed, "Seed z0..z4", "admin", |rep| async move {
-            rep.log("INFO", "starting tile seed");
-            rep.set_progress(0.5, Some("halfway".to_owned()));
-            rep.check_cancelled()?;
-            Ok(serde_json::json!({ "tiles": 85 }))
-        });
+        let id = reg.spawn(
+            TaskKind::TileSeed,
+            "Seed z0..z4",
+            "admin",
+            |rep| async move {
+                rep.log("INFO", "starting tile seed");
+                rep.set_progress(0.5, Some("halfway".to_owned()));
+                rep.check_cancelled()?;
+                Ok(serde_json::json!({ "tiles": 85 }))
+            },
+        );
 
         // Wait briefly for task completion
         for _ in 0..50 {

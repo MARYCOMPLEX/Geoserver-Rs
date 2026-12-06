@@ -228,7 +228,10 @@ impl ProjTransform {
     ///
     /// GeoServer-RS never silently drops or ignores vertical heights on 3D transformation requests.
     pub fn transform_coord_3d(&self, _x: f64, _y: f64, _z: f64) -> GsResult<(f64, f64, f64)> {
-        Err(reject_3d_transform(&self.source_def.crs, &self.target_def.crs))
+        Err(reject_3d_transform(
+            &self.source_def.crs,
+            &self.target_def.crs,
+        ))
     }
 
     /// Densified bounding box transformation that returns 1 or 2 boxes when the result
@@ -242,8 +245,10 @@ impl ProjTransform {
         }
 
         let effective_src = self.clamp_source_bbox_for_target_singularity(bbox);
-        let perimeter = self.sample_and_transform_perimeter(effective_src, DEFAULT_BBOX_EDGE_SAMPLES);
-        let interior = self.sample_and_transform_interior(effective_src, DEFAULT_BBOX_INTERIOR_GRID);
+        let perimeter =
+            self.sample_and_transform_perimeter(effective_src, DEFAULT_BBOX_EDGE_SAMPLES);
+        let interior =
+            self.sample_and_transform_interior(effective_src, DEFAULT_BBOX_INTERIOR_GRID);
 
         let all_pts: Vec<(f64, f64)> = perimeter
             .iter()
@@ -351,9 +356,7 @@ impl ProjTransform {
         }
 
         let out = BBox2D::new(min_x, min_y, max_x, max_y).ok_or_else(|| GsError::Crs {
-            message: format!(
-                "transformed bbox is invalid ({min_x}, {min_y}, {max_x}, {max_y})"
-            ),
+            message: format!("transformed bbox is invalid ({min_x}, {min_y}, {max_x}, {max_y})"),
             code: Some(self.target_def.crs.as_auth_code()),
         })?;
         Ok(vec![out])
@@ -381,7 +384,11 @@ impl ProjTransform {
         bbox
     }
 
-    fn sample_and_transform_perimeter(&self, bbox: BBox2D, segments: usize) -> Vec<Option<(f64, f64)>> {
+    fn sample_and_transform_perimeter(
+        &self,
+        bbox: BBox2D,
+        segments: usize,
+    ) -> Vec<Option<(f64, f64)>> {
         let mut out = Vec::with_capacity(segments * 4);
         let seg_f = segments as f64;
         // Bottom edge: (min_x -> max_x, min_y)
@@ -534,27 +541,18 @@ where
             Geometry::MultiPoint(MultiPoint::new(pts?))
         }
         Geometry::MultiLineString(mls) => {
-            let lines: GsResult<Vec<LineString<f64>>> = mls
-                .0
-                .iter()
-                .map(|ls| transform_linestring(ls, f))
-                .collect();
+            let lines: GsResult<Vec<LineString<f64>>> =
+                mls.0.iter().map(|ls| transform_linestring(ls, f)).collect();
             Geometry::MultiLineString(MultiLineString::new(lines?))
         }
         Geometry::MultiPolygon(mpoly) => {
-            let polys: GsResult<Vec<Polygon<f64>>> = mpoly
-                .0
-                .iter()
-                .map(|p| transform_polygon(p, f))
-                .collect();
+            let polys: GsResult<Vec<Polygon<f64>>> =
+                mpoly.0.iter().map(|p| transform_polygon(p, f)).collect();
             Geometry::MultiPolygon(MultiPolygon::new(polys?))
         }
         Geometry::GeometryCollection(gc) => {
-            let geoms: GsResult<Vec<Geometry<f64>>> = gc
-                .0
-                .iter()
-                .map(|g| transform_geometry_with(g, f))
-                .collect();
+            let geoms: GsResult<Vec<Geometry<f64>>> =
+                gc.0.iter().map(|g| transform_geometry_with(g, f)).collect();
             Geometry::GeometryCollection(GeometryCollection::new_from(geoms?))
         }
         Geometry::Rect(r) => {
@@ -565,9 +563,14 @@ where
             let c1 = f(Coord { x: max.x, y: min.y })?;
             let c2 = f(Coord { x: max.x, y: max.y })?;
             let c3 = f(Coord { x: min.x, y: max.y })?;
-            Geometry::Polygon(Polygon::new(LineString::new(vec![c0, c1, c2, c3, c0]), vec![]))
+            Geometry::Polygon(Polygon::new(
+                LineString::new(vec![c0, c1, c2, c3, c0]),
+                vec![],
+            ))
         }
-        Geometry::Triangle(t) => Geometry::Triangle(Triangle::new(f(t.v1())?, f(t.v2())?, f(t.v3())?)),
+        Geometry::Triangle(t) => {
+            Geometry::Triangle(Triangle::new(f(t.v1())?, f(t.v2())?, f(t.v3())?))
+        }
     })
 }
 

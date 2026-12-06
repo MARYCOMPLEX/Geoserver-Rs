@@ -291,7 +291,8 @@ pub fn parse_security_dir(
         sec_dir.join("geofence").join("rules.xml"),
     ] {
         if candidate.is_file() {
-            let gf_rules = parse_geofence_rules_xml(data_dir, &candidate, out.catalog_mode, findings);
+            let gf_rules =
+                parse_geofence_rules_xml(data_dir, &candidate, out.catalog_mode, findings);
             out.acl_rules.extend(gf_rules);
         }
     }

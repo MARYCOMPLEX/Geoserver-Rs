@@ -547,7 +547,11 @@ fn build_full_synthetic_data_dir(master_pw: &SecretString) -> TempDir {
   </groupList>
 </roleRegistry>"#,
     );
-    write_fixture(root, "security/geoserver.jceks", "SYNTHETIC-JCEKS-PLACEHOLDER");
+    write_fixture(
+        root,
+        "security/geoserver.jceks",
+        "SYNTHETIC-JCEKS-PLACEHOLDER",
+    );
 
     // --- 6. GWC config (MIG-08) ---
     write_fixture(
@@ -737,7 +741,10 @@ async fn full_synthetic_dry_run_migration_and_report_accuracy() {
 
     // Verify Workspace, Stores, Path Remapping, Secret Re-encryption (MIG-02, MIG-04, MIG-12).
     assert!(bundle.workspaces[0].is_default);
-    assert_eq!(bundle.workspaces[0].namespace_uri, "https://example.test/ns/city");
+    assert_eq!(
+        bundle.workspaces[0].namespace_uri,
+        "https://example.test/ns/city"
+    );
 
     let pg_store = bundle
         .stores
@@ -785,9 +792,9 @@ async fn full_synthetic_dry_run_migration_and_report_accuracy() {
     assert_eq!(sql_view.geometry_column.as_deref(), Some("geom"));
     assert_eq!(sql_view.geometry_srid, Some(4326));
     assert_eq!(sql_view.params.len(), 2);
-    assert!(report
-        .warnings()
-        .any(|f| f.message.contains("SQL View parameter 'cls' has no regexpValidator")));
+    assert!(report.warnings().any(|f| f
+        .message
+        .contains("SQL View parameter 'cls' has no regexpValidator")));
 
     // Verify ImageMosaic (MIG-09).
     assert_eq!(bundle.mosaics.len(), 1);
@@ -839,7 +846,13 @@ async fn full_synthetic_dry_run_migration_and_report_accuracy() {
     assert_eq!(lg.name, "city_basemap");
     assert_eq!(lg.mode, LayerGroupMode::Named);
     assert_eq!(lg.items.len(), 2);
-    assert!(matches!(lg.items[1], LayerGroupTarget::Layer { override_style_id: Some(_), .. }));
+    assert!(matches!(
+        lg.items[1],
+        LayerGroupTarget::Layer {
+            override_style_id: Some(_),
+            ..
+        }
+    ));
 
     // Verify Security: ACL rules + CatalogMode + legacy password hash prefixes tagged for re-hash (MIG-05, MIG-06, R7).
     assert_eq!(bundle.security.catalog_mode, CatalogMode::Challenge);
@@ -948,7 +961,9 @@ async fn missing_master_password_emits_warning_and_redacts_secret() {
 
     let migrator = DataDirMigrator::new();
     let options = MigrationOptions::new(fixture.path()).with_dry_run(true);
-    let bundle = migrator.plan(&options).expect("plan succeeds without panic");
+    let bundle = migrator
+        .plan(&options)
+        .expect("plan succeeds without panic");
 
     assert_eq!(bundle.report.encrypted_secrets_decrypted, 0);
     assert_eq!(bundle.report.encrypted_secrets_locked, 1);
@@ -1029,11 +1044,7 @@ impl CatalogRepository for RecordingRepo {
             .push(format!("group:{}", group.name));
         Ok(1)
     }
-    async fn delete_layer_group(
-        &self,
-        _ctx: &RequestContext,
-        _id: LayerGroupId,
-    ) -> GsResult<u64> {
+    async fn delete_layer_group(&self, _ctx: &RequestContext, _id: LayerGroupId) -> GsResult<u64> {
         Ok(1)
     }
     async fn upsert_style(&self, _ctx: &RequestContext, style: &StyleInfo) -> GsResult<u64> {
@@ -1104,7 +1115,9 @@ fn xxe_doctype_and_path_traversal_are_safely_rejected_without_panic() {
 
     let migrator = DataDirMigrator::new();
     let opts = MigrationOptions::new(dir.path());
-    let bundle = migrator.plan(&opts).expect("plan handles malformed files gracefully");
+    let bundle = migrator
+        .plan(&opts)
+        .expect("plan handles malformed files gracefully");
 
     assert!(bundle.global_settings.is_none());
     assert_eq!(bundle.styles.len(), 0);
@@ -1136,7 +1149,9 @@ fn path_remapper_longest_prefix_and_file_uri_semantics() {
         Some("/fast_ssd/rasters/dem.tif")
     );
     assert_eq!(
-        remapper.remap("file:///var/gis/vectors/roads.shp").as_deref(),
+        remapper
+            .remap("file:///var/gis/vectors/roads.shp")
+            .as_deref(),
         Some("file:///data/base/vectors/roads.shp")
     );
     // Boundary check: `/var/gis_other` must NOT match `/var/gis`.
@@ -1145,7 +1160,8 @@ fn path_remapper_longest_prefix_and_file_uri_semantics() {
 
 #[test]
 fn java_properties_escapes_and_continuations() {
-    let raw = "# comment\n! alt comment\nkey\\=one = alpha\\\n   beta\nws.layer.r: ROLE_A, ROLE_B\n";
+    let raw =
+        "# comment\n! alt comment\nkey\\=one = alpha\\\n   beta\nws.layer.r: ROLE_A, ROLE_B\n";
     let parsed = parse_java_properties(raw);
     assert_eq!(
         parsed,
@@ -1166,7 +1182,11 @@ fn freemarker_converter_renders_with_minijinja_and_flags_unsupported() {
 </#list>
 </ul>"#;
     let conv = convert_ftl_to_minijinja("content.ftl", ftl);
-    assert!(conv.minijinja_syntax_valid, "err={:?}", conv.minijinja_error);
+    assert!(
+        conv.minijinja_syntax_valid,
+        "err={:?}",
+        conv.minijinja_error
+    );
     assert!(conv.untranslatable_directives.is_empty());
 
     // Actually execute the converted template in MiniJinja to verify runtime correctness!
@@ -1367,8 +1387,8 @@ fn geofence_rules_cascading_stores_and_nested_layer_groups() {
     );
 
     let migrator = DataDirMigrator::new();
-    let opts = MigrationOptions::new(dir.path())
-        .with_legacy_master_password("supplied-but-legacy-jceks");
+    let opts =
+        MigrationOptions::new(dir.path()).with_legacy_master_password("supplied-but-legacy-jceks");
     let bundle = migrator.plan(&opts).expect("plan ok");
 
     // Cascading WMS store parsed & legacy Java JCEKS crypt1 blob gracefully reported (non-panicking).
@@ -1399,4 +1419,3 @@ fn geofence_rules_cascading_stores_and_nested_layer_groups() {
     assert_eq!(gf.cql2_filter.as_deref(), Some("region = 'NORTH'"));
     assert_eq!(gf.allowed_attributes, Some(vec!["id".to_owned()]));
 }
-

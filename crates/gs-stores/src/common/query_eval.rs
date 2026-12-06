@@ -102,7 +102,10 @@ pub fn eval_expr(expr: &Expr, feature: &Feature) -> GsResult<Literal> {
             let v = eval_expr(expr, feature)?;
             let lo = eval_expr(low, feature)?;
             let hi = eval_expr(high, feature)?;
-            if matches!(v, Literal::Null) || matches!(lo, Literal::Null) || matches!(hi, Literal::Null) {
+            if matches!(v, Literal::Null)
+                || matches!(lo, Literal::Null)
+                || matches!(hi, Literal::Null)
+            {
                 return Ok(Literal::Bool(false));
             }
             let ge_lo = compare_literals(&v, &lo).is_some_and(|o| o != Ordering::Less);
@@ -169,7 +172,12 @@ fn eval_binary(op: BinaryOp, left: &Expr, right: &Expr, feature: &Feature) -> Gs
                 _ => Ok(Literal::Null),
             }
         }
-        BinaryOp::Eq | BinaryOp::Neq | BinaryOp::Lt | BinaryOp::Lte | BinaryOp::Gt | BinaryOp::Gte => {
+        BinaryOp::Eq
+        | BinaryOp::Neq
+        | BinaryOp::Lt
+        | BinaryOp::Lte
+        | BinaryOp::Gt
+        | BinaryOp::Gte => {
             let l = eval_expr(left, feature)?;
             let r = eval_expr(right, feature)?;
             if matches!(l, Literal::Null) || matches!(r, Literal::Null) {
@@ -291,7 +299,12 @@ fn geometry_euclidean_distance(a: &Geometry<f64>, b: &Geometry<f64>) -> f64 {
     }
 }
 
-fn eval_temporal(op: TemporalOp, left: &Expr, right: &Expr, feature: &Feature) -> GsResult<Literal> {
+fn eval_temporal(
+    op: TemporalOp,
+    left: &Expr,
+    right: &Expr,
+    feature: &Feature,
+) -> GsResult<Literal> {
     let l = eval_expr(left, feature)?;
     let r = eval_expr(right, feature)?;
     let (Some(t1), Some(t2)) = (literal_as_datetime(&l), literal_as_datetime(&r)) else {
@@ -300,9 +313,10 @@ fn eval_temporal(op: TemporalOp, left: &Expr, right: &Expr, feature: &Feature) -
     let res = match op {
         TemporalOp::TBefore => t1 < t2,
         TemporalOp::TAfter => t1 > t2,
-        TemporalOp::TEquals | TemporalOp::TIntersects | TemporalOp::TDuring | TemporalOp::TContains => {
-            t1 == t2
-        }
+        TemporalOp::TEquals
+        | TemporalOp::TIntersects
+        | TemporalOp::TDuring
+        | TemporalOp::TContains => t1 == t2,
         TemporalOp::TDisjoint => t1 != t2,
         TemporalOp::TMeets | TemporalOp::TBegins | TemporalOp::TEnds => t1 <= t2,
         TemporalOp::TMetBy | TemporalOp::TBegunBy | TemporalOp::TEndedBy => t1 >= t2,
@@ -312,20 +326,25 @@ fn eval_temporal(op: TemporalOp, left: &Expr, right: &Expr, feature: &Feature) -
 }
 
 fn eval_array(op: ArrayOp, left: &Expr, right: &Expr, feature: &Feature) -> GsResult<Literal> {
-    let (Literal::Array(a), Literal::Array(b)) = (eval_expr(left, feature)?, eval_expr(right, feature)?) else {
+    let (Literal::Array(a), Literal::Array(b)) =
+        (eval_expr(left, feature)?, eval_expr(right, feature)?)
+    else {
         return Ok(Literal::Bool(false));
     };
     let contains_all = |sup: &[Literal], sub: &[Literal]| {
-        sub.iter()
-            .all(|item| sup.iter().any(|x| compare_literals(x, item) == Some(Ordering::Equal)))
+        sub.iter().all(|item| {
+            sup.iter()
+                .any(|x| compare_literals(x, item) == Some(Ordering::Equal))
+        })
     };
     let res = match op {
         ArrayOp::AEquals => a.len() == b.len() && contains_all(&a, &b) && contains_all(&b, &a),
         ArrayOp::AContains => contains_all(&a, &b),
         ArrayOp::AContainedBy => contains_all(&b, &a),
-        ArrayOp::AOverlaps => a
-            .iter()
-            .any(|item| b.iter().any(|x| compare_literals(x, item) == Some(Ordering::Equal))),
+        ArrayOp::AOverlaps => a.iter().any(|item| {
+            b.iter()
+                .any(|x| compare_literals(x, item) == Some(Ordering::Equal))
+        }),
     };
     Ok(Literal::Bool(res))
 }
@@ -433,12 +452,12 @@ fn compare_literals(a: &Literal, b: &Literal) -> Option<Ordering> {
         (Literal::String(x), Literal::String(y)) => Some(x.cmp(y)),
         (Literal::Date(x), Literal::Date(y)) => Some(x.cmp(y)),
         (Literal::Timestamp(x), Literal::Timestamp(y)) => Some(x.cmp(y)),
-        (Literal::Timestamp(x), Literal::String(y)) => {
-            DateTime::parse_from_rfc3339(y).ok().map(|dt| x.cmp(&dt.with_timezone(&Utc)))
-        }
-        (Literal::String(x), Literal::Timestamp(y)) => {
-            DateTime::parse_from_rfc3339(x).ok().map(|dt| dt.with_timezone(&Utc).cmp(y))
-        }
+        (Literal::Timestamp(x), Literal::String(y)) => DateTime::parse_from_rfc3339(y)
+            .ok()
+            .map(|dt| x.cmp(&dt.with_timezone(&Utc))),
+        (Literal::String(x), Literal::Timestamp(y)) => DateTime::parse_from_rfc3339(x)
+            .ok()
+            .map(|dt| dt.with_timezone(&Utc).cmp(y)),
         _ => None,
     }
 }
@@ -647,7 +666,11 @@ impl<'a> SqlCompiler<'a> {
         match expr {
             Expr::Literal(lit) => match lit {
                 Literal::Null => Ok(Some("NULL".to_owned())),
-                Literal::Bool(b) => Ok(Some(if *b { "TRUE".to_owned() } else { "FALSE".to_owned() })),
+                Literal::Bool(b) => Ok(Some(if *b {
+                    "TRUE".to_owned()
+                } else {
+                    "FALSE".to_owned()
+                })),
                 Literal::Int(_)
                 | Literal::Float(_)
                 | Literal::String(_)
@@ -998,9 +1021,9 @@ fn matches_dimension_value(prop: Option<&PropertyValue>, dim: &DimensionValue) -
             let le = end.is_none_or(|e| dt <= e);
             ge && le
         }
-        DimensionValue::Number(target) => prop
-            .as_f64()
-            .is_some_and(|v| (v - *target).abs() <= 1e-9),
+        DimensionValue::Number(target) => {
+            prop.as_f64().is_some_and(|v| (v - *target).abs() <= 1e-9)
+        }
         DimensionValue::NumberRange { min, max } => {
             let Some(v) = prop.as_f64() else {
                 return false;
@@ -1058,13 +1081,13 @@ pub fn simplify_geometry(geom: Geometry<f64>, tolerance: f64) -> Geometry<f64> {
         Geometry::Polygon(p) => Geometry::Polygon(p.simplify(tolerance)),
         Geometry::MultiLineString(mls) => Geometry::MultiLineString(mls.simplify(tolerance)),
         Geometry::MultiPolygon(mp) => Geometry::MultiPolygon(mp.simplify(tolerance)),
-        Geometry::GeometryCollection(gc) => Geometry::GeometryCollection(
-            geo_types::GeometryCollection::new_from(
+        Geometry::GeometryCollection(gc) => {
+            Geometry::GeometryCollection(geo_types::GeometryCollection::new_from(
                 gc.0.into_iter()
                     .map(|g| simplify_geometry(g, tolerance))
                     .collect(),
-            ),
-        ),
+            ))
+        }
         other => other,
     }
 }

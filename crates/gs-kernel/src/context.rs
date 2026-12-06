@@ -348,8 +348,8 @@ mod tests {
     fn parent_cancellation_propagates_to_child_context() {
         let shutdown = CancellationToken::new();
         let pair = RequestCancelPair::child_of(&shutdown);
-        let ctx = RequestContext::system(RuntimeMode::DesktopLocal)
-            .with_cancel_token(pair.token.clone());
+        let ctx =
+            RequestContext::system(RuntimeMode::DesktopLocal).with_cancel_token(pair.token.clone());
         assert!(!ctx.is_cancelled());
 
         shutdown.cancel();

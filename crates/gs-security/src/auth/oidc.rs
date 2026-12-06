@@ -162,7 +162,10 @@ impl OidcPkceFlow {
             return false;
         }
         let actual = compute_pkce_s256(code_verifier);
-        actual.as_bytes().ct_eq(expected_challenge.as_bytes()).into()
+        actual
+            .as_bytes()
+            .ct_eq(expected_challenge.as_bytes())
+            .into()
     }
 
     /// Constant-time check of the OAuth2 callback `state` parameter against the expected session state.
@@ -262,15 +265,20 @@ impl JwksCache {
             message: format!("invalid JWKS JSON document: {e}"),
         })?;
         let arc = Arc::new(jwks);
-        self.cache.insert(self.jwks_uri.clone(), Arc::clone(&arc)).await;
+        self.cache
+            .insert(self.jwks_uri.clone(), Arc::clone(&arc))
+            .await;
         Ok(arc)
     }
 
     /// Locate a [`Jwk`] matching `kid` (or single unambiguous key when `kid` is absent) and convert to [`DecodingKey`].
     pub async fn decoding_key_for(&self, kid: Option<&str>) -> GsResult<DecodingKey> {
-        let jwks = self.get_cached().await.ok_or_else(|| GsError::Unauthorized {
-            message: "OIDC JWKS key set is not loaded".to_owned(),
-        })?;
+        let jwks = self
+            .get_cached()
+            .await
+            .ok_or_else(|| GsError::Unauthorized {
+                message: "OIDC JWKS key set is not loaded".to_owned(),
+            })?;
         let jwk = select_jwk(&jwks, kid)?;
         DecodingKey::from_jwk(jwk).map_err(|e| GsError::Unauthorized {
             message: format!("failed to construct decoding key from JWK: {e}"),
@@ -413,7 +421,10 @@ impl OidcBearerAuthProvider {
         if let Some(sub) = extract_string_claim(&claims, "sub") {
             attributes.insert("oidc_sub".to_owned(), Value::String(sub));
         }
-        attributes.insert("oidc_iss".to_owned(), Value::String(self.config.issuer.clone()));
+        attributes.insert(
+            "oidc_iss".to_owned(),
+            Value::String(self.config.issuer.clone()),
+        );
 
         Ok(SecurityPrincipal {
             user_id: None,

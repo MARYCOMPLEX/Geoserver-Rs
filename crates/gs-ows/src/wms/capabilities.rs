@@ -71,7 +71,11 @@ pub fn handle_get_capabilities(
 
     // <Service>
     let _ = writeln!(xml, "  <Service>");
-    let _ = writeln!(xml, "    <Name>{}</Name>", if is_130 { "WMS" } else { "OGC:WMS" });
+    let _ = writeln!(
+        xml,
+        "    <Name>{}</Name>",
+        if is_130 { "WMS" } else { "OGC:WMS" }
+    );
     let _ = writeln!(xml, "    <Title>{}</Title>", xml_escape(title));
     let _ = writeln!(xml, "    <Abstract>{}</Abstract>", xml_escape(abs));
     if !svc_cfg.keywords.is_empty() {
@@ -297,7 +301,13 @@ pub fn handle_get_capabilities(
         snapshot.revision,
         preferred_lang.as_deref().unwrap_or("default")
     );
-    Ok(capabilities_xml_response(headers, xml, content_type, &etag, ctx))
+    Ok(capabilities_xml_response(
+        headers,
+        xml,
+        content_type,
+        &etag,
+        ctx,
+    ))
 }
 
 fn write_wms_request_op(xml: &mut String, op_name: &str, formats: &[&str], escaped_url: &str) {
@@ -450,7 +460,11 @@ fn write_published_layer(
             );
             let _ = writeln!(xml, "{indent}  <Style>");
             let _ = writeln!(xml, "{indent}    <Name>{}</Name>", xml_escape(&style.name));
-            let _ = writeln!(xml, "{indent}    <Title>{}</Title>", xml_escape(&style.name));
+            let _ = writeln!(
+                xml,
+                "{indent}    <Title>{}</Title>",
+                xml_escape(&style.name)
+            );
             let _ = writeln!(xml, "{indent}    <LegendURL width=\"20\" height=\"20\">");
             let _ = writeln!(xml, "{indent}      <Format>image/png</Format>");
             let _ = writeln!(
@@ -495,7 +509,11 @@ fn write_layer_group(
         if is_opaque { 1 } else { 0 }
     );
     if !is_container {
-        let _ = writeln!(xml, "{indent}  <Name>{}</Name>", xml_escape(&group_pub_name));
+        let _ = writeln!(
+            xml,
+            "{indent}  <Name>{}</Name>",
+            xml_escape(&group_pub_name)
+        );
     }
     let title = group.title.as_deref().unwrap_or(&group_pub_name);
     let _ = writeln!(xml, "{indent}  <Title>{}</Title>", xml_escape(title));
@@ -503,7 +521,10 @@ fn write_layer_group(
         let _ = writeln!(xml, "{indent}  <Abstract>{}</Abstract>", xml_escape(abs));
     }
     let bounds = group.bounds.unwrap_or_else(BBox2D::world_wgs84);
-    let crs = group.bounds_crs.clone().unwrap_or_else(|| CrsRef::epsg(4326));
+    let crs = group
+        .bounds_crs
+        .clone()
+        .unwrap_or_else(|| CrsRef::epsg(4326));
     write_layer_bounds(
         xml,
         bounds,

@@ -142,7 +142,9 @@ impl PasswordPolicy {
     #[must_use]
     pub fn is_expired(&self, changed_at: DateTime<Utc>, now: DateTime<Utc>) -> bool {
         match self.max_age_days {
-            Some(days) if days > 0 => now.signed_duration_since(changed_at) > Duration::days(i64::from(days)),
+            Some(days) if days > 0 => {
+                now.signed_duration_since(changed_at) > Duration::days(i64::from(days))
+            }
             _ => false,
         }
     }
@@ -262,7 +264,8 @@ pub fn generate_bootstrap_admin_password(length: usize) -> GsResult<SecretString
     const LOWER: &[u8] = b"abcdefghijkmnopqrstuvwxyz";
     const DIGIT: &[u8] = b"23456789";
     const SYMBOL: &[u8] = b"!@#%^&*()-_=+[]{}?";
-    const ALL: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%^&*()-_=+[]{}?";
+    const ALL: &[u8] =
+        b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%^&*()-_=+[]{}?";
 
     let mut rng = OsRng;
     let mut buf = Vec::with_capacity(length);

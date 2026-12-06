@@ -184,13 +184,19 @@ pub fn handle_describe_layer(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
          <DescribeLayerResponse xmlns=\"http://www.opengis.net/sld\" version=\"1.1.0\">\n",
     );
-    for raw_name in raw_layers.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+    for raw_name in raw_layers
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         let expanded = expand_published_layer(snapshot, ctx, raw_name, None, &mut BTreeSet::new())?;
         for (layer_info, _, _) in expanded {
             let ws = snapshot
                 .workspaces_by_id
                 .get(&layer_info.workspace_id)
-                .ok_or_else(|| GsError::not_found("Workspace", layer_info.workspace_id.to_string()))?;
+                .ok_or_else(|| {
+                    GsError::not_found("Workspace", layer_info.workspace_id.to_string())
+                })?;
             enforce_layer_acl(
                 state,
                 snapshot,
@@ -289,7 +295,10 @@ pub fn handle_get_styles(
             {
                 return Ok((
                     StatusCode::OK,
-                    [(header::CONTENT_TYPE, "application/vnd.ogc.sld+xml; charset=utf-8")],
+                    [(
+                        header::CONTENT_TYPE,
+                        "application/vnd.ogc.sld+xml; charset=utf-8",
+                    )],
                     style.raw_content.clone(),
                 )
                     .into_response());
@@ -297,14 +306,22 @@ pub fn handle_get_styles(
             if let Some(ref compiler) = state.style_compiler {
                 let compiled = style.compiled_ir.clone().or_else(|| {
                     (!style.raw_content.trim().is_empty())
-                        .then(|| compiler.parse(style.format, &style.raw_content).ok().map(|(ir, _)| ir))
+                        .then(|| {
+                            compiler
+                                .parse(style.format, &style.raw_content)
+                                .ok()
+                                .map(|(ir, _)| ir)
+                        })
                         .flatten()
                 });
                 if let Some(ref ir) = compiled {
                     if let Ok((sld_xml, _)) = compiler.emit(ir, StyleFormat::Sld10) {
                         return Ok((
                             StatusCode::OK,
-                            [(header::CONTENT_TYPE, "application/vnd.ogc.sld+xml; charset=utf-8")],
+                            [(
+                                header::CONTENT_TYPE,
+                                "application/vnd.ogc.sld+xml; charset=utf-8",
+                            )],
                             sld_xml,
                         )
                             .into_response());
@@ -324,7 +341,10 @@ pub fn handle_get_styles(
     );
     Ok((
         StatusCode::OK,
-        [(header::CONTENT_TYPE, "application/vnd.ogc.sld+xml; charset=utf-8")],
+        [(
+            header::CONTENT_TYPE,
+            "application/vnd.ogc.sld+xml; charset=utf-8",
+        )],
         fallback,
     )
         .into_response())

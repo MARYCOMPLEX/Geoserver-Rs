@@ -151,9 +151,8 @@ pub fn parse_wfs_bbox(
     } else {
         (vals[0], vals[1], vals[2], vals[3])
     };
-    let bbox = BBox2D::new(min_x, min_y, max_x, max_y).ok_or_else(|| {
-        GsError::invalid_param("BBOX", format!("invalid BBOX bounds in '{raw}'"))
-    })?;
+    let bbox = BBox2D::new(min_x, min_y, max_x, max_y)
+        .ok_or_else(|| GsError::invalid_param("BBOX", format!("invalid BBOX bounds in '{raw}'")))?;
     Ok((bbox, crs))
 }
 
@@ -346,7 +345,7 @@ fn lonlat_to_web_mercator(c: Coord<f64>) -> Coord<f64> {
 
 fn web_mercator_to_lonlat(c: Coord<f64>) -> Coord<f64> {
     let lon = (c.x / WEB_MERCATOR_RADIUS).to_degrees();
-    let lat = (2.0 * (c.y / WEB_MERCATOR_RADIUS).exp().atan() - std::f64::consts::FRAC_PI_2)
-        .to_degrees();
+    let lat =
+        (2.0 * (c.y / WEB_MERCATOR_RADIUS).exp().atan() - std::f64::consts::FRAC_PI_2).to_degrees();
     Coord { x: lon, y: lat }
 }

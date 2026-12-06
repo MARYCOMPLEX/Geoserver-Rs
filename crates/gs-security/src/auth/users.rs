@@ -157,11 +157,7 @@ impl BruteForceProtector {
     }
 
     /// Record a failed login attempt, returning updated lockout status and recommended delay.
-    pub fn record_failure(
-        &self,
-        key: &str,
-        now: DateTime<Utc>,
-    ) -> (BruteForceStatus, StdDuration) {
+    pub fn record_failure(&self, key: &str, now: DateTime<Utc>) -> (BruteForceStatus, StdDuration) {
         let window = Duration::seconds(self.config.window_secs.max(1));
         let lockout = Duration::seconds(self.config.lockout_secs.max(1));
 

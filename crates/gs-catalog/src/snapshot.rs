@@ -285,9 +285,10 @@ impl CatalogSnapshot {
     fn is_published_in_isolated_workspace(&self, r: PublishedRef) -> bool {
         let ws_id = match r {
             PublishedRef::Layer(lid) => self.layers_by_id.get(&lid).map(|l| l.workspace_id),
-            PublishedRef::LayerGroup(gid) => {
-                self.layer_groups_by_id.get(&gid).and_then(|g| g.workspace_id)
-            }
+            PublishedRef::LayerGroup(gid) => self
+                .layer_groups_by_id
+                .get(&gid)
+                .and_then(|g| g.workspace_id),
         };
         ws_id
             .and_then(|id| self.workspaces_by_id.get(&id))
@@ -335,9 +336,7 @@ impl CatalogSnapshot {
                 return Some(Arc::clone(cfg));
             }
         }
-        self.service_configs
-            .get(&(None, service_type))
-            .cloned()
+        self.service_configs.get(&(None, service_type)).cloned()
     }
 
     /// Format qualified name `"workspace:layer"` for a layer if its workspace exists.
@@ -406,8 +405,10 @@ impl CatalogSnapshot {
                 &old.id,
             );
         }
-        self.stores_by_qname
-            .insert((store.workspace_id, CompactString::new(&store.name)), store.id);
+        self.stores_by_qname.insert(
+            (store.workspace_id, CompactString::new(&store.name)),
+            store.id,
+        );
         insert_ref(
             &mut self.reverse_index.stores_by_workspace,
             store.workspace_id,
@@ -551,11 +552,7 @@ impl CatalogSnapshot {
                 (ws_id, CompactString::new(&group.name)),
                 PublishedRef::LayerGroup(group.id),
             );
-            insert_ref(
-                &mut self.reverse_index.groups_by_workspace,
-                ws_id,
-                group.id,
-            );
+            insert_ref(&mut self.reverse_index.groups_by_workspace, ws_id, group.id);
         } else {
             self.global_layer_groups_by_name
                 .insert(CompactString::new(&group.name), group.id);
@@ -572,11 +569,7 @@ impl CatalogSnapshot {
                     layer_id,
                     override_style_id,
                 } => {
-                    insert_ref(
-                        &mut self.reverse_index.groups_by_layer,
-                        *layer_id,
-                        group.id,
-                    );
+                    insert_ref(&mut self.reverse_index.groups_by_layer, *layer_id, group.id);
                     if let Some(sid) = override_style_id {
                         insert_ref(&mut self.reverse_index.groups_by_style, *sid, group.id);
                     }
@@ -605,11 +598,7 @@ impl CatalogSnapshot {
         if let Some(ws_id) = old.workspace_id {
             self.published_by_qname
                 .remove(&(ws_id, CompactString::new(&old.name)));
-            remove_ref(
-                &mut self.reverse_index.groups_by_workspace,
-                &ws_id,
-                &old.id,
-            );
+            remove_ref(&mut self.reverse_index.groups_by_workspace, &ws_id, &old.id);
         } else {
             self.global_layer_groups_by_name.remove(old.name.as_str());
         }
@@ -650,8 +639,10 @@ impl CatalogSnapshot {
                 remove_ref(&mut self.reverse_index.styles_by_workspace, &ws_id, &old.id);
             }
         }
-        self.styles_by_qname
-            .insert((style.workspace_id, CompactString::new(&style.name)), style.id);
+        self.styles_by_qname.insert(
+            (style.workspace_id, CompactString::new(&style.name)),
+            style.id,
+        );
         if let Some(ws_id) = style.workspace_id {
             insert_ref(&mut self.reverse_index.styles_by_workspace, ws_id, style.id);
         }
@@ -707,7 +698,8 @@ impl CatalogSnapshot {
             .get(&id)
             .ok_or_else(|| GsError::not_found("workspace", id.to_string()))?;
 
-        let mut report = CascadeDeleteReport::new(CatalogEntityKind::Workspace, id.to_string(), &ws.name);
+        let mut report =
+            CascadeDeleteReport::new(CatalogEntityKind::Workspace, id.to_string(), &ws.name);
         report.deleted_workspaces.push(id);
 
         let stores = self.reverse_index.stores_in_workspace(id);
@@ -772,7 +764,8 @@ impl CatalogSnapshot {
             .stores_by_id
             .get(&id)
             .ok_or_else(|| GsError::not_found("store", id.to_string()))?;
-        let mut report = CascadeDeleteReport::new(CatalogEntityKind::Store, id.to_string(), &store.name);
+        let mut report =
+            CascadeDeleteReport::new(CatalogEntityKind::Store, id.to_string(), &store.name);
         report.deleted_stores.push(id);
 
         let resources = self.reverse_index.resources_in_store(id);
@@ -797,7 +790,8 @@ impl CatalogSnapshot {
             .resources_by_id
             .get(&id)
             .ok_or_else(|| GsError::not_found("resource", id.to_string()))?;
-        let mut report = CascadeDeleteReport::new(CatalogEntityKind::Resource, id.to_string(), &res.name);
+        let mut report =
+            CascadeDeleteReport::new(CatalogEntityKind::Resource, id.to_string(), &res.name);
         report.deleted_resources.push(id);
         let mut modified_groups = BTreeSet::new();
         for lid in self.reverse_index.layers_for_resource(id) {
@@ -817,7 +811,8 @@ impl CatalogSnapshot {
             .layers_by_id
             .get(&id)
             .ok_or_else(|| GsError::not_found("layer", id.to_string()))?;
-        let mut report = CascadeDeleteReport::new(CatalogEntityKind::Layer, id.to_string(), &layer.name);
+        let mut report =
+            CascadeDeleteReport::new(CatalogEntityKind::Layer, id.to_string(), &layer.name);
         report.deleted_layers.push(id);
         report
             .modified_layer_groups
@@ -848,7 +843,8 @@ impl CatalogSnapshot {
             .styles_by_id
             .get(&id)
             .ok_or_else(|| GsError::not_found("style", id.to_string()))?;
-        let mut report = CascadeDeleteReport::new(CatalogEntityKind::Style, id.to_string(), &style.name);
+        let mut report =
+            CascadeDeleteReport::new(CatalogEntityKind::Style, id.to_string(), &style.name);
         report.deleted_styles.push(id);
         report
             .modified_layers
@@ -1252,7 +1248,14 @@ impl CatalogSnapshot {
             .filter(|w| match_search(q.search.as_deref(), &[&w.name, &w.namespace_uri]))
             .cloned()
             .collect();
-        sort_items(&mut items, q.sort_by, q.sort_dir, |w| &w.name, |w| w.updated_at, |w| w.version);
+        sort_items(
+            &mut items,
+            q.sort_by,
+            q.sort_dir,
+            |w| &w.name,
+            |w| w.updated_at,
+            |w| w.version,
+        );
         paginate(items, q.offset, q.limit)
     }
 
@@ -1276,7 +1279,14 @@ impl CatalogSnapshot {
             })
             .cloned()
             .collect();
-        sort_items(&mut items, q.sort_by, q.sort_dir, |s| &s.name, |s| s.updated_at, |s| s.version);
+        sort_items(
+            &mut items,
+            q.sort_by,
+            q.sort_dir,
+            |s| &s.name,
+            |s| s.updated_at,
+            |s| s.version,
+        );
         paginate(items, q.offset, q.limit)
     }
 
@@ -1294,7 +1304,14 @@ impl CatalogSnapshot {
             })
             .cloned()
             .collect();
-        sort_items(&mut items, q.sort_by, q.sort_dir, |r| &r.name, |r| r.updated_at, |r| r.version);
+        sort_items(
+            &mut items,
+            q.sort_by,
+            q.sort_dir,
+            |r| &r.name,
+            |r| r.updated_at,
+            |r| r.version,
+        );
         paginate(items, q.offset, q.limit)
     }
 
@@ -1322,7 +1339,14 @@ impl CatalogSnapshot {
             })
             .cloned()
             .collect();
-        sort_items(&mut items, q.sort_by, q.sort_dir, |l| &l.name, |l| l.updated_at, |l| l.version);
+        sort_items(
+            &mut items,
+            q.sort_by,
+            q.sort_dir,
+            |l| &l.name,
+            |l| l.updated_at,
+            |l| l.version,
+        );
         paginate(items, q.offset, q.limit)
     }
 
@@ -1347,7 +1371,14 @@ impl CatalogSnapshot {
             })
             .cloned()
             .collect();
-        sort_items(&mut items, q.sort_by, q.sort_dir, |g| &g.name, |g| g.updated_at, |g| g.version);
+        sort_items(
+            &mut items,
+            q.sort_by,
+            q.sort_dir,
+            |g| &g.name,
+            |g| g.updated_at,
+            |g| g.version,
+        );
         paginate(items, q.offset, q.limit)
     }
 
@@ -1366,7 +1397,14 @@ impl CatalogSnapshot {
             })
             .cloned()
             .collect();
-        sort_items(&mut items, q.sort_by, q.sort_dir, |s| &s.name, |s| s.updated_at, |s| s.version);
+        sort_items(
+            &mut items,
+            q.sort_by,
+            q.sort_dir,
+            |s| &s.name,
+            |s| s.updated_at,
+            |s| s.version,
+        );
         paginate(items, q.offset, q.limit)
     }
 
@@ -1404,7 +1442,10 @@ impl CatalogSnapshot {
                 &[],
             );
             if score > 0 {
-                let ws_name = self.workspaces_by_id.get(&st.workspace_id).map(|w| w.name.clone());
+                let ws_name = self
+                    .workspaces_by_id
+                    .get(&st.workspace_id)
+                    .map(|w| w.name.clone());
                 hits.push(CatalogSearchHit {
                     entity_kind: CatalogEntityKind::Store,
                     id: st.id.to_string(),
@@ -1412,7 +1453,10 @@ impl CatalogSnapshot {
                     name: st.name.clone(),
                     title: None,
                     score,
-                    snippet: st.description.clone().or_else(|| Some(st.store_type.clone())),
+                    snippet: st
+                        .description
+                        .clone()
+                        .or_else(|| Some(st.store_type.clone())),
                 });
             }
         }
@@ -1434,7 +1478,10 @@ impl CatalogSnapshot {
             let kw: Vec<&str> = l.keywords.iter().map(String::as_str).collect();
             let score = score_fields(&tokens, &l.name, &texts, &kw);
             if score > 0 {
-                let ws_name = self.workspaces_by_id.get(&l.workspace_id).map(|w| w.name.clone());
+                let ws_name = self
+                    .workspaces_by_id
+                    .get(&l.workspace_id)
+                    .map(|w| w.name.clone());
                 hits.push(CatalogSearchHit {
                     entity_kind: CatalogEntityKind::Layer,
                     id: l.id.to_string(),
@@ -1674,7 +1721,10 @@ fn match_search(query: Option<&str>, fields: &[&str]) -> bool {
     let Some(q) = query.map(str::trim).filter(|s| !s.is_empty()) else {
         return true;
     };
-    let tokens: Vec<String> = q.split_whitespace().map(|t| t.to_ascii_lowercase()).collect();
+    let tokens: Vec<String> = q
+        .split_whitespace()
+        .map(|t| t.to_ascii_lowercase())
+        .collect();
     tokens.iter().all(|tok| {
         fields
             .iter()

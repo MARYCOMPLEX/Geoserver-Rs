@@ -190,10 +190,12 @@ impl RollingLogStore {
         let recent_logs = self.tail(tail_lines);
         let log_dir = self.log_dir();
         let crash_dir = log_dir.join("crashes");
-        fs::create_dir_all(&crash_dir).map_err(|e| GsError::internal(format!(
-            "failed to create crash report directory '{}': {e}",
-            crash_dir.display()
-        )))?;
+        fs::create_dir_all(&crash_dir).map_err(|e| {
+            GsError::internal(format!(
+                "failed to create crash report directory '{}': {e}",
+                crash_dir.display()
+            ))
+        })?;
 
         let now = Utc::now();
         let filename = format!(
@@ -248,7 +250,11 @@ fn rotate_files(inner: &mut RollingLogInner) -> std::io::Result<()> {
     // Drop open handle before renaming (required on Windows).
     inner.current_file = None;
 
-    let oldest = rotated_path(&inner.log_dir, &inner.base_filename, inner.max_rotated_files);
+    let oldest = rotated_path(
+        &inner.log_dir,
+        &inner.base_filename,
+        inner.max_rotated_files,
+    );
     if oldest.exists() {
         let _ = fs::remove_file(&oldest);
     }

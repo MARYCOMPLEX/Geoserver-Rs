@@ -201,11 +201,7 @@ impl DiskQuotaTracker {
         F: FnMut(&TileCacheKey) -> bool,
     {
         let mut guard = self.entries.lock();
-        let to_remove: Vec<TileCacheKey> = guard
-            .keys()
-            .filter(|k| predicate(k))
-            .cloned()
-            .collect();
+        let to_remove: Vec<TileCacheKey> = guard.keys().filter(|k| predicate(k)).cloned().collect();
         let mut removed_count = 0u64;
         let mut removed_bytes = 0u64;
         for key in to_remove {
@@ -254,11 +250,11 @@ impl DiskQuotaTracker {
                 Some(cur.saturating_sub(bytes))
             });
         if let Some(counter) = self.per_layer_bytes.get(&layer_id) {
-            let _ = counter.value().fetch_update(
-                Ordering::Relaxed,
-                Ordering::Relaxed,
-                |cur| Some(cur.saturating_sub(bytes)),
-            );
+            let _ = counter
+                .value()
+                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |cur| {
+                    Some(cur.saturating_sub(bytes))
+                });
         }
     }
 }
@@ -285,11 +281,7 @@ impl TileCacheStatsSnapshot {
     /// Total tile lookups (L1 + L2 + Miss + PreTiled + Bypass).
     #[must_use]
     pub const fn total_requests(&self) -> u64 {
-        self.l1_hits
-            + self.l2_hits
-            + self.misses
-            + self.pre_tiled_hits
-            + self.bypass_renders
+        self.l1_hits + self.l2_hits + self.misses + self.pre_tiled_hits + self.bypass_renders
     }
 
     /// Fraction of tile lookups served from cache or pre-tiled passthrough in `[0.0, 1.0]`.

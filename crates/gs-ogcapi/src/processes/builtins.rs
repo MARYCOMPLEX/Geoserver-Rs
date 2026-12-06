@@ -54,9 +54,9 @@ pub fn build_builtin_processes(env: ProcessRuntimeEnv) -> Vec<Arc<dyn OgcProcess
 }
 
 fn unwrap_input<'a>(inputs: &'a Value, key: &str) -> GsResult<&'a Value> {
-    inputs
-        .get(key)
-        .ok_or_else(|| GsError::missing_param(key, format!("required process input '{key}' is missing")))
+    inputs.get(key).ok_or_else(|| {
+        GsError::missing_param(key, format!("required process input '{key}' is missing"))
+    })
 }
 
 fn unwrap_input_any<'a>(inputs: &'a Value, keys: &[&str]) -> GsResult<&'a Value> {
@@ -77,7 +77,10 @@ fn input_f64_any(inputs: &Value, keys: &[&str]) -> GsResult<f64> {
     let val = raw.get("value").unwrap_or(raw);
     let primary = keys.first().copied().unwrap_or("value");
     val.as_f64().ok_or_else(|| {
-        GsError::invalid_param(primary, format!("input '{primary}' must be a finite number"))
+        GsError::invalid_param(
+            primary,
+            format!("input '{primary}' must be a finite number"),
+        )
     })
 }
 
@@ -145,9 +148,15 @@ impl OgcProcess for BufferProcess {
         let feat_input = unwrap_input_any(&inputs, &["features", "geometry", "input"])?;
         let distance = input_f64_any(&inputs, &["distance", "radius"])?;
         if !distance.is_finite() {
-            return Err(GsError::invalid_param("distance", "distance must be finite"));
+            return Err(GsError::invalid_param(
+                "distance",
+                "distance must be finite",
+            ));
         }
-        let (features, _crs) = self.env.resolve_features(ctx, feat_input, "features").await?;
+        let (features, _crs) = self
+            .env
+            .resolve_features(ctx, feat_input, "features")
+            .await?;
         let style = BufferStyle::new(distance);
 
         let mut out = Vec::with_capacity(features.len());
@@ -159,7 +168,11 @@ impl OgcProcess for BufferProcess {
             }
             out.push(f);
         }
-        Ok(features_to_geojson_collection(&out, Some(out.len() as u64), &[]))
+        Ok(features_to_geojson_collection(
+            &out,
+            Some(out.len() as u64),
+            &[],
+        ))
     }
 }
 
@@ -218,7 +231,10 @@ impl OgcProcess for ClipProcess {
     async fn execute(&self, ctx: &RequestContext, inputs: Value) -> GsResult<Value> {
         let feat_input = unwrap_input_any(&inputs, &["features", "geometry", "input"])?;
         let clip_input = unwrap_input_any(&inputs, &["clip", "clip_geometry", "mask", "bbox"])?;
-        let (features, _) = self.env.resolve_features(ctx, feat_input, "features").await?;
+        let (features, _) = self
+            .env
+            .resolve_features(ctx, feat_input, "features")
+            .await?;
         let clip_mp = resolve_clip_multipolygon(ctx, &self.env, clip_input).await?;
         let clip_geom = Geometry::MultiPolygon(clip_mp.clone());
 
@@ -238,7 +254,11 @@ impl OgcProcess for ClipProcess {
                 out.push(f);
             }
         }
-        Ok(features_to_geojson_collection(&out, Some(out.len() as u64), &[]))
+        Ok(features_to_geojson_collection(
+            &out,
+            Some(out.len() as u64),
+            &[],
+        ))
     }
 }
 
@@ -254,8 +274,14 @@ async fn resolve_clip_multipolygon(
             let b = BBox2D::new(nums[0], nums[1], nums[2], nums[3])
                 .ok_or_else(|| GsError::invalid_param("clip", "invalid clip bbox"))?;
             let rect = Rect::new(
-                Coord { x: b.min_x, y: b.min_y },
-                Coord { x: b.max_x, y: b.max_y },
+                Coord {
+                    x: b.min_x,
+                    y: b.min_y,
+                },
+                Coord {
+                    x: b.max_x,
+                    y: b.max_y,
+                },
             );
             return Ok(MultiPolygon(vec![rect.to_polygon()]));
         }
@@ -372,7 +398,10 @@ fn collect_union_multipolygon(features: &[Feature]) -> GsResult<MultiPolygon<f64
         }
     }
     acc.ok_or_else(|| {
-        GsError::invalid_param("overlay", "overlay inputs must contain polygonal geometries")
+        GsError::invalid_param(
+            "overlay",
+            "overlay inputs must contain polygonal geometries",
+        )
     })
 }
 
@@ -412,10 +441,16 @@ impl OgcProcess for SimplifyProcess {
         let feat_input = unwrap_input(&inputs, "features")?;
         let tol = input_f64(&inputs, "tolerance")?;
         if !tol.is_finite() || tol < 0.0 {
-            return Err(GsError::invalid_param("tolerance", "tolerance must be >= 0"));
+            return Err(GsError::invalid_param(
+                "tolerance",
+                "tolerance must be >= 0",
+            ));
         }
         let preserve = input_bool_opt(&inputs, "preserve_topology").unwrap_or(true);
-        let (features, _) = self.env.resolve_features(ctx, feat_input, "features").await?;
+        let (features, _) = self
+            .env
+            .resolve_features(ctx, feat_input, "features")
+            .await?;
 
         let mut out = Vec::with_capacity(features.len());
         for mut f in features {
@@ -425,7 +460,11 @@ impl OgcProcess for SimplifyProcess {
             }
             out.push(f);
         }
-        Ok(features_to_geojson_collection(&out, Some(out.len() as u64), &[]))
+        Ok(features_to_geojson_collection(
+            &out,
+            Some(out.len() as u64),
+            &[],
+        ))
     }
 }
 
@@ -500,7 +539,10 @@ impl OgcProcess for ReprojectProcess {
             GsError::missing_param("target_crs", "target_crs is required for reproject")
         })?;
         let target_crs = parse_crs_param(&target_raw)?;
-        let (features, detected_src) = self.env.resolve_features(ctx, feat_input, "features").await?;
+        let (features, detected_src) = self
+            .env
+            .resolve_features(ctx, feat_input, "features")
+            .await?;
         let source_crs = match input_str_opt(&inputs, "source_crs") {
             Some(s) => parse_crs_param(&s)?,
             None => detected_src,
@@ -559,7 +601,10 @@ impl OgcProcess for FeatureStatsProcess {
 
     async fn execute(&self, ctx: &RequestContext, inputs: Value) -> GsResult<Value> {
         let feat_input = unwrap_input(&inputs, "features")?;
-        let (features, crs) = self.env.resolve_features(ctx, feat_input, "features").await?;
+        let (features, crs) = self
+            .env
+            .resolve_features(ctx, feat_input, "features")
+            .await?;
 
         let requested_fields: Option<Vec<String>> = inputs
             .get("fields")
@@ -705,9 +750,9 @@ impl OgcProcess for RasterClipProcess {
 
         let clip_bbox = if let Some(b_raw) = inputs.get("bbox") {
             let b_val = b_raw.get("value").unwrap_or(b_raw);
-            let arr = b_val
-                .as_array()
-                .ok_or_else(|| GsError::invalid_param("bbox", "bbox must be [minx,miny,maxx,maxy]"))?;
+            let arr = b_val.as_array().ok_or_else(|| {
+                GsError::invalid_param("bbox", "bbox must be [minx,miny,maxx,maxy]")
+            })?;
             let nums: Vec<f64> = arr.iter().filter_map(Value::as_f64).collect();
             if nums.len() != 4 {
                 return Err(GsError::invalid_param("bbox", "bbox requires 4 numbers"));
@@ -1019,7 +1064,9 @@ impl OgcProcess for ContoursProcess {
                 .get("value")
                 .unwrap_or(lvl_raw)
                 .as_array()
-                .ok_or_else(|| GsError::invalid_param("levels", "levels must be a numeric array"))?;
+                .ok_or_else(|| {
+                    GsError::invalid_param("levels", "levels must be a numeric array")
+                })?;
             arr.iter().filter_map(Value::as_f64).collect()
         } else {
             let interval = input_f64(&inputs, "interval")?;
@@ -1055,7 +1102,8 @@ impl OgcProcess for ContoursProcess {
             ctx.check_cancelled()?;
             let segments = marching_squares_level(&grid, level);
             for (p0, p1) in segments {
-                let ls = LineString::new(vec![Coord { x: p0.0, y: p0.1 }, Coord { x: p1.0, y: p1.1 }]);
+                let ls =
+                    LineString::new(vec![Coord { x: p0.0, y: p0.1 }, Coord { x: p1.0, y: p1.1 }]);
                 features.push(
                     Feature::new(format!("contour_{fid}"), Some(Geometry::LineString(ls)))
                         .with_property("level", level),
@@ -1092,10 +1140,18 @@ fn marching_squares_level(grid: &ProcessRasterGrid, level: f64) -> Vec<((f64, f6
             let p_bl = grid.pixel_center(col, row + 1);
 
             let mut mask = 0u8;
-            if tl >= level { mask |= 8; }
-            if tr >= level { mask |= 4; }
-            if br >= level { mask |= 2; }
-            if bl >= level { mask |= 1; }
+            if tl >= level {
+                mask |= 8;
+            }
+            if tr >= level {
+                mask |= 4;
+            }
+            if br >= level {
+                mask |= 2;
+            }
+            if bl >= level {
+                mask |= 1;
+            }
             if mask == 0 || mask == 15 {
                 continue;
             }
@@ -1319,11 +1375,20 @@ impl OgcProcess for ExportBundleProcess {
 
     async fn execute(&self, ctx: &RequestContext, inputs: Value) -> GsResult<Value> {
         let feat_input = unwrap_input(&inputs, "features")?;
-        let (features, crs) = self.env.resolve_features(ctx, feat_input, "features").await?;
+        let (features, crs) = self
+            .env
+            .resolve_features(ctx, feat_input, "features")
+            .await?;
         let base_name = input_str_opt(&inputs, "name").unwrap_or_else(|| "export".to_owned());
         let safe_name: String = base_name
             .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                    c
+                } else {
+                    '_'
+                }
+            })
             .collect();
 
         let requested_formats: Vec<String> = inputs
@@ -1342,11 +1407,12 @@ impl OgcProcess for ExportBundleProcess {
         let mut files_included = Vec::new();
         {
             let mut zip = ZipWriter::new(&mut cursor);
-            let opts = SimpleFileOptions::default()
-                .compression_method(zip::CompressionMethod::Deflated);
+            let opts =
+                SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
             if requested_formats.iter().any(|f| f == "geojson") {
-                let gj = features_to_geojson_collection(&features, Some(features.len() as u64), &[]);
+                let gj =
+                    features_to_geojson_collection(&features, Some(features.len() as u64), &[]);
                 let bytes = serde_json::to_vec_pretty(&gj)
                     .map_err(|e| GsError::internal(format!("GeoJSON serialize error: {e}")))?;
                 let fname = format!("{safe_name}.geojson");

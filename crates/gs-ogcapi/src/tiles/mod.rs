@@ -66,7 +66,14 @@ pub async fn landing_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_landing_page(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Tiles)
+    handle_landing_page(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Tiles,
+    )
 }
 
 pub async fn landing_ws(
@@ -79,7 +86,14 @@ pub async fn landing_ws(
     let snap = state.catalog.snapshot();
     let scope = resolve_workspace_scope(&snap, Some(&ws))?;
     let ctx = build_request_context(ctx.map(|e| e.0), scope.as_deref());
-    handle_landing_page(&state, &ctx, &headers, q.f.as_deref(), Some(&ws), OgcApiKind::Tiles)
+    handle_landing_page(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        Some(&ws),
+        OgcApiKind::Tiles,
+    )
 }
 
 pub async fn conformance_global(
@@ -89,7 +103,14 @@ pub async fn conformance_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_conformance(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Tiles)
+    handle_conformance(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Tiles,
+    )
 }
 
 pub async fn conformance_ws(
@@ -102,7 +123,14 @@ pub async fn conformance_ws(
     let snap = state.catalog.snapshot();
     let scope = resolve_workspace_scope(&snap, Some(&ws))?;
     let ctx = build_request_context(ctx.map(|e| e.0), scope.as_deref());
-    handle_conformance(&state, &ctx, &headers, q.f.as_deref(), Some(&ws), OgcApiKind::Tiles)
+    handle_conformance(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        Some(&ws),
+        OgcApiKind::Tiles,
+    )
 }
 
 pub async fn openapi_global(
@@ -112,7 +140,14 @@ pub async fn openapi_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_openapi(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Tiles)
+    handle_openapi(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Tiles,
+    )
 }
 
 pub async fn openapi_ws(
@@ -125,7 +160,14 @@ pub async fn openapi_ws(
     let snap = state.catalog.snapshot();
     let scope = resolve_workspace_scope(&snap, Some(&ws))?;
     let ctx = build_request_context(ctx.map(|e| e.0), scope.as_deref());
-    handle_openapi(&state, &ctx, &headers, q.f.as_deref(), Some(&ws), OgcApiKind::Tiles)
+    handle_openapi(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        Some(&ws),
+        OgcApiKind::Tiles,
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -148,7 +190,13 @@ pub async fn list_tms_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_tms_impl(&state, Some(&ws), &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_tms_impl(
+        &state,
+        Some(&ws),
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn list_tms_impl(
@@ -209,7 +257,14 @@ fn list_tms_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -220,7 +275,14 @@ pub async fn get_tms_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_tms_impl(&state, None, &tms_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_tms_impl(
+        &state,
+        None,
+        &tms_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_tms_ws(
@@ -230,7 +292,14 @@ pub async fn get_tms_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_tms_impl(&state, Some(&ws), &tms_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_tms_impl(
+        &state,
+        Some(&ws),
+        &tms_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn get_tms_impl(
@@ -296,7 +365,13 @@ pub async fn list_collections_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_collections_impl(&state, Some(&ws), &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_collections_impl(
+        &state,
+        Some(&ws),
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn list_collections_impl(
@@ -316,7 +391,8 @@ fn list_collections_impl(
     let ctx = build_request_context(req_ctx, scope.as_deref());
     let root = api_root_href(state, &ctx, ws, OgcApiKind::Tiles);
 
-    let visible = list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-tiles");
+    let visible =
+        list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-tiles");
     let collections: Vec<_> = visible
         .iter()
         .map(|c| build_collection_info(c, &root, OgcApiKind::Tiles, fmt))
@@ -347,7 +423,14 @@ fn list_collections_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -358,7 +441,14 @@ pub async fn get_collection_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_collection_impl(&state, None, &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_collection_impl(
+        &state,
+        None,
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_collection_ws(
@@ -368,7 +458,14 @@ pub async fn get_collection_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_collection_impl(&state, Some(&ws), &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_collection_impl(
+        &state,
+        Some(&ws),
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn get_collection_impl(
@@ -418,7 +515,14 @@ fn get_collection_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &info, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &info,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -432,7 +536,14 @@ pub async fn list_dataset_tilesets_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_tilesets_impl(&state, None, None, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_tilesets_impl(
+        &state,
+        None,
+        None,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn list_dataset_tilesets_ws(
@@ -442,7 +553,14 @@ pub async fn list_dataset_tilesets_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_tilesets_impl(&state, Some(&ws), None, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_tilesets_impl(
+        &state,
+        Some(&ws),
+        None,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn list_collection_tilesets_global(
@@ -497,38 +615,43 @@ fn list_tilesets_impl(
     let ctx = build_request_context(req_ctx, scope.as_deref());
     let root = api_root_href(state, &ctx, ws, OgcApiKind::Tiles);
 
-    let (base_tiles_href, data_type, heading, layers): (String, &str, String, Vec<ResolvedCollection>) =
-        if let Some(cid) = collection_id {
-            let col = resolve_collection(
-                state,
-                &ctx,
-                &snap,
-                scope.as_deref(),
-                cid,
-                "ogcapi-tiles",
-                "tilesets",
-                AccessMode::Read,
-            )?;
-            let dt = if col.resource.kind == ResourceKind::Vector {
-                "vector"
-            } else {
-                "map"
-            };
-            (
-                format!("{root}/collections/{}/tiles", col.collection_id),
-                dt,
-                format!("Tilesets for {}", col.collection_id),
-                vec![col],
-            )
+    let (base_tiles_href, data_type, heading, layers): (
+        String,
+        &str,
+        String,
+        Vec<ResolvedCollection>,
+    ) = if let Some(cid) = collection_id {
+        let col = resolve_collection(
+            state,
+            &ctx,
+            &snap,
+            scope.as_deref(),
+            cid,
+            "ogcapi-tiles",
+            "tilesets",
+            AccessMode::Read,
+        )?;
+        let dt = if col.resource.kind == ResourceKind::Vector {
+            "vector"
         } else {
-            let cols = list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-tiles");
-            (
-                format!("{root}/tiles"),
-                "vector",
-                "Dataset Tilesets".to_owned(),
-                cols,
-            )
+            "map"
         };
+        (
+            format!("{root}/collections/{}/tiles", col.collection_id),
+            dt,
+            format!("Tilesets for {}", col.collection_id),
+            vec![col],
+        )
+    } else {
+        let cols =
+            list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-tiles");
+        (
+            format!("{root}/tiles"),
+            "vector",
+            "Dataset Tilesets".to_owned(),
+            cols,
+        )
+    };
 
     let tilesets: Vec<Value> = state
         .gridsets
@@ -561,7 +684,14 @@ fn list_tilesets_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -572,7 +702,15 @@ pub async fn get_dataset_tileset_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_tileset_impl(&state, None, None, &tms_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_tileset_impl(
+        &state,
+        None,
+        None,
+        &tms_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_dataset_tileset_ws(
@@ -582,7 +720,15 @@ pub async fn get_dataset_tileset_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_tileset_impl(&state, Some(&ws), None, &tms_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_tileset_impl(
+        &state,
+        Some(&ws),
+        None,
+        &tms_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_collection_tileset_global(
@@ -660,9 +806,14 @@ fn get_tileset_impl(
         } else {
             "map"
         };
-        (format!("{root}/collections/{}/tiles", col.collection_id), dt, vec![col])
+        (
+            format!("{root}/collections/{}/tiles", col.collection_id),
+            dt,
+            vec![col],
+        )
     } else {
-        let cols = list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-tiles");
+        let cols =
+            list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-tiles");
         (format!("{root}/tiles"), "vector", cols)
     };
 
@@ -700,7 +851,12 @@ fn build_tileset_metadata(
     let tms_href = format!("{root}/tileMatrixSets/{}", gs.name);
 
     let mut links = vec![
-        link(&ts_href, "self", Some(ResponseFormat::Json.media_type()), Some(format!("{} tileset", gs.name))),
+        link(
+            &ts_href,
+            "self",
+            Some(ResponseFormat::Json.media_type()),
+            Some(format!("{} tileset", gs.name)),
+        ),
         link(
             &tms_href,
             "http://www.opengis.net/def/rel/ogc/1.0/tiling-scheme",
@@ -937,7 +1093,8 @@ pub async fn get_tile_impl(
         }
 
         // 2. Direct pre-tiled TileSource fast path (`TILE-17`).
-        if let Ok(StoreHandle::Tile(tile_src)) = state.stores.resolve_store(&ctx, &col.store).await {
+        if let Ok(StoreHandle::Tile(tile_src)) = state.stores.resolve_store(&ctx, &col.store).await
+        {
             let bytes = tile_src
                 .get_tile(&ctx, coord)
                 .await?
@@ -990,7 +1147,12 @@ pub async fn get_tile_impl(
                 height: gs.tile_height,
                 dpi: 90.714,
                 transparent: fmt != ResponseFormat::Jpeg,
-                bg_color: [255, 255, 255, if fmt == ResponseFormat::Jpeg { 255 } else { 0 }],
+                bg_color: [
+                    255,
+                    255,
+                    255,
+                    if fmt == ResponseFormat::Jpeg { 255 } else { 0 },
+                ],
                 antialias: true,
                 format: render_format,
                 buffer_px: 0,
@@ -1014,7 +1176,8 @@ pub async fn get_tile_impl(
     let bytes = if fmt == ResponseFormat::Mvt {
         let mut combined_mvt = Vec::new();
         for col in &target_cols {
-            if let Ok(StoreHandle::Vector(vs)) = state.stores.resolve_store(&ctx, &col.store).await {
+            if let Ok(StoreHandle::Vector(vs)) = state.stores.resolve_store(&ctx, &col.store).await
+            {
                 let storage_crs = col
                     .resource
                     .native_crs
@@ -1068,7 +1231,12 @@ pub async fn get_tile_impl(
                 store_specs.push((handle, col.resource.native_name.clone(), storage_crs, style));
             }
         }
-        let bg = [255, 255, 255, if fmt == ResponseFormat::Jpeg { 255 } else { 0 }];
+        let bg = [
+            255,
+            255,
+            255,
+            if fmt == ResponseFormat::Jpeg { 255 } else { 0 },
+        ];
         render_collections_fallback(
             &ctx,
             &store_specs,
@@ -1140,8 +1308,7 @@ fn compile_style_info_ir(
         if let Ok((ir, _)) = comp.parse(style.format, &style.raw_content) {
             return Some(ir);
         }
-    } else if let Ok((ir, _)) =
-        UnifiedStyleCompiler::new().parse(style.format, &style.raw_content)
+    } else if let Ok((ir, _)) = UnifiedStyleCompiler::new().parse(style.format, &style.raw_content)
     {
         return Some(ir);
     }

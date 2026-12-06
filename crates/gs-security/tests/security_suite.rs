@@ -73,7 +73,10 @@ use url::Url;
 
 fn ok_router() -> Router {
     Router::new()
-        .route("/api/v1/workspaces", get(|| async { "ok-admin" }).post(|| async { "created" }))
+        .route(
+            "/api/v1/workspaces",
+            get(|| async { "ok-admin" }).post(|| async { "created" }),
+        )
         .route(
             "/api/v1/leaky-cors",
             get(|| async {
@@ -312,7 +315,10 @@ async fn b3_desktop_session_token_header_only_never_url_query_and_readonly_ogc()
 
     // Passing desktop session token in URL query string MUST be forbidden (403)!
     let url_token = Request::builder()
-        .uri(format!("/api/v1/workspaces?token={}", token.expose_secret()))
+        .uri(format!(
+            "/api/v1/workspaces?token={}",
+            token.expose_secret()
+        ))
         .header(HOST, "127.0.0.1:18080")
         .body(Body::empty())
         .unwrap();
@@ -322,7 +328,10 @@ async fn b3_desktop_session_token_header_only_never_url_query_and_readonly_ogc()
     // Even smuggling the exact session token under an arbitrary query param name is rejected by DesktopSessionAuthProvider!
     let smuggled_provider = DesktopSessionAuthProvider::new(token.clone());
     let smuggled_res = smuggled_provider
-        .authenticate(&HeaderMap::new(), Some(&format!("x={}", token.expose_secret())))
+        .authenticate(
+            &HeaderMap::new(),
+            Some(&format!("x={}", token.expose_secret())),
+        )
         .await;
     assert!(matches!(smuggled_res, Err(GsError::Security { .. })));
 
@@ -456,7 +465,13 @@ fn auth_bootstrap_admin_argon2_password_policy_and_brute_force_lockout() {
 
     for _ in 0..3 {
         let err = store
-            .authenticate("admin", "WrongPassword!99", ip, AuthMethod::HttpBasic, Some(&bf))
+            .authenticate(
+                "admin",
+                "WrongPassword!99",
+                ip,
+                AuthMethod::HttpBasic,
+                Some(&bf),
+            )
             .unwrap_err();
         assert!(matches!(err, GsError::Unauthorized { .. }));
     }
@@ -483,7 +498,9 @@ fn auth_bootstrap_admin_argon2_password_policy_and_brute_force_lockout() {
 
     // PasswordHasher rejects tampered hash safely without panic.
     let hasher = PasswordHasher::fast_for_tests();
-    assert!(hasher.verify_password("anything", "not-a-phc-hash").is_err());
+    assert!(hasher
+        .verify_password("anything", "not-a-phc-hash")
+        .is_err());
 }
 
 #[tokio::test]
@@ -554,7 +571,11 @@ async fn auth_jwt_issue_verify_key_rotation_refresh_rotation_revocation_and_csrf
         AUTHORIZATION,
         HeaderValue::from_str(&format!("Bearer {}", pair3.access_token.expose_secret())).unwrap(),
     );
-    let p = provider.authenticate(&headers, None).await.unwrap().unwrap();
+    let p = provider
+        .authenticate(&headers, None)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(p.auth_method, AuthMethod::JwtBearer);
 
     // Revoking all sessions for user invalidates pair3.
@@ -684,7 +705,13 @@ async fn auth_http_basic_oidc_pkce_jwks_and_trusted_proxy_chain() {
     let mut roles = BTreeSet::new();
     roles.insert("ROLE_EDITOR".to_owned());
     users
-        .create_user("editor1", "Ed1tor!Pass#99", roles, BTreeSet::new(), BTreeSet::new())
+        .create_user(
+            "editor1",
+            "Ed1tor!Pass#99",
+            roles,
+            BTreeSet::new(),
+            BTreeSet::new(),
+        )
         .unwrap();
     let basic_provider = Arc::new(HttpBasicAuthProvider::new(Arc::clone(&users), None));
     let mut basic_hdrs = HeaderMap::new();
@@ -706,14 +733,20 @@ async fn auth_http_basic_oidc_pkce_jwks_and_trusted_proxy_chain() {
 
     // 2. OIDC PKCE S256 + JWKS Bearer verifier with nested role mapping
     let mut role_mapping = BTreeMap::new();
-    role_mapping.insert("idp_gis_admin".to_owned(), SecurityPrincipal::ROLE_ADMIN.to_owned());
+    role_mapping.insert(
+        "idp_gis_admin".to_owned(),
+        SecurityPrincipal::ROLE_ADMIN.to_owned(),
+    );
     let oidc_cfg = OidcConfig {
         issuer: "https://idp.example.internal/realms/gis".to_owned(),
         client_id: "geoserver-rs".to_owned(),
         redirect_uri: "https://gis.example.internal/api/v1/auth/oidc/callback".to_owned(),
-        authorization_endpoint: "https://idp.example.internal/realms/gis/protocol/openid-connect/auth".to_owned(),
-        token_endpoint: "https://idp.example.internal/realms/gis/protocol/openid-connect/token".to_owned(),
-        jwks_uri: "https://idp.example.internal/realms/gis/protocol/openid-connect/certs".to_owned(),
+        authorization_endpoint:
+            "https://idp.example.internal/realms/gis/protocol/openid-connect/auth".to_owned(),
+        token_endpoint: "https://idp.example.internal/realms/gis/protocol/openid-connect/token"
+            .to_owned(),
+        jwks_uri: "https://idp.example.internal/realms/gis/protocol/openid-connect/certs"
+            .to_owned(),
         scopes: vec!["openid".to_owned(), "profile".to_owned()],
         allowed_audiences: vec!["geoserver-rs".to_owned()],
         allowed_algorithms: vec!["HS256".to_owned()],
@@ -910,12 +943,22 @@ fn acl_role_hierarchy_cycle_detection_workspace_admin_and_admin_path() {
     // Admin path ACL: WorkspaceAdmin can manage own workspace, denied on /api/v1/security/users!
     assert!(
         engine
-            .evaluate_admin_path(&principal, "PUT", "/api/v1/workspaces/henan", Some(ws_owned))
+            .evaluate_admin_path(
+                &principal,
+                "PUT",
+                "/api/v1/workspaces/henan",
+                Some(ws_owned)
+            )
             .allowed
     );
     assert!(
         !engine
-            .evaluate_admin_path(&principal, "PUT", "/api/v1/workspaces/secret_ws", Some(ws_other))
+            .evaluate_admin_path(
+                &principal,
+                "PUT",
+                "/api/v1/workspaces/secret_ws",
+                Some(ws_other)
+            )
             .allowed
     );
     assert!(
@@ -928,8 +971,8 @@ fn acl_role_hierarchy_cycle_detection_workspace_admin_and_admin_path() {
 #[test]
 fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
     let hierarchy = Arc::new(RoleHierarchy::with_builtins());
-    let engine = DefaultAclEngine::new(hierarchy)
-        .with_anonymous_policy(AnonymousPolicy::EvaluateRules);
+    let engine =
+        DefaultAclEngine::new(hierarchy).with_anonymous_policy(AnonymousPolicy::EvaluateRules);
 
     // Rule 10 (priority 10): Deny WFS Transaction for ROLE_VIEWER with CatalogMode::Challenge.
     let mut r_deny_write = make_rule(10, AclEffect::Deny, AccessMode::Write);
@@ -947,9 +990,8 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
     r_allow_cn.layer_match = Some("cities*".to_owned());
     r_allow_cn.cql2_filter = Some("region = 'henan' AND classification <> 'top_secret'".to_owned());
     r_allow_cn.allowed_attributes = Some(vec!["id".to_owned(), "name".to_owned()]);
-    r_allow_cn.allowed_area = Some(
-        parse_allowed_area("POLYGON ((110 32, 115 32, 115 36, 110 36, 110 32))").unwrap(),
-    );
+    r_allow_cn.allowed_area =
+        Some(parse_allowed_area("POLYGON ((110 32, 115 32, 115 36, 110 36, 110 32))").unwrap());
     r_allow_cn.allowed_area_crs = Some(CrsRef::epsg(4326));
 
     // Rule 30 (priority 30): Allow ROLE_EDITOR to write inside GeoJSON AllowedArea [111..114, 33..35]
@@ -977,7 +1019,12 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
     r_secret_mixed.catalog_mode = CatalogMode::Mixed;
 
     let index = CompiledAclIndex::compile(
-        vec![r_deny_write, r_allow_cn.clone(), r_editor_write, r_secret_mixed],
+        vec![
+            r_deny_write,
+            r_allow_cn.clone(),
+            r_editor_write,
+            r_secret_mixed,
+        ],
         false,
         CatalogMode::Hide,
     );
@@ -1031,7 +1078,10 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
     assert!(keep);
     assert!(matches!(
         query.filter,
-        Some(Expr::Binary { op: BinaryOp::And, .. })
+        Some(Expr::Binary {
+            op: BinaryOp::And,
+            ..
+        })
     ));
     assert_eq!(query.properties, Some(vec!["name".to_owned()]));
     assert_eq!(query.bbox, BBox2D::new(110.0, 32.0, 114.0, 35.0));
@@ -1053,7 +1103,10 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
         geometry: Some(Geometry::Polygon(square_poly(108.0, 33.0, 112.0, 35.0))),
         properties: BTreeMap::from([
             ("id".to_owned(), PropertyValue::Int(1)),
-            ("name".to_owned(), PropertyValue::String("Zhengzhou".to_owned())),
+            (
+                "name".to_owned(),
+                PropertyValue::String("Zhengzhou".to_owned()),
+            ),
             ("secret_salary".to_owned(), PropertyValue::Int(999999)),
         ]),
     };
@@ -1073,7 +1126,11 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
         properties: BTreeMap::new(),
     };
     assert!(!rewriter
-        .filter_and_clip_feature(&report.decision, &mut outside_feat, Some(&CrsRef::epsg(4326)))
+        .filter_and_clip_feature(
+            &report.decision,
+            &mut outside_feat,
+            Some(&CrsRef::epsg(4326))
+        )
         .unwrap());
 
     // Write-ACL validation (WFS-T): inside fence + valid write CQL2 + allowed attrs succeeds!
@@ -1088,8 +1145,14 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
         .unwrap();
     assert!(write_dec.allowed);
     let ok_props = BTreeMap::from([
-        ("name".to_owned(), PropertyValue::String("Luoyang".to_owned())),
-        ("region".to_owned(), PropertyValue::String("henan".to_owned())),
+        (
+            "name".to_owned(),
+            PropertyValue::String("Luoyang".to_owned()),
+        ),
+        (
+            "region".to_owned(),
+            PropertyValue::String("henan".to_owned()),
+        ),
     ]);
     assert!(rewriter
         .validate_write_feature(
@@ -1110,8 +1173,14 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
         .is_err());
     // Wrong write CQL2 filter rejected!
     let bad_region = BTreeMap::from([
-        ("name".to_owned(), PropertyValue::String("Beijing".to_owned())),
-        ("region".to_owned(), PropertyValue::String("beijing".to_owned())),
+        (
+            "name".to_owned(),
+            PropertyValue::String("Beijing".to_owned()),
+        ),
+        (
+            "region".to_owned(),
+            PropertyValue::String("beijing".to_owned()),
+        ),
     ]);
     assert!(rewriter
         .validate_write_feature(
@@ -1123,8 +1192,14 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
         .is_err());
     // Unauthorized writable column rejected!
     let bad_col = BTreeMap::from([
-        ("region".to_owned(), PropertyValue::String("henan".to_owned())),
-        ("classification".to_owned(), PropertyValue::String("public".to_owned())),
+        (
+            "region".to_owned(),
+            PropertyValue::String("henan".to_owned()),
+        ),
+        (
+            "classification".to_owned(),
+            PropertyValue::String("public".to_owned()),
+        ),
     ]);
     assert!(rewriter
         .validate_write_feature(
@@ -1164,7 +1239,9 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
         data: RasterSampleData::F32(vec![42.0; 16]),
         alpha_mask: None,
     };
-    rewriter.apply_raster_mask(&report.decision, &mut rbuf).unwrap();
+    rewriter
+        .apply_raster_mask(&report.decision, &mut rbuf)
+        .unwrap();
     // Pixel (0, 0) center is (109, 37) -> outside [110..115, 32..36] -> masked!
     assert_eq!(rbuf.sample_as_f64(0, 0, 0), None);
     // Pixel (1, 1) center is (111, 35) -> inside [110..115, 32..36] -> visible!
@@ -1198,7 +1275,11 @@ fn acl_geofence_row_col_spatial_clip_write_validation_raster_mask_and_tester() {
         GsError::Forbidden { .. }
     ));
     assert!(matches!(
-        decision_to_access_error(&mixed_dec, &SecurityPrincipal::anonymous(), "cn:secret_layer"),
+        decision_to_access_error(
+            &mixed_dec,
+            &SecurityPrincipal::anonymous(),
+            "cn:secret_layer"
+        ),
         GsError::Unauthorized { .. }
     ));
 
@@ -1246,7 +1327,9 @@ fn ssrf_blocks_private_loopback_metadata_ipv4_mapped_and_redirect_hops() {
     assert!(is_forbidden_ip(IpAddr::V6(
         "::ffff:169.254.169.254".parse::<Ipv6Addr>().unwrap()
     )));
-    assert!(!is_forbidden_ip(IpAddr::V4(Ipv4Addr::new(93, 184, 216, 34))));
+    assert!(!is_forbidden_ip(IpAddr::V4(Ipv4Addr::new(
+        93, 184, 216, 34
+    ))));
 
     // Public HTTPS URL allowed.
     let public = Url::parse("https://maps.example.com/wms?request=GetCapabilities").unwrap();
@@ -1258,9 +1341,7 @@ fn ssrf_blocks_private_loopback_metadata_ipv4_mapped_and_redirect_hops() {
         .is_err());
 
     // Redirect hop within public domain allowed up to max_redirects.
-    let hopped = guard
-        .validate_redirect_hop(&public, "/v2/wms", 0)
-        .unwrap();
+    let hopped = guard.validate_redirect_hop(&public, "/v2/wms", 0).unwrap();
     assert_eq!(hopped.as_str(), "https://maps.example.com/v2/wms");
     assert!(guard.validate_redirect_hop(&public, "/v2/wms", 5).is_err());
 
@@ -1291,7 +1372,12 @@ async fn security_headers_layer_injects_csp_nosniff_referrer_frame_and_hsts() {
     let app = ok_router().layer(SecurityHeadersLayer::new(cfg));
 
     let resp = app
-        .oneshot(Request::builder().uri("/healthz").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/healthz")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
@@ -1321,12 +1407,9 @@ async fn security_headers_layer_injects_csp_nosniff_referrer_frame_and_hsts() {
 #[test]
 fn sql_view_param_validator_enforces_anchored_regex_and_blocks_injection() {
     // Missing regex or invalid default fails closed at compile time!
-    assert!(SqlViewParamValidator::compile(vec![SqlViewParamSpec::new(
-        "year",
-        "2026",
-        ""
-    )])
-    .is_err());
+    assert!(
+        SqlViewParamValidator::compile(vec![SqlViewParamSpec::new("year", "2026", "")]).is_err()
+    );
     assert!(SqlViewParamValidator::compile(vec![SqlViewParamSpec::new(
         "year",
         "not_a_year",
@@ -1382,12 +1465,24 @@ fn log_redactor_scrubs_authkey_passwords_bearer_basic_api_keys_and_json() {
 
     let mut hdrs = HeaderMap::new();
     hdrs.insert(AUTHORIZATION, HeaderValue::from_static("Bearer secret-jwt"));
-    hdrs.insert(API_KEY_HEADER, HeaderValue::from_static("gs_ak_deadbeef_xxx"));
+    hdrs.insert(
+        API_KEY_HEADER,
+        HeaderValue::from_static("gs_ak_deadbeef_xxx"),
+    );
     hdrs.insert(HOST, HeaderValue::from_static("gis.example.com"));
     let clean_hdrs = redactor.redact_headers(&hdrs);
-    assert_eq!(clean_hdrs.get("authorization").map(String::as_str), Some(REDACTED_MARKER));
-    assert_eq!(clean_hdrs.get("x-api-key").map(String::as_str), Some(REDACTED_MARKER));
-    assert_eq!(clean_hdrs.get("host").map(String::as_str), Some("gis.example.com"));
+    assert_eq!(
+        clean_hdrs.get("authorization").map(String::as_str),
+        Some(REDACTED_MARKER)
+    );
+    assert_eq!(
+        clean_hdrs.get("x-api-key").map(String::as_str),
+        Some(REDACTED_MARKER)
+    );
+    assert_eq!(
+        clean_hdrs.get("host").map(String::as_str),
+        Some("gis.example.com")
+    );
 
     let clean_json = redactor.redact_json(&json!({
         "name": "pg_store",
@@ -1429,7 +1524,11 @@ fn local_path_guard_and_parser_limits_enforce_boundaries() {
         .is_ok());
 
     // Parser limits: XXE DOCTYPE/ENTITY, deep JSON, forbidden upload ext.
-    assert!(validate_xml_payload_safe(b"<!DOCTYPE foo [<!ENTITY xxe SYSTEM 'file:///etc/passwd'>]><a/>", 1024).is_err());
+    assert!(validate_xml_payload_safe(
+        b"<!DOCTYPE foo [<!ENTITY xxe SYSTEM 'file:///etc/passwd'>]><a/>",
+        1024
+    )
+    .is_err());
     assert!(validate_xml_payload_safe(b"<GetFeature/>", 1024).is_ok());
 
     let deep = json!([[[[[1]]]]]);
@@ -1449,10 +1548,19 @@ fn local_path_guard_and_parser_limits_enforce_boundaries() {
 #[tokio::test]
 async fn qos_isolates_pools_returns_503_on_queue_timeout_429_on_bucket_403_on_ip() {
     assert_eq!(classify_qos_pool("/api/v1/layers", None), QosPool::Admin);
-    assert_eq!(classify_qos_pool("/tiles/a/0/0/0.pbf", None), QosPool::TileHit);
+    assert_eq!(
+        classify_qos_pool("/tiles/a/0/0/0.pbf", None),
+        QosPool::TileHit
+    );
     assert_eq!(classify_qos_pool("/geoserver/wcs", None), QosPool::Wcs);
-    assert_eq!(classify_qos_pool("/geoserver/wfs", None), QosPool::WfsExport);
-    assert_eq!(classify_qos_pool("/geoserver/ogc/processes/v1/jobs", None), QosPool::Process);
+    assert_eq!(
+        classify_qos_pool("/geoserver/wfs", None),
+        QosPool::WfsExport
+    );
+    assert_eq!(
+        classify_qos_pool("/geoserver/ogc/processes/v1/jobs", None),
+        QosPool::Process
+    );
     assert_eq!(
         classify_qos_pool("/geoserver/wms", Some("service=WMS&tiled=true")),
         QosPool::TileHit
@@ -1471,7 +1579,10 @@ async fn qos_isolates_pools_returns_503_on_queue_timeout_429_on_bucket_403_on_ip
         per_ip_rate_limit: None,
         per_user_rate_limit: None,
         ip_access_list: IpAccessList {
-            allow_list: vec!["10.0.0.0/8".parse().unwrap(), "127.0.0.1/32".parse().unwrap()],
+            allow_list: vec![
+                "10.0.0.0/8".parse().unwrap(),
+                "127.0.0.1/32".parse().unwrap(),
+            ],
             deny_list: vec!["10.99.0.0/16".parse().unwrap()],
         },
         admin_bypasses_global_cap: true,
@@ -1539,7 +1650,11 @@ async fn qos_isolates_pools_returns_503_on_queue_timeout_429_on_bucket_403_on_ip
         ..QosConfig::default()
     }));
     let rate_app = ok_router().layer(QosLayer::new(rate_gov));
-    for expected in [StatusCode::OK, StatusCode::OK, StatusCode::TOO_MANY_REQUESTS] {
+    for expected in [
+        StatusCode::OK,
+        StatusCode::OK,
+        StatusCode::TOO_MANY_REQUESTS,
+    ] {
         let mut req = Request::builder()
             .uri("/tiles/layer/0/0/0.pbf")
             .body(Body::empty())

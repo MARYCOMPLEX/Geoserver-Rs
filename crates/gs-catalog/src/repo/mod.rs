@@ -306,9 +306,16 @@ pub async fn migrate_catalog_repository(
     let mut mutations = Vec::new();
 
     // 1. Workspaces (deterministic order, non-default first then default last so single-default sticks cleanly)
-    let mut workspaces: Vec<WorkspaceInfo> =
-        snap.workspaces_by_id.values().map(|w| (**w).clone()).collect();
-    workspaces.sort_by(|a, b| a.is_default.cmp(&b.is_default).then_with(|| a.name.cmp(&b.name)));
+    let mut workspaces: Vec<WorkspaceInfo> = snap
+        .workspaces_by_id
+        .values()
+        .map(|w| (**w).clone())
+        .collect();
+    workspaces.sort_by(|a, b| {
+        a.is_default
+            .cmp(&b.is_default)
+            .then_with(|| a.name.cmp(&b.name))
+    });
     let workspaces_migrated = workspaces.len();
     for ws in workspaces {
         mutations.push(CatalogMutation::UpsertWorkspace {
@@ -341,8 +348,11 @@ pub async fn migrate_catalog_repository(
     }
 
     // 4. Resources
-    let mut resources: Vec<ResourceInfo> =
-        snap.resources_by_id.values().map(|r| (**r).clone()).collect();
+    let mut resources: Vec<ResourceInfo> = snap
+        .resources_by_id
+        .values()
+        .map(|r| (**r).clone())
+        .collect();
     resources.sort_by(|a, b| a.name.cmp(&b.name));
     let resources_migrated = resources.len();
     for res in resources {
@@ -374,8 +384,11 @@ pub async fn migrate_catalog_repository(
     }
 
     // 7. Service configs
-    let mut configs: Vec<ServiceConfig> =
-        snap.service_configs.values().map(|c| (**c).clone()).collect();
+    let mut configs: Vec<ServiceConfig> = snap
+        .service_configs
+        .values()
+        .map(|c| (**c).clone())
+        .collect();
     configs.sort_by_key(|c| (c.workspace_id, c.service_type));
     let service_configs_migrated = configs.len();
     for cfg in configs {

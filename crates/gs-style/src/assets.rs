@@ -6,9 +6,7 @@
 //! - MapLibre Style Specification v8 Sprite JSON format
 //! - Mapbox / MapLibre `glyphs.proto` (Protocol Buffers v2 SDF glyph range format)
 
-use crate::ir::{
-    MarkKind, RichSymbolizer, DEFAULT_LOCAL_IDEOGRAPH_FONT_FAMILY,
-};
+use crate::ir::{MarkKind, RichSymbolizer, DEFAULT_LOCAL_IDEOGRAPH_FONT_FAMILY};
 use crate::{StyleIR, Symbolizer};
 use gs_kernel::{GsError, GsResult};
 use prost::Message;
@@ -192,7 +190,10 @@ pub fn pack_sprites(icons: &[SpriteIconInput]) -> GsResult<SpriteBundle> {
 /// Load all `.svg` icon files from `dir` (e.g. `assets/icons/`) and pack `@1x` + `@2x` sprites (`MBS-06`).
 pub fn pack_sprites_from_dir(dir: &Path) -> GsResult<SpriteBundle> {
     let read_dir = fs::read_dir(dir).map_err(|e| GsError::Style {
-        message: format!("failed to read sprite icons directory '{}': {e}", dir.display()),
+        message: format!(
+            "failed to read sprite icons directory '{}': {e}",
+            dir.display()
+        ),
     })?;
 
     let mut inputs = Vec::new();
@@ -255,9 +256,10 @@ fn pack_sprite_sheet(icons: &[SpriteIconInput], pixel_ratio: u8) -> GsResult<Spr
     let mut rasterized = Vec::with_capacity(icons.len());
 
     for icon in icons {
-        let tree = usvg::Tree::from_data(&icon.svg_bytes, &usvg_opts).map_err(|e| GsError::Style {
-            message: format!("failed to parse SVG icon '{}': {e}", icon.id),
-        })?;
+        let tree =
+            usvg::Tree::from_data(&icon.svg_bytes, &usvg_opts).map_err(|e| GsError::Style {
+                message: format!("failed to parse SVG icon '{}': {e}", icon.id),
+            })?;
         let intrinsic = tree.size();
         let base_w = icon
             .width
@@ -529,7 +531,9 @@ impl OfflineGlyphResponder {
 
         // Check optional local pre-baked PBF file safely (no path traversal).
         if let Some(dir) = &self.fonts_dir {
-            let candidate = dir.join(&clean_stack).join(format!("{}.pbf", range.label()));
+            let candidate = dir
+                .join(&clean_stack)
+                .join(format!("{}.pbf", range.label()));
             if candidate.is_file() {
                 if let Ok(bytes) = fs::read(&candidate) {
                     return Ok(GlyphRangeResponse {
@@ -623,8 +627,8 @@ fn synthesize_latin_sdf_glyph(cp: u32) -> PbfGlyph {
             let dist = (dx * dx + dy * dy).sqrt();
             // MapLibre SDF convention: 192 = glyph edge (0.75 * 255), >=192 inside, <192 outside.
             let sdf_val = if dx == 0.0 && dy == 0.0 {
-                let inner = (rx - (x as f32 + 0.5 - cx).abs())
-                    .min(ry - (y as f32 + 0.5 - cy).abs());
+                let inner =
+                    (rx - (x as f32 + 0.5 - cx).abs()).min(ry - (y as f32 + 0.5 - cy).abs());
                 (192.0 + inner * 16.0).clamp(0.0, 255.0)
             } else {
                 (192.0 - dist * 32.0).clamp(0.0, 255.0)

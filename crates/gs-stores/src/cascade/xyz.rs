@@ -74,7 +74,10 @@ impl RemoteXyzTileSource {
     pub fn resolve_tile_url(&self, coord: TileCoord) -> GsResult<Url> {
         let s = expand_template(&self.url_template, &self.subdomains, coord);
         Url::parse(&s).map_err(|e| {
-            GsError::invalid_param("url_template", format!("failed to parse expanded tile URL: {e}"))
+            GsError::invalid_param(
+                "url_template",
+                format!("failed to parse expanded tile URL: {e}"),
+            )
         })
     }
 }
@@ -172,7 +175,9 @@ impl StoreFactory for RemoteXyzStoreFactory {
         StoreFactoryDescriptor {
             type_id: store_types::REMOTE_XYZ.to_owned(),
             display_name: "Remote XYZ / TileJSON".to_owned(),
-            description: "SSRF-guarded remote XYZ/TMS tile template proxy with auth & circuit breaker".to_owned(),
+            description:
+                "SSRF-guarded remote XYZ/TMS tile template proxy with auth & circuit breaker"
+                    .to_owned(),
             kind: StoreKind::Tile,
             capabilities: StoreCapabilities::default(),
             param_schema,

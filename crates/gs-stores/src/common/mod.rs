@@ -14,7 +14,7 @@ use gs_geo::GeometryType;
 use gs_kernel::{BBox2D, GsError, GsResult};
 use gs_security::OutboundUrlGuard;
 use gs_store_api::{Feature, FieldDef, FieldStats, FieldType, PropertyValue};
-use rstar::{AABB, RTreeObject};
+use rstar::{RTreeObject, AABB};
 use serde_json::Value;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -54,9 +54,9 @@ pub fn validate_sql_ident(ident: &str) -> GsResult<()> {
         ));
     }
     let mut chars = ident.chars();
-    let first = chars.next().ok_or_else(|| {
-        GsError::invalid_param("identifier", "SQL identifier cannot be empty")
-    })?;
+    let first = chars
+        .next()
+        .ok_or_else(|| GsError::invalid_param("identifier", "SQL identifier cannot be empty"))?;
     if !(first.is_ascii_alphabetic() || first == '_') {
         return Err(GsError::invalid_param(
             "identifier",
@@ -273,9 +273,7 @@ pub fn json_to_property_value(value: &Value) -> PropertyValue {
             }
             PropertyValue::String(s.clone())
         }
-        Value::Array(arr) => {
-            PropertyValue::Array(arr.iter().map(json_to_property_value).collect())
-        }
+        Value::Array(arr) => PropertyValue::Array(arr.iter().map(json_to_property_value).collect()),
         Value::Object(_) => PropertyValue::Json(value.clone()),
     }
 }
@@ -383,7 +381,10 @@ fn pos_to_coord(pos: &geojson::Position) -> GsResult<Coord<f64>> {
     let pos = pos.as_slice();
     if pos.len() < 2 {
         return Err(GsError::Store {
-            message: format!("GeoJSON position requires at least 2 coordinates, got {}", pos.len()),
+            message: format!(
+                "GeoJSON position requires at least 2 coordinates, got {}",
+                pos.len()
+            ),
         });
     }
     Ok(Coord {
@@ -437,7 +438,9 @@ fn geojson_value_to_geo(val: &geojson::GeometryValue) -> GsResult<Geometry<f64>>
             for g in geometries {
                 items.push(geojson_value_to_geo(&g.value)?);
             }
-            Ok(Geometry::GeometryCollection(GeometryCollection::new_from(items)))
+            Ok(Geometry::GeometryCollection(GeometryCollection::new_from(
+                items,
+            )))
         }
     }
 }
@@ -504,7 +507,10 @@ pub fn compare_property_values(a: &PropertyValue, b: &PropertyValue) -> Ordering
         (PropertyValue::Date(x), PropertyValue::Date(y)) => x.cmp(y),
         (PropertyValue::DateTime(x), PropertyValue::DateTime(y)) => x.cmp(y),
         (PropertyValue::Uuid(x), PropertyValue::Uuid(y)) => x.cmp(y),
-        _ => a.to_json_value().to_string().cmp(&b.to_json_value().to_string()),
+        _ => a
+            .to_json_value()
+            .to_string()
+            .cmp(&b.to_json_value().to_string()),
     }
 }
 

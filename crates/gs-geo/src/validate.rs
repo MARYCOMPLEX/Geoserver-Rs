@@ -80,7 +80,11 @@ pub fn repair_geometry(geom: &GeoTypesGeometry<f64>) -> GsResult<GeoTypesGeometr
                 Ok(GeoTypesGeometry::Point(*p))
             } else {
                 Err(GsError::Validation {
-                    message: format!("cannot repair point with non-finite coord ({}, {})", p.x(), p.y()),
+                    message: format!(
+                        "cannot repair point with non-finite coord ({}, {})",
+                        p.x(),
+                        p.y()
+                    ),
                     locator: Some("geometry".to_owned()),
                 })
             }
@@ -100,12 +104,11 @@ pub fn repair_geometry(geom: &GeoTypesGeometry<f64>) -> GsResult<GeoTypesGeometr
         }
         GeoTypesGeometry::LineString(ls) => Ok(GeoTypesGeometry::LineString(clean_linestring(ls))),
         GeoTypesGeometry::MultiPoint(mp) => {
-            let pts = mp
-                .0
-                .iter()
-                .copied()
-                .filter(|p| p.x().is_finite() && p.y().is_finite())
-                .collect();
+            let pts =
+                mp.0.iter()
+                    .copied()
+                    .filter(|p| p.x().is_finite() && p.y().is_finite())
+                    .collect();
             Ok(GeoTypesGeometry::MultiPoint(MultiPoint(pts)))
         }
         GeoTypesGeometry::MultiLineString(mls) => {
@@ -196,7 +199,9 @@ fn repair_polygon(poly: &Polygon<f64>) -> GsResult<GeoTypesGeometry<f64>> {
     };
 
     if cleaned.is_valid() {
-        return Ok(GeoTypesGeometry::Polygon(cleaned.orient(Direction::Default)));
+        return Ok(GeoTypesGeometry::Polygon(
+            cleaned.orient(Direction::Default),
+        ));
     }
 
     // Primary repair: constrained Delaunay triangulation (prepair).

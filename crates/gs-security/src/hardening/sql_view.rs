@@ -172,9 +172,7 @@ impl SqlViewParamValidator {
                     }
                     if !compiled.anchored_regex.is_match(raw) {
                         return Err(GsError::Security {
-                            message: format!(
-                                "SQL view parameter '{name}' failed validation regex"
-                            ),
+                            message: format!("SQL view parameter '{name}' failed validation regex"),
                         });
                     }
                     raw.clone()
@@ -200,12 +198,11 @@ impl SqlViewParamValidator {
             if pair.trim().is_empty() {
                 continue;
             }
-            let (raw_key, raw_val) = split_first_unescaped(&pair, ':').ok_or_else(|| {
-                GsError::InvalidParameter {
+            let (raw_key, raw_val) =
+                split_first_unescaped(&pair, ':').ok_or_else(|| GsError::InvalidParameter {
                     locator: "viewparams".to_owned(),
                     message: "malformed viewparams entry (expected key:value)".to_owned(),
-                }
-            })?;
+                })?;
             let key = unescape_viewparam(raw_key.trim());
             let val = unescape_viewparam(&raw_val);
             if supplied.insert(key.clone(), val).is_some() {
@@ -269,7 +266,10 @@ fn split_first_unescaped(input: &str, delim: char) -> Option<(String, String)> {
         } else if ch == '\\' {
             escaped = true;
         } else if ch == delim {
-            return Some((input[..idx].to_owned(), input[idx + ch.len_utf8()..].to_owned()));
+            return Some((
+                input[..idx].to_owned(),
+                input[idx + ch.len_utf8()..].to_owned(),
+            ));
         }
     }
     None

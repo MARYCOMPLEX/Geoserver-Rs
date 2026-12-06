@@ -61,7 +61,14 @@ pub async fn landing_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_landing_page(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Styles)
+    handle_landing_page(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Styles,
+    )
 }
 
 pub async fn landing_ws(
@@ -74,7 +81,14 @@ pub async fn landing_ws(
     let snap = state.catalog.snapshot();
     let scope = resolve_workspace_scope(&snap, Some(&ws))?;
     let ctx = build_request_context(ctx.map(|e| e.0), scope.as_deref());
-    handle_landing_page(&state, &ctx, &headers, q.f.as_deref(), Some(&ws), OgcApiKind::Styles)
+    handle_landing_page(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        Some(&ws),
+        OgcApiKind::Styles,
+    )
 }
 
 pub async fn conformance_global(
@@ -84,7 +98,14 @@ pub async fn conformance_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_conformance(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Styles)
+    handle_conformance(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Styles,
+    )
 }
 
 pub async fn conformance_ws(
@@ -97,7 +118,14 @@ pub async fn conformance_ws(
     let snap = state.catalog.snapshot();
     let scope = resolve_workspace_scope(&snap, Some(&ws))?;
     let ctx = build_request_context(ctx.map(|e| e.0), scope.as_deref());
-    handle_conformance(&state, &ctx, &headers, q.f.as_deref(), Some(&ws), OgcApiKind::Styles)
+    handle_conformance(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        Some(&ws),
+        OgcApiKind::Styles,
+    )
 }
 
 pub async fn openapi_global(
@@ -107,7 +135,14 @@ pub async fn openapi_global(
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
     let ctx = build_request_context(ctx.map(|e| e.0), None);
-    handle_openapi(&state, &ctx, &headers, q.f.as_deref(), None, OgcApiKind::Styles)
+    handle_openapi(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        None,
+        OgcApiKind::Styles,
+    )
 }
 
 pub async fn openapi_ws(
@@ -120,7 +155,14 @@ pub async fn openapi_ws(
     let snap = state.catalog.snapshot();
     let scope = resolve_workspace_scope(&snap, Some(&ws))?;
     let ctx = build_request_context(ctx.map(|e| e.0), scope.as_deref());
-    handle_openapi(&state, &ctx, &headers, q.f.as_deref(), Some(&ws), OgcApiKind::Styles)
+    handle_openapi(
+        &state,
+        &ctx,
+        &headers,
+        q.f.as_deref(),
+        Some(&ws),
+        OgcApiKind::Styles,
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -143,7 +185,13 @@ pub async fn list_styles_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_styles_impl(&state, Some(&ws), &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_styles_impl(
+        &state,
+        Some(&ws),
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn list_styles_impl(
@@ -203,7 +251,14 @@ fn list_styles_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -252,9 +307,8 @@ async fn create_style_impl(
     )?;
     state.enforce_acl(&ctx, &decision, "styles", ws_name)?;
 
-    let raw = String::from_utf8(body.to_vec()).map_err(|_| {
-        GsError::invalid_param("body", "style payload must be valid UTF-8")
-    })?;
+    let raw = String::from_utf8(body.to_vec())
+        .map_err(|_| GsError::invalid_param("body", "style payload must be valid UTF-8"))?;
     if raw.trim().is_empty() {
         return Err(GsError::invalid_param("body", "style body must not be empty").into());
     }
@@ -285,10 +339,16 @@ async fn create_style_impl(
     style.description = ir.abstract_text.clone();
     style.compiled_ir = Some(ir);
 
-    let new_rev = state.catalog.repository().upsert_style(&ctx, &style).await?;
+    let new_rev = state
+        .catalog
+        .repository()
+        .upsert_style(&ctx, &style)
+        .await?;
     let mut next_snap = (*snap).clone();
     next_snap.revision = new_rev;
-    next_snap.styles_by_id.insert(style.id, Arc::new(style.clone()));
+    next_snap
+        .styles_by_id
+        .insert(style.id, Arc::new(style.clone()));
     state.catalog.swap_snapshot(next_snap);
     state.catalog.events().publish(EventEnvelope::new(
         new_rev,
@@ -327,7 +387,14 @@ pub async fn get_style_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_style_impl(&state, None, &style_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_style_impl(
+        &state,
+        None,
+        &style_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_style_ws(
@@ -337,7 +404,14 @@ pub async fn get_style_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_style_impl(&state, Some(&ws), &style_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_style_impl(
+        &state,
+        Some(&ws),
+        &style_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn get_style_impl(
@@ -496,9 +570,8 @@ async fn replace_style_impl(
     state.enforce_acl(&ctx, &decision, "style", style_id)?;
 
     let existing = find_style_by_id_or_name(&snap, scope.as_deref(), style_id)?;
-    let raw = String::from_utf8(body.to_vec()).map_err(|_| {
-        GsError::invalid_param("body", "style payload must be valid UTF-8")
-    })?;
+    let raw = String::from_utf8(body.to_vec())
+        .map_err(|_| GsError::invalid_param("body", "style payload must be valid UTF-8"))?;
     let format = detect_incoming_style_format(headers, f_param, &raw)?;
     let ir = compile_style_ir(state, format, &raw)?;
 
@@ -509,7 +582,11 @@ async fn replace_style_impl(
     updated.version = updated.version.saturating_add(1);
     updated.updated_at = Utc::now();
 
-    let new_rev = state.catalog.repository().upsert_style(&ctx, &updated).await?;
+    let new_rev = state
+        .catalog
+        .repository()
+        .upsert_style(&ctx, &updated)
+        .await?;
     let mut next_snap = (*snap).clone();
     next_snap.revision = new_rev;
     next_snap
@@ -615,7 +692,14 @@ pub async fn get_style_metadata_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_style_metadata_impl(&state, None, &style_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_style_metadata_impl(
+        &state,
+        None,
+        &style_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_style_metadata_ws(
@@ -658,7 +742,9 @@ fn get_style_metadata_impl(
     let referencing_layers: Vec<Value> = snap
         .layers_by_id
         .values()
-        .filter(|l| l.default_style_id == Some(style.id) || l.alternate_style_ids.contains(&style.id))
+        .filter(|l| {
+            l.default_style_id == Some(style.id) || l.alternate_style_ids.contains(&style.id)
+        })
         .map(|l| json!({ "id": l.name, "type": "geometry" }))
         .collect();
 
@@ -667,7 +753,10 @@ fn get_style_metadata_impl(
             return None;
         }
         if let Some(ref compiler) = state.style_compiler {
-            compiler.parse(style.format, &style.raw_content).ok().map(|(ir, _)| ir)
+            compiler
+                .parse(style.format, &style.raw_content)
+                .ok()
+                .map(|(ir, _)| ir)
         } else {
             UnifiedStyleCompiler::new()
                 .parse(style.format, &style.raw_content)
@@ -736,7 +825,14 @@ fn get_style_metadata_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &meta, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &meta,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -800,7 +896,11 @@ async fn update_style_metadata_impl(
     updated.version = updated.version.saturating_add(1);
     updated.updated_at = Utc::now();
 
-    let new_rev = state.catalog.repository().upsert_style(&ctx, &updated).await?;
+    let new_rev = state
+        .catalog
+        .repository()
+        .upsert_style(&ctx, &updated)
+        .await?;
     let mut next_snap = (*snap).clone();
     next_snap.revision = new_rev;
     next_snap.styles_by_id.insert(updated.id, Arc::new(updated));
@@ -836,7 +936,13 @@ pub async fn list_collections_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    list_collections_impl(&state, Some(&ws), &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    list_collections_impl(
+        &state,
+        Some(&ws),
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn list_collections_impl(
@@ -856,7 +962,8 @@ fn list_collections_impl(
     let ctx = build_request_context(req_ctx, scope.as_deref());
     let root = api_root_href(state, &ctx, ws, OgcApiKind::Styles);
 
-    let visible = list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-styles");
+    let visible =
+        list_visible_collections(state, &ctx, &snap, scope.as_deref(), None, "ogcapi-styles");
     let collections: Vec<_> = visible
         .iter()
         .map(|c| build_collection_info(c, &root, OgcApiKind::Styles, fmt))
@@ -886,7 +993,14 @@ fn list_collections_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -897,7 +1011,14 @@ pub async fn get_collection_global(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_collection_impl(&state, None, &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_collection_impl(
+        &state,
+        None,
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 pub async fn get_collection_ws(
@@ -907,7 +1028,14 @@ pub async fn get_collection_ws(
     Query(q): Query<FormatQuery>,
     ctx: Option<Extension<RequestContext>>,
 ) -> OgcApiResult<Response> {
-    get_collection_impl(&state, Some(&ws), &collection_id, &headers, q.f.as_deref(), ctx.map(|e| e.0))
+    get_collection_impl(
+        &state,
+        Some(&ws),
+        &collection_id,
+        &headers,
+        q.f.as_deref(),
+        ctx.map(|e| e.0),
+    )
 }
 
 fn get_collection_impl(
@@ -956,7 +1084,14 @@ fn get_collection_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &info, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &info,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -1067,7 +1202,14 @@ fn list_collection_styles_impl(
         )?;
         Ok(html_response(html, state, &ctx, &[]))
     } else {
-        json_response(StatusCode::OK, ResponseFormat::Json, &payload, state, &ctx, &[])
+        json_response(
+            StatusCode::OK,
+            ResponseFormat::Json,
+            &payload,
+            state,
+            &ctx,
+            &[],
+        )
     }
 }
 
@@ -1169,7 +1311,10 @@ fn detect_incoming_style_format(
             return Ok(StyleFormat::MaplibreJson);
         }
         if lc.contains("sld") || lc.contains("xml") {
-            return if lc.contains("1.1") || raw.contains("version=\"1.1") || raw.contains("se:FeatureTypeStyle") {
+            return if lc.contains("1.1")
+                || raw.contains("version=\"1.1")
+                || raw.contains("se:FeatureTypeStyle")
+            {
                 Ok(StyleFormat::Sld11)
             } else {
                 Ok(StyleFormat::Sld10)
@@ -1260,7 +1405,11 @@ fn compile_style_ir(state: &OgcApiAppState, format: StyleFormat, raw: &str) -> G
     }
 }
 
-fn emit_style_format(state: &OgcApiAppState, ir: &StyleIR, target: StyleFormat) -> GsResult<String> {
+fn emit_style_format(
+    state: &OgcApiAppState,
+    ir: &StyleIR,
+    target: StyleFormat,
+) -> GsResult<String> {
     if let Some(ref compiler) = state.style_compiler {
         return compiler.emit(ir, target).map(|(raw, _report)| raw);
     }

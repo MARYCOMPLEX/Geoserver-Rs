@@ -5,15 +5,16 @@
 //! Clean-room implementation referencing OGC WMS 1.3.0 §7.2.4.6.9 (0.28 mm standard pixel),
 //! OGC Symbology Encoding 1.1, and OGC CQL2 evaluation semantics.
 
-use geo::{
-    BoundingRect, Contains, Euclidean, Intersects, Relate, Within,
-};
+use geo::{BoundingRect, Contains, Euclidean, Intersects, Relate, Within};
 use geo_types::{Coord, Geometry, Rect};
 use gs_cql2::{BinaryOp, Expr, Literal, SpatialOp};
 use gs_crs::CrsRef;
 use gs_kernel::{BBox2D, GsError, GsResult};
 use gs_store_api::{Feature, PropertyValue};
-use gs_style::{FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleIR, StyleRule, Symbolizer, OGC_STANDARD_PIXEL_METRES};
+use gs_style::{
+    FeatureTypeStyleIr, RgbaColor, ScaleRange, StyleIR, StyleRule, Symbolizer,
+    OGC_STANDARD_PIXEL_METRES,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -263,9 +264,15 @@ impl ViewportTransform {
             self.pixel_to_world(f64::from(self.width) + pad, f64::from(self.height) + pad),
         ];
         let min_x = corners.iter().map(|c| c.0).fold(f64::INFINITY, f64::min);
-        let max_x = corners.iter().map(|c| c.0).fold(f64::NEG_INFINITY, f64::max);
+        let max_x = corners
+            .iter()
+            .map(|c| c.0)
+            .fold(f64::NEG_INFINITY, f64::max);
         let min_y = corners.iter().map(|c| c.1).fold(f64::INFINITY, f64::min);
-        let max_y = corners.iter().map(|c| c.1).fold(f64::NEG_INFINITY, f64::max);
+        let max_y = corners
+            .iter()
+            .map(|c| c.1)
+            .fold(f64::NEG_INFINITY, f64::max);
         BBox2D::new(min_x, min_y, max_x, max_y).unwrap_or(self.bbox)
     }
 
@@ -283,7 +290,10 @@ pub fn is_geographic_crs(crs: &CrsRef) -> bool {
     if crs.authority.eq_ignore_ascii_case("OGC") && crs.code.eq_ignore_ascii_case("CRS84") {
         return true;
     }
-    matches!(crs.epsg_code(), Some(4326 | 4490 | 4269 | 4258 | 4610 | 4214))
+    matches!(
+        crs.epsg_code(),
+        Some(4326 | 4490 | 4269 | 4258 | 4610 | 4214)
+    )
 }
 
 /// Metatile specification and cropping helpers (`RND-11`).
@@ -399,10 +409,7 @@ pub fn scale_range_matches(range: ScaleRange, scale_denominator: f64) -> bool {
 
 /// Filter rules inside a [`FeatureTypeStyleIr`] by scale denominator (`RND-03`).
 #[must_use]
-pub fn active_rules_for_scale(
-    fts: &FeatureTypeStyleIr,
-    scale_denominator: f64,
-) -> Vec<&StyleRule> {
+pub fn active_rules_for_scale(fts: &FeatureTypeStyleIr, scale_denominator: f64) -> Vec<&StyleRule> {
     fts.rules
         .iter()
         .filter(|rule| scale_range_matches(rule.scale_range, scale_denominator))
@@ -662,11 +669,7 @@ fn json_value_to_string(v: &Value) -> String {
 
 /// Evaluate a [`gs_cql2::Expr`] against a [`Feature`] and request `env_vars`.
 #[must_use]
-pub fn eval_expr(
-    expr: &Expr,
-    feature: &Feature,
-    env_vars: &HashMap<String, Value>,
-) -> Literal {
+pub fn eval_expr(expr: &Expr, feature: &Feature, env_vars: &HashMap<String, Value>) -> Literal {
     match expr {
         Expr::Literal(lit) => lit.clone(),
         Expr::Property(name) => {
@@ -702,7 +705,10 @@ pub fn eval_expr(
             _ => Literal::Null,
         },
         Expr::ResourceId(ids) => Literal::Bool(ids.iter().any(|id| id == &feature.id)),
-        Expr::IsNull { expr: inner, negated } => {
+        Expr::IsNull {
+            expr: inner,
+            negated,
+        } => {
             let is_null = matches!(eval_expr(inner, feature, env_vars), Literal::Null);
             Literal::Bool(if *negated { !is_null } else { is_null })
         }
@@ -737,9 +743,10 @@ pub fn eval_expr(
             negated,
         } => {
             let v = eval_expr(inner, feature, env_vars);
-            let found = items
-                .iter()
-                .any(|item| compare_literals(&v, &eval_expr(item, feature, env_vars)) == Some(std::cmp::Ordering::Equal));
+            let found = items.iter().any(|item| {
+                compare_literals(&v, &eval_expr(item, feature, env_vars))
+                    == Some(std::cmp::Ordering::Equal)
+            });
             Literal::Bool(if *negated { !found } else { found })
         }
         Expr::Spatial {
@@ -869,16 +876,12 @@ fn eval_function(
             args.get(1)
                 .map_or(Literal::Null, |def| eval_expr(def, feature, env_vars))
         }
-        "lower" | "strtolowercase" => args
-            .first()
-            .map_or(Literal::Null, |a| {
-                Literal::String(literal_to_string(&eval_expr(a, feature, env_vars)).to_lowercase())
-            }),
-        "upper" | "strtouppercase" => args
-            .first()
-            .map_or(Literal::Null, |a| {
-                Literal::String(literal_to_string(&eval_expr(a, feature, env_vars)).to_uppercase())
-            }),
+        "lower" | "strtolowercase" => args.first().map_or(Literal::Null, |a| {
+            Literal::String(literal_to_string(&eval_expr(a, feature, env_vars)).to_lowercase())
+        }),
+        "upper" | "strtouppercase" => args.first().map_or(Literal::Null, |a| {
+            Literal::String(literal_to_string(&eval_expr(a, feature, env_vars)).to_uppercase())
+        }),
         "concat" | "concatenate" => {
             let mut s = String::new();
             for a in args {
@@ -886,11 +889,13 @@ fn eval_function(
             }
             Literal::String(s)
         }
-        "strlength" | "length" => args
-            .first()
-            .map_or(Literal::Int(0), |a| {
-                Literal::Int(literal_to_string(&eval_expr(a, feature, env_vars)).chars().count() as i64)
-            }),
+        "strlength" | "length" => args.first().map_or(Literal::Int(0), |a| {
+            Literal::Int(
+                literal_to_string(&eval_expr(a, feature, env_vars))
+                    .chars()
+                    .count() as i64,
+            )
+        }),
         "abs" => args
             .first()
             .and_then(|a| literal_as_f64(&eval_expr(a, feature, env_vars)))
@@ -953,8 +958,12 @@ fn geometry_min_distance(a: &Geometry<f64>, b: &Geometry<f64>) -> f64 {
             // Fallback bounding-rect distance lower bound + centroid distance for complex types
             match (a.bounding_rect(), b.bounding_rect()) {
                 (Some(ra), Some(rb)) => {
-                    let dx = (ra.min().x - rb.max().x).max(rb.min().x - ra.max().x).max(0.0);
-                    let dy = (ra.min().y - rb.max().y).max(rb.min().y - ra.max().y).max(0.0);
+                    let dx = (ra.min().x - rb.max().x)
+                        .max(rb.min().x - ra.max().x)
+                        .max(0.0);
+                    let dy = (ra.min().y - rb.max().y)
+                        .max(rb.min().y - ra.max().y)
+                        .max(0.0);
                     dx.hypot(dy)
                 }
                 _ => f64::INFINITY,
@@ -967,8 +976,14 @@ fn literal_to_geometry(lit: &Literal) -> Option<Geometry<f64>> {
     match lit {
         Literal::Geometry(g) => Some(g.clone()),
         Literal::BBox(b) => Some(Geometry::Rect(Rect::new(
-            Coord { x: b.min_x, y: b.min_y },
-            Coord { x: b.max_x, y: b.max_y },
+            Coord {
+                x: b.min_x,
+                y: b.min_y,
+            },
+            Coord {
+                x: b.max_x,
+                y: b.max_y,
+            },
         ))),
         _ => None,
     }

@@ -33,9 +33,12 @@ struct GuardedHttpPmtBackend {
 
 impl AsyncBackend for GuardedHttpPmtBackend {
     async fn read(&self, offset: u64, length: usize) -> PmtResult<BackendResponse> {
-        self.guard
-            .validate_url(&self.url)
-            .map_err(|e| PmtError::Reading(std::io::Error::new(std::io::ErrorKind::PermissionDenied, e.to_string())))?;
+        self.guard.validate_url(&self.url).map_err(|e| {
+            PmtError::Reading(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                e.to_string(),
+            ))
+        })?;
         let end = offset.saturating_add(length as u64).saturating_sub(1);
         let range = format!("bytes={offset}-{end}");
         let resp = self
@@ -106,7 +109,8 @@ impl PmTilesSource {
             .unwrap_or("pmtiles")
             .to_owned();
         let meta_json = reader.get_metadata().await.ok();
-        let metadata = build_pmtiles_metadata(reader.get_header(), meta_json.as_deref(), fallback_name);
+        let metadata =
+            build_pmtiles_metadata(reader.get_header(), meta_json.as_deref(), fallback_name);
         Ok(Self {
             inner: PmTilesInner::Local(reader),
             metadata,
@@ -131,11 +135,12 @@ impl PmTilesSource {
             client,
             guard,
         };
-        let reader = AsyncPmTilesReader::try_from_source_and_cache(backend, HashMapCache::default())
-            .await
-            .map_err(|e| GsError::Store {
-                message: format!("failed to open remote PMTiles '{url}': {e}"),
-            })?;
+        let reader =
+            AsyncPmTilesReader::try_from_source_and_cache(backend, HashMapCache::default())
+                .await
+                .map_err(|e| GsError::Store {
+                    message: format!("failed to open remote PMTiles '{url}': {e}"),
+                })?;
         let fallback_name = url
             .path_segments()
             .and_then(|mut s| s.next_back())
@@ -144,7 +149,8 @@ impl PmTilesSource {
             .unwrap_or("pmtiles")
             .to_owned();
         let meta_json = reader.get_metadata().await.ok();
-        let metadata = build_pmtiles_metadata(reader.get_header(), meta_json.as_deref(), fallback_name);
+        let metadata =
+            build_pmtiles_metadata(reader.get_header(), meta_json.as_deref(), fallback_name);
         Ok(Self {
             inner: PmTilesInner::Http(reader),
             metadata,
@@ -217,7 +223,10 @@ impl TileSource for PmTilesSource {
     async fn get_tile(&self, ctx: &RequestContext, coord: TileCoord) -> GsResult<Option<Bytes>> {
         ctx.check_cancelled()?;
         let pmt_coord = PmtTileCoord::new(coord.z, coord.x, coord.y).map_err(|e| {
-            GsError::invalid_param("tile_coord", format!("invalid PMTiles coord {coord:?}: {e}"))
+            GsError::invalid_param(
+                "tile_coord",
+                format!("invalid PMTiles coord {coord:?}: {e}"),
+            )
         })?;
 
         let res = match (&self.inner, self.decompress_tiles) {
@@ -265,7 +274,8 @@ impl StoreFactory for PmTilesStoreFactory {
         StoreFactoryDescriptor {
             type_id: store_types::PMTILES.to_owned(),
             display_name: "PMTiles v3".to_owned(),
-            description: "Cloud-native single-file PMTiles v3 raster & vector tile source".to_owned(),
+            description: "Cloud-native single-file PMTiles v3 raster & vector tile source"
+                .to_owned(),
             kind: StoreKind::Tile,
             capabilities: StoreCapabilities::default(),
             param_schema,

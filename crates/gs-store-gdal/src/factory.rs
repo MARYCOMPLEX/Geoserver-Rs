@@ -21,13 +21,13 @@ use crate::vector::OgrVectorStore;
 use async_trait::async_trait;
 use gs_crs::CrsRef;
 use gs_kernel::{GsError, GsResult, RequestContext};
-#[cfg(feature = "gdal-ext")]
-use gs_store_api::{CoverageReader, VectorStore};
 use gs_store_api::{
     ConnectionTestResult, JsonSchemaParamBuilder, OverviewPolicy, ParamFieldDescriptor,
     ResamplingMethod, StoreCapabilities, StoreFactory, StoreFactoryDescriptor,
     StoreFactoryRegistry, StoreHandle, StoreKind,
 };
+#[cfg(feature = "gdal-ext")]
+use gs_store_api::{CoverageReader, VectorStore};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -155,7 +155,9 @@ impl OgrVectorParams {
                     _ => {
                         return Err(GsError::invalid_param(
                             "sql_dialect",
-                            format!("unsupported OGR SQL dialect '{raw}' (expected OGRSQL or SQLITE)"),
+                            format!(
+                                "unsupported OGR SQL dialect '{raw}' (expected OGRSQL or SQLITE)"
+                            ),
                         ));
                     }
                 }
@@ -833,10 +835,7 @@ pub fn register_gdal_stores(registry: &StoreFactoryRegistry, config: &GdalExtens
 // Internal parameter parsing helpers (strict validation, zero panics)
 // ---------------------------------------------------------------------------
 
-fn reject_unknown_keys(
-    map: &serde_json::Map<String, Value>,
-    allowed: &[&str],
-) -> GsResult<()> {
+fn reject_unknown_keys(map: &serde_json::Map<String, Value>, allowed: &[&str]) -> GsResult<()> {
     for key in map.keys() {
         if !allowed.contains(&key.as_str()) {
             return Err(GsError::invalid_param(
@@ -879,7 +878,10 @@ fn parse_optional_driver(map: &serde_json::Map<String, Value>) -> GsResult<Optio
             validate_driver_name(trimmed, "driver")?;
             Ok(Some(trimmed.to_owned()))
         }
-        Some(_) => Err(GsError::invalid_param("driver", "'driver' must be a string")),
+        Some(_) => Err(GsError::invalid_param(
+            "driver",
+            "'driver' must be a string",
+        )),
     }
 }
 
@@ -902,13 +904,14 @@ fn parse_optional_safe_string(
             }
             Ok(Some(trimmed.to_owned()))
         }
-        Some(_) => Err(GsError::invalid_param(key, format!("'{key}' must be a string"))),
+        Some(_) => Err(GsError::invalid_param(
+            key,
+            format!("'{key}' must be a string"),
+        )),
     }
 }
 
-fn parse_open_options(
-    map: &serde_json::Map<String, Value>,
-) -> GsResult<BTreeMap<String, String>> {
+fn parse_open_options(map: &serde_json::Map<String, Value>) -> GsResult<BTreeMap<String, String>> {
     let mut out = BTreeMap::new();
     match map.get("open_options") {
         None | Some(Value::Null) => Ok(out),
@@ -967,9 +970,7 @@ fn parse_resampling(map: &serde_json::Map<String, Value>) -> GsResult<Resampling
             "bicubic" => Ok(ResamplingMethod::Bicubic),
             _ => Err(GsError::invalid_param(
                 "resampling",
-                format!(
-                    "unsupported resampling '{raw}' (expected nearest, bilinear, or bicubic)"
-                ),
+                format!("unsupported resampling '{raw}' (expected nearest, bilinear, or bicubic)"),
             )),
         },
     }

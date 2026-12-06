@@ -105,11 +105,17 @@ pub async fn prometheus_metrics(State(state): State<Arc<AdminState>>) -> Respons
     let in_flight = state.shutdown.in_flight_count();
 
     let mut out = String::with_capacity(1024);
-    let _ = writeln!(out, "# HELP geoserver_rs_uptime_seconds Server uptime in seconds.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_uptime_seconds Server uptime in seconds."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_uptime_seconds counter");
     let _ = writeln!(out, "geoserver_rs_uptime_seconds {uptime}");
 
-    let _ = writeln!(out, "# HELP geoserver_rs_http_requests_total Total HTTP requests handled.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_http_requests_total Total HTTP requests handled."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_http_requests_total counter");
     let _ = writeln!(out, "geoserver_rs_http_requests_total {total_reqs}");
     for entry in &state.metrics.protocol_counts {
@@ -121,29 +127,56 @@ pub async fn prometheus_metrics(State(state): State<Arc<AdminState>>) -> Respons
         );
     }
 
-    let _ = writeln!(out, "# HELP geoserver_rs_http_errors_total Total HTTP 5xx responses.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_http_errors_total Total HTTP 5xx responses."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_http_errors_total counter");
     let _ = writeln!(out, "geoserver_rs_http_errors_total {total_errs}");
 
-    let _ = writeln!(out, "# HELP geoserver_rs_http_response_bytes_total Total HTTP response bytes.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_http_response_bytes_total Total HTTP response bytes."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_http_response_bytes_total counter");
     let _ = writeln!(out, "geoserver_rs_http_response_bytes_total {total_bytes}");
 
-    let _ = writeln!(out, "# HELP geoserver_rs_http_request_duration_ms HTTP request latency percentiles in ms.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_http_request_duration_ms HTTP request latency percentiles in ms."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_http_request_duration_ms gauge");
-    let _ = writeln!(out, "geoserver_rs_http_request_duration_ms{{quantile=\"0.5\"}} {p50:.3}");
-    let _ = writeln!(out, "geoserver_rs_http_request_duration_ms{{quantile=\"0.95\"}} {p95:.3}");
-    let _ = writeln!(out, "geoserver_rs_http_request_duration_ms{{quantile=\"0.99\"}} {p99:.3}");
+    let _ = writeln!(
+        out,
+        "geoserver_rs_http_request_duration_ms{{quantile=\"0.5\"}} {p50:.3}"
+    );
+    let _ = writeln!(
+        out,
+        "geoserver_rs_http_request_duration_ms{{quantile=\"0.95\"}} {p95:.3}"
+    );
+    let _ = writeln!(
+        out,
+        "geoserver_rs_http_request_duration_ms{{quantile=\"0.99\"}} {p99:.3}"
+    );
 
-    let _ = writeln!(out, "# HELP geoserver_rs_active_requests In-flight requests.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_active_requests In-flight requests."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_active_requests gauge");
     let _ = writeln!(out, "geoserver_rs_active_requests {in_flight}");
 
-    let _ = writeln!(out, "# HELP geoserver_rs_catalog_revision Current monotonic catalog revision.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_catalog_revision Current monotonic catalog revision."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_catalog_revision gauge");
     let _ = writeln!(out, "geoserver_rs_catalog_revision {}", snap.revision);
 
-    let _ = writeln!(out, "# HELP geoserver_rs_catalog_entities Catalog entity counts by type.");
+    let _ = writeln!(
+        out,
+        "# HELP geoserver_rs_catalog_entities Catalog entity counts by type."
+    );
     let _ = writeln!(out, "# TYPE geoserver_rs_catalog_entities gauge");
     let _ = writeln!(
         out,
@@ -275,7 +308,11 @@ pub async fn system_reload(
     let rev = reloaded.revision;
     state.catalog.swap_snapshot(reloaded);
     state.sync_compiled_acl_index();
-    state.emit_catalog_event(rev, caller.actor(), CatalogEvent::CatalogReloaded { revision: rev });
+    state.emit_catalog_event(
+        rev,
+        caller.actor(),
+        CatalogEvent::CatalogReloaded { revision: rev },
+    );
     state.record_audit(
         caller.actor(),
         "system.reload",
@@ -286,7 +323,11 @@ pub async fn system_reload(
         None,
         Some(serde_json::json!({ "revision": rev })),
     );
-    state.emit_log("INFO", "gs_admin_api::system", format!("Catalog reloaded at revision {rev}"));
+    state.emit_log(
+        "INFO",
+        "gs_admin_api::system",
+        format!("Catalog reloaded at revision {rev}"),
+    );
     Ok(Json(ReloadResponseDto { revision: rev }))
 }
 
@@ -361,7 +402,11 @@ pub async fn set_log_level(
         Some(serde_json::json!({ "filter": prev })),
         Some(serde_json::json!({ "filter": filter })),
     );
-    state.emit_log("INFO", "gs_admin_api::system", format!("Log filter updated to '{filter}'"));
+    state.emit_log(
+        "INFO",
+        "gs_admin_api::system",
+        format!("Log filter updated to '{filter}'"),
+    );
     Ok(StatusCode::NO_CONTENT)
 }
 

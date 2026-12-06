@@ -38,8 +38,15 @@ use tiff::tags::Tag;
 
 #[derive(Debug, Clone)]
 enum SubsetSpec {
-    Trim { axis: String, low: String, high: String },
-    Slice { axis: String, point: String },
+    Trim {
+        axis: String,
+        low: String,
+        high: String,
+    },
+    Slice {
+        axis: String,
+        point: String,
+    },
 }
 
 #[derive(Debug, Clone, Default)]
@@ -99,8 +106,12 @@ pub async fn handle_get_coverage(
         Some(raw) => CrsRef::parse(raw)?,
         None => meta.crs.clone(),
     };
-    let base_bounds_in_subset_crs =
-        transform_bbox(meta.bounds, &meta.crs, &subset_crs, state.crs_registry.as_deref())?;
+    let base_bounds_in_subset_crs = transform_bbox(
+        meta.bounds,
+        &meta.crs,
+        &subset_crs,
+        state.crs_registry.as_deref(),
+    )?;
 
     let mut min_x = base_bounds_in_subset_crs.min_x;
     let mut max_x = base_bounds_in_subset_crs.max_x;
@@ -159,7 +170,10 @@ pub async fn handle_get_coverage(
                     });
                 } else if is_elevation_axis(&ax) {
                     let v = point.trim().parse::<f64>().map_err(|_| {
-                        GsError::invalid_param("SUBSET", format!("invalid elevation slice '{point}'"))
+                        GsError::invalid_param(
+                            "SUBSET",
+                            format!("invalid elevation slice '{point}'"),
+                        )
                     })?;
                     dimensions.elevation = Some(DimensionValue::Number(v));
                 } else if is_x_axis(&ax) {
@@ -196,8 +210,12 @@ pub async fn handle_get_coverage(
             format!("spatial SUBSET results in empty or inverted extent ({min_x},{min_y},{max_x},{max_y})"),
         )
     })?;
-    let native_bbox =
-        transform_bbox(subset_bbox, &subset_crs, &meta.crs, state.crs_registry.as_deref())?;
+    let native_bbox = transform_bbox(
+        subset_bbox,
+        &subset_crs,
+        &meta.crs,
+        state.crs_registry.as_deref(),
+    )?;
 
     // 2. Compute output dimensions using Scaling extensions (WCS-05)
     let px_x = meta.pixel_size_x.abs().max(1e-12);
@@ -286,10 +304,7 @@ pub async fn handle_get_coverage(
         });
     }
     let band_count = bands.as_ref().map_or(meta.bands.len().max(1), Vec::len);
-    let sample_bytes = meta
-        .bands
-        .first()
-        .map_or(4, |b| b.data_type.byte_size());
+    let sample_bytes = meta.bands.first().map_or(4, |b| b.data_type.byte_size());
     let est_bytes = (total_pixels as usize)
         .saturating_mul(band_count)
         .saturating_mul(sample_bytes);
@@ -328,10 +343,7 @@ pub async fn handle_get_coverage(
         ("image/png", "png", encode_raster_png(&buffer)?)
     } else if fmt_lower == "image/jpeg" || fmt_lower == "jpeg" {
         ("image/jpeg", "jpg", encode_raster_jpeg(&buffer)?)
-    } else if fmt_lower.is_empty()
-        || fmt_lower.contains("tiff")
-        || fmt_lower.contains("geotiff")
-    {
+    } else if fmt_lower.is_empty() || fmt_lower.contains("tiff") || fmt_lower.contains("geotiff") {
         let comp = parse_tiff_compression(parsed.geotiff_compression.as_deref())?;
         let bytes = encode_geotiff(&buffer, comp)?;
         let ct = if fmt_lower.contains("cloud-optimized") {
@@ -347,10 +359,7 @@ pub async fn handle_get_coverage(
         });
     };
 
-    let filename = format!(
-        "{}.{ext}",
-        parsed.coverage_id.replace(':', "_")
-    );
+    let filename = format!("{}.{ext}", parsed.coverage_id.replace(':', "_"));
     let disposition = format!("attachment; filename=\"{filename}\"");
     let chunks: Vec<Result<Bytes, std::io::Error>> = encoded_bytes
         .chunks(64 * 1024)
@@ -527,9 +536,8 @@ fn parse_get_coverage_kvp(kvp: &ParsedKvp) -> GsResult<ParsedGetCoverage> {
     let scale_factor = kvp
         .get("SCALEFACTOR")
         .map(|s| {
-            s.parse::<f64>().map_err(|_| {
-                GsError::invalid_param("SCALEFACTOR", format!("invalid float '{s}'"))
-            })
+            s.parse::<f64>()
+                .map_err(|_| GsError::invalid_param("SCALEFACTOR", format!("invalid float '{s}'")))
         })
         .transpose()?;
 
@@ -692,13 +700,21 @@ fn parse_get_coverage_xml(xml: &str) -> GsResult<ParsedGetCoverage> {
                     }
                     "TargetAxisSize" if !scale_axis.is_empty() && !scale_val.is_empty() => {
                         let sz = scale_val.parse::<u32>().map_err(|_| {
-                            GsError::invalid_param("TargetAxisSize", format!("invalid '{scale_val}'"))
+                            GsError::invalid_param(
+                                "TargetAxisSize",
+                                format!("invalid '{scale_val}'"),
+                            )
                         })?;
-                        parsed.scale_size.push((std::mem::take(&mut scale_axis), sz));
+                        parsed
+                            .scale_size
+                            .push((std::mem::take(&mut scale_axis), sz));
                     }
                     "TargetAxisFactor" if !scale_axis.is_empty() && !scale_val.is_empty() => {
                         let f = scale_val.parse::<f64>().map_err(|_| {
-                            GsError::invalid_param("TargetAxisFactor", format!("invalid '{scale_val}'"))
+                            GsError::invalid_param(
+                                "TargetAxisFactor",
+                                format!("invalid '{scale_val}'"),
+                            )
                         })?;
                         parsed.scale_axes.push((std::mem::take(&mut scale_axis), f));
                     }
@@ -888,11 +904,17 @@ fn parse_opt_time(raw: &str) -> GsResult<Option<chrono::DateTime<chrono::Utc>>> 
 }
 
 fn is_x_axis(ax: &str) -> bool {
-    matches!(ax, "x" | "e" | "east" | "easting" | "lon" | "long" | "longitude" | "i")
+    matches!(
+        ax,
+        "x" | "e" | "east" | "easting" | "lon" | "long" | "longitude" | "i"
+    )
 }
 
 fn is_y_axis(ax: &str) -> bool {
-    matches!(ax, "y" | "n" | "north" | "northing" | "lat" | "latitude" | "j")
+    matches!(
+        ax,
+        "y" | "n" | "north" | "northing" | "lat" | "latitude" | "j"
+    )
 }
 
 fn is_time_axis(ax: &str) -> bool {
