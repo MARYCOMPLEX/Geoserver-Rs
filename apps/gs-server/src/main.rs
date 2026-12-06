@@ -1,22 +1,10 @@
-//! Entry point for the `gs-server` binary.
+//! Entry point for the `gs-server` (`geoserver-rs`) binary.
 
 use clap::Parser;
-use gs_server::{Cli, Commands};
+use gs_server::{execute_cli, Cli};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
-    match cli.command {
-        Commands::Version => {
-            println!("gs-server {}", env!("CARGO_PKG_VERSION"));
-        }
-        Commands::ConfigValidate => {
-            println!("Configuration validation ready (skeleton).");
-        }
-        Commands::Serve { .. } => {
-            tracing_subscriber::fmt::init();
-            tracing::info!(version = env!("CARGO_PKG_VERSION"), "gs-server skeleton initialized");
-        }
-    }
-    Ok(())
+    execute_cli(cli).await
 }

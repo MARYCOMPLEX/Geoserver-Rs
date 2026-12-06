@@ -1,78 +1,57 @@
-//! GeoServer-RS Headless Server & Sidecar Engine Library (`gs-server`).
+//! GeoServer-RS Headless Server, CLI & Desktop Sidecar Engine Library (`gs-server`).
 //!
-//! Shared by both standalone server deployments and the Tauri v2 desktop shell (`D-01`, `D-13`).
+//! Shared by both standalone headless server deployments and the Tauri v2 desktop shell
+//! (`D-01`, `D-13`, `§2.2`, `§2.3`, `§4`, `§8`).
+//!
+//! Clean-room implementation licensed under `Apache-2.0 OR MIT` (`D-11`).
 
-use clap::{Parser, Subcommand};
-use gs_kernel::RuntimeMode;
-use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+pub mod assets;
+pub mod child;
+pub mod cli;
+pub mod commands;
+pub mod config;
+pub mod logging;
+pub mod router;
+pub mod security;
+pub mod service_mgr;
+pub mod tls;
 
-/// Handshake line emitted on stdout when started with `gs-server serve --child` (`DSK-23`, `SRV-16`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ChildReadyHandshake {
-    pub port: u16,
-    pub bind_addr: String,
-    pub version: String,
-    pub pid: u32,
-}
-
-/// Top-level `geoserver.toml` configuration contract (`CFG-01`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct ServerConfig {
-    pub mode: RuntimeMode,
-    pub bind_addr: String,
-    pub data_dir: PathBuf,
-    pub database_url: Option<String>,
-    pub proxy_base_url: Option<String>,
-    pub max_memory_mb: usize,
-    pub safe_mode: bool,
-}
-
-impl Default for ServerConfig {
-    fn default() -> Self {
-        Self {
-            mode: RuntimeMode::ServerHeadless,
-            bind_addr: "127.0.0.1:8080".to_owned(),
-            data_dir: PathBuf::from("./data_dir"),
-            database_url: None,
-            proxy_base_url: None,
-            max_memory_mb: 1024,
-            safe_mode: false,
-        }
-    }
-}
-
-/// Root CLI specification for `gs-server` (`SRV-01`, `SRV-16`).
-#[derive(Debug, Parser)]
-#[command(name = "gs-server", version, about = "GeoServer-RS geospatial server and engine")]
-pub struct Cli {
-    /// Path to `geoserver.toml` configuration file.
-    #[arg(short, long, global = true, env = "GEOSERVER_RS_CONFIG")]
-    pub config: Option<PathBuf>,
-
-    #[command(subcommand)]
-    pub command: Commands,
-}
-
-#[derive(Debug, Subcommand)]
-pub enum Commands {
-    /// Run the HTTP/OGC/Admin server.
-    Serve {
-        /// Run in desktop child-process mode (read session token from stdin, emit ready JSON on stdout).
-        #[arg(long)]
-        child: bool,
-        /// Override bind address (e.g. `127.0.0.1:0` for ephemeral port).
-        #[arg(long, env = "GEOSERVER_RS_BIND")]
-        bind: Option<String>,
-        /// Override data directory.
-        #[arg(long, env = "GEOSERVER_RS_DATA_DIR")]
-        data_dir: Option<PathBuf>,
-        /// Safe mode: disable optional extensions and open catalog read-only (`DSK-31`).
-        #[arg(long)]
-        safe_mode: bool,
-    },
-    /// Validate `geoserver.toml` configuration without starting the server.
-    ConfigValidate,
-    /// Print build version, features, and module registry.
-    Version,
-}
+pub use assets::{
+    compute_etag, fallback_ui_html, has_embedded_assets, has_embedded_ui, EmbeddedCrsIndex,
+    OfflineAssetStore,
+};
+pub use child::{
+    compute_token_fingerprint, inspect_active_lock, is_lock_owner_alive, parse_session_token_line,
+    read_session_token_async, read_session_token_from_reader, spawn_parent_death_watcher,
+    ChildReadyHandshake, EngineLockFile, EngineLockGuard, LockConflict, CHILD_PROTOCOL_VERSION,
+};
+pub use cli::{
+    CacheCommand, Cli, CliLogFormat, Commands, ConfigCommand, CrsCommand, CrsOutputFormat,
+    DbCommand, ImportConflictPolicy, MigrateGeoserverArgs, ServeArgs, ServiceCommand,
+    SnapshotFormat, UserCommand, VersionArgs,
+};
+pub use commands::{
+    execute_cli, export_config_snapshot, import_config_snapshot, inspect_legacy_data_dir,
+    run_serve, spawn_shutdown_signal_listener, ConfigSnapshotBundle, SnapshotWorkspace,
+};
+pub use config::{
+    apply_sqlite_schema, bootstrap_data_dir, detect_network_filesystem, expand_env_placeholders,
+    expand_env_placeholders_with, generate_random_password, hash_password_argon2id,
+    open_sqlite_pool, parse_path_remappings, replace_bind_port, upsert_admin_user, DataDirLayout,
+    FirstBootResult, GlobalSettings, HttpConfig, LogFormat, LoggingConfig, QosConfig,
+    SecurityConfig, ServerConfig, TlsConfig, ValidationReport,
+};
+pub use logging::{init_tracing, redact_secrets, redact_uri, LogReloadHandle};
+pub use router::{
+    build_app_router, register_workspace_modules, AppState, BuildInfo, ExtensionHooks, QosLimiters,
+};
+pub use security::{
+    extract_forwarded_client_ip, extract_hostname, is_loopback_hostname, is_tauri_origin,
+    problem_json_response, resolve_base_url, validate_admin_origin_header, validate_host_header,
+    verify_bearer_token, SecurityMiddlewareState,
+};
+pub use service_mgr::{
+    execute_service_command, generate_systemd_unit, generate_windows_service_script,
+    validate_service_name, ServiceInstallSpec, ServicePlatform,
+};
+pub use tls::{load_tls_server_config, ReloadableTlsAcceptor, TlsTcpListener};
