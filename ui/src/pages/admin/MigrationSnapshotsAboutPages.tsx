@@ -57,6 +57,7 @@ import {
   type ColumnDef,
 } from '@/components/ui';
 import { MonacoCodeEditor } from '@/components/editor';
+import { useStudioTr } from '@/pages/studio/studioUtils';
 import {
   AdminPageHeader,
   FieldLabel,
@@ -76,10 +77,34 @@ interface PathRemapRow {
 }
 
 const MIGRATION_STEPS = [
-  { num: 1, title: '选择旧版目录', subtitle: 'Legacy data_dir' },
-  { num: 2, title: '路径映射与密钥', subtitle: 'MIG-12 / MIG-04' },
-  { num: 3, title: '预检试运行', subtitle: '只读零写入核验' },
-  { num: 4, title: '正式原子提交', subtitle: '写入目录持久化' },
+  {
+    num: 1,
+    titleEn: 'Select Legacy Directory',
+    titleZh: '选择旧版目录',
+    subtitleEn: 'Legacy data_dir',
+    subtitleZh: 'Legacy data_dir',
+  },
+  {
+    num: 2,
+    titleEn: 'Path Remapping & Key',
+    titleZh: '路径映射与密钥',
+    subtitleEn: 'MIG-12 / MIG-04',
+    subtitleZh: 'MIG-12 / MIG-04',
+  },
+  {
+    num: 3,
+    titleEn: 'Dry-Run Pre-Check',
+    titleZh: '预检试运行',
+    subtitleEn: 'Read-only verification',
+    subtitleZh: '只读零写入核验',
+  },
+  {
+    num: 4,
+    titleEn: 'Atomic Commit',
+    titleZh: '正式原子提交',
+    subtitleEn: 'Persist to catalog',
+    subtitleZh: '写入目录持久化',
+  },
 ] as const;
 
 function resolveCanonicalCount(
@@ -99,6 +124,7 @@ function resolveCanonicalCount(
 }
 
 export function MigrationPage() {
+  const tr = useStudioTr();
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
@@ -128,9 +154,15 @@ export function MigrationPage() {
     },
     onSuccess: (res) => {
       setReport(res);
+      const totalCount = Object.values(res.migrated_counts).reduce((a, b) => a + b, 0);
       toast.success(
-        res.dry_run ? 'Migration dry-run complete' : 'Migration executed',
-        `${Object.values(res.migrated_counts).reduce((a, b) => a + b, 0)} item(s) analyzed/migrated, ${res.warnings.length} warnings, ${res.errors.length} errors`,
+        res.dry_run
+          ? tr('Migration dry-run complete', '迁移预检完成')
+          : tr('Migration executed', '迁移已正式执行'),
+        tr(
+          `${totalCount} item(s) analyzed/migrated, ${res.warnings.length} warnings, ${res.errors.length} errors`,
+          `共分析/迁移 ${totalCount} 个对象，${res.warnings.length} 项告警，${res.errors.length} 项错误`,
+        ),
       );
       if (!res.dry_run) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.all(activeInstanceId) });
@@ -170,26 +202,31 @@ export function MigrationPage() {
 
     return {
       core: [
-        { key: 'workspaces', label: '工作区 Workspaces', count: ws.value, icon: Folder },
-        { key: 'stores', label: '数据源 Stores', count: st.value, icon: Database },
-        { key: 'layers', label: '图层 Layers', count: ly.value, icon: Layers },
-        { key: 'styles', label: '样式 Styles', count: sy.value, icon: Palette },
-        { key: 'acl', label: '权限规则 ACL', count: ac.value, icon: ShieldCheck },
+        { key: 'workspaces', label: tr('Workspaces', '工作区 Workspaces'), count: ws.value, icon: Folder },
+        { key: 'stores', label: tr('Stores', '数据源 Stores'), count: st.value, icon: Database },
+        { key: 'layers', label: tr('Layers', '图层 Layers'), count: ly.value, icon: Layers },
+        { key: 'styles', label: tr('Styles', '样式 Styles'), count: sy.value, icon: Palette },
+        { key: 'acl', label: tr('ACL Rules', '权限规则 ACL'), count: ac.value, icon: ShieldCheck },
       ],
       extras,
       total: Object.values(counts).reduce((sum, n) => sum + n, 0),
     };
-  }, [report]);
+  }, [report, tr]);
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="旧版 GeoServer 数据目录迁移向导"
-        subtitle="净室只读解析旧版 XML 目录、SLD 样式、切片网格、安全配置与密钥库，先预检诊断再原子提交（MIG-01..14）。"
+        title={tr('Legacy GeoServer data_dir Migration Wizard', '旧版 GeoServer 数据目录迁移向导')}
+        subtitle={tr(
+          'Clean-room read-only parsing of legacy XML catalog, SLD styles, tile grids, security config, and keystore — dry-run before atomic commit (MIG-01..14).',
+          '净室只读解析旧版 XML 目录、SLD 样式、切片网格、安全配置与密钥库，先预检诊断再原子提交（MIG-01..14）。',
+        )}
         icon={<ArrowRightLeft className="h-5 w-5" />}
         badge={
           <Badge variant={dryRun ? 'success' : 'warning'} dot>
-            {dryRun ? '预检模式（零写入）' : '正式原子提交'}
+            {dryRun
+              ? tr('Dry-Run (Zero Writes)', '预检模式（零写入）')
+              : tr('Atomic Commit', '正式原子提交')}
           </Badge>
         }
       />
@@ -235,9 +272,11 @@ export function MigrationPage() {
                           : 'text-text-muted',
                     )}
                   >
-                    {st.title}
+                    {tr(st.titleEn, st.titleZh)}
                   </div>
-                  <div className="text-xs text-text-muted truncate mt-0.5">{st.subtitle}</div>
+                  <div className="text-xs text-text-muted truncate mt-0.5">
+                    {tr(st.subtitleEn, st.subtitleZh)}
+                  </div>
                 </div>
               </div>
             );
@@ -254,9 +293,17 @@ export function MigrationPage() {
                   <FolderOpen className="h-4 w-4" />
                 </div>
                 <div>
-                  <CardTitle>旧版数据目录、路径重映射与密钥配置</CardTitle>
+                  <CardTitle>
+                    {tr(
+                      'Legacy Data Directory, Path Remapping & Keystore',
+                      '旧版数据目录、路径重映射与密钥配置',
+                    )}
+                  </CardTitle>
                   <p className="text-xs text-text-muted mt-1">
-                    非破坏性只读扫描 XML 描述符、SLD/CSS 样式、空间权限规则与加密数据存储凭据。
+                    {tr(
+                      'Non-destructive read-only scan of XML descriptors, SLD/CSS styles, spatial ACL rules, and encrypted datastore credentials.',
+                      '非破坏性只读扫描 XML 描述符、SLD/CSS 样式、空间权限规则与加密数据存储凭据。',
+                    )}
                   </p>
                 </div>
               </div>
@@ -268,7 +315,7 @@ export function MigrationPage() {
             <CardContent className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <FieldLabel required>旧版 data_dir 目录路径</FieldLabel>
+                  <FieldLabel required>{tr('Legacy data_dir Path', '旧版 data_dir 目录路径')}</FieldLabel>
                   <div className="flex items-center gap-2">
                     <Input
                       className="font-mono"
@@ -280,10 +327,13 @@ export function MigrationPage() {
                       <Button
                         size="icon"
                         variant="secondary"
-                        title="选择旧版 data_dir 文件夹"
+                        title={tr('Select legacy data_dir folder', '选择旧版 data_dir 文件夹')}
                         onClick={async () => {
                           const res = await platform.openFileDialog({
-                            title: 'Select Legacy GeoServer data_dir',
+                            title: tr(
+                              'Select Legacy GeoServer data_dir',
+                              '选择旧版 GeoServer data_dir',
+                            ),
                             directory: true,
                             multiple: false,
                           });
@@ -299,13 +349,21 @@ export function MigrationPage() {
                 </div>
 
                 <div>
-                  <FieldLabel hint="选填 — 用于解密旧版密钥库密码 (MIG-04)">
-                    旧版密钥库主密码
+                  <FieldLabel
+                    hint={tr(
+                      'Optional — decrypt legacy keystore passwords (MIG-04)',
+                      '选填 — 用于解密旧版密钥库密码 (MIG-04)',
+                    )}
+                  >
+                    {tr('Legacy Keystore Master Password', '旧版密钥库主密码')}
                   </FieldLabel>
                   <Input
                     type="password"
                     leftIcon={<KeyRound className="h-4 w-4" />}
-                    placeholder="仅用于内存解密，绝不记录日志或落盘"
+                    placeholder={tr(
+                      'In-memory decryption only; never logged or persisted',
+                      '仅用于内存解密，绝不记录日志或落盘',
+                    )}
                     value={masterPassword}
                     onChange={(e) => setMasterPassword(e.target.value)}
                   />
@@ -315,8 +373,13 @@ export function MigrationPage() {
               {/* Path Remappings (MIG-12) */}
               <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <FieldLabel hint="将旧主机上的 Shapefile / GeoTIFF 绝对路径映射至新主机路径">
-                    数据文件路径重映射 (MIG-12)
+                  <FieldLabel
+                    hint={tr(
+                      'Map legacy host Shapefile / GeoTIFF absolute paths to new host paths',
+                      '将旧主机上的 Shapefile / GeoTIFF 绝对路径映射至新主机路径',
+                    )}
+                  >
+                    {tr('Data File Path Remapping (MIG-12)', '数据文件路径重映射 (MIG-12)')}
                   </FieldLabel>
                   <Button
                     size="sm"
@@ -324,14 +387,14 @@ export function MigrationPage() {
                     leftIcon={<Plus className="h-3.5 w-3.5" />}
                     onClick={() => setRemappings([...remappings, { from: '', to: '' }])}
                   >
-                    添加路径映射
+                    {tr('Add Path Mapping', '添加路径映射')}
                   </Button>
                 </div>
                 {remappings.map((row, idx) => (
                   <div key={idx} className="grid grid-cols-11 gap-2.5 items-center">
                     <Input
                       className="col-span-5 font-mono"
-                      placeholder="旧服务器路径前缀"
+                      placeholder={tr('Legacy server path prefix', '旧服务器路径前缀')}
                       value={row.from}
                       onChange={(e) => {
                         const next = [...remappings];
@@ -342,7 +405,7 @@ export function MigrationPage() {
                     <span className="col-span-1 text-center font-mono text-sm text-text-muted">→</span>
                     <Input
                       className="col-span-4 font-mono"
-                      placeholder="GeoServer-RS 新路径前缀"
+                      placeholder={tr('New GeoServer-RS path prefix', 'GeoServer-RS 新路径前缀')}
                       value={row.to}
                       onChange={(e) => {
                         const next = [...remappings];
@@ -366,14 +429,21 @@ export function MigrationPage() {
                 <Switch
                   checked={dryRun}
                   onCheckedChange={setDryRun}
-                  label="仅执行预检诊断（推荐首次勾选）"
-                  description="完整解析所有 XML 描述符、SLD/CSS 样式、权限属性与切片配置，零写入检查潜在兼容性问题。"
+                  label={tr('Dry-Run Diagnostic Only (Recommended First)', '仅执行预检诊断（推荐首次勾选）')}
+                  description={tr(
+                    'Parse all XML descriptors, SLD/CSS styles, ACL rules, and tile configs with zero writes to detect compatibility issues.',
+                    '完整解析所有 XML 描述符、SLD/CSS 样式、权限属性与切片配置，零写入检查潜在兼容性问题。',
+                  )}
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-4 text-xs text-text-muted">
                 <span>
-                  提示：旧版 <code className="font-mono text-text-secondary">/geoserver/rest/*</code> 接口已升级为 GeoServer-RS <code className="font-mono text-text-secondary">/api/v1/*</code> OpenAPI 3.1 控制平面（LIC-18）。
+                  {tr('Note: Legacy ', '提示：旧版 ')}
+                  <code className="font-mono text-text-secondary">/geoserver/rest/*</code>
+                  {tr(' endpoints are upgraded to the GeoServer-RS ', ' 接口已升级为 GeoServer-RS ')}
+                  <code className="font-mono text-text-secondary">/api/v1/*</code>
+                  {tr(' OpenAPI 3.1 control plane (LIC-18).', ' OpenAPI 3.1 控制平面（LIC-18）。')}
                 </span>
                 <Button
                   size="md"
@@ -383,7 +453,9 @@ export function MigrationPage() {
                   leftIcon={<Play className="h-4 w-4" />}
                   onClick={() => migrationMutation.mutate(dryRun)}
                 >
-                  {dryRun ? '开始预检扫描' : '执行正式原子迁移'}
+                  {dryRun
+                    ? tr('Run Dry-Run Scan', '开始预检扫描')
+                    : tr('Execute Atomic Migration', '执行正式原子迁移')}
                 </Button>
               </div>
             </CardContent>
@@ -424,20 +496,28 @@ export function MigrationPage() {
                     <CardTitle className="flex flex-wrap items-center gap-2">
                       <span>
                         {report.dry_run
-                          ? '预检诊断报告（零写入）'
-                          : '正式原子迁移完成报告'}
+                          ? tr('Dry-Run Diagnostic Report (Zero Writes)', '预检诊断报告（零写入）')
+                          : tr('Atomic Migration Report', '正式原子迁移完成报告')}
                       </span>
                       <Badge variant={report.dry_run ? 'success' : 'info'} dot>
-                        {report.dry_run ? '预检通过' : '已正式提交'}
+                        {report.dry_run
+                          ? tr('Dry-Run Passed', '预检通过')
+                          : tr('Committed', '已正式提交')}
                       </Badge>
                       <Badge variant="outline" className="font-mono tabular-nums">
-                        共 {fiveEntityStats.total} 个对象
+                        {tr(`${fiveEntityStats.total} items total`, `共 ${fiveEntityStats.total} 个对象`)}
                       </Badge>
                     </CardTitle>
                     <p className="text-xs text-text-secondary mt-1">
                       {report.errors.length === 0
-                        ? '未检测到阻塞性结构错误，可随时一键转为正式提交并写入目录。'
-                        : `发现 ${report.errors.length} 项错误，建议在正式提交前先核对处理。`}
+                        ? tr(
+                            'No blocking structural errors detected. Ready for one-click atomic commit to catalog.',
+                            '未检测到阻塞性结构错误，可随时一键转为正式提交并写入目录。',
+                          )
+                        : tr(
+                            `Found ${report.errors.length} error(s). Please review and resolve before committing.`,
+                            `发现 ${report.errors.length} 项错误，建议在正式提交前先核对处理。`,
+                          )}
                     </p>
                   </div>
                 </div>
@@ -453,7 +533,7 @@ export function MigrationPage() {
                       migrationMutation.mutate(false);
                     }}
                   >
-                    确认并正式提交迁移
+                    {tr('Confirm & Commit Migration', '确认并正式提交迁移')}
                   </Button>
                 )}
               </CardHeader>
@@ -478,7 +558,7 @@ export function MigrationPage() {
                           {metric.count}
                         </div>
                         <div className="mt-1 text-xs text-text-muted">
-                          {report.dry_run ? '已核验' : '已迁移'}
+                          {report.dry_run ? tr('Verified', '已核验') : tr('Migrated', '已迁移')}
                         </div>
                       </div>
                     );
@@ -488,7 +568,9 @@ export function MigrationPage() {
                 {/* Additional backend entity counters if any */}
                 {fiveEntityStats.extras.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 px-4 py-3">
-                    <span className="text-xs font-medium text-text-muted">其他解析对象：</span>
+                    <span className="text-xs font-medium text-text-muted">
+                      {tr('Other parsed items:', '其他解析对象：')}
+                    </span>
                     {fiveEntityStats.extras.map(([k, count]) => (
                       <Badge key={k} variant="secondary" className="font-mono tabular-nums">
                         {k}: {count}
@@ -501,7 +583,7 @@ export function MigrationPage() {
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-sm font-semibold text-status-warn">
                       <AlertTriangle className="h-4 w-4" />
-                      告警信息 ({report.warnings.length})
+                      {tr(`Warnings (${report.warnings.length})`, `告警信息 (${report.warnings.length})`)}
                     </div>
                     <div className="max-h-48 overflow-auto rounded-xl border border-status-warn/35 bg-status-warn-soft/50 divide-y divide-border-subtle text-sm">
                       {report.warnings.map((w, i) => (
@@ -517,7 +599,10 @@ export function MigrationPage() {
                 {report.unsupported.length > 0 && (
                   <div className="space-y-2">
                     <div className="text-sm font-semibold text-text-secondary">
-                      待人工复核 / 不支持项 ({report.unsupported.length})
+                      {tr(
+                        `Manual Review / Unsupported (${report.unsupported.length})`,
+                        `待人工复核 / 不支持项 (${report.unsupported.length})`,
+                      )}
                     </div>
                     <div className="max-h-48 overflow-auto rounded-xl border border-border-subtle bg-bg-panel/50 divide-y divide-border-subtle text-sm">
                       {report.unsupported.map((u, i) => (
@@ -534,7 +619,7 @@ export function MigrationPage() {
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-sm font-semibold text-status-err">
                       <XCircle className="h-4 w-4" />
-                      错误详情 ({report.errors.length})
+                      {tr(`Errors (${report.errors.length})`, `错误详情 (${report.errors.length})`)}
                     </div>
                     <div className="max-h-48 overflow-auto rounded-xl border border-status-err/35 bg-status-err-soft/60 divide-y divide-border-subtle text-sm">
                       {report.errors.map((e, i) => (
@@ -649,6 +734,7 @@ function renderRedactedLine(line: string) {
 }
 
 export function SnapshotsPage() {
+  const tr = useStudioTr();
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
@@ -703,6 +789,32 @@ export function SnapshotsPage() {
     return ws ? `Workspace: ${ws.name}` : workspaceFilter;
   };
 
+  const formatRecordLabel = (rec: SavedSnapshotRecord) => {
+    if (rec.label === 'Exported Snapshot' || rec.label === '导出快照') {
+      return tr('Exported Snapshot', '导出快照');
+    }
+    if (rec.label === 'Applied Snapshot' || rec.label === '已应用快照') {
+      return tr('Applied Snapshot', '已应用快照');
+    }
+    return rec.label;
+  };
+
+  const formatScopeLabel = (scopeLabel: string) => {
+    if (scopeLabel === 'Entire Catalog' || scopeLabel === '全部目录') {
+      return tr('Entire Catalog', '全部目录');
+    }
+    if (scopeLabel === 'Local File' || scopeLabel === '本地文件') {
+      return tr('Local File', '本地文件');
+    }
+    if (scopeLabel.startsWith('Workspace: ')) {
+      return `${tr('Workspace', '工作区')}: ${scopeLabel.slice('Workspace: '.length)}`;
+    }
+    if (scopeLabel.startsWith('工作区: ')) {
+      return `${tr('Workspace', '工作区')}: ${scopeLabel.slice('工作区: '.length)}`;
+    }
+    return scopeLabel;
+  };
+
   const exportMutation = useMutation({
     mutationFn: () =>
       apiClient.snapshots.exportYaml(workspaceFilter === '__all__' ? undefined : workspaceFilter),
@@ -719,7 +831,7 @@ export function SnapshotsPage() {
         revision: statusQuery.data?.catalog_revision,
         content: yaml,
       });
-      toast.success('Declarative snapshot exported');
+      toast.success(tr('Declarative snapshot exported', '声明式快照已导出'));
     },
   });
 
@@ -729,8 +841,13 @@ export function SnapshotsPage() {
     onSuccess: (res, vars) => {
       setImportReport(res);
       toast.success(
-        res.dry_run ? 'Snapshot dry-run verified' : 'Snapshot applied to catalog',
-        `+${res.added} added, ~${res.updated} updated, ${res.conflicts.length} conflicts`,
+        res.dry_run
+          ? tr('Snapshot dry-run verified', '快照预检校验完成')
+          : tr('Snapshot applied to catalog', '快照已应用至目录'),
+        tr(
+          `+${res.added} added, ~${res.updated} updated, ${res.conflicts.length} conflicts`,
+          `+${res.added} 新增，~${res.updated} 更新，${res.conflicts.length} 冲突`,
+        ),
       );
       if (!res.dry_run) {
         appendHistory({
@@ -763,21 +880,28 @@ export function SnapshotsPage() {
   const handleRollbackSnapshot = (rec: SavedSnapshotRecord) => {
     selectSnapshot(rec);
     importMutation.mutate({ payload: rec.content, dryRun: true });
+    const displayLabel = formatRecordLabel(rec);
     toast.info(
-      'Rollback snapshot staged',
-      `Running Dry-Run validation for "${rec.label}". Click Apply Snapshot to commit rollback.`,
+      tr('Rollback snapshot staged', '回滚快照已暂存'),
+      tr(
+        `Running Dry-Run validation for "${displayLabel}". Click Apply Snapshot to commit rollback.`,
+        `正在对「${displayLabel}」执行预检校验，点击「应用快照」即可正式回滚。`,
+      ),
     );
   };
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="声明式目录快照 (YAML / JSON)"
-        subtitle="支持 GitOps 一键导出、变更预检、历史回滚与 ${ENV} 环境变量自动脱敏，安全备份整套空间目录（PER-13 / PER-14）。"
+        title={tr('Declarative Catalog Snapshots (YAML / JSON)', '声明式目录快照 (YAML / JSON)')}
+        subtitle={tr(
+          'GitOps export, dry-run diff, rollback history, and automatic ${ENV} secret redaction for full catalog backups (PER-13 / PER-14).',
+          '支持 GitOps 一键导出、变更预检、历史回滚与 ${ENV} 环境变量自动脱敏，安全备份整套空间目录（PER-13 / PER-14）。',
+        )}
         icon={<FileCode2 className="h-5 w-5" />}
         badge={
           <Badge variant="success" dot>
-            密钥自动脱敏 · {'${ENV}'}
+            {tr('Auto Secret Redaction · ${ENV}', '密钥自动脱敏 · ${ENV}')}
           </Badge>
         }
         actions={
@@ -788,8 +912,11 @@ export function SnapshotsPage() {
                 value={workspaceFilter}
                 onValueChange={setWorkspaceFilter}
                 options={[
-                  { value: '__all__', label: '全部目录（整库导出）' },
-                  ...workspaces.map((w) => ({ value: w.id, label: `工作区: ${w.name}` })),
+                  { value: '__all__', label: tr('Entire Catalog (Full Export)', '全部目录（整库导出）') },
+                  ...workspaces.map((w) => ({
+                    value: w.id,
+                    label: tr(`Workspace: ${w.name}`, `工作区: ${w.name}`),
+                  })),
                 ]}
               />
             </div>
@@ -800,7 +927,7 @@ export function SnapshotsPage() {
               leftIcon={<Download className="h-4 w-4" />}
               onClick={() => exportMutation.mutate()}
             >
-              从服务端导出
+              {tr('Export from Server', '从服务端导出')}
             </Button>
             <Button
               size="sm"
@@ -813,7 +940,7 @@ export function SnapshotsPage() {
                 })
               }
             >
-              保存文件
+              {tr('Save File', '保存文件')}
             </Button>
             <input
               ref={snapshotFileInputRef}
@@ -833,7 +960,7 @@ export function SnapshotsPage() {
                   appendHistory({
                     label: file.name,
                     source: 'file',
-                    scopeLabel: '本地文件',
+                    scopeLabel: 'Local File',
                     format: detectedFormat,
                     content: text,
                   });
@@ -847,7 +974,7 @@ export function SnapshotsPage() {
               leftIcon={<Upload className="h-4 w-4" />}
               onClick={() => snapshotFileInputRef.current?.click()}
             >
-              加载本地文件
+              {tr('Load Local File', '加载本地文件')}
             </Button>
           </>
         }
@@ -861,7 +988,7 @@ export function SnapshotsPage() {
             <CardHeader className="shrink-0 bg-bg-panel/60">
               <CardTitle className="flex items-center gap-2">
                 <History className="h-4 w-4 text-accent" />
-                快照历史记录
+                {tr('Snapshot History', '快照历史记录')}
               </CardTitle>
               <div className="flex items-center gap-1.5">
                 {statusQuery.data && (
@@ -882,10 +1009,13 @@ export function SnapshotsPage() {
                     <Clock className="h-6 w-6" />
                   </div>
                   <div className="text-sm font-semibold text-text-primary">
-                    尚未捕获任何目录快照
+                    {tr('No Catalog Snapshots Captured Yet', '尚未捕获任何目录快照')}
                   </div>
                   <p className="text-xs text-text-muted leading-relaxed">
-                    从当前服务器导出实时目录，或载入本地 YAML/JSON 文件，即可随时安全预检与一键回滚。
+                    {tr(
+                      'Export the live catalog from the server or load a local YAML/JSON file for safe dry-run validation and one-click rollback.',
+                      '从当前服务器导出实时目录，或载入本地 YAML/JSON 文件，即可随时安全预检与一键回滚。',
+                    )}
                   </p>
                   <Button
                     size="md"
@@ -894,7 +1024,7 @@ export function SnapshotsPage() {
                     leftIcon={<Download className="h-4 w-4" />}
                     onClick={() => exportMutation.mutate()}
                   >
-                    立即导出当前快照
+                    {tr('Export Current Snapshot', '立即导出当前快照')}
                   </Button>
                 </div>
               ) : (
@@ -916,7 +1046,7 @@ export function SnapshotsPage() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-sm font-semibold text-text-primary truncate">
-                              {rec.label}
+                              {formatRecordLabel(rec)}
                             </span>
                             <Badge
                               variant={
@@ -931,7 +1061,7 @@ export function SnapshotsPage() {
                             </Badge>
                           </div>
                           <div className="mt-1 text-xs text-text-muted truncate">
-                            {rec.scopeLabel}
+                            {formatScopeLabel(rec.scopeLabel)}
                             {rec.revision !== undefined ? ` · rev #${rec.revision}` : ''}
                           </div>
                         </div>
@@ -939,7 +1069,7 @@ export function SnapshotsPage() {
                         <Button
                           size="icon-sm"
                           variant="ghost"
-                          title="删除本地快照记录"
+                          title={tr('Delete local snapshot record', '删除本地快照记录')}
                           className="text-text-muted hover:text-status-err hover:bg-status-err-soft shrink-0"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -963,7 +1093,9 @@ export function SnapshotsPage() {
                       <div className="flex items-center justify-between gap-2">
                         <Badge variant="success">
                           <Lock className="h-3 w-3" />
-                          {secretCount > 0 ? `${secretCount} 处 \${ENV}` : '已脱敏'}
+                          {secretCount > 0
+                            ? tr(`${secretCount} \${ENV} redacted`, `${secretCount} 处 \${ENV}`)
+                            : tr('Redacted', '已脱敏')}
                         </Badge>
                         <Button
                           size="sm"
@@ -975,7 +1107,7 @@ export function SnapshotsPage() {
                             handleRollbackSnapshot(rec);
                           }}
                         >
-                          预检回滚
+                          {tr('Dry-Run Rollback', '预检回滚')}
                         </Button>
                       </div>
                     </div>
@@ -992,11 +1124,14 @@ export function SnapshotsPage() {
                 <div className="flex flex-wrap items-center gap-2.5">
                   <Badge variant="success" dot>
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    密钥脱敏 · {'${ENV}'}
+                    {tr('Secret Redaction · ${ENV}', '密钥脱敏 · ${ENV}')}
                   </Badge>
                   {envPlaceholders.length > 0 && (
                     <Badge variant="outline" className="font-mono">
-                      {envPlaceholders.length} 个环境变量占位符
+                      {tr(
+                        `${envPlaceholders.length} env placeholder(s)`,
+                        `${envPlaceholders.length} 个环境变量占位符`,
+                      )}
                     </Badge>
                   )}
                   <div className="inline-flex items-center rounded-lg border border-border-subtle bg-bg-surface p-0.5">
@@ -1011,7 +1146,7 @@ export function SnapshotsPage() {
                       )}
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      脱敏预览
+                      {tr('Redacted Preview', '脱敏预览')}
                     </button>
                     <button
                       type="button"
@@ -1024,7 +1159,7 @@ export function SnapshotsPage() {
                       )}
                     >
                       <Code2 className="h-3.5 w-3.5" />
-                      Monaco 编辑
+                      {tr('Monaco Editor', 'Monaco 编辑')}
                     </button>
                   </div>
                 </div>
@@ -1063,7 +1198,7 @@ export function SnapshotsPage() {
                     loading={importMutation.isPending}
                     onClick={() => importMutation.mutate({ payload: content, dryRun: true })}
                   >
-                    预检校验
+                    {tr('Dry-Run Validate', '预检校验')}
                   </Button>
                   <Button
                     size="sm"
@@ -1071,7 +1206,7 @@ export function SnapshotsPage() {
                     loading={importMutation.isPending}
                     onClick={() => importMutation.mutate({ payload: content, dryRun: false })}
                   >
-                    应用快照
+                    {tr('Apply Snapshot', '应用快照')}
                   </Button>
                 </div>
               </CardHeader>
@@ -1080,7 +1215,9 @@ export function SnapshotsPage() {
                 {envPlaceholders.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 rounded-xl border border-status-ok/30 bg-status-ok-soft/45 px-4 py-2 text-xs shrink-0">
                     <Lock className="h-3.5 w-3.5 text-status-ok shrink-0" />
-                    <span className="font-medium text-status-ok">已检测脱敏环境变量：</span>
+                    <span className="font-medium text-status-ok">
+                      {tr('Detected redacted env vars:', '已检测脱敏环境变量：')}
+                    </span>
                     {envPlaceholders.slice(0, 6).map((token) => (
                       <code
                         key={token}
@@ -1090,7 +1227,9 @@ export function SnapshotsPage() {
                       </code>
                     ))}
                     {envPlaceholders.length > 6 && (
-                      <span className="text-text-muted">+{envPlaceholders.length - 6} 项</span>
+                      <span className="text-text-muted">
+                        {tr(`+${envPlaceholders.length - 6} more`, `+${envPlaceholders.length - 6} 项`)}
+                      </span>
                     )}
                   </div>
                 )}
@@ -1099,14 +1238,17 @@ export function SnapshotsPage() {
                   <div className="gs-code-surface flex-1 overflow-auto rounded-xl text-[13px] leading-6">
                     <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border-subtle bg-bg-panel/90 px-4 py-2 text-xs text-text-muted backdrop-blur-xs">
                       <span className="font-mono">
-                        geoserver-rs-snapshot.{formatLang} · 共 {previewLines.length} 行
+                        {tr(
+                          `geoserver-rs-snapshot.${formatLang} · ${previewLines.length} lines`,
+                          `geoserver-rs-snapshot.${formatLang} · 共 ${previewLines.length} 行`,
+                        )}
                       </span>
                       <button
                         type="button"
                         onClick={() => setViewMode('editor')}
                         className="text-accent hover:underline cursor-pointer font-sans font-medium"
                       >
-                        切换至代码编辑器 →
+                        {tr('Switch to Code Editor →', '切换至代码编辑器 →')}
                       </button>
                     </div>
                     <div className="py-2.5">
@@ -1142,16 +1284,26 @@ export function SnapshotsPage() {
               <Card elevated className="shrink-0">
                 <CardHeader>
                   <CardTitle>
-                    {importReport.dry_run ? '快照预检差异摘要' : '快照应用结果摘要'}
+                    {importReport.dry_run
+                      ? tr('Snapshot Dry-Run Diff Summary', '快照预检差异摘要')
+                      : tr('Snapshot Apply Summary', '快照应用结果摘要')}
                   </CardTitle>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="success">+{importReport.added} 新增</Badge>
-                    <Badge variant="sync">~{importReport.updated} 更新</Badge>
+                    <Badge variant="success">
+                      {tr(`+${importReport.added} added`, `+${importReport.added} 新增`)}
+                    </Badge>
+                    <Badge variant="sync">
+                      {tr(`~${importReport.updated} updated`, `~${importReport.updated} 更新`)}
+                    </Badge>
                     {importReport.conflicts.length > 0 && (
-                      <Badge variant="destructive">{importReport.conflicts.length} 冲突</Badge>
+                      <Badge variant="destructive">
+                        {tr(`${importReport.conflicts.length} conflicts`, `${importReport.conflicts.length} 冲突`)}
+                      </Badge>
                     )}
                     {importReport.warnings.length > 0 && (
-                      <Badge variant="warning">{importReport.warnings.length} 告警</Badge>
+                      <Badge variant="warning">
+                        {tr(`${importReport.warnings.length} warnings`, `${importReport.warnings.length} 告警`)}
+                      </Badge>
                     )}
                   </div>
                 </CardHeader>
@@ -1252,6 +1404,7 @@ function PureRustEngineEmblem() {
 }
 
 export function AboutPage() {
+  const tr = useStudioTr();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
   const [licenseSearch, setLicenseSearch] = useState('');
 
@@ -1286,7 +1439,7 @@ export function AboutPage() {
     () => [
       {
         accessorKey: 'name',
-        header: '模块名称',
+        header: tr('Module', '模块名称'),
         cell: ({ row }) => (
           <div>
             <div className="font-medium text-text-primary">{row.original.name}</div>
@@ -1296,42 +1449,47 @@ export function AboutPage() {
       },
       {
         accessorKey: 'category',
-        header: '分类',
+        header: tr('Category', '分类'),
         cell: ({ row }) => <Badge variant="outline">{row.original.category}</Badge>,
       },
       {
         accessorKey: 'enabled',
-        header: '启用状态',
+        header: tr('Status', '启用状态'),
         cell: ({ row }) => <StatusPill enabled={row.original.enabled} />,
       },
       {
         accessorKey: 'available',
-        header: '编译状态',
+        header: tr('Build State', '编译状态'),
         cell: ({ row }) => (
           <Badge variant={row.original.available ? 'info' : 'warning'}>
-            {row.original.available ? '已内置编译' : '可选特性'}
+            {row.original.available
+              ? tr('Built-in', '已内置编译')
+              : tr('Optional Feature', '可选特性')}
           </Badge>
         ),
       },
       {
         accessorKey: 'version',
-        header: '版本',
+        header: tr('Version', '版本'),
         cell: ({ row }) => <span className="font-mono text-xs">{row.original.version}</span>,
       },
       {
         accessorKey: 'message',
-        header: '说明',
+        header: tr('Notes', '说明'),
         cell: ({ row }) => <span className="text-text-muted">{row.original.message ?? '—'}</span>,
       },
     ],
-    [],
+    [tr],
   );
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="关于 GeoServer-RS、引擎模块与合规声明"
-        subtitle="纯 Rust 地理空间引擎版本信息、已编译模块状态、LIC-16 净室独立声明与第三方开源组件许可。"
+        title={tr('About GeoServer-RS, Engine Modules & Compliance', '关于 GeoServer-RS、引擎模块与合规声明')}
+        subtitle={tr(
+          'Pure-Rust geospatial engine version, compiled modules, LIC-16 clean-room independence notice, and third-party licenses.',
+          '纯 Rust 地理空间引擎版本信息、已编译模块状态、LIC-16 净室独立声明与第三方开源组件许可。',
+        )}
         icon={<Info className="h-5 w-5" />}
         badge={
           <div className="flex items-center gap-2">
@@ -1343,7 +1501,7 @@ export function AboutPage() {
         }
         actions={
           <RefreshButton
-            label="刷新"
+            label={tr('Refresh', '刷新')}
             loading={statusQuery.isFetching || modulesQuery.isFetching}
             onClick={() => {
               void statusQuery.refetch();
@@ -1376,7 +1534,10 @@ export function AboutPage() {
                       )}
                     </div>
                     <p className="text-sm text-text-secondary max-w-3xl leading-relaxed">
-                      从零构建的双形态纯 Rust 地理空间服务器与离线桌面工作站，原生兼容 OGC 开放协议，支持零拷贝本地空间数据直读与完全离线内网企业级部署。
+                      {tr(
+                        'Dual-mode pure-Rust geospatial server and offline desktop workstation built from scratch — native OGC protocol compliance, zero-copy local spatial reads, and 100% air-gapped enterprise deployment.',
+                        '从零构建的双形态纯 Rust 地理空间服务器与离线桌面工作站，原生兼容 OGC 开放协议，支持零拷贝本地空间数据直读与完全离线内网企业级部署。',
+                      )}
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <Badge variant="success" dot>
@@ -1384,7 +1545,9 @@ export function AboutPage() {
                       </Badge>
                       <Badge variant="default">0 GPL / 0 JVM</Badge>
                       <Badge variant="sync">Pure Rust Clean-Room</Badge>
-                      <Badge variant="info">100% 离线运行 · 0 CDN</Badge>
+                      <Badge variant="info">
+                        {tr('100% Offline · 0 CDN', '100% 离线运行 · 0 CDN')}
+                      </Badge>
                     </div>
                   </div>
                 </div>
@@ -1395,28 +1558,48 @@ export function AboutPage() {
           {/* Version & Runtime KPI Summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
             <StatCard
-              label="产品与版本"
+              label={tr('Product & Version', '产品与版本')}
               value={status ? `v${status.version}` : 'v0.1.0'}
               sublabel={status?.git_sha ? `git ${status.git_sha.slice(0, 10)}` : 'Pure-Rust Engine'}
               icon={<Info className="h-4 w-4" />}
               tone="accent"
             />
             <StatCard
-              label="运行模式"
-              value={status ? (status.mode === 'desktop_local' ? '桌面本地模式' : '无头服务端模式') : '—'}
-              sublabel={status ? `目录后端: ${status.catalog_backend} · rev ${status.catalog_revision}` : 'Unified gs-server engine'}
+              label={tr('Runtime Mode', '运行模式')}
+              value={
+                status
+                  ? status.mode === 'desktop_local'
+                    ? tr('Desktop Local', '桌面本地模式')
+                    : tr('Headless Server', '无头服务端模式')
+                  : '—'
+              }
+              sublabel={
+                status
+                  ? tr(
+                      `Catalog: ${status.catalog_backend} · rev ${status.catalog_revision}`,
+                      `目录后端: ${status.catalog_backend} · rev ${status.catalog_revision}`,
+                    )
+                  : 'Unified gs-server engine'
+              }
               icon={<Cpu className="h-4 w-4" />}
               tone="info"
             />
             <StatCard
-              label="运行时长与内存"
+              label={tr('Uptime & Memory', '运行时长与内存')}
               value={status ? formatUptime(status.uptime_secs) : '—'}
-              sublabel={status ? `常驻内存 RSS: ${formatBytes(status.memory_rss_bytes)}` : '静态原生链接'}
+              sublabel={
+                status
+                  ? tr(
+                      `Resident RSS: ${formatBytes(status.memory_rss_bytes)}`,
+                      `常驻内存 RSS: ${formatBytes(status.memory_rss_bytes)}`,
+                    )
+                  : tr('Static Native Binary', '静态原生链接')
+              }
               icon={<ShieldCheck className="h-4 w-4" />}
               tone="ok"
             />
             <StatCard
-              label="开源协议与架构"
+              label={tr('License & Architecture', '开源协议与架构')}
               value="Apache-2.0 / MIT"
               sublabel="0 GPL · 0 JVM · Clean-Room"
               icon={<Scale className="h-4 w-4" />}
@@ -1429,7 +1612,10 @@ export function AboutPage() {
             <CardHeader className="bg-accent-soft/35 border-b border-accent/25">
               <CardTitle className="flex items-center gap-2">
                 <Scale className="h-4 w-4 text-accent" />
-                LIC-16 净室实现与商标独立合规声明 (D-11)
+                {tr(
+                  'LIC-16 Clean-Room Implementation & Trademark Compliance (D-11)',
+                  'LIC-16 净室实现与商标独立合规声明 (D-11)',
+                )}
               </CardTitle>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="success" dot>
@@ -1443,39 +1629,64 @@ export function AboutPage() {
             </CardHeader>
             <CardContent className="space-y-5 text-sm text-text-secondary leading-relaxed">
               <p>
-                <strong className="text-text-primary">GeoServer-RS</strong> 是一套基于 Rust 与 TypeScript 独立净室实现的地理空间服务器与桌面工作站，严格遵循公开 OGC 国际标准（WMS、WFS、WFS-T、WMTS、WCS 2.0.1、OGC API Features/Tiles/Maps/Styles/Coverages/Processes、SLD/SE、CQL2）及 MapLibre 样式规范构建。
+                <strong className="text-text-primary">GeoServer-RS</strong>{' '}
+                {tr(
+                  'is an independent clean-room geospatial server and desktop workstation built in Rust and TypeScript, strictly implementing public OGC international standards (WMS, WFS, WFS-T, WMTS, WCS 2.0.1, OGC API Features/Tiles/Maps/Styles/Coverages/Processes, SLD/SE, CQL2) and the MapLibre Style Specification.',
+                  '是一套基于 Rust 与 TypeScript 独立净室实现的地理空间服务器与桌面工作站，严格遵循公开 OGC 国际标准（WMS、WFS、WFS-T、WMTS、WCS 2.0.1、OGC API Features/Tiles/Maps/Styles/Coverages/Processes、SLD/SE、CQL2）及 MapLibre 样式规范构建。',
+                )}
               </p>
 
               <div className="rounded-xl border border-border-default bg-bg-panel/70 p-4">
                 <div className="text-xs font-semibold uppercase tracking-wider text-text-primary mb-1.5">
-                  商标独立声明 (LIC-16)
+                  {tr('Trademark Independence Notice (LIC-16)', '商标独立声明 (LIC-16)')}
                 </div>
                 <p className="text-sm text-text-secondary leading-relaxed">
                   GeoServer-RS{' '}
                   <em className="font-medium text-text-primary">
-                    与 OSGeo 官方 Java GeoServer 项目无任何隶属、背书或代码衍生关系
+                    {tr(
+                      'is not affiliated with, endorsed by, or derived from the official OSGeo Java GeoServer project',
+                      '与 OSGeo 官方 Java GeoServer 项目无任何隶属、背书或代码衍生关系',
+                    )}
                   </em>
-                  。未复制或翻译 Java GeoServer 的任何源代码、默认样式、图标、译文或测试数据集；所有互操作兼容性均严格遵循公开的 OGC 协议与开放规范。
+                  {tr(
+                    '. No source code, default styles, icons, translations, or test datasets were copied or translated from Java GeoServer; all interoperability strictly follows open OGC protocols and public specifications.',
+                    '。未复制或翻译 Java GeoServer 的任何源代码、默认样式、图标、译文或测试数据集；所有互操作兼容性均严格遵循公开的 OGC 协议与开放规范。',
+                  )}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="rounded-xl border border-status-ok/30 bg-status-ok-soft/40 p-4">
-                  <div className="text-sm font-semibold text-status-ok">0 GPL / 宽松许可内核</div>
+                  <div className="text-sm font-semibold text-status-ok">
+                    {tr('0 GPL / Permissive Core', '0 GPL / 宽松许可内核')}
+                  </div>
                   <p className="mt-1.5 text-xs text-text-secondary leading-relaxed">
-                    采用 Apache-2.0 OR MIT 双许可协议，所有 Rust 与前端依赖均经过宽松开源合规审计。
+                    {tr(
+                      'Dual-licensed under Apache-2.0 OR MIT. All Rust and frontend dependencies are audited for permissive open-source compliance.',
+                      '采用 Apache-2.0 OR MIT 双许可协议，所有 Rust 与前端依赖均经过宽松开源合规审计。',
+                    )}
                   </p>
                 </div>
                 <div className="rounded-xl border border-accent/30 bg-accent-soft/40 p-4">
-                  <div className="text-sm font-semibold text-accent">0 JVM / 静态原生二进制</div>
+                  <div className="text-sm font-semibold text-accent">
+                    {tr('0 JVM / Static Native Binary', '0 JVM / 静态原生二进制')}
+                  </div>
                   <p className="mt-1.5 text-xs text-text-secondary leading-relaxed">
-                    直接编译为本地原生机器码，无需安装 JVM、OpenSSL 动态库或外部运行时环境。
+                    {tr(
+                      'Compiled directly to native machine code with zero JVM, OpenSSL shared libraries, or external runtime dependencies.',
+                      '直接编译为本地原生机器码，无需安装 JVM、OpenSSL 动态库或外部运行时环境。',
+                    )}
                   </p>
                 </div>
                 <div className="rounded-xl border border-status-sync/30 bg-status-sync-soft/40 p-4">
-                  <div className="text-sm font-semibold text-status-sync">完全离线内网保障</div>
+                  <div className="text-sm font-semibold text-status-sync">
+                    {tr('100% Air-Gapped Offline', '完全离线内网保障')}
+                  </div>
                   <p className="mt-1.5 text-xs text-text-secondary leading-relaxed">
-                    零外部 HTTP/HTTPS CDN 请求；WebWorkers、中文字形库与 EPSG 坐标系注册表全部本地内嵌。
+                    {tr(
+                      'Zero external HTTP/HTTPS CDN requests; WebWorkers, CJK glyph fonts, and the EPSG CRS registry are fully embedded locally.',
+                      '零外部 HTTP/HTTPS CDN 请求；WebWorkers、中文字形库与 EPSG 坐标系注册表全部本地内嵌。',
+                    )}
                   </p>
                 </div>
               </div>
@@ -1491,9 +1702,11 @@ export function AboutPage() {
             return (
               <Card elevated>
                 <CardHeader>
-                  <CardTitle>已编译 Cargo 特性与引擎能力</CardTitle>
+                  <CardTitle>
+                    {tr('Compiled Cargo Features & Engine Capabilities', '已编译 Cargo 特性与引擎能力')}
+                  </CardTitle>
                   <Badge variant="secondary" className="font-mono">
-                    {displayedFeatures.length} 项特性
+                    {tr(`${displayedFeatures.length} features`, `${displayedFeatures.length} 项特性`)}
                   </Badge>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
@@ -1510,9 +1723,9 @@ export function AboutPage() {
           {/* Modules Status Table */}
           <Card elevated className="overflow-hidden">
             <CardHeader>
-              <CardTitle>已注册引擎模块</CardTitle>
+              <CardTitle>{tr('Registered Engine Modules', '已注册引擎模块')}</CardTitle>
               <Badge variant="secondary" className="font-mono">
-                {modules.length} 个模块
+                {tr(`${modules.length} modules`, `${modules.length} 个模块`)}
               </Badge>
             </CardHeader>
             <CardContent className="p-0">
@@ -1522,7 +1735,10 @@ export function AboutPage() {
                 virtualized={false}
                 loading={modulesQuery.isLoading}
                 getRowId={(r) => r.id}
-                emptyMessage="连接至运行中的 gs-server 实例即可查看实时引擎模块状态。"
+                emptyMessage={tr(
+                  'Connect to a running gs-server instance to inspect live engine module status.',
+                  '连接至运行中的 gs-server 实例即可查看实时引擎模块状态。',
+                )}
                 className="border-0 rounded-none"
               />
             </CardContent>
@@ -1531,11 +1747,16 @@ export function AboutPage() {
           {/* Third-Party Licenses */}
           <Card elevated className="overflow-hidden">
             <CardHeader>
-              <CardTitle>第三方开源组件许可与离线资源清单</CardTitle>
+              <CardTitle>
+                {tr(
+                  'Third-Party Open-Source Licenses & Offline Assets',
+                  '第三方开源组件许可与离线资源清单',
+                )}
+              </CardTitle>
               <div className="w-64">
                 <Input
                   leftIcon={<Search className="h-4 w-4" />}
-                  placeholder="搜索组件、生态或开源协议..."
+                  placeholder={tr('Search component, ecosystem, or license...', '搜索组件、生态或开源协议...')}
                   value={licenseSearch}
                   clearable
                   onClear={() => setLicenseSearch('')}
@@ -1547,10 +1768,10 @@ export function AboutPage() {
               <table className="w-full text-left text-sm border-collapse">
                 <thead className="bg-bg-panel/90 border-b border-border-subtle text-xs font-semibold uppercase tracking-wider text-text-muted">
                   <tr>
-                    <th className="px-5 py-3">组件名称</th>
-                    <th className="px-5 py-3">所属生态</th>
-                    <th className="px-5 py-3">开源许可</th>
-                    <th className="px-5 py-3">主要用途</th>
+                    <th className="px-5 py-3">{tr('Component', '组件名称')}</th>
+                    <th className="px-5 py-3">{tr('Ecosystem', '所属生态')}</th>
+                    <th className="px-5 py-3">{tr('License', '开源许可')}</th>
+                    <th className="px-5 py-3">{tr('Purpose', '主要用途')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle">

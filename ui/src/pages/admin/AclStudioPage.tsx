@@ -67,6 +67,7 @@ import {
 import { MonacoCodeEditor } from '@/components/editor';
 import { MapLibreCanvas, createOfflineBaseStyle } from '@/components/map';
 import { useWorkbenchStore } from '@/store/workbenchStore';
+import { useStudioTr } from '@/pages/studio/studioUtils';
 import {
   AdminPageHeader,
   CopyInlineButton,
@@ -86,9 +87,10 @@ const FENCE_VERTEX_SOURCE_ID = 'gs-acl-fence-vertices-source';
 const FENCE_VERTEX_LAYER_ID = 'gs-acl-fence-vertices';
 const FENCE_VERTEX_ACTIVE_LAYER_ID = 'gs-acl-fence-vertices-active';
 
-const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
+const PRESET_FENCES: Array<{ labelEn: string; labelZh: string; ring: LngLatCoord[] }> = [
   {
-    label: '北京都市圈',
+    labelEn: 'Beijing Metro',
+    labelZh: '北京都市圈',
     ring: [
       [115.7, 39.5],
       [117.1, 39.5],
@@ -97,7 +99,8 @@ const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
     ],
   },
   {
-    label: '长三角区域',
+    labelEn: 'Yangtze River Delta',
+    labelZh: '长三角区域',
     ring: [
       [118.4, 29.8],
       [122.2, 29.8],
@@ -106,7 +109,8 @@ const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
     ],
   },
   {
-    label: '珠三角区域',
+    labelEn: 'Pearl River Delta',
+    labelZh: '珠三角区域',
     ring: [
       [112.5, 21.8],
       [115.0, 21.8],
@@ -115,7 +119,8 @@ const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
     ],
   },
   {
-    label: '全国范围',
+    labelEn: 'China Extent',
+    labelZh: '全国范围',
     ring: [
       [73.5, 18.0],
       [135.1, 18.0],
@@ -125,11 +130,19 @@ const PRESET_FENCES: Array<{ label: string; ring: LngLatCoord[] }> = [
   },
 ];
 
-const CQL2_SNIPPETS: Array<{ label: string; expr: string }> = [
-  { label: '公开密级', expr: "classification = 'PUBLIC'" },
-  { label: '限定行政区', expr: "region_code IN ('BJ', 'SH', 'GD')" },
-  { label: '人口与状态', expr: 'population >= 100000 AND status IS NOT NULL' },
-  { label: '时间窗口', expr: "T_AFTER(updated_at, TIMESTAMP('2025-01-01T00:00:00Z'))" },
+const CQL2_SNIPPETS: Array<{ labelEn: string; labelZh: string; expr: string }> = [
+  { labelEn: 'Public Classification', labelZh: '公开密级', expr: "classification = 'PUBLIC'" },
+  { labelEn: 'Allowed Regions', labelZh: '限定行政区', expr: "region_code IN ('BJ', 'SH', 'GD')" },
+  {
+    labelEn: 'Population & Status',
+    labelZh: '人口与状态',
+    expr: 'population >= 100000 AND status IS NOT NULL',
+  },
+  {
+    labelEn: 'Time Window',
+    labelZh: '时间窗口',
+    expr: "T_AFTER(updated_at, TIMESTAMP('2025-01-01T00:00:00Z'))",
+  },
 ];
 
 const COMMON_SCHEMA_TEMPLATE = [
@@ -207,6 +220,7 @@ function getFenceMapPalette(theme: 'dark' | 'light') {
 }
 
 export function AclStudioPage() {
+  const tr = useStudioTr();
   const queryClient = useQueryClient();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
   const theme = useWorkbenchStore((s) => s.theme);
@@ -581,7 +595,13 @@ export function AclStudioPage() {
       return apiClient.security.createAclRule(body);
     },
     onSuccess: (saved) => {
-      toast.success('空间权限规则已保存', `优先级 P${saved.priority} (${saved.access_mode})`);
+      toast.success(
+        tr('ACL rule saved', '空间权限规则已保存'),
+        tr(
+          `Priority P${saved.priority} (${saved.access_mode})`,
+          `优先级 P${saved.priority} (${saved.access_mode})`,
+        ),
+      );
       invalidateRules();
       selectRule(saved);
     },
@@ -590,7 +610,7 @@ export function AclStudioPage() {
   const deleteRuleMutation = useMutation({
     mutationFn: (id: string) => apiClient.security.deleteAclRule(id),
     onSuccess: () => {
-      toast.success('空间权限规则已删除');
+      toast.success(tr('ACL rule deleted', '空间权限规则已删除'));
       invalidateRules();
       setDraft(null);
       setFenceVertices([]);
@@ -601,7 +621,7 @@ export function AclStudioPage() {
   const reorderMutation = useMutation({
     mutationFn: (orderedIds: string[]) => apiClient.security.reorderAclRules(orderedIds),
     onSuccess: () => {
-      toast.success('规则优先级顺序已更新');
+      toast.success(tr('Rule priority order updated', '规则优先级顺序已更新'));
       invalidateRules();
     },
   });
@@ -673,7 +693,7 @@ export function AclStudioPage() {
     if (draft.operation_match) setTestOp(draft.operation_match);
     setTestWs(draft.workspace_match ?? '');
     setTestLayer(draft.layer_match ?? '');
-    toast.success('已同步当前规则参数至判定模拟器');
+    toast.success(tr('Synced current rule to simulator', '已同步当前规则参数至判定模拟器'));
   };
 
   const isColumnAllowed = (col: string): boolean => {
@@ -690,7 +710,12 @@ export function AclStudioPage() {
       // Currently all allowed -> clicking a column blocks/masks it by keeping all other known columns
       const remaining = allKnownColumns.filter((c) => c !== col);
       if (remaining.length === 0) {
-        toast.info('至少需要保留一个可见列或添加其他属性列以区分白名单');
+        toast.info(
+          tr(
+            'Keep at least one visible column or add another attribute for the allowlist',
+            '至少需要保留一个可见列或添加其他属性列以区分白名单',
+          ),
+        );
         return;
       }
       setDraft({ ...draft, allowed_attributes: remaining });
@@ -762,25 +787,43 @@ export function AclStudioPage() {
     if (fenceFormatTab === 'wkt') {
       const parsed = parsePolygonWktToRing(fenceWktDraft);
       if (!parsed) {
-        toast.error('WKT 格式无效', '请使用 POLYGON ((x1 y1, x2 y2, x3 y3, x1 y1)) 格式');
+        toast.error(
+          tr('Invalid WKT format', 'WKT 格式无效'),
+          tr(
+            'Use POLYGON ((x1 y1, x2 y2, x3 y3, x1 y1)) format',
+            '请使用 POLYGON ((x1 y1, x2 y2, x3 y3, x1 y1)) 格式',
+          ),
+        );
         return;
       }
       syncVerticesToDraft(parsed);
       setSelectedVertexIdx(null);
       if (parsed.length >= 3) fitMapToVertices(parsed);
       setFenceDialogOpen(false);
-      toast.success('已将 WKT 空间围栏渲染至地图', `共 ${parsed.length} 个顶点`);
+      toast.success(
+        tr('WKT spatial fence rendered on map', '已将 WKT 空间围栏渲染至地图'),
+        tr(`${parsed.length} vertices`, `共 ${parsed.length} 个顶点`),
+      );
     } else {
       const parsed = parsePolygonGeoJsonToRing(fenceGeoJsonDraft);
       if (!parsed) {
-        toast.error('GeoJSON 格式无效', '请提供 Polygon 或包含 Polygon 几何的 Feature');
+        toast.error(
+          tr('Invalid GeoJSON format', 'GeoJSON 格式无效'),
+          tr(
+            'Provide a Polygon or a Feature containing a Polygon geometry',
+            '请提供 Polygon 或包含 Polygon 几何的 Feature',
+          ),
+        );
         return;
       }
       syncVerticesToDraft(parsed);
       setSelectedVertexIdx(null);
       if (parsed.length >= 3) fitMapToVertices(parsed);
       setFenceDialogOpen(false);
-      toast.success('GeoJSON 围栏已双向同步至 WKT 与地图', `共 ${parsed.length} 个顶点`);
+      toast.success(
+        tr('GeoJSON fence synced to WKT and map', 'GeoJSON 围栏已双向同步至 WKT 与地图'),
+        tr(`${parsed.length} vertices`, `共 ${parsed.length} 个顶点`),
+      );
     }
   };
 
@@ -835,46 +878,74 @@ export function AclStudioPage() {
 
   const testFeatureFilterSummary = useMemo(() => {
     if (!testResult) return '—';
-    if (testResult.decision === 'DENY') return '0 要素（请求被拒绝）';
+    if (testResult.decision === 'DENY') {
+      return tr('0 features (request denied)', '0 要素（请求被拒绝）');
+    }
     const hasCql = Boolean(testResult.effective_cql2_filter);
     const hasArea = Boolean(testResult.effective_area_wkt);
-    if (hasCql && hasArea) return `CQL2 行过滤 + ${spatialMode} 空间围栏生效`;
-    if (hasCql) return 'CQL2 行级过滤已注入';
-    if (hasArea) return `${spatialMode} 空间围栏裁剪生效`;
-    return '全量要素放行（无裁切）';
-  }, [testResult, spatialMode]);
+    if (hasCql && hasArea) {
+      return tr(
+        `CQL2 row filter + ${spatialMode} spatial fence active`,
+        `CQL2 行过滤 + ${spatialMode} 空间围栏生效`,
+      );
+    }
+    if (hasCql) return tr('CQL2 row filter injected', 'CQL2 行级过滤已注入');
+    if (hasArea) {
+      return tr(`${spatialMode} spatial fence active`, `${spatialMode} 空间围栏裁剪生效`);
+    }
+    return tr('All features allowed (no clipping)', '全量要素放行（无裁切）');
+  }, [testResult, spatialMode, tr]);
 
   const testColumnMaskSummary = useMemo(() => {
     if (!testResult) return '—';
-    if (testResult.decision === 'DENY') return '全部属性列屏蔽';
+    if (testResult.decision === 'DENY') {
+      return tr('All attribute columns masked', '全部属性列屏蔽');
+    }
     const attrs = testResult.effective_attributes;
-    if (!attrs || attrs.length === 0) return '全部属性列可见（0 列屏蔽）';
+    if (!attrs || attrs.length === 0) {
+      return tr('All columns visible (0 masked)', '全部属性列可见（0 列屏蔽）');
+    }
     if (testedLayerFields.length > 0) {
       const masked = Math.max(0, testedLayerFields.length - attrs.length);
-      return `放行 ${attrs.length} 列 · 屏蔽 ${masked} 列`;
+      return tr(
+        `${attrs.length} allowed · ${masked} masked`,
+        `放行 ${attrs.length} 列 · 屏蔽 ${masked} 列`,
+      );
     }
-    return `仅放行 ${attrs.length} 列（其余列已屏蔽）`;
-  }, [testResult, testedLayerFields]);
+    return tr(
+      `${attrs.length} allowed (others masked)`,
+      `仅放行 ${attrs.length} 列（其余列已屏蔽）`,
+    );
+  }, [testResult, testedLayerFields, tr]);
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       {/* TOP HEADER (Figma Screen 11) */}
       <AdminPageHeader
-        title="GeoFence 空间围栏与行列级权限台"
-        subtitle="优先级规则链 · MapLibre 空间围栏裁剪 · CQL2 行级过滤 · 属性列脱敏与实时权限判定模拟"
+        title={tr('GeoFence Spatial ACL Studio', 'GeoFence 空间围栏与行列级权限台')}
+        subtitle={tr(
+          'Priority rule chain · MapLibre spatial fences · CQL2 row filters · Attribute masking & live simulator',
+          '优先级规则链 · MapLibre 空间围栏裁剪 · CQL2 行级过滤 · 属性列脱敏与实时权限判定模拟',
+        )}
         icon={<ShieldCheck className="h-5 w-5" />}
         badge={
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="secondary" className="font-mono tabular-nums">
-              {sortedRules.length} 条规则
+              {tr(
+                `${sortedRules.length} ${sortedRules.length === 1 ? 'rule' : 'rules'}`,
+                `${sortedRules.length} 条规则`,
+              )}
             </Badge>
             <Badge
               variant={catalogModeBadgeVariant(activeCatalogMode)}
               dot
               className="font-mono"
-              title="Catalog Visibility Mode (HIDE / MIXED / CHALLENGE)"
+              title={tr(
+                'Catalog Visibility Mode (HIDE / MIXED / CHALLENGE)',
+                '目录可见模式 (HIDE / MIXED / CHALLENGE)',
+              )}
             >
-              目录模式: {activeCatalogMode}
+              {tr(`Catalog: ${activeCatalogMode}`, `目录模式: ${activeCatalogMode}`)}
             </Badge>
           </div>
         }
@@ -883,7 +954,7 @@ export function AclStudioPage() {
             <RefreshButton
               loading={rulesQuery.isFetching}
               onClick={invalidateRules}
-              label="刷新"
+              label={tr('Refresh', '刷新')}
             />
             <Button
               size="sm"
@@ -893,7 +964,7 @@ export function AclStudioPage() {
                 testerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
               }
             >
-              权限判定模拟器
+              {tr('ACL Simulator', '权限判定模拟器')}
             </Button>
             <Button
               size="sm"
@@ -901,7 +972,7 @@ export function AclStudioPage() {
               leftIcon={<Plus className="h-4 w-4" />}
               onClick={handleCreateRule}
             >
-              新建空间权限规则
+              {tr('New ACL Rule', '新建空间权限规则')}
             </Button>
           </>
         }
@@ -920,9 +991,14 @@ export function AclStudioPage() {
               <div className="shrink-0 border-b border-border-subtle px-4 py-3.5 space-y-3 bg-bg-surface/60">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-text-primary">优先级规则链</div>
+                    <div className="text-sm font-semibold text-text-primary">
+                      {tr('Priority Rule Chain', '优先级规则链')}
+                    </div>
                     <div className="text-xs text-text-muted truncate mt-0.5">
-                      自顶向下首次命中 · 支持拖拽或箭头排序
+                      {tr(
+                        'Top-down first match · Drag or use arrows to reorder',
+                        '自顶向下首次命中 · 支持拖拽或箭头排序',
+                      )}
                     </div>
                   </div>
                   <Badge variant="outline" className="font-mono shrink-0">
@@ -950,7 +1026,7 @@ export function AclStudioPage() {
                             : 'bg-bg-surface text-text-muted border border-border-subtle hover:bg-bg-hover hover:text-text-primary',
                         )}
                       >
-                        {mode === 'ALL' ? '全部' : mode}({count})
+                        {mode === 'ALL' ? tr('All', '全部') : mode}({count})
                       </button>
                     );
                   })}
@@ -976,7 +1052,9 @@ export function AclStudioPage() {
                           {draft.catalog_mode}
                         </Badge>
                       </div>
-                      <span className="font-mono text-xs font-medium text-accent">未保存草稿</span>
+                      <span className="font-mono text-xs font-medium text-accent">
+                        {tr('Unsaved draft', '未保存草稿')}
+                      </span>
                     </div>
                     <div className="font-mono text-xs text-text-primary truncate">
                       {draft.role_match || draft.user_match || '*'} →{' '}
@@ -992,10 +1070,15 @@ export function AclStudioPage() {
                       <ShieldCheck className="h-6 w-6" />
                     </div>
                     <div className="text-sm font-semibold text-text-primary">
-                      {sortedRules.length === 0 ? '尚未配置空间权限规则' : '当前筛选下无匹配规则'}
+                      {sortedRules.length === 0
+                        ? tr('No ACL rules configured', '尚未配置空间权限规则')
+                        : tr('No rules match current filter', '当前筛选下无匹配规则')}
                     </div>
                     <p className="text-xs text-text-muted leading-relaxed">
-                      新建规则即可为指定角色启用空间围栏裁剪、CQL2 行级过滤或敏感属性列脱敏。
+                      {tr(
+                        'Create a rule to enable spatial fence clipping, CQL2 row filters, or attribute column masking for specific roles.',
+                        '新建规则即可为指定角色启用空间围栏裁剪、CQL2 行级过滤或敏感属性列脱敏。',
+                      )}
                     </p>
                     {sortedRules.length === 0 && (
                       <div className="pt-1">
@@ -1005,7 +1088,7 @@ export function AclStudioPage() {
                           leftIcon={<Plus className="h-4 w-4" />}
                           onClick={handleCreateRule}
                         >
-                          创建第一条规则
+                          {tr('Create First Rule', '创建第一条规则')}
                         </Button>
                       </div>
                     )}
@@ -1055,7 +1138,7 @@ export function AclStudioPage() {
                                   ? 'border-accent/40 bg-bg-surface/80 text-accent'
                                   : 'border-border-default bg-bg-panel text-text-primary',
                               )}
-                              title={`Rule Priority P${rule.priority}`}
+                              title={tr(`Rule Priority P${rule.priority}`, `规则优先级 P${rule.priority}`)}
                             >
                               {formatRuleRank(realIdx)}
                             </span>
@@ -1070,7 +1153,7 @@ export function AclStudioPage() {
                             </Badge>
                             {matchedByTest && (
                               <Badge variant="success" dot>
-                                命中
+                                {tr('Matched', '命中')}
                               </Badge>
                             )}
                           </div>
@@ -1084,7 +1167,7 @@ export function AclStudioPage() {
                               variant="ghost"
                               disabled={!canReorder || realIdx <= 0 || reorderMutation.isPending}
                               onClick={() => handleReorder(realIdx, realIdx - 1)}
-                              title="上移（提高优先级）"
+                              title={tr('Move up (higher priority)', '上移（提高优先级）')}
                             >
                               <ArrowUp className="h-3.5 w-3.5" />
                             </Button>
@@ -1097,7 +1180,7 @@ export function AclStudioPage() {
                                 reorderMutation.isPending
                               }
                               onClick={() => handleReorder(realIdx, realIdx + 1)}
-                              title="下移（降低优先级）"
+                              title={tr('Move down (lower priority)', '下移（降低优先级）')}
                             >
                               <ArrowDown className="h-3.5 w-3.5" />
                             </Button>
@@ -1127,20 +1210,29 @@ export function AclStudioPage() {
 
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            {!rule.enabled && <Badge variant="secondary">已停用</Badge>}
+                            {!rule.enabled && (
+                              <Badge variant="secondary">{tr('Disabled', '已停用')}</Badge>
+                            )}
                             {rule.allowed_area_wkt && (
                               <Badge variant="default">
                                 <Pentagon className="h-3 w-3" />
-                                空间围栏
+                                {tr('Spatial Fence', '空间围栏')}
                               </Badge>
                             )}
-                            {rule.cql2_filter && <Badge variant="info">CQL2 行过滤</Badge>}
+                            {rule.cql2_filter && (
+                              <Badge variant="info">{tr('CQL2 Row Filter', 'CQL2 行过滤')}</Badge>
+                            )}
                             {rule.write_cql2_filter && (
-                              <Badge variant="warning">WFS-T 写保护</Badge>
+                              <Badge variant="warning">
+                                {tr('WFS-T Write Guard', 'WFS-T 写保护')}
+                              </Badge>
                             )}
                             {rule.allowed_attributes && rule.allowed_attributes.length > 0 && (
                               <Badge variant="success" className="tabular-nums">
-                                {rule.allowed_attributes.length} 列白名单
+                                {tr(
+                                  `${rule.allowed_attributes.length} cols allowlist`,
+                                  `${rule.allowed_attributes.length} 列白名单`,
+                                )}
                               </Badge>
                             )}
                             {rule.ip_cidr && (
@@ -1175,8 +1267,14 @@ export function AclStudioPage() {
                       </span>
                       <span className="text-sm font-semibold text-text-primary truncate">
                         {draft.id
-                          ? `规则编辑 (Priority P${draft.priority})`
-                          : `新建空间权限规则 (Priority P${draft.priority})`}
+                          ? tr(
+                              `Edit Rule (Priority P${draft.priority})`,
+                              `规则编辑 (Priority P${draft.priority})`,
+                            )
+                          : tr(
+                              `New ACL Rule (Priority P${draft.priority})`,
+                              `新建空间权限规则 (Priority P${draft.priority})`,
+                            )}
                       </span>
                       <Badge variant={accessBadgeVariant(draft.access_mode)}>
                         {draft.access_mode}
@@ -1191,13 +1289,16 @@ export function AclStudioPage() {
                         <Switch
                           checked={draft.enabled}
                           onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
-                          label={draft.enabled ? '已启用' : '已停用'}
+                          label={draft.enabled ? tr('Enabled', '已启用') : tr('Disabled', '已停用')}
                         />
                       </div>
                     </>
                   ) : (
                     <span className="text-sm font-medium text-text-muted">
-                      请从左侧选择一条空间权限规则，或点击「新建空间权限规则」开始配置
+                      {tr(
+                        'Select an ACL rule on the left, or click "New ACL Rule" to start configuring.',
+                        '请从左侧选择一条空间权限规则，或点击「新建空间权限规则」开始配置',
+                      )}
                     </span>
                   )}
                 </div>
@@ -1217,7 +1318,7 @@ export function AclStudioPage() {
                       }
                       onClick={() => setMatchersExpanded((v) => !v)}
                     >
-                      更多匹配条件
+                      {tr('More Matchers', '更多匹配条件')}
                       {activeAdvancedMatcherCount > 0 ? ` (${activeAdvancedMatcherCount})` : ''}
                     </Button>
 
@@ -1236,7 +1337,7 @@ export function AclStudioPage() {
                             })
                           }
                         >
-                          复制
+                          {tr('Duplicate', '复制')}
                         </Button>
                         <Button
                           size="sm"
@@ -1245,7 +1346,7 @@ export function AclStudioPage() {
                           leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                           onClick={() => draft.id && deleteRuleMutation.mutate(draft.id)}
                         >
-                          删除
+                          {tr('Delete', '删除')}
                         </Button>
                       </>
                     )}
@@ -1257,7 +1358,7 @@ export function AclStudioPage() {
                       leftIcon={<Save className="h-4 w-4" />}
                       onClick={() => saveRuleMutation.mutate(draft)}
                     >
-                      保存规则
+                      {tr('Save Rule', '保存规则')}
                     </Button>
                   </div>
                 )}
@@ -1271,7 +1372,7 @@ export function AclStudioPage() {
                     <CardContent className="p-4 space-y-4">
                       <div className="grid grid-cols-2 md:grid-cols-3 @6xl:grid-cols-6 gap-3.5 items-end">
                         <div className="min-w-0">
-                          <FieldLabel>优先级 Priority</FieldLabel>
+                          <FieldLabel>{tr('Priority', '优先级 Priority')}</FieldLabel>
                           <Input
                             type="number"
                             className="font-mono tabular-nums"
@@ -1282,39 +1383,45 @@ export function AclStudioPage() {
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>访问策略</FieldLabel>
+                          <FieldLabel>{tr('Access Policy', '访问策略')}</FieldLabel>
                           <Select
                             value={draft.access_mode}
                             onValueChange={(v) =>
                               setDraft({ ...draft, access_mode: v as AclAccessMode })
                             }
                             options={[
-                              { value: 'ALLOW', label: 'ALLOW · 完全放行' },
-                              { value: 'LIMIT', label: 'LIMIT · 受限裁剪' },
-                              { value: 'DENY', label: 'DENY · 拒绝访问' },
+                              { value: 'ALLOW', label: tr('ALLOW · Full access', 'ALLOW · 完全放行') },
+                              { value: 'LIMIT', label: tr('LIMIT · Restricted', 'LIMIT · 受限裁剪') },
+                              { value: 'DENY', label: tr('DENY · Reject access', 'DENY · 拒绝访问') },
                             ]}
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>目录可见模式</FieldLabel>
+                          <FieldLabel>{tr('Catalog Mode', '目录可见模式')}</FieldLabel>
                           <Select
                             value={draft.catalog_mode}
                             onValueChange={(v) =>
                               setDraft({ ...draft, catalog_mode: v as CatalogMode })
                             }
                             options={[
-                              { value: 'HIDE', label: 'HIDE · 隐身隐藏' },
-                              { value: 'MIXED', label: 'MIXED · 混合质询' },
-                              { value: 'CHALLENGE', label: 'CHALLENGE · 提示认证' },
+                              { value: 'HIDE', label: tr('HIDE · Invisible', 'HIDE · 隐身隐藏') },
+                              {
+                                value: 'MIXED',
+                                label: tr('MIXED · Mixed challenge', 'MIXED · 混合质询'),
+                              },
+                              {
+                                value: 'CHALLENGE',
+                                label: tr('CHALLENGE · Auth prompt', 'CHALLENGE · 提示认证'),
+                              },
                             ]}
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>角色匹配 Role</FieldLabel>
+                          <FieldLabel>{tr('Role Match', '角色匹配 Role')}</FieldLabel>
                           <Input
                             className="font-mono"
                             list="acl-role-suggestions"
-                            placeholder="* (任意角色)"
+                            placeholder={tr('* (any role)', '* (任意角色)')}
                             value={draft.role_match ?? ''}
                             onChange={(e) =>
                               setDraft({ ...draft, role_match: e.target.value || null })
@@ -1329,7 +1436,7 @@ export function AclStudioPage() {
                           </datalist>
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>工作区 Workspace</FieldLabel>
+                          <FieldLabel>{tr('Workspace', '工作区 Workspace')}</FieldLabel>
                           <Select
                             value={draft.workspace_match || '__any__'}
                             onValueChange={(v) =>
@@ -1339,13 +1446,13 @@ export function AclStudioPage() {
                               })
                             }
                             options={[
-                              { value: '__any__', label: '* (全部工作区)' },
+                              { value: '__any__', label: tr('* (all workspaces)', '* (全部工作区)') },
                               ...workspaces.map((w) => ({ value: w.name, label: w.name })),
                             ]}
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>目标图层 Layer</FieldLabel>
+                          <FieldLabel>{tr('Target Layer', '目标图层 Layer')}</FieldLabel>
                           <Input
                             className="font-mono"
                             list="acl-layer-suggestions"
@@ -1366,10 +1473,10 @@ export function AclStudioPage() {
                       {matchersExpanded && (
                         <div className="pt-3.5 border-t border-border-subtle grid grid-cols-1 @md:grid-cols-2 md:grid-cols-3 @6xl:grid-cols-6 gap-3.5 items-end">
                           <div className="min-w-0">
-                            <FieldLabel>用户匹配 User</FieldLabel>
+                            <FieldLabel>{tr('User Match', '用户匹配 User')}</FieldLabel>
                             <Input
                               className="font-mono"
-                              placeholder="* (精确用户名)"
+                              placeholder={tr('* (exact username)', '* (精确用户名)')}
                               value={draft.user_match ?? ''}
                               onChange={(e) =>
                                 setDraft({ ...draft, user_match: e.target.value || null })
@@ -1377,7 +1484,7 @@ export function AclStudioPage() {
                             />
                           </div>
                           <div className="min-w-0">
-                            <FieldLabel>客户端 IP / CIDR</FieldLabel>
+                            <FieldLabel>{tr('Client IP / CIDR', '客户端 IP / CIDR')}</FieldLabel>
                             <Input
                               className="font-mono"
                               placeholder="10.0.0.0/8"
@@ -1388,7 +1495,7 @@ export function AclStudioPage() {
                             />
                           </div>
                           <div className="min-w-0">
-                            <FieldLabel>OGC 服务协议</FieldLabel>
+                            <FieldLabel>{tr('OGC Service', 'OGC 服务协议')}</FieldLabel>
                             <Select
                               value={draft.service_match || '__any__'}
                               onValueChange={(v) =>
@@ -1398,7 +1505,7 @@ export function AclStudioPage() {
                                 })
                               }
                               options={[
-                                { value: '__any__', label: '* (全部协议)' },
+                                { value: '__any__', label: tr('* (all services)', '* (全部协议)') },
                                 { value: 'WMS', label: 'WMS' },
                                 { value: 'WFS', label: 'WFS' },
                                 { value: 'WCS', label: 'WCS' },
@@ -1408,7 +1515,7 @@ export function AclStudioPage() {
                             />
                           </div>
                           <div className="min-w-0">
-                            <FieldLabel>操作 Operation</FieldLabel>
+                            <FieldLabel>{tr('Operation', '操作 Operation')}</FieldLabel>
                             <Input
                               className="font-mono"
                               placeholder="GetMap / GetFeature"
@@ -1419,9 +1526,12 @@ export function AclStudioPage() {
                             />
                           </div>
                           <div className="min-w-0 @md:col-span-2">
-                            <FieldLabel>规则说明 Description</FieldLabel>
+                            <FieldLabel>{tr('Description', '规则说明 Description')}</FieldLabel>
                             <Input
-                              placeholder="说明该空间权限规则的业务用途..."
+                              placeholder={tr(
+                                'Describe the purpose of this ACL rule...',
+                                '说明该空间权限规则的业务用途...',
+                              )}
                               value={draft.description ?? ''}
                               onChange={(e) =>
                                 setDraft({ ...draft, description: e.target.value })
@@ -1445,14 +1555,17 @@ export function AclStudioPage() {
                             <Pentagon className="h-4 w-4" />
                           </div>
                           <CardTitle className="truncate">
-                            空间围栏绘制 (AllowedArea)
+                            {tr('Spatial Fence (AllowedArea)', '空间围栏绘制 (AllowedArea)')}
                           </CardTitle>
                           {draft.allowed_area_wkt ? (
                             <Badge variant="default" dot className="font-mono">
-                              已启用 · {fenceVertices.length} 顶点
+                              {tr(
+                                `Active · ${fenceVertices.length} vertices`,
+                                `已启用 · ${fenceVertices.length} 顶点`,
+                              )}
                             </Badge>
                           ) : (
-                            <Badge variant="secondary">不限空间范围</Badge>
+                            <Badge variant="secondary">{tr('Unrestricted Area', '不限空间范围')}</Badge>
                           )}
                         </div>
 
@@ -1461,7 +1574,7 @@ export function AclStudioPage() {
                           <div
                             className="inline-flex items-center rounded-lg border border-border-subtle bg-bg-panel p-0.5"
                             role="group"
-                            aria-label="空间围栏裁剪模式"
+                            aria-label={tr('Spatial fence clip mode', '空间围栏裁剪模式')}
                           >
                             <button
                               type="button"
@@ -1495,7 +1608,7 @@ export function AclStudioPage() {
                           <div className="w-32">
                             <Select
                               size="sm"
-                              aria-label="空间围栏坐标系"
+                              aria-label={tr('Spatial fence CRS', '空间围栏坐标系')}
                               value={draft.allowed_area_crs ?? 'EPSG:4326'}
                               onValueChange={(v) => setDraft({ ...draft, allowed_area_crs: v })}
                               options={[
@@ -1642,7 +1755,9 @@ export function AclStudioPage() {
                                     setFenceTool((prev) => (prev === 'draw' ? 'pan' : 'draw'));
                                   }}
                                 >
-                                  {fenceTool === 'draw' ? '绘制中 · 点击落点' : '绘制多边形'}
+                                  {fenceTool === 'draw'
+                                    ? tr('Drawing · Click to place', '绘制中 · 点击落点')
+                                    : tr('Draw Polygon', '绘制多边形')}
                                 </Button>
 
                                 <Button
@@ -1655,7 +1770,7 @@ export function AclStudioPage() {
                                     setFenceTool((prev) => (prev === 'edit' ? 'pan' : 'edit'))
                                   }
                                 >
-                                  编辑顶点
+                                  {tr('Edit Vertices', '编辑顶点')}
                                 </Button>
 
                                 <Button
@@ -1668,9 +1783,9 @@ export function AclStudioPage() {
                                     setSelectedVertexIdx(null);
                                     syncVerticesToDraft(fenceVertices.slice(0, -1));
                                   }}
-                                  title="撤销上一个顶点"
+                                  title={tr('Undo last vertex', '撤销上一个顶点')}
                                 >
-                                  撤销
+                                  {tr('Undo', '撤销')}
                                 </Button>
 
                                 <Button
@@ -1683,9 +1798,9 @@ export function AclStudioPage() {
                                     setFenceTool('pan');
                                     fitMapToVertices(fenceVertices);
                                   }}
-                                  title="缩放至围栏范围"
+                                  title={tr('Fit to fence bounds', '缩放至围栏范围')}
                                 >
-                                  居中
+                                  {tr('Fit', '居中')}
                                 </Button>
 
                                 <div className="h-3.5 w-px bg-border-default mx-0.5" />
@@ -1702,7 +1817,7 @@ export function AclStudioPage() {
                                     syncVerticesToDraft([]);
                                   }}
                                 >
-                                  清空
+                                  {tr('Clear', '清空')}
                                 </Button>
 
                                 <Button
@@ -1712,7 +1827,7 @@ export function AclStudioPage() {
                                   leftIcon={<Upload className="h-3 w-3" />}
                                   onClick={handleOpenFenceImport}
                                 >
-                                  导入 WKT/GeoJSON
+                                  {tr('Import WKT/GeoJSON', '导入 WKT/GeoJSON')}
                                 </Button>
                               </div>
 
@@ -1722,7 +1837,10 @@ export function AclStudioPage() {
                                     <>
                                       <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
                                       <span className="font-medium text-text-primary">
-                                        点击地图放置第 #{fenceVertices.length + 1} 个顶点
+                                        {tr(
+                                          `Click map to place vertex #${fenceVertices.length + 1}`,
+                                          `点击地图放置第 #${fenceVertices.length + 1} 个顶点`,
+                                        )}
                                       </span>
                                     </>
                                   ) : (
@@ -1731,8 +1849,11 @@ export function AclStudioPage() {
                                       <>
                                         <span className="h-2 w-2 rounded-full bg-status-warn" />
                                         <span className="font-mono text-text-primary tabular-nums">
-                                          顶点 #{selectedVertexIdx + 1} ({selectedVertex[0]},{' '}
-                                          {selectedVertex[1]})
+                                          {tr(
+                                            `Vertex #${selectedVertexIdx + 1}`,
+                                            `顶点 #${selectedVertexIdx + 1}`,
+                                          )}{' '}
+                                          ({selectedVertex[0]}, {selectedVertex[1]})
                                         </span>
                                         <button
                                           type="button"
@@ -1740,7 +1861,7 @@ export function AclStudioPage() {
                                           className="ml-1 inline-flex items-center gap-1 rounded-full bg-status-err-soft px-2 py-0.5 text-xs font-medium text-status-err hover:opacity-85 cursor-pointer"
                                         >
                                           <X className="h-3 w-3" />
-                                          删除顶点
+                                          {tr('Delete Vertex', '删除顶点')}
                                         </button>
                                       </>
                                     )
@@ -1762,10 +1883,16 @@ export function AclStudioPage() {
                             </span>
                             <code
                               className="flex-1 min-w-0 truncate font-mono text-xs text-text-primary"
-                              title={draft.allowed_area_wkt ?? '未定义空间围栏 WKT'}
+                              title={
+                                draft.allowed_area_wkt ??
+                                tr('No spatial fence WKT defined', '未定义空间围栏 WKT')
+                              }
                             >
                               {draft.allowed_area_wkt ??
-                                '未设置空间围栏 — 点击「绘制多边形」或在下方选择快捷预设'}
+                                tr(
+                                  'No spatial fence — click "Draw Polygon" or pick a preset below',
+                                  '未设置空间围栏 — 点击「绘制多边形」或在下方选择快捷预设',
+                                )}
                             </code>
                             <div className="flex items-center gap-1 shrink-0">
                               {draft.allowed_area_wkt && (
@@ -1791,11 +1918,13 @@ export function AclStudioPage() {
 
                       {/* Quick Region Presets Footer Strip */}
                       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 border-t border-border-subtle bg-bg-panel/80 px-4 py-3">
-                        <span className="text-xs font-medium text-text-muted">快捷示范围栏：</span>
+                        <span className="text-xs font-medium text-text-muted">
+                          {tr('Quick Presets:', '快捷示范围栏：')}
+                        </span>
                         <div className="flex flex-wrap items-center gap-2">
                           {PRESET_FENCES.map((preset) => (
                             <Button
-                              key={preset.label}
+                              key={preset.labelEn}
                               size="xs"
                               variant="outline"
                               className="rounded-full"
@@ -1806,7 +1935,7 @@ export function AclStudioPage() {
                                 fitMapToVertices(preset.ring);
                               }}
                             >
-                              {preset.label}
+                              {tr(preset.labelEn, preset.labelZh)}
                             </Button>
                           ))}
                         </div>
@@ -1822,7 +1951,7 @@ export function AclStudioPage() {
                             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-status-info-soft text-status-info">
                               <Filter className="h-4 w-4" />
                             </div>
-                            <CardTitle>CQL2 行级过滤表达式</CardTitle>
+                            <CardTitle>{tr('CQL2 Row-Level Filter', 'CQL2 行级过滤表达式')}</CardTitle>
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -1837,7 +1966,7 @@ export function AclStudioPage() {
                                     : 'text-text-muted hover:text-text-primary',
                                 )}
                               >
-                                读过滤
+                                {tr('Read Filter', '读过滤')}
                                 {draft.cql2_filter ? ' •' : ''}
                               </button>
                               <button
@@ -1850,7 +1979,7 @@ export function AclStudioPage() {
                                     : 'text-text-muted hover:text-text-primary',
                                 )}
                               >
-                                WFS-T 写护栏
+                                {tr('WFS-T Write Guard', 'WFS-T 写护栏')}
                                 {draft.write_cql2_filter ? ' •' : ''}
                               </button>
                             </div>
@@ -1887,7 +2016,7 @@ export function AclStudioPage() {
                             <div className="flex flex-wrap items-center gap-1.5">
                               {CQL2_SNIPPETS.map((snippet) => (
                                 <button
-                                  key={snippet.label}
+                                  key={snippet.labelEn}
                                   type="button"
                                   onClick={() =>
                                     cqlTab === 'read'
@@ -1897,7 +2026,7 @@ export function AclStudioPage() {
                                   className="rounded-full border border-border-subtle bg-bg-panel px-2.5 py-1 text-xs font-medium text-text-secondary hover:border-accent/40 hover:bg-accent-soft hover:text-accent transition-colors cursor-pointer"
                                   title={snippet.expr}
                                 >
-                                  + {snippet.label}
+                                  + {tr(snippet.labelEn, snippet.labelZh)}
                                 </button>
                               ))}
                             </div>
@@ -1912,15 +2041,21 @@ export function AclStudioPage() {
                                     : setDraft({ ...draft, write_cql2_filter: null })
                                 }
                               >
-                                清空
+                                {tr('Clear', '清空')}
                               </Button>
                             )}
                           </div>
 
                           <p className="text-xs text-text-muted leading-relaxed">
                             {cqlTab === 'read'
-                              ? '自动下推至 WMS、WFS、WCS、WMTS、MVT、GetFeatureInfo 与 OGC API 查询管线。'
-                              : '仅允许满足该 CQL2 条件的要素执行 WFS-T Insert / Update / Delete 写入操作。'}
+                              ? tr(
+                                  'Automatically pushed down to WMS, WFS, WCS, WMTS, MVT, GetFeatureInfo, and OGC API queries.',
+                                  '自动下推至 WMS、WFS、WCS、WMTS、MVT、GetFeatureInfo 与 OGC API 查询管线。',
+                                )
+                              : tr(
+                                  'Only features matching this CQL2 predicate can execute WFS-T Insert / Update / Delete writes.',
+                                  '仅允许满足该 CQL2 条件的要素执行 WFS-T Insert / Update / Delete 写入操作。',
+                                )}
                           </p>
                         </CardContent>
                       </Card>
@@ -1932,7 +2067,9 @@ export function AclStudioPage() {
                             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-status-ok-soft text-status-ok">
                               <Columns3 className="h-4 w-4" />
                             </div>
-                            <CardTitle>属性列可见性与脱敏控制</CardTitle>
+                            <CardTitle>
+                              {tr('Attribute Visibility & Masking', '属性列可见性与脱敏控制')}
+                            </CardTitle>
                           </div>
 
                           {/* Whitelist vs Blacklist/Masking Mode Toggle */}
@@ -1948,7 +2085,7 @@ export function AclStudioPage() {
                               )}
                             >
                               <Eye className="h-3.5 w-3.5 shrink-0" />
-                              白名单
+                              {tr('Allowlist', '白名单')}
                             </button>
                             <button
                               type="button"
@@ -1961,7 +2098,7 @@ export function AclStudioPage() {
                               )}
                             >
                               <EyeOff className="h-3.5 w-3.5 shrink-0" />
-                              脱敏黑名单
+                              {tr('Mask Blocklist', '脱敏黑名单')}
                             </button>
                           </div>
                         </CardHeader>
@@ -1974,16 +2111,19 @@ export function AclStudioPage() {
                                 <>
                                   <Badge variant="success" className="tabular-nums">
                                     <Check className="h-3.5 w-3.5" />
-                                    允许 {allowedColCount} 列
+                                    {tr(`${allowedColCount} Allowed`, `允许 ${allowedColCount} 列`)}
                                   </Badge>
                                   <Badge variant="destructive" className="tabular-nums">
                                     <X className="h-3.5 w-3.5" />
-                                    屏蔽 {blockedColCount} 列
+                                    {tr(`${blockedColCount} Masked`, `屏蔽 ${blockedColCount} 列`)}
                                   </Badge>
                                 </>
                               ) : (
                                 <Badge variant="success" dot>
-                                  全部属性列可见（无脱敏屏蔽）
+                                  {tr(
+                                    'All columns visible (none masked)',
+                                    '全部属性列可见（无脱敏屏蔽）',
+                                  )}
                                 </Badge>
                               )}
                             </div>
@@ -1994,7 +2134,7 @@ export function AclStudioPage() {
                                 variant="ghost"
                                 onClick={() => setDraft({ ...draft, allowed_attributes: null })}
                               >
-                                恢复全列可见
+                                {tr('Show All Columns', '恢复全列可见')}
                               </Button>
                             )}
                           </div>
@@ -2006,8 +2146,14 @@ export function AclStudioPage() {
                                 className="font-mono"
                                 placeholder={
                                   columnFilterMode === 'whitelist'
-                                    ? '输入允许列名 (如 geom, name)'
-                                    : '输入屏蔽列名 (如 owner_phone)'
+                                    ? tr(
+                                        'Enter allowed column (e.g. geom, name)',
+                                        '输入允许列名 (如 geom, name)',
+                                      )
+                                    : tr(
+                                        'Enter masked column (e.g. owner_phone)',
+                                        '输入屏蔽列名 (如 owner_phone)',
+                                      )
                                 }
                                 value={customAttrInput}
                                 onChange={(e) => setCustomAttrInput(e.target.value)}
@@ -2026,18 +2172,23 @@ export function AclStudioPage() {
                               onClick={handleAddCustomColumn}
                               disabled={!customAttrInput.trim()}
                             >
-                              {columnFilterMode === 'whitelist' ? '添加允许列' : '屏蔽该列'}
+                              {columnFilterMode === 'whitelist'
+                                ? tr('Add Allowed', '添加允许列')
+                                : tr('Mask Column', '屏蔽该列')}
                             </Button>
                           </div>
 
                           {/* Schema Source Indicator */}
                           {matchedLayerObj && discoveredFields.length > 0 && (
                             <div className="text-xs text-text-muted">
-                              已从图层{' '}
+                              {tr('Schema from ', '已从图层 ')}
                               <code className="font-mono text-text-primary">
                                 {matchedLayerObj.qualified_name}
                               </code>{' '}
-                              自动探测 {discoveredFields.length} 个字段（点击胶囊切换可见/屏蔽）：
+                              {tr(
+                                `— ${discoveredFields.length} fields detected (click pills to allow/mask):`,
+                                `自动探测 ${discoveredFields.length} 个字段（点击胶囊切换可见/屏蔽）：`,
+                              )}
                             </div>
                           )}
 
@@ -2053,8 +2204,14 @@ export function AclStudioPage() {
                                     onClick={() => handleToggleColumn(col)}
                                     title={
                                       allowed
-                                        ? `当前允许返回 ${col}，点击切换为屏蔽/脱敏`
-                                        : `当前屏蔽脱敏 ${col}，点击恢复允许`
+                                        ? tr(
+                                            `Currently allowing ${col}; click to mask`,
+                                            `当前允许返回 ${col}，点击切换为屏蔽/脱敏`,
+                                          )
+                                        : tr(
+                                            `Currently masking ${col}; click to allow`,
+                                            `当前屏蔽脱敏 ${col}，点击恢复允许`,
+                                          )
                                     }
                                     className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 transition-transform active:scale-[0.97]"
                                   >
@@ -2076,14 +2233,17 @@ export function AclStudioPage() {
                           ) : (
                             <div className="flex-1 flex flex-col items-center justify-center rounded-xl border border-dashed border-border-default bg-bg-panel/40 p-6 text-center gap-3">
                               <div className="text-xs text-text-muted leading-relaxed max-w-xs">
-                                指定目标图层后将自动加载属性字段，也可手动添加或载入常用字段模板进行列级管控。
+                                {tr(
+                                  'Specify a target layer to auto-load its schema fields, or add columns manually / load a sample template.',
+                                  '指定目标图层后将自动加载属性字段，也可手动添加或载入常用字段模板进行列级管控。',
+                                )}
                               </div>
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={() => setCustomTrackedColumns(COMMON_SCHEMA_TEMPLATE)}
                               >
-                                载入常用空间字段模板
+                                {tr('Load Sample Schema Template', '载入常用空间字段模板')}
                               </Button>
                             </div>
                           )}
@@ -2097,10 +2257,13 @@ export function AclStudioPage() {
                       <ShieldCheck className="h-8 w-8" />
                     </div>
                     <div className="text-lg font-semibold text-text-primary">
-                      开始配置 GeoFence 空间权限规则
+                      {tr('Configure GeoFence Spatial ACL Rules', '开始配置 GeoFence 空间权限规则')}
                     </div>
                     <p className="text-sm text-text-muted max-w-lg mx-auto leading-relaxed">
-                      在左侧规则链中点击任意规则即可编辑其空间围栏裁剪范围、CQL2 行级过滤与属性列脱敏白名单，或点击下方按钮立即新建一条规则。
+                      {tr(
+                        'Select any rule in the left chain to edit its spatial fence, CQL2 row filter, and attribute allowlist, or create a new rule below.',
+                        '在左侧规则链中点击任意规则即可编辑其空间围栏裁剪范围、CQL2 行级过滤与属性列脱敏白名单，或点击下方按钮立即新建一条规则。',
+                      )}
                     </p>
                     <div className="pt-2">
                       <Button
@@ -2109,7 +2272,7 @@ export function AclStudioPage() {
                         leftIcon={<Plus className="h-4 w-4" />}
                         onClick={handleCreateRule}
                       >
-                        新建空间权限规则
+                        {tr('New ACL Rule', '新建空间权限规则')}
                       </Button>
                     </div>
                   </Card>
@@ -2123,7 +2286,9 @@ export function AclStudioPage() {
                         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
                           <FlaskConical className="h-4 w-4" />
                         </div>
-                        <CardTitle>实时权限判定模拟器 (ACL Rule Tester)</CardTitle>
+                        <CardTitle>
+                          {tr('Live ACL Rule Simulator', '实时权限判定模拟器 (ACL Rule Tester)')}
+                        </CardTitle>
                         <Badge variant="outline" className="font-mono">
                           POST /api/v1/security/acl/test
                         </Badge>
@@ -2136,7 +2301,7 @@ export function AclStudioPage() {
                             variant="outline"
                             onClick={handleSyncTesterFromDraft}
                           >
-                            同步当前规则参数
+                            {tr('Sync Active Rule', '同步当前规则参数')}
                           </Button>
                         )}
                         <Button
@@ -2146,7 +2311,7 @@ export function AclStudioPage() {
                           leftIcon={<Play className="h-4 w-4" />}
                           onClick={() => testAclMutation.mutate()}
                         >
-                          执行权限判定
+                          {tr('Run Simulation', '执行权限判定')}
                         </Button>
                       </div>
                     </CardHeader>
@@ -2155,7 +2320,7 @@ export function AclStudioPage() {
                       {/* Compact Single-Row Aligned Input Parameters */}
                       <div className="grid grid-cols-2 @xl:grid-cols-4 @4xl:grid-cols-7 gap-3.5 items-end">
                         <div className="min-w-0">
-                          <FieldLabel>用户 Username</FieldLabel>
+                          <FieldLabel>{tr('Username', '用户 Username')}</FieldLabel>
                           <Input
                             className="font-mono"
                             value={testUser}
@@ -2163,7 +2328,7 @@ export function AclStudioPage() {
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>角色 Roles</FieldLabel>
+                          <FieldLabel>{tr('Roles', '角色 Roles')}</FieldLabel>
                           <Input
                             className="font-mono"
                             placeholder="ROLE_USER,..."
@@ -2172,7 +2337,7 @@ export function AclStudioPage() {
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>客户端 IP</FieldLabel>
+                          <FieldLabel>{tr('Client IP', '客户端 IP')}</FieldLabel>
                           <Input
                             className="font-mono"
                             value={testIp}
@@ -2180,7 +2345,7 @@ export function AclStudioPage() {
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>协议 Service</FieldLabel>
+                          <FieldLabel>{tr('Service', '协议 Service')}</FieldLabel>
                           <Select
                             value={testService}
                             onValueChange={setTestService}
@@ -2194,7 +2359,7 @@ export function AclStudioPage() {
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>操作 Operation</FieldLabel>
+                          <FieldLabel>{tr('Operation', '操作 Operation')}</FieldLabel>
                           <Input
                             className="font-mono"
                             value={testOp}
@@ -2202,16 +2367,16 @@ export function AclStudioPage() {
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>工作区 Workspace</FieldLabel>
+                          <FieldLabel>{tr('Workspace', '工作区 Workspace')}</FieldLabel>
                           <Input
                             className="font-mono"
-                            placeholder="(可选)"
+                            placeholder={tr('(optional)', '(可选)')}
                             value={testWs}
                             onChange={(e) => setTestWs(e.target.value)}
                           />
                         </div>
                         <div className="min-w-0">
-                          <FieldLabel>目标图层 Layer</FieldLabel>
+                          <FieldLabel>{tr('Target Layer', '目标图层 Layer')}</FieldLabel>
                           <Input
                             className="font-mono"
                             list="acl-layer-suggestions"
@@ -2267,7 +2432,10 @@ export function AclStudioPage() {
                                   variant="secondary"
                                   onClick={() => selectRule(matchedTestRule)}
                                 >
-                                  定位命中规则 ({formatRuleRank(matchedTestRuleIdx)})
+                                  {tr(
+                                    `Jump to Rule (${formatRuleRank(matchedTestRuleIdx)})`,
+                                    `定位命中规则 (${formatRuleRank(matchedTestRuleIdx)})`,
+                                  )}
                                 </Button>
                               )}
                             </div>
@@ -2276,19 +2444,21 @@ export function AclStudioPage() {
                           {/* Structured 4-Column Decision Breakdown */}
                           <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-3.5 text-sm">
                             <div className="rounded-xl border border-border-subtle bg-bg-surface/85 px-4 py-3">
-                              <div className="text-xs font-medium text-text-muted">命中规则</div>
+                              <div className="text-xs font-medium text-text-muted">
+                                {tr('Matched Rule', '命中规则')}
+                              </div>
                               <div className="mt-1 font-mono font-semibold text-text-primary truncate">
                                 {matchedTestRule
                                   ? `${formatRuleRank(matchedTestRuleIdx)} · P${matchedTestRule.priority} (${matchedTestRule.id.slice(0, 8)}…)`
                                   : testResult.matched_rule_id
                                     ? `${testResult.matched_rule_id.slice(0, 12)}…`
-                                    : '默认兜底策略'}
+                                    : tr('Default Fallback Policy', '默认兜底策略')}
                               </div>
                             </div>
 
                             <div className="rounded-xl border border-border-subtle bg-bg-surface/85 px-4 py-3">
                               <div className="text-xs font-medium text-text-muted">
-                                要素与空间过滤
+                                {tr('Feature & Spatial Filter', '要素与空间过滤')}
                               </div>
                               <div className="mt-1 font-medium text-text-primary truncate">
                                 {testFeatureFilterSummary}
@@ -2296,14 +2466,18 @@ export function AclStudioPage() {
                             </div>
 
                             <div className="rounded-xl border border-border-subtle bg-bg-surface/85 px-4 py-3">
-                              <div className="text-xs font-medium text-text-muted">列屏蔽情况</div>
+                              <div className="text-xs font-medium text-text-muted">
+                                {tr('Column Masking', '列屏蔽情况')}
+                              </div>
                               <div className="mt-1 font-medium text-text-primary truncate">
                                 {testColumnMaskSummary}
                               </div>
                             </div>
 
                             <div className="rounded-xl border border-border-subtle bg-bg-surface/85 px-4 py-3">
-                              <div className="text-xs font-medium text-text-muted">判定耗时</div>
+                              <div className="text-xs font-medium text-text-muted">
+                                {tr('Evaluation Latency', '判定耗时')}
+                              </div>
                               <div className="mt-1 font-mono font-semibold text-text-primary tabular-nums">
                                 {testLatencyMs !== null ? `${testLatencyMs} ms` : '—'}
                               </div>
@@ -2319,7 +2493,7 @@ export function AclStudioPage() {
                               {testResult.effective_cql2_filter && (
                                 <div className="rounded-xl border border-border-subtle bg-bg-surface/90 p-3.5 space-y-2">
                                   <div className="text-xs font-medium text-text-muted">
-                                    注入的 CQL2 过滤条件
+                                    {tr('Injected CQL2 Filter', '注入的 CQL2 过滤条件')}
                                   </div>
                                   <pre className="gs-code-surface rounded-lg p-2.5 font-mono text-xs text-accent whitespace-pre-wrap break-all">
                                     {testResult.effective_cql2_filter}
@@ -2331,7 +2505,10 @@ export function AclStudioPage() {
                                 testResult.effective_attributes.length > 0 && (
                                   <div className="rounded-xl border border-border-subtle bg-bg-surface/90 p-3.5 space-y-2">
                                     <div className="text-xs font-medium text-text-muted">
-                                      生效列可见性（✓ 放行 / ✕ 屏蔽）
+                                      {tr(
+                                        'Effective Column Visibility (✓ Allowed / ✕ Masked)',
+                                        '生效列可见性（✓ 放行 / ✕ 屏蔽）',
+                                      )}
                                     </div>
                                     <div className="flex flex-wrap gap-1.5">
                                       {testResult.effective_attributes.map((attr) => (
@@ -2366,7 +2543,7 @@ export function AclStudioPage() {
                               {testResult.effective_area_wkt && (
                                 <div className="rounded-xl border border-border-subtle bg-bg-surface/90 p-3.5 space-y-2">
                                   <div className="text-xs font-medium text-text-muted">
-                                    生效空间围栏几何 (WKT)
+                                    {tr('Effective Spatial Fence (WKT)', '生效空间围栏几何 (WKT)')}
                                   </div>
                                   <pre className="gs-code-surface rounded-lg p-2.5 font-mono text-xs text-text-primary whitespace-pre-wrap break-all max-h-28 overflow-auto">
                                     {testResult.effective_area_wkt}
@@ -2379,10 +2556,13 @@ export function AclStudioPage() {
                       ) : (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border-default bg-bg-panel/60 px-4 py-3.5 text-sm text-text-muted">
                           <span>
-                            填写上方模拟请求上下文，点击「执行权限判定」即可实时演练命中规则、行级/空间过滤注入、属性列屏蔽与评估耗时。
+                            {tr(
+                              'Fill in the simulated request context above and click "Run Simulation" to test matched rules, row/spatial filter injection, column masking, and latency.',
+                              '填写上方模拟请求上下文，点击「执行权限判定」即可实时演练命中规则、行级/空间过滤注入、属性列屏蔽与评估耗时。',
+                            )}
                           </span>
                           <Badge variant="outline" className="font-mono">
-                            待执行
+                            {tr('Idle', '待执行')}
                           </Badge>
                         </div>
                       )}
@@ -2401,10 +2581,16 @@ export function AclStudioPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileCode2 className="h-4 w-4 text-accent" />
-              导入 / 编辑空间围栏几何 (WKT ↔ GeoJSON 双向同步)
+              {tr(
+                'Import / Edit Spatial Fence (WKT ↔ GeoJSON Sync)',
+                '导入 / 编辑空间围栏几何 (WKT ↔ GeoJSON 双向同步)',
+              )}
             </DialogTitle>
             <DialogDescription>
-              粘贴标准 WKT Polygon 或 GeoJSON Polygon/Feature，确认后将同步更新地图多边形顶点与规则 AllowedArea。
+              {tr(
+                'Paste a standard WKT Polygon or GeoJSON Polygon/Feature to sync polygon vertices and rule AllowedArea.',
+                '粘贴标准 WKT Polygon 或 GeoJSON Polygon/Feature，确认后将同步更新地图多边形顶点与规则 AllowedArea。',
+              )}
             </DialogDescription>
           </DialogHeader>
 
@@ -2443,9 +2629,14 @@ export function AclStudioPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                {fenceWktDraft && <CopyInlineButton value={fenceWktDraft} label="复制 WKT" />}
+                {fenceWktDraft && (
+                  <CopyInlineButton value={fenceWktDraft} label={tr('Copy WKT', '复制 WKT')} />
+                )}
                 {fenceGeoJsonDraft && (
-                  <CopyInlineButton value={fenceGeoJsonDraft} label="复制 GeoJSON" />
+                  <CopyInlineButton
+                    value={fenceGeoJsonDraft}
+                    label={tr('Copy GeoJSON', '复制 GeoJSON')}
+                  />
                 )}
               </div>
             </div>
@@ -2467,10 +2658,12 @@ export function AclStudioPage() {
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs text-text-muted">快速填充预设：</span>
+              <span className="text-xs text-text-muted">
+                {tr('Fill Preset:', '快速填充预设：')}
+              </span>
               {PRESET_FENCES.map((preset) => (
                 <Button
-                  key={preset.label}
+                  key={preset.labelEn}
                   size="sm"
                   variant="outline"
                   onClick={() => {
@@ -2480,7 +2673,7 @@ export function AclStudioPage() {
                     setFenceGeoJsonDraft(gj);
                   }}
                 >
-                  {preset.label}
+                  {tr(preset.labelEn, preset.labelZh)}
                 </Button>
               ))}
             </div>
@@ -2488,10 +2681,10 @@ export function AclStudioPage() {
 
           <DialogFooter>
             <Button variant="ghost" size="md" onClick={() => setFenceDialogOpen(false)}>
-              取消
+              {tr('Cancel', '取消')}
             </Button>
             <Button variant="primary" size="md" onClick={handleApplyFenceText}>
-              应用到地图并同步
+              {tr('Apply & Sync to Map', '应用到地图并同步')}
             </Button>
           </DialogFooter>
         </DialogContent>

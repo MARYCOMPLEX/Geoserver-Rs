@@ -75,14 +75,20 @@ import {
   RefreshButton,
   StatusPill,
 } from './shared';
+import { useStudioTr } from '@/pages/studio/studioUtils';
 
-const COMMON_CRS: Array<{ code: string; label: string; isCgcs?: boolean }> = [
-  { code: 'EPSG:4490', label: 'CGCS2000 地理', isCgcs: true },
-  { code: 'EPSG:4525', label: 'CGCS2000 3°带', isCgcs: true },
-  { code: 'EPSG:4547', label: 'CGCS2000 高斯', isCgcs: true },
-  { code: 'EPSG:4326', label: 'WGS 84' },
-  { code: 'EPSG:3857', label: 'Web Mercator' },
-  { code: 'EPSG:2154', label: 'RGF93 / Lambert' },
+const COMMON_CRS: Array<{
+  code: string;
+  labelEn: string;
+  labelZh: string;
+  isCgcs?: boolean;
+}> = [
+  { code: 'EPSG:4490', labelEn: 'CGCS2000 Geographic', labelZh: 'CGCS2000 地理', isCgcs: true },
+  { code: 'EPSG:4525', labelEn: 'CGCS2000 3° Zone', labelZh: 'CGCS2000 3°带', isCgcs: true },
+  { code: 'EPSG:4547', labelEn: 'CGCS2000 Gauss', labelZh: 'CGCS2000 高斯', isCgcs: true },
+  { code: 'EPSG:4326', labelEn: 'WGS 84', labelZh: 'WGS 84' },
+  { code: 'EPSG:3857', labelEn: 'Web Mercator', labelZh: 'Web Mercator' },
+  { code: 'EPSG:2154', labelEn: 'RGF93 / Lambert', labelZh: 'RGF93 / Lambert' },
 ];
 
 const EMPTY_BBOX: BoundingBox = { min_x: -180, min_y: -90, max_x: 180, max_y: 90 };
@@ -160,28 +166,33 @@ function layerToDraft(layer: Layer): LayerDraft {
   };
 }
 
-function getLayerGeometryMeta(layer: Layer): {
+type StudioTrFn = (en: string, zh: string) => string;
+
+function getLayerGeometryMeta(
+  layer: Layer,
+  tr: StudioTrFn,
+): {
   label: string;
   shortLabel: string;
   variant: BadgeVariant;
 } {
   if (layer.kind === 'RASTER') {
-    return { label: '栅格 RASTER', shortLabel: 'RASTER', variant: 'warning' };
+    return { label: tr('RASTER', '栅格 RASTER'), shortLabel: 'RASTER', variant: 'warning' };
   }
   if (layer.kind === 'TILE') {
-    return { label: '瓦片 TILE', shortLabel: 'TILE', variant: 'sync' };
+    return { label: tr('TILE', '瓦片 TILE'), shortLabel: 'TILE', variant: 'sync' };
   }
   const geom = (layer.resource?.schema?.geometry_type ?? '').toLowerCase();
   if (geom.includes('polygon')) {
-    return { label: '多边形 POLYGON', shortLabel: 'POLYGON', variant: 'default' };
+    return { label: tr('POLYGON', '多边形 POLYGON'), shortLabel: 'POLYGON', variant: 'default' };
   }
   if (geom.includes('line')) {
-    return { label: '线要素 LINE', shortLabel: 'LINE', variant: 'info' };
+    return { label: tr('LINE', '线要素 LINE'), shortLabel: 'LINE', variant: 'info' };
   }
   if (geom.includes('point')) {
-    return { label: '点要素 POINT', shortLabel: 'POINT', variant: 'info' };
+    return { label: tr('POINT', '点要素 POINT'), shortLabel: 'POINT', variant: 'info' };
   }
-  return { label: '矢量 VECTOR', shortLabel: 'VECTOR', variant: 'default' };
+  return { label: tr('VECTOR', '矢量 VECTOR'), shortLabel: 'VECTOR', variant: 'default' };
 }
 
 function isValidBbox(bb?: BoundingBox | null): bb is BoundingBox {
@@ -243,6 +254,7 @@ interface SqlViewR16Summary {
 function evaluateSqlViewR16(
   sqlView: SqlViewConfig,
   testVals: Record<number, string>,
+  tr: StudioTrFn,
 ): SqlViewR16Summary {
   const paramResults: SqlParamCheckResult[] = sqlView.params.map((p, idx) => {
     const sampleVal = testVals[idx] ?? p.default_value;
@@ -252,7 +264,10 @@ function evaluateSqlViewR16(
         sampleVal,
         emptyRegex: true,
         regexOk: false,
-        regexErr: 'R16 要求必须配置参数白名单正则',
+        regexErr: tr(
+          'R16 requires a whitelist validation regex',
+          'R16 要求必须配置参数白名单正则',
+        ),
       };
     }
     try {
@@ -268,7 +283,10 @@ function evaluateSqlViewR16(
         sampleVal,
         emptyRegex: false,
         regexOk: false,
-        regexErr: err instanceof Error ? err.message : '无效正则表达式',
+        regexErr:
+          err instanceof Error
+            ? err.message
+            : tr('Invalid regular expression', '无效正则表达式'),
       };
     }
   });
@@ -318,6 +336,7 @@ function LayerWmsThumbnail({
   onOpenFullMap: () => void;
   compact?: boolean;
 }) {
+  const tr = useStudioTr();
   const [nonce, setNonce] = useState(0);
   const [imgState, setImgState] = useState<'loading' | 'loaded' | 'error'>('loading');
 
@@ -330,14 +349,14 @@ function LayerWmsThumbnail({
     setImgState('loading');
   }, [previewUrl]);
 
-  const geomMeta = getLayerGeometryMeta(layer);
+  const geomMeta = getLayerGeometryMeta(layer, tr);
 
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex-wrap gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <Eye className="h-4 w-4 text-accent shrink-0" />
-          <CardTitle className="truncate">实时 WMS 预览缩略图</CardTitle>
+          <CardTitle className="truncate">{tr('Live WMS Preview', '实时 WMS 预览缩略图')}</CardTitle>
           <Badge
             variant="outline"
             className="font-mono shrink-0 whitespace-nowrap"
@@ -349,7 +368,7 @@ function LayerWmsThumbnail({
           <Button
             size="icon-sm"
             variant="ghost"
-            title="刷新 WMS 渲染预览"
+            title={tr('Refresh WMS preview', '刷新 WMS 渲染预览')}
             onClick={() => setNonce((n) => n + 1)}
           >
             <RefreshCw className={cn('h-4 w-4', imgState === 'loading' && 'animate-spin')} />
@@ -360,7 +379,7 @@ function LayerWmsThumbnail({
             rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
             onClick={onOpenFullMap}
           >
-            全屏预览
+            {tr('Full Map', '全屏预览')}
           </Button>
         </div>
       </CardHeader>
@@ -375,7 +394,7 @@ function LayerWmsThumbnail({
           {imgState !== 'error' && (
             <img
               src={previewUrl}
-              alt={`WMS preview for ${layer.qualified_name}`}
+              alt={tr(`WMS preview for ${layer.qualified_name}`, `${layer.qualified_name} 的 WMS 预览`)}
               onLoad={() => setImgState('loaded')}
               onError={() => setImgState('error')}
               className={cn(
@@ -388,7 +407,9 @@ function LayerWmsThumbnail({
           {imgState === 'loading' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-muted">
               <RefreshCw className="h-5 w-5 animate-spin text-accent" />
-              <span className="text-xs">正在向服务端请求 GetMap 渲染...</span>
+              <span className="text-xs">
+                {tr('Requesting GetMap render from server...', '正在向服务端请求 GetMap 渲染...')}
+              </span>
             </div>
           )}
 
@@ -403,10 +424,13 @@ function LayerWmsThumbnail({
               </div>
               <div className="space-y-1">
                 <div className="text-sm font-medium text-text-primary">
-                  暂未获取到实时 WMS 出图
+                  {tr('Live WMS preview unavailable', '暂未获取到实时 WMS 出图')}
                 </div>
                 <div className="text-xs text-text-secondary max-w-[280px] leading-relaxed">
-                  请确认图层已启用、边界范围已计算且后端引擎处于连接状态。
+                  {tr(
+                    'Ensure the layer is enabled, bounds are computed, and the backend engine is connected.',
+                    '请确认图层已启用、边界范围已计算且后端引擎处于连接状态。',
+                  )}
                 </div>
               </div>
               <Button
@@ -415,7 +439,7 @@ function LayerWmsThumbnail({
                 leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
                 onClick={() => setNonce((n) => n + 1)}
               >
-                重试渲染
+                {tr('Retry Render', '重试渲染')}
               </Button>
             </div>
           )}
@@ -446,7 +470,7 @@ function LayerWmsThumbnail({
               {formatCoord(latlonBbox.max_x)}, {formatCoord(latlonBbox.max_y)}]
             </span>
             <span className="font-mono text-text-muted shrink-0 truncate max-w-[45%]">
-              样式: {styleName || 'default'}
+              {tr(`Style: ${styleName || 'default'}`, `样式: ${styleName || 'default'}`)}
             </span>
           </div>
         </div>
@@ -456,7 +480,7 @@ function LayerWmsThumbnail({
             <Badge variant={geomMeta.variant}>{geomMeta.label}</Badge>
             {layer.store_name && (
               <Badge variant="secondary" className="font-mono">
-                存储: {layer.store_name}
+                {tr(`Store: ${layer.store_name}`, `存储: ${layer.store_name}`)}
               </Badge>
             )}
           </div>
@@ -468,6 +492,7 @@ function LayerWmsThumbnail({
 }
 
 export function LayersPage() {
+  const tr = useStudioTr();
   const { '*': routeRest } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -655,7 +680,7 @@ export function LayersPage() {
       return updated;
     },
     onSuccess: (updated) => {
-      toast.success('图层配置已保存', updated.qualified_name);
+      toast.success(tr('Layer configuration saved', '图层配置已保存'), updated.qualified_name);
       invalidate();
     },
   });
@@ -663,7 +688,10 @@ export function LayersPage() {
   const computeBoundsMutation = useMutation({
     mutationFn: (id: string) => apiClient.layers.computeBounds(id),
     onSuccess: (updated) => {
-      toast.success('空间边界范围已重算', `${updated.qualified_name} (${updated.declared_srs})`);
+      toast.success(
+        tr('Spatial bounds recomputed', '空间边界范围已重算'),
+        `${updated.qualified_name} (${updated.declared_srs})`,
+      );
       setDraft((prev) =>
         prev
           ? {
@@ -680,7 +708,7 @@ export function LayersPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiClient.layers.delete(id),
     onSuccess: () => {
-      toast.success('已从目录移除图层');
+      toast.success(tr('Layer removed from catalog', '已从目录移除图层'));
       setSelectedLayerId(null);
       navigate('/layers', { replace: true });
       invalidate();
@@ -759,8 +787,8 @@ export function LayersPage() {
         status: 'idle',
       };
     }
-    return evaluateSqlViewR16(draft.sql_view, sqlParamTestVals);
-  }, [draft, sqlParamTestVals]);
+    return evaluateSqlViewR16(draft.sql_view, sqlParamTestVals, tr);
+  }, [draft, sqlParamTestVals, tr]);
 
   const ogcEndpoints = useMemo(() => {
     if (!activeLayer) return [];
@@ -777,33 +805,40 @@ export function LayersPage() {
     ];
   }, [activeLayer]);
 
-  const activeGeomMeta = activeLayer ? getLayerGeometryMeta(activeLayer) : null;
+  const activeGeomMeta = activeLayer ? getLayerGeometryMeta(activeLayer, tr) : null;
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="图层配置管理"
-        subtitle="管理图层基础属性、CGCS2000/EPSG 坐标系与范围、默认样式绑定、多维切片、参数化 SQL 视图、切片缓存与访问权限。"
+        title={tr('Layer Configuration', '图层配置管理')}
+        subtitle={tr(
+          'Manage layer properties, CGCS2000/EPSG CRS & bounds, styles, dimensions, SQL views, tile cache, and access control.',
+          '管理图层基础属性、CGCS2000/EPSG 坐标系与范围、默认样式绑定、多维切片、参数化 SQL 视图、切片缓存与访问权限。',
+        )}
         icon={<Layers className="h-5 w-5" />}
         badge={
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="tabular-nums">
-              {layers.length} 个图层
+              {tr(`${layers.length} layers`, `${layers.length} 个图层`)}
             </Badge>
             <Badge variant="success" dot className="tabular-nums">
-              {enabledCount} 个已启用
+              {tr(`${enabledCount} enabled`, `${enabledCount} 个已启用`)}
             </Badge>
           </div>
         }
         actions={
           <>
-            <RefreshButton loading={layersQuery.isFetching} onClick={invalidate} label="刷新" />
+            <RefreshButton
+              loading={layersQuery.isFetching}
+              onClick={invalidate}
+              label={tr('Refresh', '刷新')}
+            />
             <Button
               size="md"
               variant="outline"
               onClick={() => navigate('/import')}
             >
-              导入空间数据
+              {tr('Import Spatial Data', '导入空间数据')}
             </Button>
             <Button
               size="md"
@@ -811,7 +846,7 @@ export function LayersPage() {
               leftIcon={<Plus className="h-4 w-4" />}
               onClick={() => navigate('/stores')}
             >
-              从数据源发布图层
+              {tr('Publish from Store', '从数据源发布图层')}
             </Button>
           </>
         }
@@ -829,7 +864,10 @@ export function LayersPage() {
               <div className="p-4 space-y-3 border-b border-border-subtle bg-bg-surface/60">
                 <Input
                   leftIcon={<Search className="h-4 w-4" />}
-                  placeholder="搜索工作区、图层名或 EPSG..."
+                  placeholder={tr(
+                    'Search workspace, layer, or EPSG...',
+                    '搜索工作区、图层名或 EPSG...',
+                  )}
                   value={search}
                   clearable
                   onClear={() => setSearch('')}
@@ -839,17 +877,23 @@ export function LayersPage() {
                   value={workspaceFilter}
                   onValueChange={setWorkspaceFilter}
                   options={[
-                    { value: 'ALL', label: `全部工作区 (${workspaces.length})` },
+                    {
+                      value: 'ALL',
+                      label: tr(
+                        `All Workspaces (${workspaces.length})`,
+                        `全部工作区 (${workspaces.length})`,
+                      ),
+                    },
                     ...workspaces.map((w) => ({ value: w.id, label: w.name })),
                   ]}
                 />
                 <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
                   {(
                     [
-                      { value: 'ALL', label: '全部' },
-                      { value: 'VECTOR', label: '矢量' },
-                      { value: 'RASTER', label: '栅格' },
-                      { value: 'TILE', label: '瓦片' },
+                      { value: 'ALL', label: tr('All', '全部') },
+                      { value: 'VECTOR', label: tr('Vector', '矢量') },
+                      { value: 'RASTER', label: tr('Raster', '栅格') },
+                      { value: 'TILE', label: tr('Tile', '瓦片') },
                     ] as Array<{ value: LayerKindFilter; label: string }>
                   ).map((opt) => (
                     <button
@@ -871,8 +915,10 @@ export function LayersPage() {
 
               {/* Left Layer Catalog List */}
               <div className="flex items-center justify-between px-4 py-2 text-xs text-text-muted border-b border-border-subtle bg-bg-panel/40">
-                <span className="tabular-nums">匹配 {filteredLayers.length} 项</span>
-                <span className="text-text-subtle">点击编辑配置</span>
+                <span className="tabular-nums">
+                  {tr(`${filteredLayers.length} matched`, `匹配 ${filteredLayers.length} 项`)}
+                </span>
+                <span className="text-text-subtle">{tr('Click to edit', '点击编辑配置')}</span>
               </div>
 
               <div className="flex-1 overflow-auto p-3 space-y-2">
@@ -882,12 +928,20 @@ export function LayersPage() {
                       <Layers className="h-6 w-6" />
                     </div>
                     <div className="text-sm font-semibold text-text-primary">
-                      {layers.length === 0 ? '暂无已发布图层' : '没有匹配的图层'}
+                      {layers.length === 0
+                        ? tr('No published layers yet', '暂无已发布图层')
+                        : tr('No matching layers', '没有匹配的图层')}
                     </div>
                     <p className="text-xs text-text-secondary leading-relaxed">
                       {layers.length === 0
-                        ? '导入本地空间文件即可一键自动发布图层。'
-                        : '试试清空搜索词或切换工作区筛选。'}
+                        ? tr(
+                            'Import local spatial files to publish a layer automatically.',
+                            '导入本地空间文件即可一键自动发布图层。',
+                          )
+                        : tr(
+                            'Try clearing the search query or changing the workspace filter.',
+                            '试试清空搜索词或切换工作区筛选。',
+                          )}
                     </p>
                     {layers.length === 0 ? (
                       <Button
@@ -895,7 +949,7 @@ export function LayersPage() {
                         variant="primary"
                         onClick={() => navigate('/import')}
                       >
-                        导入第一个图层
+                        {tr('Import First Layer', '导入第一个图层')}
                       </Button>
                     ) : (
                       <Button
@@ -907,14 +961,14 @@ export function LayersPage() {
                           setKindFilter('ALL');
                         }}
                       >
-                        重置筛选
+                        {tr('Reset Filters', '重置筛选')}
                       </Button>
                     )}
                   </div>
                 ) : (
                   filteredLayers.map((layer) => {
                     const active = layer.id === selectedLayerId;
-                    const geomMeta = getLayerGeometryMeta(layer);
+                    const geomMeta = getLayerGeometryMeta(layer, tr);
                     return (
                       <button
                         key={layer.id}
@@ -940,7 +994,11 @@ export function LayersPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span
-                              title={layer.enabled ? '已启用' : '已停用'}
+                              title={
+                                layer.enabled
+                                  ? tr('Enabled', '已启用')
+                                  : tr('Disabled', '已停用')
+                              }
                               className={cn(
                                 'h-2 w-2 rounded-full shrink-0 transition-colors',
                                 layer.enabled
@@ -1013,8 +1071,8 @@ export function LayersPage() {
                     )}
                     <StatusPill
                       enabled={draft.enabled}
-                      trueLabel="已启用"
-                      falseLabel="已停用"
+                      trueLabel={tr('Enabled', '已启用')}
+                      falseLabel={tr('Disabled', '已停用')}
                     />
                     <Badge variant="outline" className="font-mono">
                       {draft.declared_srs}
@@ -1025,8 +1083,14 @@ export function LayersPage() {
                         dot
                       >
                         {r16Summary.status === 'pass'
-                          ? `R16 正则守卫通过 (${draft.sql_view.params.length})`
-                          : `R16 正则告警 (${r16Summary.failedCount})`}
+                          ? tr(
+                              `R16 Guard Passed (${draft.sql_view.params.length})`,
+                              `R16 正则守卫通过 (${draft.sql_view.params.length})`,
+                            )
+                          : tr(
+                              `R16 Guard Alerts (${r16Summary.failedCount})`,
+                              `R16 正则告警 (${r16Summary.failedCount})`,
+                            )}
                       </Badge>
                     )}
                   </div>
@@ -1040,7 +1104,7 @@ export function LayersPage() {
                         navigate(`/map?layer=${encodeURIComponent(activeLayer.qualified_name)}`)
                       }
                     >
-                      地图预览
+                      {tr('Map Preview', '地图预览')}
                     </Button>
                     <Button
                       size="md"
@@ -1049,7 +1113,7 @@ export function LayersPage() {
                       leftIcon={<Trash2 className="h-4 w-4" />}
                       onClick={() => deleteMutation.mutate(activeLayer.id)}
                     >
-                      删除
+                      {tr('Delete', '删除')}
                     </Button>
                     <Button
                       size="md"
@@ -1058,7 +1122,7 @@ export function LayersPage() {
                       leftIcon={<Save className="h-4 w-4" />}
                       onClick={() => saveMutation.mutate()}
                     >
-                      保存配置
+                      {tr('Save Changes', '保存配置')}
                     </Button>
                   </div>
                 </div>
@@ -1073,29 +1137,29 @@ export function LayersPage() {
                     <TabsList variant="segmented" className="w-max min-w-full justify-start">
                       <TabsTrigger value="data" variant="segmented">
                         <Database className="h-4 w-4" />
-                        数据
+                        {tr('Data', '数据')}
                         {draft.fields.length > 0 && (
                           <Badge variant="secondary">{draft.fields.length}</Badge>
                         )}
                       </TabsTrigger>
                       <TabsTrigger value="crs" variant="segmented">
                         <Compass className="h-4 w-4" />
-                        坐标系与范围
+                        {tr('CRS & Bounds', '坐标系与范围')}
                       </TabsTrigger>
                       <TabsTrigger value="publishing" variant="segmented">
                         <Palette className="h-4 w-4" />
-                        发布与样式
+                        {tr('Publishing', '发布与样式')}
                       </TabsTrigger>
                       <TabsTrigger value="dimensions" variant="segmented">
                         <Clock className="h-4 w-4" />
-                        维度
+                        {tr('Dimensions', '维度')}
                         {draft.dimensions.length > 0 && (
                           <Badge variant="secondary">{draft.dimensions.length}</Badge>
                         )}
                       </TabsTrigger>
                       <TabsTrigger value="sqlview" variant="segmented">
                         <Code2 className="h-4 w-4" />
-                        SQL视图
+                        {tr('SQL View', 'SQL视图')}
                         {r16Summary.status !== 'idle' && (
                           <span
                             className={cn(
@@ -1107,30 +1171,30 @@ export function LayersPage() {
                       </TabsTrigger>
                       <TabsTrigger value="tilecache" variant="segmented">
                         <Grid2x2 className="h-4 w-4" />
-                        切片缓存
+                        {tr('Tile Cache', '切片缓存')}
                         {draft.tile_cache_enabled && (
                           <span className="h-2 w-2 rounded-full bg-status-ok" />
                         )}
                       </TabsTrigger>
                       <TabsTrigger value="acl" variant="segmented">
                         <ShieldCheck className="h-4 w-4" />
-                        权限摘要
+                        {tr('Permissions', '权限摘要')}
                       </TabsTrigger>
                       <TabsTrigger value="metadata" variant="segmented">
                         <FileText className="h-4 w-4" />
-                        元数据
+                        {tr('Metadata', '元数据')}
                       </TabsTrigger>
                     </TabsList>
                   </div>
 
-                  {/* TAB 1: 数据 (Identity + Live WMS Thumbnail + Attribute Schema) */}
+                  {/* TAB 1: Data (Identity + Live WMS Thumbnail + Attribute Schema) */}
                   <TabsContent value="data" className="flex-1 overflow-auto p-6 space-y-6">
                     <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6">
                       <Card className="2xl:col-span-7">
                         <CardHeader>
                           <CardTitle className="flex items-center gap-2">
                             <Database className="h-4 w-4 text-accent" />
-                            图层基础标识与服务开关
+                            {tr('Layer Identity & Service Switches', '图层基础标识与服务开关')}
                           </CardTitle>
                           <Badge variant="outline" className="font-mono">
                             ID: {activeLayer.id.slice(0, 8)}
@@ -1139,7 +1203,9 @@ export function LayersPage() {
                         <CardContent className="p-5 space-y-5">
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                              <FieldLabel required>发布图层名 (Published Name)</FieldLabel>
+                              <FieldLabel required>
+                                {tr('Published Name', '发布图层名 (Published Name)')}
+                              </FieldLabel>
                               <Input
                                 className="font-mono"
                                 value={draft.name}
@@ -1147,23 +1213,31 @@ export function LayersPage() {
                               />
                             </div>
                             <div>
-                              <FieldLabel>展示标题 (Display Title)</FieldLabel>
+                              <FieldLabel>
+                                {tr('Display Title', '展示标题 (Display Title)')}
+                              </FieldLabel>
                               <Input
                                 value={draft.title}
-                                placeholder="OGC Capabilities 显示标题..."
+                                placeholder={tr(
+                                  'Title shown in OGC Capabilities...',
+                                  'OGC Capabilities 显示标题...',
+                                )}
                                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
                               />
                             </div>
                           </div>
 
                           <div>
-                            <FieldLabel>图层摘要 (Abstract)</FieldLabel>
+                            <FieldLabel>{tr('Abstract', '图层摘要 (Abstract)')}</FieldLabel>
                             <Textarea
                               value={draft.abstract_text}
                               onChange={(e) =>
                                 setDraft({ ...draft, abstract_text: e.target.value })
                               }
-                              placeholder="发布到 OGC GetCapabilities 与 OGC API 的图层描述说明..."
+                              placeholder={tr(
+                                'Layer description published to OGC GetCapabilities and OGC API...',
+                                '发布到 OGC GetCapabilities 与 OGC API 的图层描述说明...',
+                              )}
                             />
                           </div>
 
@@ -1172,32 +1246,44 @@ export function LayersPage() {
                               <Switch
                                 checked={draft.enabled}
                                 onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
-                                label="启用服务 (Enabled)"
-                                description="允许通过 OGC 与 REST 接口对外提供服务。"
+                                label={tr('Enabled', '启用服务 (Enabled)')}
+                                description={tr(
+                                  'Serve this layer via OGC and REST endpoints.',
+                                  '允许通过 OGC 与 REST 接口对外提供服务。',
+                                )}
                               />
                             </div>
                             <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                               <Switch
                                 checked={draft.advertised}
                                 onCheckedChange={(v) => setDraft({ ...draft, advertised: v })}
-                                label="公开宣告 (Advertised)"
-                                description="在 GetCapabilities 与 Collections 清单中可见。"
+                                label={tr('Advertised', '公开宣告 (Advertised)')}
+                                description={tr(
+                                  'List this layer in GetCapabilities and Collections.',
+                                  '在 GetCapabilities 与 Collections 清单中可见。',
+                                )}
                               />
                             </div>
                             <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                               <Switch
                                 checked={draft.queryable}
                                 onCheckedChange={(v) => setDraft({ ...draft, queryable: v })}
-                                label="允许属性查询 (Queryable)"
-                                description="支持 WMS GetFeatureInfo 与要素属性探查。"
+                                label={tr('Queryable', '允许属性查询 (Queryable)')}
+                                description={tr(
+                                  'Allow WMS GetFeatureInfo and attribute inspection.',
+                                  '支持 WMS GetFeatureInfo 与要素属性探查。',
+                                )}
                               />
                             </div>
                             <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                               <Switch
                                 checked={draft.opaque}
                                 onCheckedChange={(v) => setDraft({ ...draft, opaque: v })}
-                                label="不透明底图 (Opaque)"
-                                description="提示客户端此影像/底图图层不包含透明通道。"
+                                label={tr('Opaque', '不透明底图 (Opaque)')}
+                                description={tr(
+                                  'Hint clients that this imagery/basemap layer has no transparency.',
+                                  '提示客户端此影像/底图图层不包含透明通道。',
+                                )}
                               />
                             </div>
                           </div>
@@ -1222,7 +1308,7 @@ export function LayersPage() {
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <Table2 className="h-4 w-4 text-accent" />
-                          要素属性结构与字段别名覆盖
+                          {tr('Feature Schema & Field Aliases', '要素属性结构与字段别名覆盖')}
                         </CardTitle>
                         <div className="flex items-center gap-2">
                           {activeLayer.resource?.schema?.geometry_column && (
@@ -1231,7 +1317,7 @@ export function LayersPage() {
                             </Badge>
                           )}
                           <Badge variant="secondary" className="tabular-nums">
-                            {draft.fields.length} 字段
+                            {tr(`${draft.fields.length} fields`, `${draft.fields.length} 字段`)}
                           </Badge>
                         </div>
                       </CardHeader>
@@ -1239,18 +1325,31 @@ export function LayersPage() {
                         <table className="w-full text-left text-sm border-collapse">
                           <thead className="bg-bg-panel/90 border-b border-border-subtle text-xs font-semibold text-text-muted">
                             <tr>
-                              <th className="px-4 py-3 font-semibold">原始列名</th>
-                              <th className="px-4 py-3 font-semibold">对外公开别名</th>
-                              <th className="px-4 py-3 font-semibold">数据类型</th>
-                              <th className="px-4 py-3 font-semibold">约束 / 主键</th>
-                              <th className="px-4 py-3 font-semibold text-center">隐藏字段</th>
+                              <th className="px-4 py-3 font-semibold">
+                                {tr('Source Column', '原始列名')}
+                              </th>
+                              <th className="px-4 py-3 font-semibold">
+                                {tr('Public Alias', '对外公开别名')}
+                              </th>
+                              <th className="px-4 py-3 font-semibold">
+                                {tr('Data Type', '数据类型')}
+                              </th>
+                              <th className="px-4 py-3 font-semibold">
+                                {tr('Constraints / PK', '约束 / 主键')}
+                              </th>
+                              <th className="px-4 py-3 font-semibold text-center">
+                                {tr('Hidden', '隐藏字段')}
+                              </th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border-subtle">
                             {draft.fields.length === 0 ? (
                               <tr>
                                 <td colSpan={5} className="p-8 text-center text-sm text-text-muted">
-                                  当前图层未挂载要素属性结构（可能为栅格/瓦片图层，或数据源 Schema 尚未载入）。
+                                  {tr(
+                                    'No feature attribute schema attached (layer may be raster/tile, or store schema has not been loaded).',
+                                    '当前图层未挂载要素属性结构（可能为栅格/瓦片图层，或数据源 Schema 尚未载入）。',
+                                  )}
                                 </td>
                               </tr>
                             ) : (
@@ -1293,7 +1392,7 @@ export function LayersPage() {
                                   <td className="px-4 py-3 text-center">
                                     <input
                                       type="checkbox"
-                                      aria-label={`隐藏字段 ${f.name}`}
+                                      aria-label={tr(`Hide field ${f.name}`, `隐藏字段 ${f.name}`)}
                                       checked={Boolean(f.hidden)}
                                       onChange={(e) => {
                                         const next = [...draft.fields];
@@ -1312,20 +1411,25 @@ export function LayersPage() {
                     </Card>
                   </TabsContent>
 
-                  {/* TAB 2: 坐标系与范围 (CRS, CGCS2000 Search & Auto-Compute BBox) */}
+                  {/* TAB 2: CRS & Bounds (CRS, CGCS2000 Search & Auto-Compute BBox) */}
                   <TabsContent value="crs" className="flex-1 overflow-auto p-6 space-y-6">
                     <Card>
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <Compass className="h-4 w-4 text-accent" />
-                          空间参考系统 (SRS) 与投影处理策略
+                          {tr(
+                            'Spatial Reference System (SRS) & Projection Policy',
+                            '空间参考系统 (SRS) 与投影处理策略',
+                          )}
                         </CardTitle>
-                        <Badge variant="info">内置离线 EPSG / CGCS2000 词典</Badge>
+                        <Badge variant="info">
+                          {tr('Built-in Offline EPSG / CGCS2000 Registry', '内置离线 EPSG / CGCS2000 词典')}
+                        </Badge>
                       </CardHeader>
                       <CardContent className="p-5 space-y-5">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                           <div>
-                            <FieldLabel>原生坐标系 (Native SRS)</FieldLabel>
+                            <FieldLabel>{tr('Native SRS', '原生坐标系 (Native SRS)')}</FieldLabel>
                             <Input
                               readOnly
                               className="font-mono bg-bg-panel"
@@ -1333,7 +1437,9 @@ export function LayersPage() {
                             />
                           </div>
                           <div>
-                            <FieldLabel required>声明坐标系 (Declared SRS)</FieldLabel>
+                            <FieldLabel required>
+                              {tr('Declared SRS', '声明坐标系 (Declared SRS)')}
+                            </FieldLabel>
                             <Input
                               className="font-mono"
                               value={draft.declared_srs}
@@ -1343,19 +1449,36 @@ export function LayersPage() {
                             />
                           </div>
                           <div>
-                            <FieldLabel>投影转换策略 (Projection Policy)</FieldLabel>
+                            <FieldLabel>
+                              {tr('Projection Policy', '投影转换策略 (Projection Policy)')}
+                            </FieldLabel>
                             <Select
                               value={draft.projection_policy}
                               onValueChange={(v) =>
                                 setDraft({ ...draft, projection_policy: v as ProjectionPolicy })
                               }
                               options={[
-                                { value: 'FORCE_DECLARED', label: '强制使用声明坐标系 (FORCE_DECLARED)' },
+                                {
+                                  value: 'FORCE_DECLARED',
+                                  label: tr(
+                                    'Force Declared SRS (FORCE_DECLARED)',
+                                    '强制使用声明坐标系 (FORCE_DECLARED)',
+                                  ),
+                                },
                                 {
                                   value: 'REPROJECT_TO_DECLARED',
-                                  label: '原生重投影至声明坐标系 (REPROJECT)',
+                                  label: tr(
+                                    'Reproject Native to Declared (REPROJECT)',
+                                    '原生重投影至声明坐标系 (REPROJECT)',
+                                  ),
                                 },
-                                { value: 'KEEP_NATIVE', label: '保持原生坐标系 (KEEP_NATIVE)' },
+                                {
+                                  value: 'KEEP_NATIVE',
+                                  label: tr(
+                                    'Keep Native SRS (KEEP_NATIVE)',
+                                    '保持原生坐标系 (KEEP_NATIVE)',
+                                  ),
+                                },
                               ]}
                             />
                           </div>
@@ -1364,7 +1487,10 @@ export function LayersPage() {
                         {/* Quick Presets including CGCS2000 */}
                         <div className="space-y-2">
                           <div className="text-xs font-medium text-text-secondary">
-                            常用坐标系预设（含 CGCS2000 国家大地坐标系）：
+                            {tr(
+                              'Common CRS presets (including CGCS2000):',
+                              '常用坐标系预设（含 CGCS2000 国家大地坐标系）：',
+                            )}
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             {COMMON_CRS.map((preset) => {
@@ -1384,7 +1510,9 @@ export function LayersPage() {
                                   )}
                                 >
                                   <span className="font-mono">{preset.code}</span>
-                                  <span className="opacity-80">{preset.label}</span>
+                                  <span className="opacity-80">
+                                    {tr(preset.labelEn, preset.labelZh)}
+                                  </span>
                                 </button>
                               );
                             })}
@@ -1396,7 +1524,10 @@ export function LayersPage() {
                           <div className="flex items-center gap-2.5">
                             <Input
                               leftIcon={<Search className="h-4 w-4" />}
-                              placeholder="检索离线 EPSG 注册表（例如：CGCS2000、4490、4547、UTM 50N）..."
+                              placeholder={tr(
+                                'Search offline EPSG registry (e.g. CGCS2000, 4490, 4547, UTM 50N)...',
+                                '检索离线 EPSG 注册表（例如：CGCS2000、4490、4547、UTM 50N）...',
+                              )}
                               value={crsQuery}
                               clearable
                               onClear={() => {
@@ -1412,7 +1543,7 @@ export function LayersPage() {
                               loading={crsSearching}
                               onClick={() => void runCrsSearch()}
                             >
-                              检索坐标系
+                              {tr('Search CRS', '检索坐标系')}
                             </Button>
                           </div>
                           {crsResults.length > 0 && (
@@ -1423,7 +1554,10 @@ export function LayersPage() {
                                   type="button"
                                   onClick={() => {
                                     setDraft({ ...draft, declared_srs: c.code });
-                                    toast.info('已选定声明坐标系', `${c.code} — ${c.name}`);
+                                    toast.info(
+                                      tr('Declared SRS selected', '已选定声明坐标系'),
+                                      `${c.code} — ${c.name}`,
+                                    );
                                   }}
                                   className="flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-sm hover:bg-bg-hover cursor-pointer transition-colors"
                                 >
@@ -1449,12 +1583,19 @@ export function LayersPage() {
                       <CardHeader>
                         <div className="flex items-center gap-2.5">
                           <Globe className="h-4 w-4 text-accent" />
-                          <CardTitle>原生与经纬度空间边界范围 (BBox)</CardTitle>
+                          <CardTitle>
+                            {tr(
+                              'Native & Lat/Lon Bounding Boxes (BBox)',
+                              '原生与经纬度空间边界范围 (BBox)',
+                            )}
+                          </CardTitle>
                           <Badge
                             variant={isValidBbox(draft.latlon_bbox) ? 'success' : 'warning'}
                             dot
                           >
-                            {isValidBbox(draft.latlon_bbox) ? '范围有效' : '待校准'}
+                            {isValidBbox(draft.latlon_bbox)
+                              ? tr('Valid Extent', '范围有效')
+                              : tr('Needs Calibration', '待校准')}
                           </Badge>
                         </div>
                         <Button
@@ -1464,14 +1605,17 @@ export function LayersPage() {
                           leftIcon={<Calculator className="h-3.5 w-3.5" />}
                           onClick={() => computeBoundsMutation.mutate(activeLayer.id)}
                         >
-                          从数据源自动计算边界
+                          {tr('Compute Bounds from Store', '从数据源自动计算边界')}
                         </Button>
                       </CardHeader>
                       <CardContent className="p-5 space-y-5">
                         <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-4 space-y-3">
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-text-primary">
-                              原生边界范围 ({draft.declared_srs})
+                              {tr(
+                                `Native Bounds (${draft.declared_srs})`,
+                                `原生边界范围 (${draft.declared_srs})`,
+                              )}
                             </span>
                             <span className="font-mono text-xs text-text-muted tabular-nums">
                               ΔX: {formatCoord(draft.native_bbox.max_x - draft.native_bbox.min_x)} ·
@@ -1505,10 +1649,13 @@ export function LayersPage() {
                         <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-4 space-y-3">
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-text-primary">
-                              经纬度地理范围 (EPSG:4326)
+                              {tr(
+                                'Geographic Lat/Lon Bounds (EPSG:4326)',
+                                '经纬度地理范围 (EPSG:4326)',
+                              )}
                             </span>
                             <span className="font-mono text-xs text-text-muted tabular-nums">
-                              中心:{' '}
+                              {tr('Center:', '中心:')}{' '}
                               {formatCoord((draft.latlon_bbox.min_x + draft.latlon_bbox.max_x) / 2)}
                               ,{' '}
                               {formatCoord((draft.latlon_bbox.min_y + draft.latlon_bbox.max_y) / 2)}
@@ -1541,7 +1688,7 @@ export function LayersPage() {
                     </Card>
                   </TabsContent>
 
-                  {/* TAB 3: 发布与样式 (Style Bindings + Live WMS Preview + Legend + OGC Endpoints) */}
+                  {/* TAB 3: Publishing & Styles (Style Bindings + Live WMS Preview + Legend + OGC Endpoints) */}
                   <TabsContent value="publishing" className="flex-1 overflow-auto p-6 space-y-6">
                     <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6">
                       <div className="2xl:col-span-7 space-y-6">
@@ -1549,7 +1696,7 @@ export function LayersPage() {
                           <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                               <Palette className="h-4 w-4 text-accent" />
-                              样式绑定与备选渲染方案
+                              {tr('Style Bindings & Alternate Styles', '样式绑定与备选渲染方案')}
                             </CardTitle>
                             <Button
                               size="sm"
@@ -1557,12 +1704,14 @@ export function LayersPage() {
                               rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
                               onClick={() => navigate('/styles')}
                             >
-                              打开配图工作台
+                              {tr('Open Style Studio', '打开配图工作台')}
                             </Button>
                           </CardHeader>
                           <CardContent className="p-5 space-y-5">
                             <div>
-                              <FieldLabel>默认渲染样式 (Default Style)</FieldLabel>
+                              <FieldLabel>
+                                {tr('Default Style', '默认渲染样式 (Default Style)')}
+                              </FieldLabel>
                               <Select
                                 value={draft.default_style_id || '__none__'}
                                 onValueChange={(v) =>
@@ -1572,23 +1721,39 @@ export function LayersPage() {
                                   })
                                 }
                                 options={[
-                                  { value: '__none__', label: '服务端自动推断默认样式' },
+                                  {
+                                    value: '__none__',
+                                    label: tr(
+                                      'Auto-infer default style on server',
+                                      '服务端自动推断默认样式',
+                                    ),
+                                  },
                                   ...styles.map((s) => ({
                                     value: s.id,
                                     label: s.name,
-                                    description: `${s.source_format} · ${s.workspace_name ?? '全局样式'}`,
+                                    description: `${s.source_format} · ${s.workspace_name ?? tr('Global', '全局样式')}`,
                                   })),
                                 ]}
                               />
                             </div>
 
                             <div>
-                              <FieldLabel hint="点击胶囊开关允许客户端通过 STYLES 参数切换的备选样式">
-                                备选样式集合 ({draft.alternate_style_ids.length})
+                              <FieldLabel
+                                hint={tr(
+                                  'Toggle pills to expose alternate styles via the STYLES parameter',
+                                  '点击胶囊开关允许客户端通过 STYLES 参数切换的备选样式',
+                                )}
+                              >
+                                {tr(
+                                  `Alternate Styles (${draft.alternate_style_ids.length})`,
+                                  `备选样式集合 (${draft.alternate_style_ids.length})`,
+                                )}
                               </FieldLabel>
                               <div className="flex flex-wrap gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 p-3.5">
                                 {styles.length === 0 ? (
-                                  <span className="text-sm text-text-muted">暂无可选样式。</span>
+                                  <span className="text-sm text-text-muted">
+                                    {tr('No styles available.', '暂无可选样式。')}
+                                  </span>
                                 ) : (
                                   styles.map((st) => {
                                     const checked = draft.alternate_style_ids.includes(st.id);
@@ -1630,9 +1795,14 @@ export function LayersPage() {
                           <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                               <Sparkles className="h-4 w-4 text-accent" />
-                              OGC 协议服务端点（一键复制）
+                              {tr(
+                                'OGC Service Endpoints (One-Click Copy)',
+                                'OGC 协议服务端点（一键复制）',
+                              )}
                             </CardTitle>
-                            <Badge variant="outline">支持虚拟服务工作区隔离</Badge>
+                            <Badge variant="outline">
+                              {tr('Workspace-Isolated Virtual Services', '支持虚拟服务工作区隔离')}
+                            </Badge>
                           </CardHeader>
                           <CardContent className="p-5 space-y-2.5 text-sm">
                             {ogcEndpoints.map((ep) => (
@@ -1670,7 +1840,9 @@ export function LayersPage() {
 
                         <Card>
                           <CardHeader>
-                            <CardTitle>服务端权威图例预览</CardTitle>
+                            <CardTitle>
+                              {tr('Server Legend Preview', '服务端权威图例预览')}
+                            </CardTitle>
                             <Badge variant="outline" className="font-mono">
                               GetLegendGraphic
                             </Badge>
@@ -1679,14 +1851,17 @@ export function LayersPage() {
                             {legendError ? (
                               <div className="text-center space-y-2 py-4">
                                 <div className="text-sm text-text-muted">
-                                  当前样式暂无可渲染图例图像
+                                  {tr(
+                                    'No renderable legend image for the current style',
+                                    '当前样式暂无可渲染图例图像',
+                                  )}
                                 </div>
                                 <Button
                                   size="sm"
                                   variant="outline"
                                   onClick={() => setLegendError(false)}
                                 >
-                                  重新加载图例
+                                  {tr('Reload Legend', '重新加载图例')}
                                 </Button>
                               </div>
                             ) : (
@@ -1697,14 +1872,20 @@ export function LayersPage() {
                                     defaultStyleName,
                                     activeLayer.workspace_name,
                                   )}
-                                  alt={`Legend for ${activeLayer.qualified_name}`}
+                                  alt={tr(
+                                    `Legend for ${activeLayer.qualified_name}`,
+                                    `${activeLayer.qualified_name} 图例`,
+                                  )}
                                   onError={() => setLegendError(true)}
                                   className="max-h-44 object-contain"
                                 />
                               </div>
                             )}
                             <span className="font-mono text-xs text-text-muted">
-                              当前绑定样式: {defaultStyleName ?? '(default)'}
+                              {tr(
+                                `Bound style: ${defaultStyleName ?? '(default)'}`,
+                                `当前绑定样式: ${defaultStyleName ?? '(default)'}`,
+                              )}
                             </span>
                           </CardContent>
                         </Card>
@@ -1712,15 +1893,21 @@ export function LayersPage() {
                     </div>
                   </TabsContent>
 
-                  {/* TAB 4: 维度 (Time / Elevation Multidimensional Slices) */}
+                  {/* TAB 4: Dimensions (Time / Elevation Multidimensional Slices) */}
                   <TabsContent value="dimensions" className="flex-1 overflow-auto p-6 space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-surface px-5 py-4">
                       <div className="space-y-1">
                         <div className="text-sm font-semibold text-text-primary">
-                          时空与多维切片配置 (TIME / ELEVATION / CUSTOM)
+                          {tr(
+                            'Multidimensional Slices (TIME / ELEVATION / CUSTOM)',
+                            '时空与多维切片配置 (TIME / ELEVATION / CUSTOM)',
+                          )}
                         </div>
                         <p className="text-xs text-text-secondary">
-                          配置 WMS / WCS / OGC API 的时间轴、高程分层及最近邻匹配策略。
+                          {tr(
+                            'Configure time axis, elevation bands, and nearest-match policy for WMS / WCS / OGC API.',
+                            '配置 WMS / WCS / OGC API 的时间轴、高程分层及最近邻匹配策略。',
+                          )}
                         </p>
                       </div>
                       <div className="flex items-center gap-2.5">
@@ -1746,7 +1933,7 @@ export function LayersPage() {
                             })
                           }
                         >
-                          添加时间维度
+                          {tr('Add Time Dimension', '添加时间维度')}
                         </Button>
                         <Button
                           size="sm"
@@ -1770,7 +1957,7 @@ export function LayersPage() {
                             })
                           }
                         >
-                          添加高程维度
+                          {tr('Add Elevation Dimension', '添加高程维度')}
                         </Button>
                       </div>
                     </div>
@@ -1779,10 +1966,13 @@ export function LayersPage() {
                       <Card className="p-12 text-center space-y-3">
                         <Clock className="h-8 w-8 text-text-subtle mx-auto" />
                         <div className="text-base font-semibold text-text-primary">
-                          当前图层未启用多维切片
+                          {tr('No dimensions enabled for this layer', '当前图层未启用多维切片')}
                         </div>
                         <p className="text-sm text-text-secondary max-w-md mx-auto leading-relaxed">
-                          点击上方按钮可快速挂载 ISO8601 时间维度或垂向高程维度，用于时序影像与气象/水文切片查询。
+                          {tr(
+                            'Use the buttons above to attach an ISO8601 time or vertical elevation dimension for temporal imagery and meteorological/hydrological queries.',
+                            '点击上方按钮可快速挂载 ISO8601 时间维度或垂向高程维度，用于时序影像与气象/水文切片查询。',
+                          )}
                         </p>
                       </Card>
                     ) : (
@@ -1808,14 +1998,14 @@ export function LayersPage() {
                                   next[idx] = { ...dim, enabled: v };
                                   setDraft({ ...draft, dimensions: next });
                                 }}
-                                label="启用此维度"
+                                label={tr('Enable Dimension', '启用此维度')}
                               />
                             </div>
                             <Button
                               size="icon-sm"
                               variant="ghost"
                               className="text-status-err"
-                              title="移除此维度"
+                              title={tr('Remove dimension', '移除此维度')}
                               onClick={() =>
                                 setDraft({
                                   ...draft,
@@ -1828,7 +2018,7 @@ export function LayersPage() {
                           </CardHeader>
                           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             <div>
-                              <FieldLabel>维度名称 (Name)</FieldLabel>
+                              <FieldLabel>{tr('Dimension Name', '维度名称 (Name)')}</FieldLabel>
                               <Input
                                 inputSize="sm"
                                 value={dim.name}
@@ -1840,7 +2030,9 @@ export function LayersPage() {
                               />
                             </div>
                             <div>
-                              <FieldLabel>起始属性字段 (Start Attribute)</FieldLabel>
+                              <FieldLabel>
+                                {tr('Start Attribute', '起始属性字段 (Start Attribute)')}
+                              </FieldLabel>
                               <Input
                                 inputSize="sm"
                                 className="font-mono"
@@ -1853,7 +2045,9 @@ export function LayersPage() {
                               />
                             </div>
                             <div>
-                              <FieldLabel>结束属性字段 (可选区间)</FieldLabel>
+                              <FieldLabel>
+                                {tr('End Attribute (Optional Range)', '结束属性字段 (可选区间)')}
+                              </FieldLabel>
                               <Input
                                 inputSize="sm"
                                 className="font-mono"
@@ -1869,7 +2063,9 @@ export function LayersPage() {
                               />
                             </div>
                             <div>
-                              <FieldLabel>呈现方式 (Presentation)</FieldLabel>
+                              <FieldLabel>
+                                {tr('Presentation', '呈现方式 (Presentation)')}
+                              </FieldLabel>
                               <Select
                                 size="sm"
                                 value={dim.presentation}
@@ -1882,14 +2078,19 @@ export function LayersPage() {
                                   setDraft({ ...draft, dimensions: next });
                                 }}
                                 options={[
-                                  { value: 'LIST', label: 'LIST (显式值列表)' },
+                                  {
+                                    value: 'LIST',
+                                    label: tr('LIST (Explicit Values)', 'LIST (显式值列表)'),
+                                  },
                                   { value: 'CONTINUOUS_INTERVAL', label: 'CONTINUOUS_INTERVAL' },
                                   { value: 'DISCRETE_INTERVAL', label: 'DISCRETE_INTERVAL' },
                                 ]}
                               />
                             </div>
                             <div>
-                              <FieldLabel>默认值策略 (Default Strategy)</FieldLabel>
+                              <FieldLabel>
+                                {tr('Default Strategy', '默认值策略 (Default Strategy)')}
+                              </FieldLabel>
                               <Select
                                 size="sm"
                                 value={dim.default_value_strategy}
@@ -1903,15 +2104,32 @@ export function LayersPage() {
                                   setDraft({ ...draft, dimensions: next });
                                 }}
                                 options={[
-                                  { value: 'MINIMUM', label: 'MINIMUM (最小值)' },
-                                  { value: 'MAXIMUM', label: 'MAXIMUM (最新/最大值)' },
-                                  { value: 'NEAREST', label: 'NEAREST (最接近参考值)' },
-                                  { value: 'FIXED', label: 'FIXED (固定默认值)' },
+                                  {
+                                    value: 'MINIMUM',
+                                    label: tr('MINIMUM (Smallest Value)', 'MINIMUM (最小值)'),
+                                  },
+                                  {
+                                    value: 'MAXIMUM',
+                                    label: tr('MAXIMUM (Latest / Largest)', 'MAXIMUM (最新/最大值)'),
+                                  },
+                                  {
+                                    value: 'NEAREST',
+                                    label: tr(
+                                      'NEAREST (Closest to Reference)',
+                                      'NEAREST (最接近参考值)',
+                                    ),
+                                  },
+                                  {
+                                    value: 'FIXED',
+                                    label: tr('FIXED (Static Default)', 'FIXED (固定默认值)'),
+                                  },
                                 ]}
                               />
                             </div>
                             <div>
-                              <FieldLabel>步长 / 固定默认值</FieldLabel>
+                              <FieldLabel>
+                                {tr('Resolution / Fixed Default', '步长 / 固定默认值')}
+                              </FieldLabel>
                               <Input
                                 inputSize="sm"
                                 className="font-mono"
@@ -1943,8 +2161,14 @@ export function LayersPage() {
                                   next[idx] = { ...dim, nearest_match_enabled: v };
                                   setDraft({ ...draft, dimensions: next });
                                 }}
-                                label="启用最近邻吸附 (Nearest Match)"
-                                description="当客户端请求的维度值不在精确切片列表内时，自动吸附至最邻近的可用切片。"
+                                label={tr(
+                                  'Enable Nearest Match',
+                                  '启用最近邻吸附 (Nearest Match)',
+                                )}
+                                description={tr(
+                                  'Snap requested dimension values outside exact slices to the closest available slice.',
+                                  '当客户端请求的维度值不在精确切片列表内时，自动吸附至最邻近的可用切片。',
+                                )}
                               />
                             </div>
                           </CardContent>
@@ -1953,7 +2177,7 @@ export function LayersPage() {
                     )}
                   </TabsContent>
 
-                  {/* TAB 5: SQL视图 (Parameterized SQL View & R16 Regex Validation Guard) */}
+                  {/* TAB 5: SQL View (Parameterized SQL View & R16 Regex Validation Guard) */}
                   <TabsContent value="sqlview" className="flex-1 overflow-auto p-6 space-y-6">
                     {/* R16 Security Guard Status Banner */}
                     <div
@@ -1977,7 +2201,10 @@ export function LayersPage() {
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-sm font-semibold text-text-primary">
-                              R16 SQL 视图参数正则校验守卫 (SEC-10)
+                              {tr(
+                                'R16 SQL View Parameter Regex Guard (SEC-10)',
+                                'R16 SQL 视图参数正则校验守卫 (SEC-10)',
+                              )}
                             </span>
                             <Badge
                               variant={
@@ -1990,20 +2217,33 @@ export function LayersPage() {
                               dot
                             >
                               {r16Summary.status === 'pass'
-                                ? `全部通过 · ${draft.sql_view.params.length}/${draft.sql_view.params.length}`
+                                ? tr(
+                                    `All Passed · ${draft.sql_view.params.length}/${draft.sql_view.params.length}`,
+                                    `全部通过 · ${draft.sql_view.params.length}/${draft.sql_view.params.length}`,
+                                  )
                                 : r16Summary.status === 'fail'
-                                  ? `校验异常 · ${r16Summary.failedCount} 项拦截`
-                                  : 'R16 守卫就绪 · 暂无参数'}
+                                  ? tr(
+                                      `Validation Failed · ${r16Summary.failedCount} blocked`,
+                                      `校验异常 · ${r16Summary.failedCount} 项拦截`,
+                                    )
+                                  : tr('R16 Guard Ready · No params', 'R16 守卫就绪 · 暂无参数')}
                             </Badge>
                           </div>
                           <p className="text-xs text-text-secondary leading-relaxed">
-                            SQL 中的 <code className="font-mono">%param%</code>{' '}
-                            占位符均须声明白名单正则表达式，运行时先通过 R16 正则校验再安全绑定，杜绝 SQL 注入。
+                            {tr('Every ', 'SQL 中的 ')}
+                            <code className="font-mono">%param%</code>{' '}
+                            {tr(
+                              'placeholder in SQL must declare a whitelist regex. Values are validated by the R16 guard before safe binding to prevent SQL injection.',
+                              '占位符均须声明白名单正则表达式，运行时先通过 R16 正则校验再安全绑定，杜绝 SQL 注入。',
+                            )}
                           </p>
                           {r16Summary.undeclaredPlaceholders.length > 0 && (
                             <div className="flex items-center gap-1.5 pt-1 flex-wrap">
                               <span className="text-xs font-medium text-status-err">
-                                未声明正则守卫的占位符：
+                                {tr(
+                                  'Placeholders missing regex guard:',
+                                  '未声明正则守卫的占位符：',
+                                )}
                               </span>
                               {r16Summary.undeclaredPlaceholders.map((ph) => (
                                 <Badge key={ph} variant="destructive" className="font-mono">
@@ -2037,7 +2277,7 @@ export function LayersPage() {
                           })
                         }
                       >
-                        添加视图参数
+                        {tr('Add Parameter', '添加视图参数')}
                       </Button>
                     </div>
 
@@ -2046,7 +2286,10 @@ export function LayersPage() {
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <Code2 className="h-4 w-4 text-accent" />
-                          参数化 SQL 查询与空间几何定义
+                          {tr(
+                            'Parameterized SQL Query & Geometry Metadata',
+                            '参数化 SQL 查询与空间几何定义',
+                          )}
                         </CardTitle>
                         <div className="flex items-center gap-1.5">
                           {r16Summary.placeholders.map((ph) => (
@@ -2059,7 +2302,9 @@ export function LayersPage() {
                       <CardContent className="p-5 space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                           <div>
-                            <FieldLabel>几何列 (Geometry Column)</FieldLabel>
+                            <FieldLabel>
+                              {tr('Geometry Column', '几何列 (Geometry Column)')}
+                            </FieldLabel>
                             <Input
                               className="font-mono"
                               value={draft.sql_view.geometry_column ?? ''}
@@ -2075,7 +2320,9 @@ export function LayersPage() {
                             />
                           </div>
                           <div>
-                            <FieldLabel>几何类型 (Geometry Type)</FieldLabel>
+                            <FieldLabel>
+                              {tr('Geometry Type', '几何类型 (Geometry Type)')}
+                            </FieldLabel>
                             <Select
                               value={draft.sql_view.geometry_type ?? 'Geometry'}
                               onValueChange={(v) =>
@@ -2115,8 +2362,13 @@ export function LayersPage() {
                         </div>
 
                         <div>
-                          <FieldLabel hint="使用 %param_name% 作为参数占位符；自动随暗/亮主题切换语法高亮">
-                            SQL 查询语句
+                          <FieldLabel
+                            hint={tr(
+                              'Use %param_name% placeholders; syntax highlighting adapts to theme',
+                              '使用 %param_name% 作为参数占位符；自动随暗/亮主题切换语法高亮',
+                            )}
+                          >
+                            {tr('SQL Query', 'SQL 查询语句')}
                           </FieldLabel>
                           <MonacoCodeEditor
                             language="sql"
@@ -2135,16 +2387,25 @@ export function LayersPage() {
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <ShieldCheck className="h-4 w-4 text-accent" />
-                          视图参数白名单与实时正则校验测试仪 (R16)
+                          {tr(
+                            'Parameter Whitelist & Live R16 Regex Tester',
+                            '视图参数白名单与实时正则校验测试仪 (R16)',
+                          )}
                         </CardTitle>
                         <Badge variant="secondary" className="tabular-nums">
-                          {draft.sql_view.params.length} 个参数
+                          {tr(
+                            `${draft.sql_view.params.length} params`,
+                            `${draft.sql_view.params.length} 个参数`,
+                          )}
                         </Badge>
                       </CardHeader>
                       <CardContent className="p-5 space-y-3">
                         {draft.sql_view.params.length === 0 ? (
                           <div className="rounded-xl border border-dashed border-border-default bg-bg-panel/40 p-8 text-center text-sm text-text-muted">
-                            暂未定义 SQL 视图参数。点击上方「添加视图参数」即可声明白名单正则并在线测试匹配。
+                            {tr(
+                              'No SQL view parameters defined yet. Click "Add Parameter" above to declare a whitelist regex and test live matching.',
+                              '暂未定义 SQL 视图参数。点击上方「添加视图参数」即可声明白名单正则并在线测试匹配。',
+                            )}
                           </div>
                         ) : (
                           draft.sql_view.params.map((p, idx) => {
@@ -2166,7 +2427,7 @@ export function LayersPage() {
                               >
                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                                   <div className="md:col-span-2">
-                                    <FieldLabel>参数名</FieldLabel>
+                                    <FieldLabel>{tr('Name', '参数名')}</FieldLabel>
                                     <Input
                                       inputSize="sm"
                                       className="font-mono"
@@ -2183,7 +2444,7 @@ export function LayersPage() {
                                     />
                                   </div>
                                   <div className="md:col-span-2">
-                                    <FieldLabel>默认值</FieldLabel>
+                                    <FieldLabel>{tr('Default', '默认值')}</FieldLabel>
                                     <Input
                                       inputSize="sm"
                                       className="font-mono"
@@ -2200,7 +2461,9 @@ export function LayersPage() {
                                     />
                                   </div>
                                   <div className="md:col-span-4">
-                                    <FieldLabel>校验正则 (R16 Regex)</FieldLabel>
+                                    <FieldLabel>
+                                      {tr('Validation Regex (R16)', '校验正则 (R16 Regex)')}
+                                    </FieldLabel>
                                     <Input
                                       inputSize="sm"
                                       className="font-mono"
@@ -2218,12 +2481,12 @@ export function LayersPage() {
                                     />
                                   </div>
                                   <div className="md:col-span-3">
-                                    <FieldLabel>模拟入参测试</FieldLabel>
+                                    <FieldLabel>{tr('Sample Input Test', '模拟入参测试')}</FieldLabel>
                                     <div className="flex items-center gap-2">
                                       <Input
                                         inputSize="sm"
                                         className="font-mono"
-                                        placeholder="输入测试值..."
+                                        placeholder={tr('Test value...', '输入测试值...')}
                                         value={check.sampleVal}
                                         onChange={(e) =>
                                           setSqlParamTestVals((prev) => ({
@@ -2238,10 +2501,10 @@ export function LayersPage() {
                                         className="shrink-0"
                                       >
                                         {check.regexOk
-                                          ? 'R16 通过'
+                                          ? tr('R16 Pass', 'R16 通过')
                                           : check.regexErr
-                                            ? '正则错误'
-                                            : 'R16 拦截'}
+                                            ? tr('Bad Regex', '正则错误')
+                                            : tr('R16 Block', 'R16 拦截')}
                                       </Badge>
                                     </div>
                                   </div>
@@ -2250,7 +2513,7 @@ export function LayersPage() {
                                       size="icon-sm"
                                       variant="ghost"
                                       className="text-status-err"
-                                      title="删除参数"
+                                      title={tr('Remove parameter', '删除参数')}
                                       onClick={() =>
                                         setDraft({
                                           ...draft,
@@ -2281,7 +2544,7 @@ export function LayersPage() {
                     </Card>
                   </TabsContent>
 
-                  {/* TAB 6: 切片缓存 (Rust GWC L1/L2) */}
+                  {/* TAB 6: Tile Cache (Rust GWC L1/L2) */}
                   <TabsContent value="tilecache" className="flex-1 overflow-auto p-6 space-y-6">
                     <Card>
                       <CardContent className="p-5 flex flex-wrap items-center justify-between gap-4">
@@ -2295,14 +2558,23 @@ export function LayersPage() {
                                 setTileConfigDirty(true);
                               }
                             }}
-                            label="启用切片缓存 (Rust GWC L1 内存 + L2 磁盘)"
-                            description="通过内置切片缓存直接加速 WMTS、XYZ、TMS、MVT 与瓦片化 WMS 请求。"
+                            label={tr(
+                              'Enable Tile Cache (Rust GWC L1 Memory + L2 Disk)',
+                              '启用切片缓存 (Rust GWC L1 内存 + L2 磁盘)',
+                            )}
+                            description={tr(
+                              'Accelerate WMTS, XYZ, TMS, MVT, and tiled WMS requests via built-in tile caching.',
+                              '通过内置切片缓存直接加速 WMTS、XYZ、TMS、MVT 与瓦片化 WMS 请求。',
+                            )}
                           />
                         </div>
                         <div className="flex items-center gap-2.5 shrink-0">
                           {tileConfigDraft && (
                             <Badge variant="outline" className="font-mono tabular-nums">
-                              磁盘占用: {formatBytes(tileConfigDraft.disk_usage_bytes)}
+                              {tr(
+                                `Disk Usage: ${formatBytes(tileConfigDraft.disk_usage_bytes)}`,
+                                `磁盘占用: ${formatBytes(tileConfigDraft.disk_usage_bytes)}`,
+                              )}
                             </Badge>
                           )}
                           <Button
@@ -2311,7 +2583,7 @@ export function LayersPage() {
                             rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
                             onClick={() => navigate('/tile-cache')}
                           >
-                            切图预热 / 清理
+                            {tr('Seed / Truncate', '切图预热 / 清理')}
                           </Button>
                         </div>
                       </CardContent>
@@ -2322,18 +2594,20 @@ export function LayersPage() {
                         <CardHeader>
                           <CardTitle className="flex items-center gap-2">
                             <Grid2x2 className="h-4 w-4 text-accent" />
-                            图层切片网格与缓存参数
+                            {tr('Tile GridSets & Cache Parameters', '图层切片网格与缓存参数')}
                           </CardTitle>
                           {tileConfigDirty && (
                             <Badge variant="warning" dot>
-                              待保存
+                              {tr('Unsaved', '待保存')}
                             </Badge>
                           )}
                         </CardHeader>
                         <CardContent className="p-5 space-y-5">
                           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                             <div>
-                              <FieldLabel>元切片 (Meta-Tiling X × Y)</FieldLabel>
+                              <FieldLabel>
+                                {tr('Meta-Tiling (X × Y)', '元切片 (Meta-Tiling X × Y)')}
+                              </FieldLabel>
                               <div className="flex items-center gap-1.5">
                                 <Input
                                   inputSize="sm"
@@ -2369,7 +2643,9 @@ export function LayersPage() {
                               </div>
                             </div>
                             <div>
-                              <FieldLabel>防裁切缓冲边 (Gutter px)</FieldLabel>
+                              <FieldLabel>
+                                {tr('Gutter (px)', '防裁切缓冲边 (Gutter px)')}
+                              </FieldLabel>
                               <Input
                                 inputSize="sm"
                                 type="number"
@@ -2387,7 +2663,9 @@ export function LayersPage() {
                               />
                             </div>
                             <div>
-                              <FieldLabel>服务端缓存过期 (秒)</FieldLabel>
+                              <FieldLabel>
+                                {tr('Server Cache TTL (s)', '服务端缓存过期 (秒)')}
+                              </FieldLabel>
                               <Input
                                 inputSize="sm"
                                 type="number"
@@ -2404,7 +2682,9 @@ export function LayersPage() {
                               />
                             </div>
                             <div>
-                              <FieldLabel>客户端 HTTP 缓存 (秒)</FieldLabel>
+                              <FieldLabel>
+                                {tr('Client HTTP Cache (s)', '客户端 HTTP 缓存 (秒)')}
+                              </FieldLabel>
                               <Input
                                 inputSize="sm"
                                 type="number"
@@ -2425,7 +2705,7 @@ export function LayersPage() {
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-4 space-y-2">
                               <div className="text-xs font-medium text-text-secondary">
-                                已绑定网格集 (GridSets)
+                                {tr('Bound GridSets', '已绑定网格集 (GridSets)')}
                               </div>
                               <div className="flex flex-wrap gap-2">
                                 {tileConfigDraft.gridsets.map((gs) => (
@@ -2437,7 +2717,7 @@ export function LayersPage() {
                             </div>
                             <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-4 space-y-2">
                               <div className="text-xs font-medium text-text-secondary">
-                                缓存输出格式 (Formats)
+                                {tr('Cached Formats', '缓存输出格式 (Formats)')}
                               </div>
                               <div className="flex flex-wrap gap-2">
                                 {tileConfigDraft.formats.map((fmt) => (
@@ -2450,8 +2730,13 @@ export function LayersPage() {
                           </div>
 
                           <div>
-                            <FieldLabel hint="逗号分隔，例如 STYLES, CQL_FILTER, TIME">
-                              参数过滤器 (Parameter Filters)
+                            <FieldLabel
+                              hint={tr(
+                                'Comma-separated, e.g. STYLES, CQL_FILTER, TIME',
+                                '逗号分隔，例如 STYLES, CQL_FILTER, TIME',
+                              )}
+                            >
+                              {tr('Parameter Filters', '参数过滤器 (Parameter Filters)')}
                             </FieldLabel>
                             <Input
                               className="font-mono"
@@ -2473,13 +2758,16 @@ export function LayersPage() {
                     )}
                   </TabsContent>
 
-                  {/* TAB 7: 权限摘要 (Effective ACL Simulator) */}
+                  {/* TAB 7: Permissions (Effective ACL Simulator) */}
                   <TabsContent value="acl" className="flex-1 overflow-auto p-6 space-y-6">
                     <Card>
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <ShieldCheck className="h-4 w-4 text-accent" />
-                          图层有效权限 (Effective ACL) 实时推演 — {activeLayer.qualified_name}
+                          {tr(
+                            `Effective ACL Simulator — ${activeLayer.qualified_name}`,
+                            `图层有效权限 (Effective ACL) 实时推演 — ${activeLayer.qualified_name}`,
+                          )}
                         </CardTitle>
                         <Button
                           size="sm"
@@ -2487,27 +2775,29 @@ export function LayersPage() {
                           rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
                           onClick={() => navigate('/acl')}
                         >
-                          打开空间 ACL 规则中心
+                          {tr('Open Spatial ACL Rules', '打开空间 ACL 规则中心')}
                         </Button>
                       </CardHeader>
                       <CardContent className="p-5 space-y-5">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                           <div>
-                            <FieldLabel>模拟用户名</FieldLabel>
+                            <FieldLabel>{tr('Username', '模拟用户名')}</FieldLabel>
                             <Input
                               value={aclTestUser}
                               onChange={(e) => setAclTestUser(e.target.value)}
                             />
                           </div>
                           <div>
-                            <FieldLabel>所属角色（逗号分隔）</FieldLabel>
+                            <FieldLabel>
+                              {tr('Roles (comma-separated)', '所属角色（逗号分隔）')}
+                            </FieldLabel>
                             <Input
                               value={aclTestRoles}
                               onChange={(e) => setAclTestRoles(e.target.value)}
                             />
                           </div>
                           <div>
-                            <FieldLabel>来源客户端 IP</FieldLabel>
+                            <FieldLabel>{tr('Client IP', '来源客户端 IP')}</FieldLabel>
                             <Input
                               className="font-mono"
                               value={aclTestIp}
@@ -2515,7 +2805,7 @@ export function LayersPage() {
                             />
                           </div>
                           <div>
-                            <FieldLabel>协议服务</FieldLabel>
+                            <FieldLabel>{tr('Service', '协议服务')}</FieldLabel>
                             <Select
                               value={aclTestService}
                               onValueChange={setAclTestService}
@@ -2529,7 +2819,7 @@ export function LayersPage() {
                             />
                           </div>
                           <div>
-                            <FieldLabel>操作 (Operation)</FieldLabel>
+                            <FieldLabel>{tr('Operation', '操作 (Operation)')}</FieldLabel>
                             <Input
                               value={aclTestOp}
                               onChange={(e) => setAclTestOp(e.target.value)}
@@ -2545,10 +2835,13 @@ export function LayersPage() {
                             leftIcon={<Play className="h-4 w-4" />}
                             onClick={() => aclTestMutation.mutate()}
                           >
-                            执行有效 ACL 模拟评估
+                            {tr('Evaluate Effective ACL', '执行有效 ACL 模拟评估')}
                           </Button>
                           <span className="text-xs text-text-secondary">
-                            基于当前优先级规则链实时评估行级 CQL2、列裁剪与空间电子围栏 (WKT)。
+                            {tr(
+                              'Evaluates row-level CQL2 filters, column clipping, and spatial fences (WKT) against the active priority rule chain.',
+                              '基于当前优先级规则链实时评估行级 CQL2、列裁剪与空间电子围栏 (WKT)。',
+                            )}
                           </span>
                         </div>
 
@@ -2565,14 +2858,23 @@ export function LayersPage() {
                                 }
                                 dot
                               >
-                                裁决结果: {aclTestResult.decision}
+                                {tr(
+                                  `Decision: ${aclTestResult.decision}`,
+                                  `裁决结果: ${aclTestResult.decision}`,
+                                )}
                               </Badge>
                               <Badge variant="outline">
-                                目录隐藏模式: {aclTestResult.catalog_mode}
+                                {tr(
+                                  `Catalog Mode: ${aclTestResult.catalog_mode}`,
+                                  `目录隐藏模式: ${aclTestResult.catalog_mode}`,
+                                )}
                               </Badge>
                               {aclTestResult.matched_rule_id && (
                                 <Badge variant="secondary" className="font-mono">
-                                  命中规则: {aclTestResult.matched_rule_id}
+                                  {tr(
+                                    `Matched Rule: ${aclTestResult.matched_rule_id}`,
+                                    `命中规则: ${aclTestResult.matched_rule_id}`,
+                                  )}
                                 </Badge>
                               )}
                             </div>
@@ -2584,7 +2886,10 @@ export function LayersPage() {
                             {aclTestResult.effective_cql2_filter && (
                               <div className="space-y-1.5">
                                 <span className="text-xs font-medium text-text-muted">
-                                  生效行级过滤 (Effective CQL2 Filter):
+                                  {tr(
+                                    'Effective CQL2 Row Filter:',
+                                    '生效行级过滤 (Effective CQL2 Filter):',
+                                  )}
                                 </span>
                                 <pre className="gs-code-surface rounded-lg border border-border-subtle p-3 font-mono text-xs text-text-primary overflow-x-auto">
                                   {aclTestResult.effective_cql2_filter}
@@ -2596,7 +2901,7 @@ export function LayersPage() {
                               aclTestResult.effective_attributes.length > 0 && (
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="text-xs font-medium text-text-muted mr-1">
-                                    允许返回属性列:
+                                    {tr('Allowed Attributes:', '允许返回属性列:')}
                                   </span>
                                   {aclTestResult.effective_attributes.map((attr) => (
                                     <Badge key={attr} variant="outline" className="font-mono">
@@ -2609,7 +2914,10 @@ export function LayersPage() {
                             {aclTestResult.effective_area_wkt && (
                               <div className="space-y-1.5">
                                 <span className="text-xs font-medium text-text-muted">
-                                  生效空间围栏 (Effective Spatial Fence WKT):
+                                  {tr(
+                                    'Effective Spatial Fence (WKT):',
+                                    '生效空间围栏 (Effective Spatial Fence WKT):',
+                                  )}
                                 </span>
                                 <pre className="gs-code-surface rounded-lg border border-border-subtle p-3 font-mono text-xs text-text-primary break-all whitespace-pre-wrap">
                                   {aclTestResult.effective_area_wkt}
@@ -2622,19 +2930,24 @@ export function LayersPage() {
                     </Card>
                   </TabsContent>
 
-                  {/* TAB 8: 元数据 (i18n + Keywords + ISO 19115 Links + Attribution) */}
+                  {/* TAB 8: Metadata (i18n + Keywords + ISO 19115 Links + Attribution) */}
                   <TabsContent value="metadata" className="flex-1 overflow-auto p-6 space-y-6">
                     <Card>
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <FileText className="h-4 w-4 text-accent" />
-                          关键词与多语言 Capabilities (i18n)
+                          {tr(
+                            'Keywords & Multilingual Capabilities (i18n)',
+                            '关键词与多语言 Capabilities (i18n)',
+                          )}
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="p-5 space-y-5">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
-                            <FieldLabel>中文标题 (zh-CN)</FieldLabel>
+                            <FieldLabel>
+                              {tr('Chinese Title (zh-CN)', '中文标题 (zh-CN)')}
+                            </FieldLabel>
                             <Input
                               value={draft.i18n_zh_title}
                               onChange={(e) =>
@@ -2643,7 +2956,9 @@ export function LayersPage() {
                             />
                           </div>
                           <div>
-                            <FieldLabel>英文标题 (en-US)</FieldLabel>
+                            <FieldLabel>
+                              {tr('English Title (en-US)', '英文标题 (en-US)')}
+                            </FieldLabel>
                             <Input
                               value={draft.i18n_en_title}
                               onChange={(e) =>
@@ -2654,10 +2969,13 @@ export function LayersPage() {
                         </div>
 
                         <div className="space-y-2.5">
-                          <FieldLabel>检索关键词 (Keywords)</FieldLabel>
+                          <FieldLabel>{tr('Keywords', '检索关键词 (Keywords)')}</FieldLabel>
                           <div className="flex items-center gap-2.5">
                             <Input
-                              placeholder="输入关键词后按 Enter 添加..."
+                              placeholder={tr(
+                                'Type a keyword and press Enter...',
+                                '输入关键词后按 Enter 添加...',
+                              )}
                               value={keywordInput}
                               onChange={(e) => setKeywordInput(e.target.value)}
                               onKeyDown={(e) => {
@@ -2685,12 +3003,14 @@ export function LayersPage() {
                                 setKeywordInput('');
                               }}
                             >
-                              添加
+                              {tr('Add', '添加')}
                             </Button>
                           </div>
                           <div className="flex flex-wrap gap-2">
                             {draft.keywords.length === 0 ? (
-                              <span className="text-xs text-text-muted">暂无关键词标签</span>
+                              <span className="text-xs text-text-muted">
+                                {tr('No keywords yet', '暂无关键词标签')}
+                              </span>
                             ) : (
                               draft.keywords.map((kw) => (
                                 <Badge key={kw} variant="secondary" className="gap-1">
@@ -2717,7 +3037,12 @@ export function LayersPage() {
 
                     <Card>
                       <CardHeader>
-                        <CardTitle>元数据链接 (ISO 19115 / TC211)</CardTitle>
+                        <CardTitle>
+                          {tr(
+                            'Metadata Links (ISO 19115 / TC211)',
+                            '元数据链接 (ISO 19115 / TC211)',
+                          )}
+                        </CardTitle>
                         <Button
                           size="sm"
                           variant="outline"
@@ -2736,13 +3061,16 @@ export function LayersPage() {
                             })
                           }
                         >
-                          新增元数据链接
+                          {tr('Add Metadata Link', '新增元数据链接')}
                         </Button>
                       </CardHeader>
                       <CardContent className="p-5 space-y-3">
                         {draft.metadata_links.length === 0 ? (
                           <div className="text-sm text-text-muted">
-                            暂未配置 ISO 19115 / TC211 外部元数据文档链接。
+                            {tr(
+                              'No external ISO 19115 / TC211 metadata links configured.',
+                              '暂未配置 ISO 19115 / TC211 外部元数据文档链接。',
+                            )}
                           </div>
                         ) : (
                           draft.metadata_links.map((ml, idx) => (
@@ -2788,7 +3116,7 @@ export function LayersPage() {
                                   size="icon-sm"
                                   variant="ghost"
                                   className="text-status-err"
-                                  title="移除链接"
+                                  title={tr('Remove link', '移除链接')}
                                   onClick={() =>
                                     setDraft({
                                       ...draft,
@@ -2809,11 +3137,15 @@ export function LayersPage() {
 
                     <Card>
                       <CardHeader>
-                        <CardTitle>版权署名与徽标 (Attribution)</CardTitle>
+                        <CardTitle>
+                          {tr('Attribution & Logo', '版权署名与徽标 (Attribution)')}
+                        </CardTitle>
                       </CardHeader>
                       <CardContent className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <FieldLabel>署名名称 (Attribution Title)</FieldLabel>
+                          <FieldLabel>
+                            {tr('Attribution Title', '署名名称 (Attribution Title)')}
+                          </FieldLabel>
                           <Input
                             value={draft.attribution_title}
                             onChange={(e) =>
@@ -2822,7 +3154,9 @@ export function LayersPage() {
                           />
                         </div>
                         <div>
-                          <FieldLabel>署名链接 (Attribution URL)</FieldLabel>
+                          <FieldLabel>
+                            {tr('Attribution URL', '署名链接 (Attribution URL)')}
+                          </FieldLabel>
                           <Input
                             className="font-mono"
                             placeholder="https://gis.internal.example/attribution"
@@ -2833,7 +3167,9 @@ export function LayersPage() {
                           />
                         </div>
                         <div>
-                          <FieldLabel>徽标路径 (本地静态资源)</FieldLabel>
+                          <FieldLabel>
+                            {tr('Logo Path (Local Static Asset)', '徽标路径 (本地静态资源)')}
+                          </FieldLabel>
                           <Input
                             className="font-mono"
                             placeholder="/resources/icons/org-logo.svg"
@@ -2845,7 +3181,7 @@ export function LayersPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <FieldLabel>徽标宽度 (px)</FieldLabel>
+                            <FieldLabel>{tr('Logo Width (px)', '徽标宽度 (px)')}</FieldLabel>
                             <Input
                               type="number"
                               className="font-mono tabular-nums"
@@ -2859,7 +3195,7 @@ export function LayersPage() {
                             />
                           </div>
                           <div>
-                            <FieldLabel>徽标高度 (px)</FieldLabel>
+                            <FieldLabel>{tr('Logo Height (px)', '徽标高度 (px)')}</FieldLabel>
                             <Input
                               type="number"
                               className="font-mono tabular-nums"
@@ -2885,12 +3221,20 @@ export function LayersPage() {
                 </div>
                 <div className="space-y-1.5">
                   <div className="text-lg font-semibold text-text-primary">
-                    {layers.length === 0 ? '还没有已发布的地图图层' : '请从左侧选择一个图层'}
+                    {layers.length === 0
+                      ? tr('No published map layers yet', '还没有已发布的地图图层')
+                      : tr('Select a layer from the left catalog', '请从左侧选择一个图层')}
                   </div>
                   <p className="max-w-md text-sm text-text-secondary leading-relaxed">
                     {layers.length === 0
-                      ? '直接拖入本地 Shapefile / GeoPackage / GeoTIFF 文件即可一键自动建层，或前往数据存储中心连接数据库批量发布。'
-                      : '点击左侧目录中的任意图层即可查看实时 WMS 缩略图、调整坐标系、样式、切片缓存与访问权限。'}
+                      ? tr(
+                          'Drop a local Shapefile, GeoPackage, or GeoTIFF to auto-publish a layer, or connect a database in Stores for batch publishing.',
+                          '直接拖入本地 Shapefile / GeoPackage / GeoTIFF 文件即可一键自动建层，或前往数据存储中心连接数据库批量发布。',
+                        )
+                      : tr(
+                          'Click any layer on the left to inspect live WMS previews and configure CRS, styles, tile cache, and access control.',
+                          '点击左侧目录中的任意图层即可查看实时 WMS 缩略图、调整坐标系、样式、切片缓存与访问权限。',
+                        )}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -2900,7 +3244,7 @@ export function LayersPage() {
                     leftIcon={<Plus className="h-4 w-4" />}
                     onClick={() => navigate('/import')}
                   >
-                    导入空间数据并自动建层
+                    {tr('Import Spatial Data & Auto-Publish', '导入空间数据并自动建层')}
                   </Button>
                   <Button
                     size="md"
@@ -2908,7 +3252,7 @@ export function LayersPage() {
                     leftIcon={<Database className="h-4 w-4" />}
                     onClick={() => navigate('/stores')}
                   >
-                    前往数据源批量发布
+                    {tr('Batch Publish from Stores', '前往数据源批量发布')}
                   </Button>
                 </div>
               </div>

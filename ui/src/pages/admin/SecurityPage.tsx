@@ -58,6 +58,7 @@ import {
   type ColumnDef,
 } from '@/components/ui';
 import { MonacoCodeEditor } from '@/components/editor';
+import { useStudioTr } from '@/pages/studio/studioUtils';
 import {
   AdminPageHeader,
   CopyInlineButton,
@@ -124,6 +125,7 @@ function providerKindLabel(kind: AuthProviderConfig['kind']): string {
 }
 
 export function SecurityPage() {
+  const tr = useStudioTr();
   const queryClient = useQueryClient();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
 
@@ -305,7 +307,10 @@ export function SecurityPage() {
       });
     },
     onSuccess: (u) => {
-      toast.success(editingUser ? '账户已更新' : '本地账户已创建', u.username);
+      toast.success(
+        editingUser ? tr('Account updated', '账户已更新') : tr('Local account created', '本地账户已创建'),
+        u.username,
+      );
       invalidateAll();
       setUserModalOpen(false);
     },
@@ -314,7 +319,7 @@ export function SecurityPage() {
   const deleteUserMutation = useMutation({
     mutationFn: (id: string) => apiClient.security.deleteUser(id),
     onSuccess: () => {
-      toast.success('账户已删除');
+      toast.success(tr('Account deleted', '账户已删除'));
       invalidateAll();
     },
   });
@@ -327,7 +332,7 @@ export function SecurityPage() {
         description: rDesc.trim() || undefined,
       }),
     onSuccess: (r) => {
-      toast.success('角色已创建', r.name);
+      toast.success(tr('Role created', '角色已创建'), r.name);
       invalidateAll();
       setRoleModalOpen(false);
     },
@@ -336,7 +341,7 @@ export function SecurityPage() {
   const deleteRoleMutation = useMutation({
     mutationFn: (id: string) => apiClient.security.deleteRole(id),
     onSuccess: () => {
-      toast.success('角色已删除');
+      toast.success(tr('Role deleted', '角色已删除'));
       invalidateAll();
     },
   });
@@ -344,7 +349,7 @@ export function SecurityPage() {
   const revokeApiKeyMutation = useMutation({
     mutationFn: (id: string) => apiClient.security.revokeApiKey(id),
     onSuccess: () => {
-      toast.success('API Key 已吊销');
+      toast.success(tr('API key revoked', 'API Key 已吊销'));
       invalidateAll();
     },
   });
@@ -364,8 +369,14 @@ export function SecurityPage() {
     },
     onSuccess: (key) => {
       toast.success(
-        rotatingFromKey ? 'API Key 策略已轮换签发' : 'API Key 签发成功',
-        `${key.name} · ${key.allow_url_param ? '允许 ?authkey= (遗留)' : '仅请求头 (安全)'}`,
+        rotatingFromKey
+          ? tr('API key rotated with new policy', 'API Key 策略已轮换签发')
+          : tr('API key issued', 'API Key 签发成功'),
+        `${key.name} · ${
+          key.allow_url_param
+            ? tr('Allow ?authkey= (Legacy)', '允许 ?authkey= (遗留)')
+            : tr('Header-Only (Secure)', '仅请求头 (安全)')
+        }`,
       );
       invalidateAll();
       setKeyModalOpen(false);
@@ -386,13 +397,13 @@ export function SecurityPage() {
       });
     },
     onSuccess: (p) => {
-      toast.success('认证提供程序已更新', p.name);
+      toast.success(tr('Auth provider updated', '认证提供程序已更新'), p.name);
       invalidateAll();
       setSelectedProvider(null);
     },
     onError: (err) => {
       if (err instanceof SyntaxError) {
-        toast.error('JSON 配置格式无效', err.message);
+        toast.error(tr('Invalid JSON configuration', 'JSON 配置格式无效'), err.message);
       }
     },
   });
@@ -402,7 +413,7 @@ export function SecurityPage() {
     () => [
       {
         accessorKey: 'username',
-        header: '用户名',
+        header: tr('Username', '用户名'),
         cell: ({ row }) => (
           <div className="flex items-center gap-2.5 font-medium text-text-primary">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent uppercase">
@@ -415,12 +426,18 @@ export function SecurityPage() {
       },
       {
         accessorKey: 'enabled',
-        header: '状态',
-        cell: ({ row }) => <StatusPill enabled={row.original.enabled} trueLabel="启用" falseLabel="停用" />,
+        header: tr('Status', '状态'),
+        cell: ({ row }) => (
+          <StatusPill
+            enabled={row.original.enabled}
+            trueLabel={tr('Enabled', '启用')}
+            falseLabel={tr('Disabled', '停用')}
+          />
+        ),
       },
       {
         accessorKey: 'roles',
-        header: '绑定角色',
+        header: tr('Assigned Roles', '绑定角色'),
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1.5">
@@ -434,7 +451,7 @@ export function SecurityPage() {
       },
       {
         accessorKey: 'last_login_at',
-        header: '最近登录',
+        header: tr('Last Login', '最近登录'),
         cell: ({ row }) => (
           <span className="font-mono text-xs text-text-muted tabular-nums">
             {formatTimestamp(row.original.last_login_at)}
@@ -443,14 +460,14 @@ export function SecurityPage() {
       },
       {
         id: 'actions',
-        header: '操作',
+        header: tr('Actions', '操作'),
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex items-center gap-1">
             <Button
               size="xs"
               variant="ghost"
-              title="编辑账户"
+              title={tr('Edit account', '编辑账户')}
               onClick={() => {
                 setEditingUser(row.original);
                 setUUsername(row.original.username);
@@ -465,7 +482,7 @@ export function SecurityPage() {
             <Button
               size="xs"
               variant="ghost"
-              title="删除账户"
+              title={tr('Delete account', '删除账户')}
               className="text-status-err hover:text-status-err"
               onClick={() => deleteUserMutation.mutate(row.original.id)}
             >
@@ -475,43 +492,43 @@ export function SecurityPage() {
         ),
       },
     ],
-    [deleteUserMutation],
+    [deleteUserMutation, tr],
   );
 
   const roleColumns = useMemo<ColumnDef<RoleInfo, unknown>[]>(
     () => [
       {
         accessorKey: 'name',
-        header: '角色标识',
+        header: tr('Role Name', '角色标识'),
         cell: ({ row }) => (
           <div className="flex items-center gap-2 font-mono font-medium text-text-primary">
             <span>{row.original.name}</span>
-            {row.original.system_role && <Badge variant="default">系统内置</Badge>}
+            {row.original.system_role && <Badge variant="default">{tr('System', '系统内置')}</Badge>}
           </div>
         ),
       },
       {
         accessorKey: 'parent_role',
-        header: '继承自父角色',
+        header: tr('Inherits From', '继承自父角色'),
         cell: ({ row }) =>
           row.original.parent_role ? (
             <Badge variant="sync" className="font-mono">
               ↳ {row.original.parent_role}
             </Badge>
           ) : (
-            <span className="text-text-subtle">根角色</span>
+            <span className="text-text-subtle">{tr('Root role', '根角色')}</span>
           ),
       },
       {
         accessorKey: 'description',
-        header: '职责说明',
+        header: tr('Description', '职责说明'),
         cell: ({ row }) => (
           <span className="text-text-secondary">{row.original.description || '—'}</span>
         ),
       },
       {
         id: 'actions',
-        header: '操作',
+        header: tr('Actions', '操作'),
         enableSorting: false,
         cell: ({ row }) => (
           <Button
@@ -526,19 +543,19 @@ export function SecurityPage() {
         ),
       },
     ],
-    [deleteRoleMutation],
+    [deleteRoleMutation, tr],
   );
 
   const groupColumns = useMemo<ColumnDef<GroupInfo, unknown>[]>(
     () => [
       {
         accessorKey: 'name',
-        header: '用户组名称',
+        header: tr('Group Name', '用户组名称'),
         cell: ({ row }) => <span className="font-medium text-text-primary">{row.original.name}</span>,
       },
       {
         accessorKey: 'roles',
-        header: '关联角色',
+        header: tr('Roles', '关联角色'),
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1">
@@ -552,12 +569,12 @@ export function SecurityPage() {
       },
       {
         accessorKey: 'members',
-        header: '组成员',
+        header: tr('Members', '组成员'),
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1">
             {row.original.members.length === 0 ? (
-              <span className="text-text-muted">暂无成员</span>
+              <span className="text-text-muted">{tr('No members', '暂无成员')}</span>
             ) : (
               row.original.members.map((m) => (
                 <Badge key={m} variant="secondary">
@@ -569,7 +586,7 @@ export function SecurityPage() {
         ),
       },
     ],
-    [],
+    [tr],
   );
 
   const isAnyFetching =
@@ -582,8 +599,11 @@ export function SecurityPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="零信任认证与安全治理"
-        subtitle="Argon2id 本地账户、OIDC SSO (PKCE) 认证链、角色继承矩阵与 B3 请求头优先 API Keys 管控。"
+        title={tr('Zero-Trust Auth & Security Governance', '零信任认证与安全治理')}
+        subtitle={tr(
+          'Argon2id local accounts, OIDC SSO (PKCE) auth chain, RBAC role matrix, and B3 header-first API key governance.',
+          'Argon2id 本地账户、OIDC SSO (PKCE) 认证链、角色继承矩阵与 B3 请求头优先 API Keys 管控。',
+        )}
         icon={<Shield className="h-5 w-5" />}
         badge={
           <Badge variant="default" dot>
@@ -592,14 +612,14 @@ export function SecurityPage() {
         }
         actions={
           <>
-            <RefreshButton loading={isAnyFetching} onClick={invalidateAll} label="刷新状态" />
+            <RefreshButton loading={isAnyFetching} onClick={invalidateAll} label={tr('Refresh Status', '刷新状态')} />
             <Button
               size="sm"
               variant="primary"
               leftIcon={<KeyRound className="h-4 w-4" />}
               onClick={openCreateKeyModal}
             >
-              签发 API Key
+              {tr('Issue API Key', '签发 API Key')}
             </Button>
           </>
         }
@@ -614,27 +634,35 @@ export function SecurityPage() {
             </div>
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-accent">
-                <span>B3 默认 X-API-Key 请求头安全策略已强制生效 (AUTH-07)</span>
+                <span>
+                  {tr(
+                    'B3 Header-First X-API-Key Policy Enforced (AUTH-07)',
+                    'B3 默认 X-API-Key 请求头安全策略已强制生效 (AUTH-07)',
+                  )}
+                </span>
                 <Badge variant="default" className="font-mono">
                   Header-First
                 </Badge>
               </div>
               <p className="text-xs leading-relaxed text-text-secondary">
-                所有新签发密钥默认禁用 URL{' '}
+                {tr('All newly issued keys disable the URL ', '所有新签发密钥默认禁用 URL ')}
                 <code className="rounded bg-bg-surface/80 px-1.5 py-0.5 font-mono text-xs text-accent">
                   ?authkey=
-                </code>{' '}
-                查询参数，严防凭据泄露至反向代理日志与 Referer；仅针对老旧 GIS 客户端支持按单密钥显式开启遗留兼容。
+                </code>
+                {tr(
+                  ' query parameter by default to prevent credential leaks in reverse-proxy logs and Referer headers; legacy compatibility can be enabled per key for older GIS clients.',
+                  ' 查询参数，严防凭据泄露至反向代理日志与 Referer；仅针对老旧 GIS 客户端支持按单密钥显式开启遗留兼容。',
+                )}
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             <Badge variant="success" dot>
-              仅请求头 (安全): {headerOnlyKeyCount}
+              {tr('Header-Only (Secure)', '仅请求头 (安全)')}: {headerOnlyKeyCount}
             </Badge>
             <Badge variant={legacyUrlKeyCount > 0 ? 'warning' : 'secondary'} dot>
-              允许 ?authkey= (遗留): {legacyUrlKeyCount}
+              {tr('Allow ?authkey= (Legacy)', '允许 ?authkey= (遗留)')}: {legacyUrlKeyCount}
             </Badge>
           </div>
         </div>
@@ -650,23 +678,23 @@ export function SecurityPage() {
             <TabsList variant="segmented" className="flex-wrap">
               <TabsTrigger value="api-keys" variant="segmented">
                 <KeyRound className="h-4 w-4" />
-                API Keys 治理 ({apiKeys.length})
+                {tr('API Keys', 'API Keys 治理')} ({apiKeys.length})
               </TabsTrigger>
               <TabsTrigger value="users" variant="segmented">
                 <Users className="h-4 w-4" />
-                本地账户 ({users.length})
+                {tr('Local Accounts', '本地账户')} ({users.length})
               </TabsTrigger>
               <TabsTrigger value="providers" variant="segmented">
                 <Lock className="h-4 w-4" />
-                OIDC SSO &amp; 认证链 ({providers.length})
+                {tr('OIDC SSO & Auth Chain', 'OIDC SSO & 认证链')} ({providers.length})
               </TabsTrigger>
               <TabsTrigger value="roles" variant="segmented">
                 <GitBranch className="h-4 w-4" />
-                角色继承矩阵 ({roles.length})
+                {tr('Role Matrix', '角色继承矩阵')} ({roles.length})
               </TabsTrigger>
               <TabsTrigger value="groups" variant="segmented">
                 <UsersRound className="h-4 w-4" />
-                用户组映射 ({groups.length})
+                {tr('Groups', '用户组映射')} ({groups.length})
               </TabsTrigger>
             </TabsList>
           </div>
@@ -680,20 +708,26 @@ export function SecurityPage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 font-semibold text-status-ok">
                     <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    新 API Key 已签发 — 请立即复制保存（明文仅展示一次）
+                    {tr(
+                      'New API key issued — copy and save it now (plaintext shown once)',
+                      '新 API Key 已签发 — 请立即复制保存（明文仅展示一次）',
+                    )}
                   </span>
                   <Button size="sm" variant="ghost" onClick={() => setCreatedKeySecret(null)}>
-                    关闭提示
+                    {tr('Dismiss', '关闭提示')}
                   </Button>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <code className="gs-code-surface flex-1 rounded-lg border border-border-subtle px-3.5 py-2.5 font-mono text-sm text-text-primary break-all select-all">
                     {createdKeySecret.plaintext_key}
                   </code>
-                  <CopyInlineButton value={createdKeySecret.plaintext_key} label="复制密钥" />
+                  <CopyInlineButton
+                    value={createdKeySecret.plaintext_key}
+                    label={tr('Copy Key', '复制密钥')}
+                  />
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-                  <span>推荐使用请求头调用：</span>
+                  <span>{tr('Recommended header usage:', '推荐使用请求头调用：')}</span>
                   <code className="gs-code-surface rounded px-2 py-0.5 font-mono text-xs text-accent">
                     X-API-Key: {createdKeySecret.prefix}…
                   </code>
@@ -709,9 +743,12 @@ export function SecurityPage() {
                     <KeyRound className="h-4 w-4" />
                   </div>
                   <div>
-                    <CardTitle>受控 API Keys 密钥列表</CardTitle>
+                    <CardTitle>{tr('Managed API Keys', '受控 API Keys 密钥列表')}</CardTitle>
                     <p className="text-xs text-text-muted mt-1">
-                      按密钥细粒度控制传输方式与最小权限作用域，支持即时吊销与安全策略轮换。
+                      {tr(
+                        'Fine-grained transport policy and least-privilege scopes per key, with instant revocation and rotation.',
+                        '按密钥细粒度控制传输方式与最小权限作用域，支持即时吊销与安全策略轮换。',
+                      )}
                     </p>
                   </div>
                 </div>
@@ -720,7 +757,7 @@ export function SecurityPage() {
                   <div className="w-64">
                     <Input
                       leftIcon={<Search className="h-4 w-4" />}
-                      placeholder="搜索密钥名称、前缀或权限..."
+                      placeholder={tr('Search key name, prefix, or scope...', '搜索密钥名称、前缀或权限...')}
                       value={keySearch}
                       clearable
                       onClear={() => setKeySearch('')}
@@ -730,9 +767,9 @@ export function SecurityPage() {
                   <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-0.5">
                     {(
                       [
-                        { id: 'ALL', label: `全部 (${apiKeys.length})` },
-                        { id: 'HEADER_ONLY', label: `仅请求头 (${headerOnlyKeyCount})` },
-                        { id: 'LEGACY_URL', label: `遗留 URL (${legacyUrlKeyCount})` },
+                        { id: 'ALL', label: `${tr('All', '全部')} (${apiKeys.length})` },
+                        { id: 'HEADER_ONLY', label: `${tr('Header-Only', '仅请求头')} (${headerOnlyKeyCount})` },
+                        { id: 'LEGACY_URL', label: `${tr('Legacy URL', '遗留 URL')} (${legacyUrlKeyCount})` },
                       ] as const
                     ).map((item) => (
                       <Button
@@ -750,7 +787,9 @@ export function SecurityPage() {
 
               <CardContent className="p-5 space-y-3.5">
                 {apiKeysQuery.isLoading && apiKeys.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-text-muted">正在加载 API Keys…</div>
+                  <div className="py-12 text-center text-sm text-text-muted">
+                    {tr('Loading API keys…', '正在加载 API Keys…')}
+                  </div>
                 ) : filteredApiKeys.length === 0 ? (
                   <div className="flex flex-col items-center justify-center gap-3.5 rounded-xl border border-dashed border-border-default bg-bg-panel/40 px-6 py-12 text-center">
                     <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent border border-accent/25">
@@ -758,10 +797,15 @@ export function SecurityPage() {
                     </div>
                     <div className="space-y-1.5 max-w-md">
                       <p className="text-base font-semibold text-text-primary">
-                        {apiKeys.length === 0 ? '尚未签发任何 API Key' : '无匹配筛选条件的 API Key'}
+                        {apiKeys.length === 0
+                          ? tr('No API keys issued yet', '尚未签发任何 API Key')
+                          : tr('No API keys match the current filter', '无匹配筛选条件的 API Key')}
                       </p>
                       <p className="text-sm text-text-muted leading-relaxed">
-                        签发默认仅支持 X-API-Key 请求头的最小权限密钥，安全接入 QGIS、批处理脚本与瓦片客户端。
+                        {tr(
+                          'Issue least-privilege header-only X-API-Key credentials for QGIS, batch scripts, and tile clients.',
+                          '签发默认仅支持 X-API-Key 请求头的最小权限密钥，安全接入 QGIS、批处理脚本与瓦片客户端。',
+                        )}
                       </p>
                     </div>
                     {apiKeys.length === 0 && (
@@ -771,7 +815,7 @@ export function SecurityPage() {
                         leftIcon={<Plus className="h-4 w-4" />}
                         onClick={openCreateKeyModal}
                       >
-                        立即签发首枚 API Key
+                        {tr('Issue First API Key', '立即签发首枚 API Key')}
                       </Button>
                     )}
                   </div>
@@ -800,11 +844,11 @@ export function SecurityPage() {
                               </code>
                               {isHeaderOnly ? (
                                 <Badge variant="success" dot>
-                                  仅请求头 (安全)
+                                  {tr('Header-Only (Secure)', '仅请求头 (安全)')}
                                 </Badge>
                               ) : (
                                 <Badge variant="warning" dot>
-                                  允许 ?authkey= (遗留)
+                                  {tr('Allow ?authkey= (Legacy)', '允许 ?authkey= (遗留)')}
                                 </Badge>
                               )}
                             </div>
@@ -820,13 +864,16 @@ export function SecurityPage() {
                             <div className="flex flex-wrap items-center gap-5 text-xs text-text-muted">
                               <span className="inline-flex items-center gap-1.5 tabular-nums">
                                 <Clock className="h-3.5 w-3.5 text-text-subtle" />
-                                过期时间：{key.expires_at ? formatTimestamp(key.expires_at) : '永不过期'}
+                                {tr('Expires: ', '过期时间：')}
+                                {key.expires_at ? formatTimestamp(key.expires_at) : tr('Never', '永不过期')}
                               </span>
                               <span className="tabular-nums">
-                                最近使用：{formatTimestamp(key.last_used_at)}
+                                {tr('Last used: ', '最近使用：')}
+                                {formatTimestamp(key.last_used_at)}
                               </span>
                               <span className="tabular-nums">
-                                签发于：{formatTimestamp(key.created_at)}
+                                {tr('Issued: ', '签发于：')}
+                                {formatTimestamp(key.created_at)}
                               </span>
                             </div>
                           </div>
@@ -836,14 +883,19 @@ export function SecurityPage() {
                             <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2.5">
                               <div className="text-right">
                                 <div className="text-xs font-medium text-text-primary">
-                                  {isHeaderOnly ? 'Header-Only 护栏开启' : '遗留 ?authkey= 已放行'}
+                                  {isHeaderOnly
+                                    ? tr('Header-Only Guard Active', 'Header-Only 护栏开启')
+                                    : tr('Legacy ?authkey= Allowed', '遗留 ?authkey= 已放行')}
                                 </div>
                                 <div className="text-xs text-text-muted">
-                                  切换将引导安全轮换签发
+                                  {tr('Toggling starts guided key rotation', '切换将引导安全轮换签发')}
                                 </div>
                               </div>
                               <Switch
-                                aria-label={`Toggle Header-Only policy for ${key.name}`}
+                                aria-label={tr(
+                                  `Toggle Header-Only policy for ${key.name}`,
+                                  `切换 ${key.name} 的仅请求头策略`,
+                                )}
                                 checked={isHeaderOnly}
                                 onCheckedChange={(checked) => openRotatePolicyModal(key, checked)}
                               />
@@ -856,7 +908,7 @@ export function SecurityPage() {
                               leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                               onClick={() => revokeApiKeyMutation.mutate(key.id)}
                             >
-                              吊销
+                              {tr('Revoke', '吊销')}
                             </Button>
                           </div>
                         </div>
@@ -877,18 +929,22 @@ export function SecurityPage() {
                       <Users className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <CardTitle className="truncate">本地账户 · Argon2id</CardTitle>
-                      <p className="text-xs text-text-muted mt-0.5">防暴力破解锁定 (AUTH-02 / AUTH-14)</p>
+                      <CardTitle className="truncate">
+                        {tr('Local Accounts · Argon2id', '本地账户 · Argon2id')}
+                      </CardTitle>
+                      <p className="text-xs text-text-muted mt-0.5">
+                        {tr('Brute-force lockout protection (AUTH-02 / AUTH-14)', '防暴力破解锁定 (AUTH-02 / AUTH-14)')}
+                      </p>
                     </div>
                   </div>
                   <Badge variant="default" className="tabular-nums shrink-0">
-                    {enabledUsersCount}/{users.length} 启用
+                    {enabledUsersCount}/{users.length} {tr('Active', '启用')}
                   </Badge>
                 </CardHeader>
                 <CardContent className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-panel/50 px-3 py-2 text-xs">
-                      <span className="text-text-muted">密码哈希与二步验证</span>
+                      <span className="text-text-muted">{tr('Password Hash & 2FA', '密码哈希与二步验证')}</span>
                       <div className="flex items-center gap-1.5">
                         <Badge variant="success">Argon2id</Badge>
                         <Badge variant="info">2FA: {totpUsersCount}</Badge>
@@ -896,7 +952,9 @@ export function SecurityPage() {
                     </div>
 
                     {users.length === 0 ? (
-                      <p className="py-4 text-center text-xs text-text-muted">暂无本地账户记录</p>
+                      <p className="py-4 text-center text-xs text-text-muted">
+                        {tr('No local accounts found', '暂无本地账户记录')}
+                      </p>
                     ) : (
                       <div className="space-y-2">
                         {users.slice(0, 4).map((u) => (
@@ -931,7 +989,7 @@ export function SecurityPage() {
 
                   <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle">
                     <Button size="sm" variant="outline" onClick={() => setActiveTab('users')}>
-                      管理全部账户
+                      {tr('Manage All Accounts', '管理全部账户')}
                     </Button>
                     <Button
                       size="sm"
@@ -939,7 +997,7 @@ export function SecurityPage() {
                       leftIcon={<UserPlus className="h-3.5 w-3.5" />}
                       onClick={openCreateUserModal}
                     >
-                      新建账户
+                      {tr('New Account', '新建账户')}
                     </Button>
                   </div>
                 </CardContent>
@@ -953,18 +1011,26 @@ export function SecurityPage() {
                       <Fingerprint className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <CardTitle className="truncate">OIDC SSO (PKCE) &amp; 认证链</CardTitle>
-                      <p className="text-xs text-text-muted mt-0.5">按优先级串联校验 JWT / OIDC / Local</p>
+                      <CardTitle className="truncate">
+                        {tr('OIDC SSO (PKCE) & Auth Chain', 'OIDC SSO (PKCE) & 认证链')}
+                      </CardTitle>
+                      <p className="text-xs text-text-muted mt-0.5">
+                        {tr('Priority-ordered JWT / OIDC / Local chain', '按优先级串联校验 JWT / OIDC / Local')}
+                      </p>
                     </div>
                   </div>
                   <Badge variant={oidcProvider?.enabled ? 'success' : 'sync'} dot className="shrink-0">
-                    {oidcProvider?.enabled ? 'PKCE 已激活' : `${sortedProviders.filter((p) => p.enabled).length} 启用`}
+                    {oidcProvider?.enabled
+                      ? tr('PKCE Active', 'PKCE 已激活')
+                      : `${sortedProviders.filter((p) => p.enabled).length} ${tr('Active', '启用')}`}
                   </Badge>
                 </CardHeader>
                 <CardContent className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-2">
                     {sortedProviders.length === 0 ? (
-                      <p className="py-4 text-center text-xs text-text-muted">服务端未返回认证提供程序</p>
+                      <p className="py-4 text-center text-xs text-text-muted">
+                        {tr('No auth providers returned by server', '服务端未返回认证提供程序')}
+                      </p>
                     ) : (
                       sortedProviders.slice(0, 4).map((p) => (
                         <button
@@ -982,7 +1048,11 @@ export function SecurityPage() {
                               <div className="text-xs text-text-muted">{providerKindLabel(p.kind)}</div>
                             </div>
                           </div>
-                          <StatusPill enabled={p.enabled} trueLabel="启用" falseLabel="停用" />
+                          <StatusPill
+                            enabled={p.enabled}
+                            trueLabel={tr('Enabled', '启用')}
+                            falseLabel={tr('Disabled', '停用')}
+                          />
                         </button>
                       ))
                     )}
@@ -990,11 +1060,11 @@ export function SecurityPage() {
 
                   <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle">
                     <Button size="sm" variant="outline" onClick={() => setActiveTab('providers')}>
-                      配置全部认证链
+                      {tr('Configure Auth Chain', '配置全部认证链')}
                     </Button>
                     {oidcProvider && (
                       <Button size="sm" variant="subtle" onClick={() => openProviderEditor(oidcProvider)}>
-                        编辑 OIDC PKCE
+                        {tr('Edit OIDC PKCE', '编辑 OIDC PKCE')}
                       </Button>
                     )}
                   </div>
@@ -1009,19 +1079,23 @@ export function SecurityPage() {
                       <GitBranch className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <CardTitle className="truncate">角色继承矩阵 (RBAC)</CardTitle>
-                      <p className="text-xs text-text-muted mt-0.5">层级权限向上继承，配合空间围栏生效</p>
+                      <CardTitle className="truncate">
+                        {tr('Role Inheritance Matrix (RBAC)', '角色继承矩阵 (RBAC)')}
+                      </CardTitle>
+                      <p className="text-xs text-text-muted mt-0.5">
+                        {tr('Hierarchical role grants with spatial fences', '层级权限向上继承，配合空间围栏生效')}
+                      </p>
                     </div>
                   </div>
                   <Badge variant="info" className="tabular-nums shrink-0">
-                    {roles.length} 角色
+                    {roles.length} {tr('Roles', '角色')}
                   </Badge>
                 </CardHeader>
                 <CardContent className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-2">
                     {roles.length === 0 ? (
                       <div className="rounded-xl border border-border-subtle bg-bg-panel/40 p-3.5 text-xs text-text-muted leading-relaxed">
-                        默认继承链：
+                        {tr('Default chain: ', '默认继承链：')}
                         <code className="font-mono text-accent">
                           ROLE_WORKSPACE_ADMIN → ROLE_EDITOR → ROLE_USER
                         </code>
@@ -1038,7 +1112,7 @@ export function SecurityPage() {
                               <span className="font-mono text-xs font-semibold text-text-primary truncate">
                                 {role.name}
                               </span>
-                              {role.system_role && <Badge variant="default">内置</Badge>}
+                              {role.system_role && <Badge variant="default">{tr('Built-in', '内置')}</Badge>}
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted font-mono">
                               {chain.map((node, i) => (
@@ -1067,7 +1141,7 @@ export function SecurityPage() {
 
                   <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle">
                     <Button size="sm" variant="outline" onClick={() => setActiveTab('roles')}>
-                      完整角色矩阵
+                      {tr('Full Role Matrix', '完整角色矩阵')}
                     </Button>
                     <Button
                       size="sm"
@@ -1075,7 +1149,7 @@ export function SecurityPage() {
                       leftIcon={<Plus className="h-3.5 w-3.5" />}
                       onClick={openCreateRoleModal}
                     >
-                      新建角色
+                      {tr('New Role', '新建角色')}
                     </Button>
                   </div>
                 </CardContent>
@@ -1090,7 +1164,12 @@ export function SecurityPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5 text-sm text-text-muted">
                 <Badge variant="success">Argon2id</Badge>
-                <span>本地账户密码采用高强度 Argon2id 哈希存储，并启用连续失败锁定保护 (AUTH-02 / AUTH-14)。</span>
+                <span>
+                  {tr(
+                    'Local passwords are stored with Argon2id hashing and protected against brute-force attempts (AUTH-02 / AUTH-14).',
+                    '本地账户密码采用高强度 Argon2id 哈希存储，并启用连续失败锁定保护 (AUTH-02 / AUTH-14)。',
+                  )}
+                </span>
               </div>
               <Button
                 size="sm"
@@ -1098,7 +1177,7 @@ export function SecurityPage() {
                 leftIcon={<UserPlus className="h-4 w-4" />}
                 onClick={openCreateUserModal}
               >
-                新建本地账户
+                {tr('New Local Account', '新建本地账户')}
               </Button>
             </div>
             <div className="flex-1 overflow-hidden">
@@ -1107,7 +1186,10 @@ export function SecurityPage() {
                 columns={userColumns}
                 loading={usersQuery.isLoading}
                 getRowId={(r) => r.id}
-                emptyMessage="暂无本地账户，请点击右上角「新建本地账户」创建。"
+                emptyMessage={tr(
+                  'No local accounts yet. Click "New Local Account" to create one.',
+                  '暂无本地账户，请点击右上角「新建本地账户」创建。',
+                )}
               />
             </div>
           </div>
@@ -1120,18 +1202,24 @@ export function SecurityPage() {
               <div className="flex items-center gap-2.5 text-text-secondary">
                 <Fingerprint className="h-4 w-4 text-status-sync shrink-0" />
                 <span>
-                  认证提供程序按 <code className="font-mono text-accent">priority</code> 升序执行。支持本地 Argon2id、JWT Bearer、OIDC SSO (PKCE)、X-API-Key 与可信代理头。
+                  {tr('Auth providers run in ascending ', '认证提供程序按 ')}
+                  <code className="font-mono text-accent">priority</code>
+                  {tr(
+                    ' order. Supports Local Argon2id, JWT Bearer, OIDC SSO (PKCE), X-API-Key, and Trusted Proxy Header.',
+                    ' 升序执行。支持本地 Argon2id、JWT Bearer、OIDC SSO (PKCE)、X-API-Key 与可信代理头。',
+                  )}
                 </span>
               </div>
               <Badge variant="sync">
-                {sortedProviders.filter((p) => p.enabled).length} / {sortedProviders.length} 激活
+                {sortedProviders.filter((p) => p.enabled).length} / {sortedProviders.length}{' '}
+                {tr('Active', '激活')}
               </Badge>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {sortedProviders.length === 0 ? (
                 <Card className="p-10 text-sm text-text-muted md:col-span-3 text-center">
-                  服务端尚未返回任何认证提供程序。
+                  {tr('No auth providers returned by server.', '服务端尚未返回任何认证提供程序。')}
                 </Card>
               ) : (
                 sortedProviders.map((p) => (
@@ -1143,7 +1231,11 @@ export function SecurityPage() {
                         </Badge>
                         <CardTitle className="truncate">{p.name}</CardTitle>
                       </div>
-                      <StatusPill enabled={p.enabled} trueLabel="启用" falseLabel="停用" />
+                      <StatusPill
+                        enabled={p.enabled}
+                        trueLabel={tr('Enabled', '启用')}
+                        falseLabel={tr('Disabled', '停用')}
+                      />
                     </CardHeader>
                     <CardContent className="p-5 flex-1 flex flex-col justify-between gap-4 text-sm">
                       <div className="space-y-3">
@@ -1155,7 +1247,7 @@ export function SecurityPage() {
                             {p.kind === 'OIDC' && <Badge variant="info">PKCE S256</Badge>}
                           </div>
                           <Button size="sm" variant="outline" onClick={() => openProviderEditor(p)}>
-                            配置参数
+                            {tr('Configure', '配置参数')}
                           </Button>
                         </div>
                         <pre className="gs-code-surface max-h-32 overflow-auto rounded-xl border border-border-subtle p-3 font-mono text-xs leading-relaxed text-text-secondary">
@@ -1175,11 +1267,11 @@ export function SecurityPage() {
           <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-5 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
               <span className="text-sm text-text-muted">
-                角色支持父级继承链（例如{' '}
+                {tr('Roles support parent inheritance chains (e.g. ', '角色支持父级继承链（例如 ')}
                 <code className="font-mono text-accent">
                   ROLE_WORKSPACE_ADMIN → ROLE_EDITOR → ROLE_USER
                 </code>
-                ），便于最小权限分层授权。
+                {tr(') for least-privilege layered authorization.', '），便于最小权限分层授权。')}
               </span>
               <Button
                 size="sm"
@@ -1187,7 +1279,7 @@ export function SecurityPage() {
                 leftIcon={<Plus className="h-4 w-4" />}
                 onClick={openCreateRoleModal}
               >
-                新建角色
+                {tr('New Role', '新建角色')}
               </Button>
             </div>
 
@@ -1201,7 +1293,7 @@ export function SecurityPage() {
                         <span className="font-mono text-sm font-semibold text-text-primary truncate">
                           {role.name}
                         </span>
-                        {role.system_role && <Badge variant="default">系统</Badge>}
+                        {role.system_role && <Badge variant="default">{tr('System', '系统')}</Badge>}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-text-muted">
                         {chain.map((step, idx) => (
@@ -1237,7 +1329,10 @@ export function SecurityPage() {
                 columns={roleColumns}
                 loading={rolesQuery.isLoading}
                 getRowId={(r) => r.id}
-                emptyMessage="暂无角色记录，请点击右上角「新建角色」创建。"
+                emptyMessage={tr(
+                  'No roles found. Click "New Role" to create one.',
+                  '暂无角色记录，请点击右上角「新建角色」创建。',
+                )}
               />
             </div>
           </div>
@@ -1247,7 +1342,10 @@ export function SecurityPage() {
         <TabsContent value="groups" className="flex-1 flex flex-col overflow-hidden p-6">
           <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-4 overflow-hidden">
             <span className="text-sm text-text-muted shrink-0">
-              用户组将多个用户批量绑定至共享角色集合，并支持与外部 LDAP / OIDC Claims 组自动映射。
+              {tr(
+                'Groups bind multiple users to shared role sets and support automatic mapping from external LDAP / OIDC Claims.',
+                '用户组将多个用户批量绑定至共享角色集合，并支持与外部 LDAP / OIDC Claims 组自动映射。',
+              )}
             </span>
             <div className="flex-1 overflow-hidden">
               <DataTable
@@ -1255,7 +1353,7 @@ export function SecurityPage() {
                 columns={groupColumns}
                 loading={groupsQuery.isLoading}
                 getRowId={(r) => r.id}
-                emptyMessage="尚未配置用户组映射。"
+                emptyMessage={tr('No group mappings configured yet.', '尚未配置用户组映射。')}
               />
             </div>
           </div>
@@ -1266,25 +1364,38 @@ export function SecurityPage() {
       <Dialog open={userModalOpen} onOpenChange={setUserModalOpen}>
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>{editingUser ? `编辑账户：${editingUser.username}` : '新建本地账户 (Argon2id)'}</DialogTitle>
-            <DialogDescription>配置账户启用状态、高强度密码与 RBAC 角色归属。</DialogDescription>
+            <DialogTitle>
+              {editingUser
+                ? tr(`Edit Account: ${editingUser.username}`, `编辑账户：${editingUser.username}`)
+                : tr('New Local Account (Argon2id)', '新建本地账户 (Argon2id)')}
+            </DialogTitle>
+            <DialogDescription>
+              {tr(
+                'Configure account status, strong password, and RBAC role assignments.',
+                '配置账户启用状态、高强度密码与 RBAC 角色归属。',
+              )}
+            </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">
             <div>
-              <FieldLabel required>用户名</FieldLabel>
+              <FieldLabel required>{tr('Username', '用户名')}</FieldLabel>
               <Input
                 disabled={Boolean(editingUser)}
                 value={uUsername}
                 onChange={(e) => setUUsername(e.target.value)}
-                placeholder="例如 gis_analyst"
+                placeholder={tr('e.g. gis_analyst', '例如 gis_analyst')}
               />
             </div>
             <div>
               <FieldLabel
                 required={!editingUser}
-                hint={editingUser ? '留空则保持原密码不变' : '服务端使用 Argon2id 安全哈希'}
+                hint={
+                  editingUser
+                    ? tr('Leave blank to keep current password', '留空则保持原密码不变')
+                    : tr('Hashed with Argon2id on server', '服务端使用 Argon2id 安全哈希')
+                }
               >
-                登录密码
+                {tr('Password', '登录密码')}
               </FieldLabel>
               <div className="flex items-center gap-2">
                 <Input
@@ -1294,12 +1405,12 @@ export function SecurityPage() {
                   onChange={(e) => setUPassword(e.target.value)}
                 />
                 <Button size="md" variant="outline" onClick={() => setUPassword(generateStrongPassword())}>
-                  随机生成
+                  {tr('Generate', '随机生成')}
                 </Button>
               </div>
             </div>
             <div>
-              <FieldLabel>分配角色</FieldLabel>
+              <FieldLabel>{tr('Assigned Roles', '分配角色')}</FieldLabel>
               <div className="flex flex-wrap gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 p-3">
                 {availableRoleNames.map((role) => {
                   const active = uRoles.includes(role);
@@ -1324,12 +1435,16 @@ export function SecurityPage() {
               </div>
             </div>
             <div className="rounded-xl border border-border-subtle bg-bg-panel/45 p-3.5">
-              <Switch checked={uEnabled} onCheckedChange={setUEnabled} label="启用该本地账户" />
+              <Switch
+                checked={uEnabled}
+                onCheckedChange={setUEnabled}
+                label={tr('Enable this local account', '启用该本地账户')}
+              />
             </div>
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setUserModalOpen(false)}>
-              取消
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="primary"
@@ -1337,7 +1452,7 @@ export function SecurityPage() {
               disabled={!uUsername.trim() || (!editingUser && !uPassword)}
               onClick={() => saveUserMutation.mutate()}
             >
-              {editingUser ? '保存修改' : '创建账户'}
+              {editingUser ? tr('Save Changes', '保存修改') : tr('Create Account', '创建账户')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1347,12 +1462,17 @@ export function SecurityPage() {
       <Dialog open={roleModalOpen} onOpenChange={setRoleModalOpen}>
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>新建角色</DialogTitle>
-            <DialogDescription>创建自定义 RBAC 角色并可选继承自现有父角色。</DialogDescription>
+            <DialogTitle>{tr('New Role', '新建角色')}</DialogTitle>
+            <DialogDescription>
+              {tr(
+                'Create a custom RBAC role with optional parent inheritance.',
+                '创建自定义 RBAC 角色并可选继承自现有父角色。',
+              )}
+            </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">
             <div>
-              <FieldLabel required>角色名称</FieldLabel>
+              <FieldLabel required>{tr('Role Name', '角色名称')}</FieldLabel>
               <Input
                 className="font-mono"
                 placeholder="ROLE_REGIONAL_VIEWER"
@@ -1361,24 +1481,28 @@ export function SecurityPage() {
               />
             </div>
             <div>
-              <FieldLabel>父角色（可选继承）</FieldLabel>
+              <FieldLabel>{tr('Parent Role (Optional)', '父角色（可选继承）')}</FieldLabel>
               <Select
                 value={rParent}
                 onValueChange={setRParent}
                 options={[
-                  { value: '__none__', label: '无（独立根角色）' },
+                  { value: '__none__', label: tr('None (Root role)', '无（独立根角色）') },
                   ...availableRoleNames.map((rn) => ({ value: rn, label: rn })),
                 ]}
               />
             </div>
             <div>
-              <FieldLabel>职责描述</FieldLabel>
-              <Input value={rDesc} onChange={(e) => setRDesc(e.target.value)} placeholder="例如 区域只读巡检员" />
+              <FieldLabel>{tr('Description', '职责描述')}</FieldLabel>
+              <Input
+                value={rDesc}
+                onChange={(e) => setRDesc(e.target.value)}
+                placeholder={tr('e.g. Regional read-only inspector', '例如 区域只读巡检员')}
+              />
             </div>
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setRoleModalOpen(false)}>
-              取消
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="primary"
@@ -1386,7 +1510,7 @@ export function SecurityPage() {
               disabled={!rName.trim()}
               onClick={() => createRoleMutation.mutate()}
             >
-              创建角色
+              {tr('Create Role', '创建角色')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1406,10 +1530,14 @@ export function SecurityPage() {
         <DialogContent size="md">
           <DialogHeader>
             <DialogTitle>
-              {rotatingFromKey ? `安全轮换 API Key 策略：${rotatingFromKey.name}` : '签发受控 API Key'}
+              {rotatingFromKey
+                ? tr(`Rotate API Key Policy: ${rotatingFromKey.name}`, `安全轮换 API Key 策略：${rotatingFromKey.name}`)
+                : tr('Issue Managed API Key', '签发受控 API Key')}
             </DialogTitle>
             <DialogDescription>
-              默认启用 B3 仅请求头安全策略，通过 <code className="font-mono text-accent">X-API-Key</code> 请求头鉴权。
+              {tr('Enforces the B3 header-only policy by default via the ', '默认启用 B3 仅请求头安全策略，通过 ')}
+              <code className="font-mono text-accent">X-API-Key</code>
+              {tr(' request header.', ' 请求头鉴权。')}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">
@@ -1417,30 +1545,39 @@ export function SecurityPage() {
               <div className="rounded-xl border border-accent/35 bg-accent-soft p-3.5 text-xs text-text-secondary space-y-2.5">
                 <div className="flex items-center gap-1.5 font-semibold text-accent">
                   <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-                  已预填原密钥（前缀 {rotatingFromKey.prefix}…）的权限作用域并切换传输策略
+                  {tr(
+                    `Pre-filled scopes from key (${rotatingFromKey.prefix}…) with updated transport policy`,
+                    `已预填原密钥（前缀 ${rotatingFromKey.prefix}…）的权限作用域并切换传输策略`,
+                  )}
                 </div>
                 <p className="leading-relaxed">
-                  基于零信任不可变审计原则，已签发密钥不可就地修改鉴权策略；请签发新密钥并在确认替换后吊销旧密钥。
+                  {tr(
+                    'Per zero-trust immutable audit rules, issued key policies cannot be edited in place. Issue a new key and revoke the old one once replaced.',
+                    '基于零信任不可变审计原则，已签发密钥不可就地修改鉴权策略；请签发新密钥并在确认替换后吊销旧密钥。',
+                  )}
                 </p>
                 <Switch
                   checked={revokeOldOnRotate}
                   onCheckedChange={setRevokeOldOnRotate}
-                  label="新密钥签发成功后立即自动吊销原密钥"
+                  label={tr(
+                    'Automatically revoke old key after issuing new key',
+                    '新密钥签发成功后立即自动吊销原密钥',
+                  )}
                 />
               </div>
             )}
 
             <div>
-              <FieldLabel required>密钥名称 / 调用方标识</FieldLabel>
+              <FieldLabel required>{tr('Key Name / Caller ID', '密钥名称 / 调用方标识')}</FieldLabel>
               <Input
-                placeholder="例如 QGIS 野外作业平板"
+                placeholder={tr('e.g. QGIS Field Tablet', '例如 QGIS 野外作业平板')}
                 value={kName}
                 onChange={(e) => setKName(e.target.value)}
               />
             </div>
 
             <div>
-              <FieldLabel required>最小权限作用域 (Scopes)</FieldLabel>
+              <FieldLabel required>{tr('Least-Privilege Scopes', '最小权限作用域 (Scopes)')}</FieldLabel>
               <div className="flex flex-wrap gap-2 rounded-xl border border-border-subtle bg-bg-panel/50 p-3">
                 {ALL_API_KEY_SCOPES.map((scope) => {
                   const active = kScopes.includes(scope);
@@ -1466,7 +1603,9 @@ export function SecurityPage() {
             </div>
 
             <div>
-              <FieldLabel hint="可选，留空表示不过期">过期日期</FieldLabel>
+              <FieldLabel hint={tr('Optional; leave blank for no expiry', '可选，留空表示不过期')}>
+                {tr('Expiration Date', '过期日期')}
+              </FieldLabel>
               <Input
                 type="date"
                 value={kExpiresAt}
@@ -1484,21 +1623,32 @@ export function SecurityPage() {
             >
               <div className="flex items-center justify-between gap-2">
                 <Badge variant={kAllowUrlParam ? 'warning' : 'success'} dot>
-                  {kAllowUrlParam ? '允许 ?authkey= (遗留)' : '仅请求头 (安全)'}
+                  {kAllowUrlParam
+                    ? tr('Allow ?authkey= (Legacy)', '允许 ?authkey= (遗留)')
+                    : tr('Header-Only (Secure)', '仅请求头 (安全)')}
                 </Badge>
                 <span className="font-mono text-xs text-text-muted">AUTH-07 / B3</span>
               </div>
               <Switch
                 checked={!kAllowUrlParam}
                 onCheckedChange={(disabled) => setKAllowUrlParam(!disabled)}
-                label="强制禁用 URL ?authkey= 查询参数（强烈推荐）"
-                description="开启后仅接受 X-API-Key 请求头，任何携带 ?authkey= 的请求将被立即拒绝。"
+                label={tr(
+                  'Disable URL ?authkey= query parameter (Strongly Recommended)',
+                  '强制禁用 URL ?authkey= 查询参数（强烈推荐）',
+                )}
+                description={tr(
+                  'Only accepts X-API-Key headers; any request containing ?authkey= is immediately rejected.',
+                  '开启后仅接受 X-API-Key 请求头，任何携带 ?authkey= 的请求将被立即拒绝。',
+                )}
               />
               {kAllowUrlParam && (
                 <div className="flex items-start gap-2 rounded-lg border border-status-warn/40 bg-bg-surface/80 p-3 text-xs text-status-warn leading-relaxed">
                   <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>
-                    安全风险警示：允许 URL 参数传输密钥可能导致凭据残留在网关访问日志、浏览器历史记录或第三方 Referer 头中。
+                    {tr(
+                      'Security warning: transmitting keys via URL parameters can expose credentials in gateway access logs, browser history, or third-party Referer headers.',
+                      '安全风险警示：允许 URL 参数传输密钥可能导致凭据残留在网关访问日志、浏览器历史记录或第三方 Referer 头中。',
+                    )}
                   </span>
                 </div>
               )}
@@ -1506,7 +1656,7 @@ export function SecurityPage() {
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setKeyModalOpen(false)}>
-              取消
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant={kAllowUrlParam ? 'warning' : 'primary'}
@@ -1514,7 +1664,7 @@ export function SecurityPage() {
               disabled={!kName.trim() || kScopes.length === 0}
               onClick={() => createApiKeyMutation.mutate()}
             >
-              {rotatingFromKey ? '确认轮换并签发' : '签发 API Key'}
+              {rotatingFromKey ? tr('Confirm Rotation & Issue', '确认轮换并签发') : tr('Issue API Key', '签发 API Key')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1524,15 +1674,23 @@ export function SecurityPage() {
       <Dialog open={Boolean(selectedProvider)} onOpenChange={(o) => !o && setSelectedProvider(null)}>
         <DialogContent size="lg">
           <DialogHeader>
-            <DialogTitle>配置认证提供程序：{selectedProvider?.name}</DialogTitle>
+            <DialogTitle>
+              {tr(
+                `Configure Auth Provider: ${selectedProvider?.name ?? ''}`,
+                `配置认证提供程序：${selectedProvider?.name ?? ''}`,
+              )}
+            </DialogTitle>
             <DialogDescription>
-              类型：{selectedProvider ? providerKindLabel(selectedProvider.kind) : '—'}。优先级数值越小，越先在认证链中执行。
+              {tr(
+                `Type: ${selectedProvider ? providerKindLabel(selectedProvider.kind) : '—'}. Lower priority values run earlier in the auth chain.`,
+                `类型：${selectedProvider ? providerKindLabel(selectedProvider.kind) : '—'}。优先级数值越小，越先在认证链中执行。`,
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <FieldLabel>认证链优先级 (Priority)</FieldLabel>
+                <FieldLabel>{tr('Auth Chain Priority', '认证链优先级 (Priority)')}</FieldLabel>
                 <Input
                   type="number"
                   value={providerPriority}
@@ -1543,12 +1701,12 @@ export function SecurityPage() {
                 <Switch
                   checked={providerEnabled}
                   onCheckedChange={setProviderEnabled}
-                  label="启用此认证提供程序"
+                  label={tr('Enable this auth provider', '启用此认证提供程序')}
                 />
               </div>
             </div>
             <div>
-              <FieldLabel>提供程序配置 (JSON)</FieldLabel>
+              <FieldLabel>{tr('Provider Config (JSON)', '提供程序配置 (JSON)')}</FieldLabel>
               <MonacoCodeEditor
                 language="json"
                 height={220}
@@ -1559,7 +1717,7 @@ export function SecurityPage() {
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSelectedProvider(null)}>
-              取消
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="primary"
@@ -1567,7 +1725,7 @@ export function SecurityPage() {
               leftIcon={<Save className="h-4 w-4" />}
               onClick={() => saveProviderMutation.mutate()}
             >
-              保存配置
+              {tr('Save Config', '保存配置')}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -33,6 +33,7 @@ import {
 import { useInstanceStore } from '@/store/instanceStore';
 import { useWorkbenchStore } from '@/store/workbenchStore';
 import { toast } from '@/store/toastStore';
+import { useStudioTr } from '@/pages/studio/studioUtils';
 import {
   Badge,
   Button,
@@ -59,46 +60,63 @@ import {
 interface GroupModeMeta {
   value: LayerGroupMode;
   label: string;
+  enLabel: string;
   zhLabel: string;
   variant: BadgeVariant;
-  desc: string;
+  enDesc: string;
+  zhDesc: string;
 }
 
 const GROUP_MODES: GroupModeMeta[] = [
   {
     value: 'SINGLE',
     label: 'SINGLE',
+    enLabel: 'Single Composite',
     zhLabel: '单一合成',
     variant: 'default',
-    desc: '对外作为单一复合图层暴露，在能力文档树中折叠隐藏成员图层。',
+    enDesc:
+      'Exposed as a single composite layer; member layers are collapsed in GetCapabilities.',
+    zhDesc: '对外作为单一复合图层暴露，在能力文档树中折叠隐藏成员图层。',
   },
   {
     value: 'OPAQUE',
     label: 'OPAQUE',
+    enLabel: 'Opaque Container',
     zhLabel: '不透明封装',
     variant: 'warning',
-    desc: '作为单一图层渲染，并从根 WMS GetCapabilities 中彻底隐藏成员图层。',
+    enDesc:
+      'Rendered as a single layer; member layers are completely hidden from root WMS GetCapabilities.',
+    zhDesc: '作为单一图层渲染，并从根 WMS GetCapabilities 中彻底隐藏成员图层。',
   },
   {
     value: 'NAMED',
     label: 'NAMED',
+    enLabel: 'Named Tree',
     zhLabel: '命名透明组',
     variant: 'info',
-    desc: '命名图层组；图层组本身与每一个内部成员图层均可独立渲染和查询。',
+    enDesc:
+      'Named group; both the group itself and each member layer can be rendered and queried individually.',
+    zhDesc: '命名图层组；图层组本身与每一个内部成员图层均可独立渲染和查询。',
   },
   {
     value: 'CONTAINER',
     label: 'CONTAINER',
+    enLabel: 'Container Tree',
     zhLabel: '目录容器',
     variant: 'secondary',
-    desc: '仅作 WMS GetCapabilities 逻辑目录树分组（不可直接作为单层 GetMap 渲染）。',
+    enDesc:
+      'Logical folder grouping in WMS GetCapabilities only (cannot be rendered directly via GetMap).',
+    zhDesc: '仅作 WMS GetCapabilities 逻辑目录树分组（不可直接作为单层 GetMap 渲染）。',
   },
   {
     value: 'EO',
     label: 'EO',
+    enLabel: 'Earth Observation',
     zhLabel: '对地观测',
     variant: 'sync',
-    desc: 'Earth Observation 对地观测图层树，绑定主影像覆盖层与波段/掩膜辅助子层。',
+    enDesc:
+      'Earth Observation layer tree binding a primary coverage layer with auxiliary band/mask sub-layers.',
+    zhDesc: 'Earth Observation 对地观测图层树，绑定主影像覆盖层与波段/掩膜辅助子层。',
   },
 ];
 
@@ -148,35 +166,42 @@ function groupToDraft(g: LayerGroup): GroupDraft {
   };
 }
 
-function getLayerGeometryPill(layer?: Layer): { label: string; variant: BadgeVariant } {
+function getLayerGeometryPill(
+  layer: Layer | undefined,
+  tr: (en: string, zh: string) => string,
+): { label: string; variant: BadgeVariant } {
   if (!layer) {
     return { label: 'LAYER', variant: 'outline' };
   }
   if (layer.kind === 'RASTER') {
-    return { label: '栅格 RASTER', variant: 'warning' };
+    return { label: tr('RASTER', '栅格 RASTER'), variant: 'warning' };
   }
   if (layer.kind === 'TILE') {
-    return { label: '瓦片 TILE', variant: 'sync' };
+    return { label: tr('TILE', '瓦片 TILE'), variant: 'sync' };
   }
   const geom = (layer.resource?.schema?.geometry_type ?? '').toLowerCase();
   if (geom.includes('polygon')) {
-    return { label: '多边形 POLYGON', variant: 'default' };
+    return { label: tr('POLYGON', '多边形 POLYGON'), variant: 'default' };
   }
   if (geom.includes('line')) {
-    return { label: '线要素 LINE', variant: 'info' };
+    return { label: tr('LINE', '线要素 LINE'), variant: 'info' };
   }
   if (geom.includes('point')) {
-    return { label: '点要素 POINT', variant: 'info' };
+    return { label: tr('POINT', '点要素 POINT'), variant: 'info' };
   }
-  return { label: '矢量 VECTOR', variant: 'default' };
+  return { label: tr('VECTOR', '矢量 VECTOR'), variant: 'default' };
 }
 
-function formatStackOrderLabel(idx: number, total: number): string {
+function formatStackOrderLabel(
+  idx: number,
+  total: number,
+  tr: (en: string, zh: string) => string,
+): string {
   const num = String(idx + 1).padStart(2, '0');
-  if (total <= 1) return `${num} · 底层`;
-  if (idx === 0) return `${num} · 底层`;
-  if (idx === total - 1) return `${num} · 顶层`;
-  return `${num} · 第${idx + 1}层`;
+  if (total <= 1) return `${num} · ${tr('Bottom', '底层')}`;
+  if (idx === 0) return `${num} · ${tr('Bottom', '底层')}`;
+  if (idx === total - 1) return `${num} · ${tr('Top', '顶层')}`;
+  return `${num} · ${tr(`Layer ${idx + 1}`, `第${idx + 1}层`)}`;
 }
 
 function formatCoord(n: number): string {
@@ -197,6 +222,7 @@ function isValidBbox(bb?: BoundingBox | null): bb is BoundingBox {
 }
 
 export function LayerGroupsPage() {
+  const tr = useStudioTr();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
@@ -290,7 +316,7 @@ export function LayerGroupsPage() {
       return apiClient.layerGroups.create(payload);
     },
     onSuccess: (saved) => {
-      toast.success('图层组已保存', saved.name);
+      toast.success(tr('Layer group saved', '图层组已保存'), saved.name);
       invalidate();
       setDraft(groupToDraft(saved));
     },
@@ -299,7 +325,7 @@ export function LayerGroupsPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiClient.layerGroups.delete(id),
     onSuccess: () => {
-      toast.success('图层组已删除');
+      toast.success(tr('Layer group deleted', '图层组已删除'));
       invalidate();
       setDraft(null);
     },
@@ -338,7 +364,10 @@ export function LayerGroupsPage() {
   const handleAddItem = () => {
     if (!draft || !addTargetId) return;
     if (addKind === 'GROUP' && draft.id && addTargetId === draft.id) {
-      toast.error('禁止循环嵌套', '图层组不能将自身作为子成员嵌套。');
+      toast.error(
+        tr('Circular nesting not allowed', '禁止循环嵌套'),
+        tr('A layer group cannot nest itself as a member.', '图层组不能将自身作为子成员嵌套。'),
+      );
       return;
     }
     const targetName =
@@ -382,7 +411,10 @@ export function LayerGroupsPage() {
       }
     }
     if (bboxes.length === 0) {
-      toast.warning('暂无可用成员边界', '请先确保成员图层已计算空间边界范围。');
+      toast.warning(
+        tr('No member bounds available', '暂无可用成员边界'),
+        tr('Ensure member layers have computed spatial bounds first.', '请先确保成员图层已计算空间边界范围。'),
+      );
       return;
     }
     const union: BoundingBox = {
@@ -393,7 +425,13 @@ export function LayerGroupsPage() {
       crs: bboxes[0]?.crs ?? 'EPSG:4326',
     };
     setDraft({ ...draft, bounds: union });
-    toast.success('已自动计算联合边界范围', `合并了 ${bboxes.length} 个成员的空间范围`);
+    toast.success(
+      tr('Union bounds computed', '已自动计算联合边界范围'),
+      tr(
+        `Merged spatial extents from ${bboxes.length} member${bboxes.length === 1 ? '' : 's'}`,
+        `合并了 ${bboxes.length} 个成员的空间范围`,
+      ),
+    );
   };
 
   const activeWorkspaceName = useMemo(() => {
@@ -450,7 +488,7 @@ export function LayerGroupsPage() {
         crs,
         bboxStr,
         url: previewNonce > 0 ? `${base}&_r=${previewNonce}` : base,
-        modeLabel: '已发布组端点',
+        modeLabel: tr('Published Group', '已发布组端点'),
       };
     }
 
@@ -475,7 +513,7 @@ export function LayerGroupsPage() {
         crs,
         bboxStr,
         url: '',
-        modeLabel: '草稿实时合成',
+        modeLabel: tr('Live Draft Composite', '草稿实时合成'),
       };
     }
 
@@ -499,9 +537,9 @@ export function LayerGroupsPage() {
       crs,
       bboxStr,
       url: previewNonce > 0 ? `${base}&_r=${previewNonce}` : base,
-      modeLabel: '草稿实时合成',
+      modeLabel: tr('Live Draft Composite', '草稿实时合成'),
     };
-  }, [draft, previewSource, previewNonce, activeWorkspaceName, layerById, groupById, styleById]);
+  }, [draft, previewSource, previewNonce, activeWorkspaceName, layerById, groupById, styleById, tr]);
 
   useEffect(() => {
     if (compositePreview?.url) {
@@ -515,20 +553,34 @@ export function LayerGroupsPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="图层组可视化编排"
-        subtitle="将多个矢量、栅格或子图层组打包为一个复合服务，支持拖拽调整叠放顺序、覆盖单个图层样式并实时预览合成效果。"
+        title={tr('Layer Group Composer', '图层组可视化编排')}
+        subtitle={tr(
+          'Compose vector, raster, or nested groups into a unified service with drag-and-drop stacking, per-layer style overrides, and live WMS preview.',
+          '将多个矢量、栅格或子图层组打包为一个复合服务，支持拖拽调整叠放顺序、覆盖单个图层样式并实时预览合成效果。',
+        )}
         icon={<Layers className="h-5 w-5" />}
-        badge={<Badge variant="secondary" className="tabular-nums">{groups.length} 个图层组</Badge>}
+        badge={
+          <Badge variant="secondary" className="tabular-nums">
+            {tr(
+              `${groups.length} ${groups.length === 1 ? 'group' : 'groups'}`,
+              `${groups.length} 个图层组`,
+            )}
+          </Badge>
+        }
         actions={
           <>
-            <RefreshButton loading={groupsQuery.isFetching} onClick={invalidate} label="刷新" />
+            <RefreshButton
+              loading={groupsQuery.isFetching}
+              onClick={invalidate}
+              label={tr('Refresh', '刷新')}
+            />
             <Button
               size="md"
               variant="primary"
               leftIcon={<Plus className="h-4 w-4" />}
               onClick={handleCreateNew}
             >
-              新建图层组
+              {tr('New Layer Group', '新建图层组')}
             </Button>
           </>
         }
@@ -546,7 +598,7 @@ export function LayerGroupsPage() {
               <div className="p-4 space-y-3 border-b border-border-subtle bg-bg-surface/60">
                 <Input
                   leftIcon={<Search className="h-4 w-4" />}
-                  placeholder="搜索图层组名称、模式..."
+                  placeholder={tr('Search layer groups by name or mode...', '搜索图层组名称、模式...')}
                   value={search}
                   clearable
                   onClear={() => setSearch('')}
@@ -563,7 +615,7 @@ export function LayerGroupsPage() {
                         : 'border-border-subtle bg-bg-surface text-text-muted hover:text-text-primary',
                     )}
                   >
-                    全部 ({groups.length})
+                    {tr(`All (${groups.length})`, `全部 (${groups.length})`)}
                   </button>
                   {GROUP_MODES.map((m) => (
                     <button
@@ -590,15 +642,23 @@ export function LayerGroupsPage() {
                       <Layers className="h-6 w-6" />
                     </div>
                     <div className="text-sm font-semibold text-text-primary">
-                      {groups.length === 0 ? '还没有图层组' : '暂无匹配的图层组'}
+                      {groups.length === 0
+                        ? tr('No layer groups yet', '还没有图层组')
+                        : tr('No matching layer groups', '暂无匹配的图层组')}
                     </div>
                     <p className="text-xs text-text-secondary leading-relaxed">
                       {groups.length === 0
-                        ? '把多个底图与专题图层组合成一套统一服务。'
-                        : '试试清空筛选词或切换模式分类。'}
+                        ? tr(
+                            'Combine basemaps and thematic layers into a single composite service.',
+                            '把多个底图与专题图层组合成一套统一服务。',
+                          )
+                        : tr(
+                            'Try clearing the search query or switching the mode filter.',
+                            '试试清空筛选词或切换模式分类。',
+                          )}
                     </p>
                     <Button size="sm" variant="primary" onClick={handleCreateNew}>
-                      新建图层组
+                      {tr('New Layer Group', '新建图层组')}
                     </Button>
                   </div>
                 ) : (
@@ -630,7 +690,7 @@ export function LayerGroupsPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span
-                              title={g.enabled ? '已启用' : '已停用'}
+                              title={g.enabled ? tr('Enabled', '已启用') : tr('Disabled', '已停用')}
                               className={cn(
                                 'h-2 w-2 rounded-full shrink-0',
                                 g.enabled
@@ -658,10 +718,13 @@ export function LayerGroupsPage() {
                         <div className="mt-2 flex items-center justify-between gap-2 text-xs text-text-muted">
                           <span className="truncate flex items-center gap-1.5">
                             <Folder className="h-3.5 w-3.5 text-text-subtle shrink-0" />
-                            {g.workspace_name ?? '全局作用域'}
+                            {g.workspace_name ?? tr('Global', '全局作用域')}
                           </span>
                           <Badge variant="secondary" className="tabular-nums shrink-0">
-                            {g.items.length} 图层
+                            {tr(
+                              `${g.items.length} ${g.items.length === 1 ? 'layer' : 'layers'}`,
+                              `${g.items.length} 图层`,
+                            )}
                           </Badge>
                         </div>
                       </button>
@@ -678,20 +741,23 @@ export function LayerGroupsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-6 py-3.5">
                   <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
                     <span className="text-base font-semibold text-text-primary truncate">
-                      {draft.id ? draft.name : '新建图层组'}
+                      {draft.id ? draft.name : tr('New Layer Group', '新建图层组')}
                     </span>
                     {activeModeMeta && (
                       <Badge variant={activeModeMeta.variant} className="font-mono">
-                        {activeModeMeta.label} · {activeModeMeta.zhLabel}
+                        {activeModeMeta.label} · {tr(activeModeMeta.enLabel, activeModeMeta.zhLabel)}
                       </Badge>
                     )}
                     <StatusPill
                       enabled={draft.enabled}
-                      trueLabel="已启用"
-                      falseLabel="已停用"
+                      trueLabel={tr('Enabled', '已启用')}
+                      falseLabel={tr('Disabled', '已停用')}
                     />
                     {draft.name && (
-                      <CopyInlineButton value={groupWmsBaseUrl} label="复制 WMS URL" />
+                      <CopyInlineButton
+                        value={groupWmsBaseUrl}
+                        label={tr('Copy WMS URL', '复制 WMS URL')}
+                      />
                     )}
                   </div>
 
@@ -708,7 +774,7 @@ export function LayerGroupsPage() {
                           navigate(`/map?layer=${encodeURIComponent(target)}`);
                         }}
                       >
-                        全屏地图预览
+                        {tr('Map Preview', '全屏地图预览')}
                       </Button>
                     )}
                     {draft.id && (
@@ -719,7 +785,7 @@ export function LayerGroupsPage() {
                         leftIcon={<Trash2 className="h-4 w-4" />}
                         onClick={() => draft.id && deleteMutation.mutate(draft.id)}
                       >
-                        删除
+                        {tr('Delete', '删除')}
                       </Button>
                     )}
                     <Button
@@ -730,7 +796,7 @@ export function LayerGroupsPage() {
                       leftIcon={<Save className="h-4 w-4" />}
                       onClick={() => saveMutation.mutate(draft)}
                     >
-                      保存图层组
+                      {tr('Save Group', '保存图层组')}
                     </Button>
                   </div>
                 </div>
@@ -751,7 +817,7 @@ export function LayerGroupsPage() {
                           <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                               <Sparkles className="h-4 w-4 text-accent" />
-                              图层组合成模式 (5 Modes)
+                              {tr('Layer Group Mode (5 Modes)', '图层组合成模式 (5 Modes)')}
                             </CardTitle>
                             {activeModeMeta && (
                               <Badge variant={activeModeMeta.variant} className="font-mono">
@@ -789,7 +855,7 @@ export function LayerGroupsPage() {
                                       )}
                                     </div>
                                     <div className="mt-1 text-xs text-text-muted truncate">
-                                      {m.zhLabel}
+                                      {tr(m.enLabel, m.zhLabel)}
                                     </div>
                                   </button>
                                 );
@@ -801,7 +867,7 @@ export function LayerGroupsPage() {
                                 <span className="font-mono font-semibold text-accent mr-1.5">
                                   {activeModeMeta.label}:
                                 </span>
-                                {activeModeMeta.desc}
+                                {tr(activeModeMeta.enDesc, activeModeMeta.zhDesc)}
                               </div>
                             )}
                           </CardContent>
@@ -813,18 +879,24 @@ export function LayerGroupsPage() {
                             <div className="flex items-center gap-2">
                               <Layers className="h-4 w-4 text-accent" />
                               <CardTitle>
-                                拖拽叠放顺序编排（01 底层 → 顶层）与样式覆盖
+                                {tr(
+                                  'Layer Stack Order (01 Bottom → Top) & Style Overrides',
+                                  '拖拽叠放顺序编排（01 底层 → 顶层）与样式覆盖',
+                                )}
                               </CardTitle>
                             </div>
                             <Badge variant="secondary" className="tabular-nums">
-                              {draft.items.length} 项成员
+                              {tr(
+                                `${draft.items.length} ${draft.items.length === 1 ? 'member' : 'members'}`,
+                                `${draft.items.length} 项成员`,
+                              )}
                             </Badge>
                           </CardHeader>
                           <CardContent className="p-5 space-y-4">
                             {/* Append Member Toolbar */}
                             <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                               <div className="w-36">
-                                <FieldLabel>成员类型</FieldLabel>
+                                <FieldLabel>{tr('Member Type', '成员类型')}</FieldLabel>
                                 <Select
                                   value={addKind}
                                   onValueChange={(v) => {
@@ -832,19 +904,25 @@ export function LayerGroupsPage() {
                                     setAddTargetId('');
                                   }}
                                   options={[
-                                    { value: 'LAYER', label: '图层 Layer' },
-                                    { value: 'GROUP', label: '嵌套组 Group' },
+                                    { value: 'LAYER', label: tr('Layer', '图层 Layer') },
+                                    { value: 'GROUP', label: tr('Nested Group', '嵌套组 Group') },
                                   ]}
                                 />
                               </div>
                               <div className="flex-1 min-w-[220px]">
                                 <FieldLabel>
-                                  选择目标{addKind === 'LAYER' ? '图层' : '嵌套图层组'}
+                                  {addKind === 'LAYER'
+                                    ? tr('Target Layer', '选择目标图层')
+                                    : tr('Target Nested Group', '选择目标嵌套图层组')}
                                 </FieldLabel>
                                 <Select
                                   value={addTargetId}
                                   onValueChange={setAddTargetId}
-                                  placeholder={`请选择要追加的${addKind === 'LAYER' ? '图层' : '图层组'}...`}
+                                  placeholder={
+                                    addKind === 'LAYER'
+                                      ? tr('Select a layer to append...', '请选择要追加的图层...')
+                                      : tr('Select a layer group to append...', '请选择要追加的图层组...')
+                                  }
                                   options={
                                     addKind === 'LAYER'
                                       ? layers.map((l) => ({
@@ -857,7 +935,10 @@ export function LayerGroupsPage() {
                                           .map((g) => ({
                                             value: g.id,
                                             label: g.name,
-                                            description: `${g.mode} · ${g.items.length} 图层`,
+                                            description: `${g.mode} · ${tr(
+                                              `${g.items.length} ${g.items.length === 1 ? 'layer' : 'layers'}`,
+                                              `${g.items.length} 图层`,
+                                            )}`,
                                           }))
                                   }
                                 />
@@ -869,7 +950,7 @@ export function LayerGroupsPage() {
                                 leftIcon={<Plus className="h-4 w-4" />}
                                 onClick={handleAddItem}
                               >
-                                追加至叠放栈
+                                {tr('Append to Stack', '追加至叠放栈')}
                               </Button>
                             </div>
 
@@ -879,10 +960,13 @@ export function LayerGroupsPage() {
                                 <div className="rounded-xl border border-dashed border-border-default bg-bg-panel/40 p-10 text-center space-y-2">
                                   <Layers className="h-7 w-7 text-text-subtle mx-auto" />
                                   <div className="text-sm font-semibold text-text-primary">
-                                    叠放栈暂无成员图层
+                                    {tr('No layers in stack yet', '叠放栈暂无成员图层')}
                                   </div>
                                   <p className="text-xs text-text-secondary max-w-md mx-auto leading-relaxed">
-                                    从上方下拉框选择矢量/栅格图层或嵌套图层组并追加，拖动卡片手柄即可实时调整上下覆盖顺序。
+                                    {tr(
+                                      'Select a vector/raster layer or nested group above and append it. Drag cards by the handle to reorder stacking.',
+                                      '从上方下拉框选择矢量/栅格图层或嵌套图层组并追加，拖动卡片手柄即可实时调整上下覆盖顺序。',
+                                    )}
                                   </p>
                                 </div>
                               ) : (
@@ -902,9 +986,12 @@ export function LayerGroupsPage() {
                                     item.target_id;
                                   const geomPill =
                                     item.target_kind === 'LAYER'
-                                      ? getLayerGeometryPill(targetLayer)
+                                      ? getLayerGeometryPill(targetLayer, tr)
                                       : {
-                                          label: `嵌套组 ${targetGroup?.mode ?? 'GROUP'}`,
+                                          label: tr(
+                                            `Group ${targetGroup?.mode ?? 'GROUP'}`,
+                                            `嵌套组 ${targetGroup?.mode ?? 'GROUP'}`,
+                                          ),
                                           variant: 'sync' as BadgeVariant,
                                         };
                                   const overrideStyleName = item.override_style_id
@@ -948,7 +1035,7 @@ export function LayerGroupsPage() {
                                       <div className="flex flex-wrap items-center gap-2.5">
                                         <GripVertical className="h-4 w-4 text-text-muted cursor-grab active:cursor-grabbing shrink-0" />
 
-                                        {/* Order Index Pill: 01 · 底层 */}
+                                        {/* Order Index Pill */}
                                         <Badge
                                           variant={
                                             idx === 0
@@ -959,7 +1046,7 @@ export function LayerGroupsPage() {
                                           }
                                           className="font-mono shrink-0 tabular-nums"
                                         >
-                                          {formatStackOrderLabel(idx, draft.items.length)}
+                                          {formatStackOrderLabel(idx, draft.items.length, tr)}
                                         </Badge>
 
                                         {/* Layer/Group Name */}
@@ -982,11 +1069,11 @@ export function LayerGroupsPage() {
                                             <Palette className="h-3.5 w-3.5 text-text-subtle shrink-0" />
                                             {overrideStyleName ? (
                                               <Badge variant="default" className="font-mono">
-                                                覆盖样式: {overrideStyleName}
+                                                {tr('Style Override', '覆盖样式')}: {overrideStyleName}
                                               </Badge>
                                             ) : (
                                               <Badge variant="outline" className="text-text-muted">
-                                                默认样式
+                                                {tr('Default Style', '默认样式')}
                                                 {targetLayer?.default_style_name
                                                   ? ` (${targetLayer.default_style_name})`
                                                   : ''}
@@ -1010,7 +1097,10 @@ export function LayerGroupsPage() {
                                               setDraft({ ...draft, items: next });
                                             }}
                                             options={[
-                                              { value: '__default__', label: '使用默认样式' },
+                                              {
+                                                value: '__default__',
+                                                label: tr('Use Default Style', '使用默认样式'),
+                                              },
                                               ...styles.map((s) => ({
                                                 value: s.id,
                                                 label: s.name,
@@ -1027,7 +1117,7 @@ export function LayerGroupsPage() {
                                             variant="ghost"
                                             disabled={idx === 0}
                                             onClick={() => reorderItems(idx, idx - 1)}
-                                            title="下移至更底层"
+                                            title={tr('Move toward bottom', '下移至更底层')}
                                           >
                                             <ArrowUp className="h-4 w-4" />
                                           </Button>
@@ -1036,7 +1126,7 @@ export function LayerGroupsPage() {
                                             variant="ghost"
                                             disabled={idx === draft.items.length - 1}
                                             onClick={() => reorderItems(idx, idx + 1)}
-                                            title="上移至更顶层"
+                                            title={tr('Move toward top', '上移至更顶层')}
                                           >
                                             <ArrowDown className="h-4 w-4" />
                                           </Button>
@@ -1052,7 +1142,7 @@ export function LayerGroupsPage() {
                                                   .map((it, i) => ({ ...it, sort_order: i })),
                                               })
                                             }
-                                            title="从叠放栈移除"
+                                            title={tr('Remove from stack', '从叠放栈移除')}
                                           >
                                             <Trash2 className="h-4 w-4" />
                                           </Button>
@@ -1071,9 +1161,14 @@ export function LayerGroupsPage() {
                           <CardHeader>
                             <div className="flex items-center gap-2.5 flex-wrap">
                               <Globe className="h-4 w-4 text-accent" />
-                              <CardTitle>联合边界范围自动计算条 (Union BBox)</CardTitle>
+                              <CardTitle>
+                                {tr('Union Bounding Box', '联合边界范围自动计算条 (Union BBox)')}
+                              </CardTitle>
                               <Badge variant="outline" className="tabular-nums">
-                                有效成员范围 {memberBoundsReadyCount}/{draft.items.length}
+                                {tr(
+                                  `Ready Extents ${memberBoundsReadyCount}/${draft.items.length}`,
+                                  `有效成员范围 ${memberBoundsReadyCount}/${draft.items.length}`,
+                                )}
                               </Badge>
                             </div>
                             <Button
@@ -1082,7 +1177,7 @@ export function LayerGroupsPage() {
                               leftIcon={<Calculator className="h-3.5 w-3.5" />}
                               onClick={computeUnionBounds}
                             >
-                              自动计算联合范围
+                              {tr('Compute Union BBox', '自动计算联合范围')}
                             </Button>
                           </CardHeader>
                           <CardContent className="p-5 space-y-3">
@@ -1127,48 +1222,56 @@ export function LayerGroupsPage() {
                         {/* 4. General Metadata & Publishing Switches */}
                         <Card>
                           <CardHeader>
-                            <CardTitle>基础信息与能力宣告</CardTitle>
+                            <CardTitle>{tr('Metadata & Capabilities', '基础信息与能力宣告')}</CardTitle>
                           </CardHeader>
                           <CardContent className="p-5 space-y-5">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div>
-                                <FieldLabel required>图层组名称 (Group Name)</FieldLabel>
+                                <FieldLabel required>
+                                  {tr('Group Name', '图层组名称 (Group Name)')}
+                                </FieldLabel>
                                 <Input
                                   className="font-mono"
                                   value={draft.name}
-                                  placeholder="例如：basemap_composite"
+                                  placeholder={tr('e.g. basemap_composite', '例如：basemap_composite')}
                                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                                 />
                               </div>
                               <div>
-                                <FieldLabel>工作区作用域</FieldLabel>
+                                <FieldLabel>{tr('Workspace Scope', '工作区作用域')}</FieldLabel>
                                 <Select
                                   value={draft.workspace_id}
                                   onValueChange={(v) => setDraft({ ...draft, workspace_id: v })}
                                   options={[
-                                    { value: '__global__', label: '全局（跨工作区可见）' },
+                                    {
+                                      value: '__global__',
+                                      label: tr('Global (All Workspaces)', '全局（跨工作区可见）'),
+                                    },
                                     ...workspaces.map((w) => ({ value: w.id, label: w.name })),
                                   ]}
                                 />
                               </div>
                               <div>
-                                <FieldLabel>Capabilities 标题</FieldLabel>
+                                <FieldLabel>{tr('Capabilities Title', 'Capabilities 标题')}</FieldLabel>
                                 <Input
                                   value={draft.title}
-                                  placeholder="人类可读的图层组展示标题"
+                                  placeholder={tr('Human-readable display title', '人类可读的图层组展示标题')}
                                   onChange={(e) => setDraft({ ...draft, title: e.target.value })}
                                 />
                               </div>
                             </div>
 
                             <div>
-                              <FieldLabel>图层组摘要 (Abstract)</FieldLabel>
+                              <FieldLabel>{tr('Abstract', '图层组摘要 (Abstract)')}</FieldLabel>
                               <Textarea
                                 value={draft.abstract_text}
                                 onChange={(e) =>
                                   setDraft({ ...draft, abstract_text: e.target.value })
                                 }
-                                placeholder="发布至 WMS / WMTS GetCapabilities 的组描述信息..."
+                                placeholder={tr(
+                                  'Description published in WMS / WMTS GetCapabilities...',
+                                  '发布至 WMS / WMTS GetCapabilities 的组描述信息...',
+                                )}
                               />
                             </div>
 
@@ -1177,16 +1280,22 @@ export function LayerGroupsPage() {
                                 <Switch
                                   checked={draft.enabled}
                                   onCheckedChange={(v) => setDraft({ ...draft, enabled: v })}
-                                  label="启用图层组 (Enabled)"
-                                  description="允许通过 WMS / WMTS 请求渲染和查询此图层组。"
+                                  label={tr('Enabled', '启用图层组 (Enabled)')}
+                                  description={tr(
+                                    'Allow rendering and querying this layer group via WMS / WMTS.',
+                                    '允许通过 WMS / WMTS 请求渲染和查询此图层组。',
+                                  )}
                                 />
                               </div>
                               <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4">
                                 <Switch
                                   checked={draft.advertised}
                                   onCheckedChange={(v) => setDraft({ ...draft, advertised: v })}
-                                  label="公开宣告 (Advertised)"
-                                  description="在 WMS / WMTS GetCapabilities 清单中暴露此图层组。"
+                                  label={tr('Advertised', '公开宣告 (Advertised)')}
+                                  description={tr(
+                                    'Expose this layer group in WMS / WMTS GetCapabilities documents.',
+                                    '在 WMS / WMTS GetCapabilities 清单中暴露此图层组。',
+                                  )}
                                 />
                               </div>
                             </div>
@@ -1201,13 +1310,15 @@ export function LayerGroupsPage() {
                           <CardHeader className="flex-wrap gap-2">
                             <div className="flex items-center gap-2 min-w-0">
                               <Eye className="h-4 w-4 text-accent shrink-0" />
-                              <CardTitle className="truncate">实时合成预览</CardTitle>
+                              <CardTitle className="truncate">
+                                {tr('Live Composite Preview', '实时合成预览')}
+                              </CardTitle>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                               <Button
                                 size="icon-sm"
                                 variant="ghost"
-                                title="重新请求 WMS 合成渲染"
+                                title={tr('Reload WMS composite render', '重新请求 WMS 合成渲染')}
                                 onClick={() => setPreviewNonce((n) => n + 1)}
                               >
                                 <RefreshCw
@@ -1223,7 +1334,7 @@ export function LayerGroupsPage() {
                                 <Button
                                   size="icon-sm"
                                   variant="ghost"
-                                  title="在全屏地图工作台中打开"
+                                  title={tr('Open in full-screen Map Studio', '在全屏地图工作台中打开')}
                                   onClick={() => {
                                     const target = activeWorkspaceName
                                       ? `${activeWorkspaceName}:${draft.name}`
@@ -1250,7 +1361,7 @@ export function LayerGroupsPage() {
                                     : 'text-text-muted hover:text-text-primary',
                                 )}
                               >
-                                草稿实时合成
+                                {tr('Live Draft', '草稿实时合成')}
                               </button>
                               <button
                                 type="button"
@@ -1263,13 +1374,16 @@ export function LayerGroupsPage() {
                                     : 'text-text-muted hover:text-text-primary',
                                 )}
                               >
-                                已发布组端点
+                                {tr('Published Group', '已发布组端点')}
                               </button>
                             </div>
 
                             {draft.mode === 'CONTAINER' && (
                               <div className="rounded-lg border border-status-warn/35 bg-status-warn-soft px-3 py-2 text-xs text-status-warn">
-                                CONTAINER 模式仅作目录分组，已自动使用成员图层列表进行草稿合成预览。
+                                {tr(
+                                  'CONTAINER mode is a logical folder only; previewing via member layer draft composite.',
+                                  'CONTAINER 模式仅作目录分组，已自动使用成员图层列表进行草稿合成预览。',
+                                )}
                               </div>
                             )}
 
@@ -1281,10 +1395,13 @@ export function LayerGroupsPage() {
                                     <Layers className="h-5 w-5" />
                                   </div>
                                   <div className="text-sm font-medium text-text-primary">
-                                    等待添加成员图层
+                                    {tr('Waiting for member layers', '等待添加成员图层')}
                                   </div>
                                   <p className="text-xs text-text-secondary max-w-[240px] leading-relaxed">
-                                    在中间栏追加图层后，此处将按叠放顺序实时调用服务端 WMS 渲染合成结果。
+                                    {tr(
+                                      'Append layers in the stack editor to render a live server-side WMS composite here.',
+                                      '在中间栏追加图层后，此处将按叠放顺序实时调用服务端 WMS 渲染合成结果。',
+                                    )}
                                   </p>
                                 </div>
                               ) : (
@@ -1292,7 +1409,10 @@ export function LayerGroupsPage() {
                                   {previewImgState !== 'error' && (
                                     <img
                                       src={compositePreview.url}
-                                      alt={`Composite preview for ${draft.name || 'layer group'}`}
+                                      alt={tr(
+                                        `Composite preview for ${draft.name || 'layer group'}`,
+                                        `图层组 ${draft.name || ''} 合成预览`,
+                                      )}
                                       onLoad={() => setPreviewImgState('loaded')}
                                       onError={() => setPreviewImgState('error')}
                                       className={cn(
@@ -1308,7 +1428,10 @@ export function LayerGroupsPage() {
                                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-muted">
                                       <RefreshCw className="h-5 w-5 animate-spin text-accent" />
                                       <span className="text-xs">
-                                        正在合成 {draft.items.length} 层 WMS 图像...
+                                        {tr(
+                                          `Rendering ${draft.items.length}-layer WMS composite...`,
+                                          `正在合成 ${draft.items.length} 层 WMS 图像...`,
+                                        )}
                                       </span>
                                     </div>
                                   )}
@@ -1319,10 +1442,13 @@ export function LayerGroupsPage() {
                                         <MapIcon className="h-5 w-5" />
                                       </div>
                                       <div className="text-sm font-medium text-text-primary">
-                                        暂未返回合成渲染图像
+                                        {tr('Composite render unavailable', '暂未返回合成渲染图像')}
                                       </div>
                                       <p className="text-xs text-text-secondary max-w-[240px] leading-relaxed">
-                                        可先点击「自动计算联合范围」校准 BBox，或检查成员图层状态后重试。
+                                        {tr(
+                                          'Try clicking "Compute Union BBox" to calibrate bounds, or check member layer status and retry.',
+                                          '可先点击「自动计算联合范围」校准 BBox，或检查成员图层状态后重试。',
+                                        )}
                                       </p>
                                       <Button
                                         size="sm"
@@ -1330,7 +1456,7 @@ export function LayerGroupsPage() {
                                         leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
                                         onClick={() => setPreviewNonce((n) => n + 1)}
                                       >
-                                        重试合成
+                                        {tr('Retry Render', '重试合成')}
                                       </Button>
                                     </div>
                                   )}
@@ -1356,7 +1482,10 @@ export function LayerGroupsPage() {
                                 </span>
                                 <span className="text-text-subtle">·</span>
                                 <span className="text-text-secondary tabular-nums">
-                                  {draft.items.length} 层合成
+                                  {tr(
+                                    `${draft.items.length} ${draft.items.length === 1 ? 'layer' : 'layers'}`,
+                                    `${draft.items.length} 层合成`,
+                                  )}
                                 </span>
                               </div>
 
@@ -1379,13 +1508,15 @@ export function LayerGroupsPage() {
                         {/* Visual Top-to-Bottom Stack Inspector */}
                         <Card>
                           <CardHeader>
-                            <CardTitle>渲染叠放视图（顶层 → 底层）</CardTitle>
-                            <Badge variant="outline">实时同步</Badge>
+                            <CardTitle>
+                              {tr('Render Stack (Top → Bottom)', '渲染叠放视图（顶层 → 底层）')}
+                            </CardTitle>
+                            <Badge variant="outline">{tr('Live Sync', '实时同步')}</Badge>
                           </CardHeader>
                           <CardContent className="p-4 space-y-2">
                             {draft.items.length === 0 ? (
                               <div className="text-xs text-text-muted text-center py-4">
-                                暂无叠加层
+                                {tr('No stacked layers', '暂无叠加层')}
                               </div>
                             ) : (
                               [...draft.items]
@@ -1422,7 +1553,9 @@ export function LayerGroupsPage() {
                                         </span>
                                       </div>
                                       <span className="text-xs text-text-muted shrink-0 truncate max-w-[110px]">
-                                        {styleName ? `样式:${styleName}` : '默认'}
+                                        {styleName
+                                          ? `${tr('Style', '样式')}:${styleName}`
+                                          : tr('Default', '默认')}
                                       </span>
                                     </div>
                                   );
@@ -1434,7 +1567,9 @@ export function LayerGroupsPage() {
                         {/* Composite WMS Query Inspector */}
                         <Card>
                           <CardHeader>
-                            <CardTitle>合成请求参数 (WMS GetMap)</CardTitle>
+                            <CardTitle>
+                              {tr('Composite Request (WMS GetMap)', '合成请求参数 (WMS GetMap)')}
+                            </CardTitle>
                           </CardHeader>
                           <CardContent className="p-4 space-y-2.5 text-xs">
                             <div className="gs-code-surface flex items-center gap-2 rounded-lg border border-border-subtle px-3 py-2">
@@ -1476,10 +1611,15 @@ export function LayerGroupsPage() {
                 </div>
                 <div className="space-y-1.5">
                   <div className="text-lg font-semibold text-text-primary">
-                    {groups.length === 0 ? '还没有创建图层组' : '选择或新建图层组'}
+                    {groups.length === 0
+                      ? tr('No layer groups created yet', '还没有创建图层组')
+                      : tr('Select or create a layer group', '选择或新建图层组')}
                   </div>
                   <p className="max-w-md text-sm text-text-secondary leading-relaxed">
-                    将多个矢量、栅格图层或嵌套图层组编排为统一 WMS / WMTS 复合服务，支持拖拽调整层序、逐层样式覆盖与实时合成预览。
+                    {tr(
+                      'Compose multiple vector, raster, or nested layer groups into a unified WMS / WMTS service with drag-and-drop ordering, per-layer style overrides, and live composite preview.',
+                      '将多个矢量、栅格图层或嵌套图层组编排为统一 WMS / WMTS 复合服务，支持拖拽调整层序、逐层样式覆盖与实时合成预览。',
+                    )}
                   </p>
                 </div>
                 <Button
@@ -1488,7 +1628,7 @@ export function LayerGroupsPage() {
                   leftIcon={<Plus className="h-4 w-4" />}
                   onClick={handleCreateNew}
                 >
-                  新建第一个图层组
+                  {tr('Create First Layer Group', '新建第一个图层组')}
                 </Button>
               </div>
             )

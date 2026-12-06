@@ -60,6 +60,7 @@ import {
   RefreshButton,
   formatTimestamp,
 } from './shared';
+import { useStudioLocale, useStudioTr } from '@/pages/studio/studioUtils';
 
 interface WorkspaceFormState {
   name: string;
@@ -96,6 +97,9 @@ export function WorkspacesPage() {
   const { '*': routeRest } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const locale = useStudioLocale();
+  const isZh = locale === 'zh-CN';
+  const tr = useStudioTr();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
   const setSelectedEntity = useWorkbenchStore((s) => s.setSelectedEntity);
 
@@ -216,7 +220,7 @@ export function WorkspacesPage() {
   const createMutation = useMutation({
     mutationFn: (payload: CreateWorkspaceRequest) => apiClient.workspaces.create(payload),
     onSuccess: (ws) => {
-      toast.success('Workspace created', `${ws.name} (${ws.namespace_uri})`);
+      toast.success(tr('Workspace created', '工作区已创建'), `${ws.name} (${ws.namespace_uri})`);
       invalidateCatalog();
       setSelectedWsId(ws.id);
       setSelectedEntity({ kind: 'workspace', id: ws.id, name: ws.name });
@@ -235,7 +239,7 @@ export function WorkspacesPage() {
       etag?: string;
     }) => apiClient.workspaces.update(id, payload, etag),
     onSuccess: (ws) => {
-      toast.success('Workspace updated', ws.name);
+      toast.success(tr('Workspace updated', '工作区已更新'), ws.name);
       invalidateCatalog();
       setSelectedWsId(ws.id);
       setEditorOpen(false);
@@ -246,7 +250,7 @@ export function WorkspacesPage() {
     mutationFn: ({ id, cascade }: { id: string; cascade: boolean }) =>
       apiClient.workspaces.delete(id, cascade),
     onSuccess: (_res, vars) => {
-      toast.success('Workspace deleted', deleteTarget?.name);
+      toast.success(tr('Workspace deleted', '工作区已删除'), deleteTarget?.name);
       invalidateCatalog();
       if (selectedWsId === vars.id) {
         setSelectedWsId(null);
@@ -259,7 +263,7 @@ export function WorkspacesPage() {
 
   const cloneMutation = useMutation({
     mutationFn: async () => {
-      if (!cloneTarget) throw new Error('No source workspace');
+      if (!cloneTarget) throw new Error(tr('No source workspace', '未选择源工作区'));
       const created = await apiClient.workspaces.create({
         name: cloneName.trim(),
         namespace_uri: cloneNamespaceUri.trim(),
@@ -313,8 +317,11 @@ export function WorkspacesPage() {
     },
     onSuccess: ({ workspace, clonedStoreCount, clonedStyleCount }) => {
       toast.success(
-        'Workspace cloned',
-        `${workspace.name} (${clonedStoreCount} stores, ${clonedStyleCount} styles cloned)`,
+        tr('Workspace cloned', '工作区已克隆'),
+        tr(
+          `${workspace.name} (${clonedStoreCount} stores, ${clonedStyleCount} styles cloned)`,
+          `${workspace.name}（已克隆 ${clonedStoreCount} 个存储、${clonedStyleCount} 套样式）`,
+        ),
       );
       invalidateCatalog();
       setSelectedWsId(workspace.id);
@@ -362,7 +369,7 @@ export function WorkspacesPage() {
     const trimmedName = form.name.trim();
     const trimmedUri = form.namespace_uri.trim() || `${DEFAULT_NS_PREFIX}${trimmedName}`;
     if (!trimmedName) {
-      toast.error('Validation error', 'Workspace name is required');
+      toast.error(tr('Validation error', '校验失败'), tr('Workspace name is required', '工作区名称不能为空'));
       return;
     }
     const payload: CreateWorkspaceRequest = {
@@ -384,7 +391,7 @@ export function WorkspacesPage() {
     const trimmedName = inlineForm.name.trim();
     const trimmedUri = inlineForm.namespace_uri.trim() || `${DEFAULT_NS_PREFIX}${trimmedName}`;
     if (!trimmedName) {
-      toast.error('Validation error', 'Workspace name is required');
+      toast.error(tr('Validation error', '校验失败'), tr('Workspace name is required', '工作区名称不能为空'));
       return;
     }
     updateMutation.mutate({
@@ -469,7 +476,7 @@ export function WorkspacesPage() {
     () => [
       {
         accessorKey: 'name',
-        header: '工作区名称',
+        header: tr('Workspace', '工作区名称'),
         cell: ({ row }) => {
           const ws = row.original;
           return (
@@ -484,13 +491,13 @@ export function WorkspacesPage() {
               {ws.is_default && (
                 <Badge variant="default">
                   <Star className="h-3 w-3" />
-                  默认
+                  {tr('Default', '默认')}
                 </Badge>
               )}
               {ws.isolated && (
                 <Badge variant="warning">
                   <Lock className="h-3 w-3" />
-                  隔离
+                  {tr('Isolated', '隔离')}
                 </Badge>
               )}
             </div>
@@ -499,7 +506,7 @@ export function WorkspacesPage() {
       },
       {
         accessorKey: 'namespace_uri',
-        header: '命名空间 URI',
+        header: tr('Namespace URI', '命名空间 URI'),
         cell: ({ row }) => (
           <div className="flex items-center gap-1.5 font-mono text-xs text-text-secondary">
             <span className="truncate max-w-[240px]">{row.original.namespace_uri}</span>
@@ -509,21 +516,21 @@ export function WorkspacesPage() {
       },
       {
         id: 'counts',
-        header: '包含资源',
+        header: tr('Resources', '包含资源'),
         enableSorting: false,
         cell: ({ row }) => {
           const c = countsByWs.get(row.original.id) ?? { stores: 0, layers: 0, groups: 0, styles: 0 };
           return (
             <div className="flex items-center gap-1.5">
-              <Badge variant="outline" title="数据存储">
+              <Badge variant="outline" title={tr('Data Stores', '数据存储')}>
                 <Database className="h-3 w-3" />
                 {c.stores}
               </Badge>
-              <Badge variant="outline" title="图层">
+              <Badge variant="outline" title={tr('Layers', '图层')}>
                 <Layers className="h-3 w-3" />
                 {c.layers}
               </Badge>
-              <Badge variant="outline" title="样式">
+              <Badge variant="outline" title={tr('Styles', '样式')}>
                 <Palette className="h-3 w-3" />
                 {c.styles}
               </Badge>
@@ -533,7 +540,7 @@ export function WorkspacesPage() {
       },
       {
         id: 'flags',
-        header: '快捷切换',
+        header: tr('Quick Flags', '快捷切换'),
         enableSorting: false,
         cell: ({ row }) => {
           const ws = row.original;
@@ -551,7 +558,7 @@ export function WorkspacesPage() {
                   })
                 }
               >
-                {ws.is_default ? '当前默认' : '设为默认'}
+                {ws.is_default ? tr('Default', '当前默认') : tr('Set Default', '设为默认')}
               </Button>
               <Button
                 size="xs"
@@ -565,7 +572,7 @@ export function WorkspacesPage() {
                   })
                 }
               >
-                {ws.isolated ? '已隔离' : '全局共享'}
+                {ws.isolated ? tr('Isolated', '已隔离') : tr('Shared', '全局共享')}
               </Button>
             </div>
           );
@@ -573,30 +580,40 @@ export function WorkspacesPage() {
       },
       {
         accessorKey: 'updated_at',
-        header: '更新时间',
+        header: tr('Updated', '更新时间'),
         cell: ({ row }) => (
           <span className="text-xs text-text-muted">{formatTimestamp(row.original.updated_at)}</span>
         ),
       },
       {
         id: 'actions',
-        header: '操作',
+        header: tr('Actions', '操作'),
         enableSorting: false,
         cell: ({ row }) => {
           const ws = row.original;
           return (
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-              <Button size="xs" variant="ghost" onClick={() => openEdit(ws)} title="编辑工作区">
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => openEdit(ws)}
+                title={tr('Edit workspace', '编辑工作区')}
+              >
                 <Edit3 className="h-3.5 w-3.5" />
               </Button>
-              <Button size="xs" variant="ghost" onClick={() => openClone(ws)} title="克隆工作区">
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => openClone(ws)}
+                title={tr('Clone workspace', '克隆工作区')}
+              >
                 <CopyPlus className="h-3.5 w-3.5" />
               </Button>
               <Button
                 size="xs"
                 variant="ghost"
                 onClick={() => navigate(`/services?workspace=${encodeURIComponent(ws.id)}`)}
-                title="配置工作区 OGC 虚拟服务"
+                title={tr('Configure workspace OGC services', '配置工作区 OGC 虚拟服务')}
               >
                 <Globe className="h-3.5 w-3.5" />
               </Button>
@@ -604,7 +621,7 @@ export function WorkspacesPage() {
                 size="xs"
                 variant="ghost"
                 onClick={() => openDelete(ws)}
-                title="删除工作区"
+                title={tr('Delete workspace', '删除工作区')}
                 className="text-status-err hover:text-status-err"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -614,7 +631,7 @@ export function WorkspacesPage() {
         },
       },
     ],
-    [countsByWs, updateMutation, navigate],
+    [countsByWs, updateMutation, navigate, tr],
   );
 
   const selectedCounts = selectedWs
@@ -624,16 +641,19 @@ export function WorkspacesPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="工作区与命名空间管理"
-        subtitle="按项目或业务分类组织数据存储、地图图层与样式；支持设置默认命名空间、独立隔离虚拟服务与安全级联删除。"
+        title={tr('Workspaces & Namespaces', '工作区与命名空间管理')}
+        subtitle={tr(
+          'Organize data stores, layers, and styles by project; configure default namespaces, isolated virtual services, and safe cascade deletion.',
+          '按项目或业务分类组织数据存储、地图图层与样式；支持设置默认命名空间、独立隔离虚拟服务与安全级联删除。',
+        )}
         icon={<Folder className="h-5 w-5" />}
-        badge={<Badge variant="secondary">共 {workspaces.length} 个</Badge>}
+        badge={<Badge variant="secondary">{tr(`${workspaces.length} total`, `共 ${workspaces.length} 个`)}</Badge>}
         actions={
           <>
             <RefreshButton
               loading={workspacesQuery.isFetching}
               onClick={() => invalidateCatalog()}
-              label="刷新"
+              label={tr('Refresh', '刷新')}
             />
             <Button
               size="md"
@@ -641,7 +661,7 @@ export function WorkspacesPage() {
               leftIcon={<Plus className="h-4 w-4" />}
               onClick={openCreate}
             >
-              新建工作区
+              {tr('New Workspace', '新建工作区')}
             </Button>
           </>
         }
@@ -652,30 +672,42 @@ export function WorkspacesPage() {
           {/* Top KPI Stat Strip */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <StatCard
-              label="工作区总数"
+              label={tr('Total Workspaces', '工作区总数')}
               value={workspaces.length}
-              sublabel={`${allStores.length} 个存储 · ${allLayers.length} 个图层 · ${allStyles.length} 套样式`}
+              sublabel={tr(
+                `${allStores.length} stores · ${allLayers.length} layers · ${allStyles.length} styles`,
+                `${allStores.length} 个存储 · ${allLayers.length} 个图层 · ${allStyles.length} 套样式`,
+              )}
               icon={<Folder className="h-5 w-5" />}
               tone="accent"
             />
             <StatCard
-              label="隔离工作区"
+              label={tr('Isolated Workspaces', '隔离工作区')}
               value={kpiStats.isolatedCount}
               sublabel={
                 kpiStats.isolatedCount > 0
-                  ? '仅通过 /geoserver/<工作区>/* 虚拟端点对外提供服务'
-                  : '当前全部工作区在全局 OGC 能力文档中可见'
+                  ? tr(
+                      'Exposed only via /geoserver/<workspace>/* virtual endpoints',
+                      '仅通过 /geoserver/<工作区>/* 虚拟端点对外提供服务',
+                    )
+                  : tr(
+                      'All workspaces are visible in global OGC Capabilities',
+                      '当前全部工作区在全局 OGC 能力文档中可见',
+                    )
               }
               icon={<Lock className="h-5 w-5" />}
               tone="warn"
             />
             <StatCard
-              label="默认工作区"
-              value={kpiStats.defaultWs ? kpiStats.defaultWs.name : '未设置'}
+              label={tr('Default Workspace', '默认工作区')}
+              value={kpiStats.defaultWs ? kpiStats.defaultWs.name : tr('Not Set', '未设置')}
               sublabel={
                 kpiStats.defaultWs
                   ? kpiStats.defaultWs.namespace_uri
-                  : '设置默认工作区后，请求图层时可省略工作区前缀'
+                  : tr(
+                      'Allows omitting the workspace prefix in layer requests',
+                      '设置默认工作区后，请求图层时可省略工作区前缀',
+                    )
               }
               icon={<Star className="h-5 w-5" />}
               tone={kpiStats.defaultWs ? 'ok' : 'info'}
@@ -691,7 +723,10 @@ export function WorkspacesPage() {
                 <div className="flex-1 min-w-[220px]">
                   <Input
                     leftIcon={<Search className="h-4 w-4" />}
-                    placeholder="搜索工作区名称、命名空间 URI 或备注..."
+                    placeholder={tr(
+                      'Search workspace name, namespace URI, or notes...',
+                      '搜索工作区名称、命名空间 URI 或备注...',
+                    )}
                     value={search}
                     clearable
                     onClear={() => setSearch('')}
@@ -702,10 +737,10 @@ export function WorkspacesPage() {
                   <div className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel p-1">
                     {(
                       [
-                        { id: 'ALL', label: '全部' },
-                        { id: 'DEFAULT', label: '默认' },
-                        { id: 'ISOLATED', label: '隔离' },
-                        { id: 'SHARED', label: '共享' },
+                        { id: 'ALL', label: tr('All', '全部') },
+                        { id: 'DEFAULT', label: tr('Default', '默认') },
+                        { id: 'ISOLATED', label: tr('Isolated', '隔离') },
+                        { id: 'SHARED', label: tr('Shared', '共享') },
                       ] as const
                     ).map((tab) => (
                       <Button
@@ -723,8 +758,8 @@ export function WorkspacesPage() {
                       size="icon-sm"
                       variant={viewMode === 'cards' ? 'primary' : 'ghost'}
                       onClick={() => setViewMode('cards')}
-                      title="卡片视图"
-                      aria-label="卡片视图"
+                      title={tr('Card View', '卡片视图')}
+                      aria-label={tr('Card View', '卡片视图')}
                     >
                       <LayoutGrid className="h-4 w-4" />
                     </Button>
@@ -732,8 +767,8 @@ export function WorkspacesPage() {
                       size="icon-sm"
                       variant={viewMode === 'table' ? 'primary' : 'ghost'}
                       onClick={() => setViewMode('table')}
-                      title="表格视图"
-                      aria-label="表格视图"
+                      title={tr('Table View', '表格视图')}
+                      aria-label={tr('Table View', '表格视图')}
                     >
                       <List className="h-4 w-4" />
                     </Button>
@@ -745,7 +780,7 @@ export function WorkspacesPage() {
                 <div className="space-y-4">
                   {workspacesQuery.isLoading && workspaces.length === 0 ? (
                     <Card className="p-10 text-center text-sm text-text-muted">
-                      正在加载工作区列表...
+                      {tr('Loading workspaces...', '正在加载工作区列表...')}
                     </Card>
                   ) : filtered.length === 0 ? (
                     <Card className="p-10 text-center space-y-4">
@@ -754,12 +789,20 @@ export function WorkspacesPage() {
                       </div>
                       <div className="space-y-1.5">
                         <p className="text-base font-semibold text-text-primary">
-                          {workspaces.length === 0 ? '还没有任何工作区' : '未找到匹配的工作区'}
+                          {workspaces.length === 0
+                            ? tr('No workspaces yet', '还没有任何工作区')
+                            : tr('No matching workspaces', '未找到匹配的工作区')}
                         </p>
                         <p className="text-sm text-text-secondary max-w-md mx-auto leading-relaxed">
                           {workspaces.length === 0
-                            ? '工作区相当于项目文件夹，用于分类管理您的数据存储和地图图层。先创建一个工作区即可开始导入数据。'
-                            : '请尝试清空搜索关键词或切换顶部的状态筛选条件。'}
+                            ? tr(
+                                'Workspaces act like project folders for organizing data stores and layers. Create your first workspace to begin publishing data.',
+                                '工作区相当于项目文件夹，用于分类管理您的数据存储和地图图层。先创建一个工作区即可开始导入数据。',
+                              )
+                            : tr(
+                                'Try clearing your search query or switching the scope filter above.',
+                                '请尝试清空搜索关键词或切换顶部的状态筛选条件。',
+                              )}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -770,7 +813,7 @@ export function WorkspacesPage() {
                             leftIcon={<Plus className="h-4 w-4" />}
                             onClick={openCreate}
                           >
-                            创建第一个工作区
+                            {tr('Create First Workspace', '创建第一个工作区')}
                           </Button>
                         ) : (
                           <Button
@@ -781,7 +824,7 @@ export function WorkspacesPage() {
                               setScopeFilter('ALL');
                             }}
                           >
-                            重置筛选条件
+                            {tr('Reset Filters', '重置筛选条件')}
                           </Button>
                         )}
                       </div>
@@ -842,19 +885,19 @@ export function WorkspacesPage() {
                                   </span>
                                   {ws.is_default && (
                                     <Badge variant="default" dot>
-                                      默认工作区
+                                      {tr('Default', '默认工作区')}
                                     </Badge>
                                   )}
                                   {ws.isolated ? (
                                     <Badge variant="warning" dot>
-                                      独立隔离
+                                      {tr('Isolated', '独立隔离')}
                                     </Badge>
                                   ) : (
-                                    <Badge variant="secondary">全局共享</Badge>
+                                    <Badge variant="secondary">{tr('Shared', '全局共享')}</Badge>
                                   )}
                                 </div>
                                 <div className="mt-1 text-xs text-text-muted">
-                                  更新于 {formatTimestamp(ws.updated_at)}
+                                  {tr('Updated', '更新于')} {formatTimestamp(ws.updated_at)}
                                 </div>
                               </div>
                             </div>
@@ -869,8 +912,8 @@ export function WorkspacesPage() {
                                 onClick={() =>
                                   navigate(`/services?workspace=${encodeURIComponent(ws.id)}`)
                                 }
-                                title="配置工作区 OGC 服务"
-                                aria-label="配置工作区 OGC 服务"
+                                title={tr('Configure workspace OGC services', '配置工作区 OGC 服务')}
+                                aria-label={tr('Configure workspace OGC services', '配置工作区 OGC 服务')}
                               >
                                 <Globe className="h-4 w-4" />
                               </Button>
@@ -878,8 +921,8 @@ export function WorkspacesPage() {
                                 size="icon-sm"
                                 variant="ghost"
                                 onClick={() => openClone(ws)}
-                                title="克隆工作区"
-                                aria-label="克隆工作区"
+                                title={tr('Clone workspace', '克隆工作区')}
+                                aria-label={tr('Clone workspace', '克隆工作区')}
                               >
                                 <CopyPlus className="h-4 w-4" />
                               </Button>
@@ -887,8 +930,8 @@ export function WorkspacesPage() {
                                 size="icon-sm"
                                 variant="ghost"
                                 onClick={() => openEdit(ws)}
-                                title="弹窗编辑"
-                                aria-label="弹窗编辑"
+                                title={tr('Edit in modal', '弹窗编辑')}
+                                aria-label={tr('Edit in modal', '弹窗编辑')}
                               >
                                 <Edit3 className="h-4 w-4" />
                               </Button>
@@ -896,8 +939,8 @@ export function WorkspacesPage() {
                                 size="icon-sm"
                                 variant="ghost"
                                 onClick={() => openDelete(ws)}
-                                title="删除工作区"
-                                aria-label="删除工作区"
+                                title={tr('Delete workspace', '删除工作区')}
+                                aria-label={tr('Delete workspace', '删除工作区')}
                                 className="text-status-err hover:text-status-err"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -912,7 +955,7 @@ export function WorkspacesPage() {
                           >
                             <div className="min-w-0 flex items-center gap-2.5">
                               <span className="text-xs font-semibold text-text-muted shrink-0">
-                                命名空间
+                                {tr('Namespace', '命名空间')}
                               </span>
                               <span className="font-mono text-xs text-text-secondary truncate">
                                 {ws.namespace_uri}
@@ -930,20 +973,20 @@ export function WorkspacesPage() {
                           {/* Catalog footprint + quick toggles */}
                           <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-border-subtle/70">
                             <div className="flex flex-wrap items-center gap-2">
-                              <Badge variant="outline" title="数据存储">
+                              <Badge variant="outline" title={tr('Data Stores', '数据存储')}>
                                 <Database className="h-3 w-3 text-status-info" />
                                 <span className="tabular-nums">{counts.stores}</span>
-                                <span className="text-text-muted">存储</span>
+                                <span className="text-text-muted">{tr('Stores', '存储')}</span>
                               </Badge>
-                              <Badge variant="outline" title="已发布图层">
+                              <Badge variant="outline" title={tr('Published Layers', '已发布图层')}>
                                 <Layers className="h-3 w-3 text-status-ok" />
                                 <span className="tabular-nums">{counts.layers}</span>
-                                <span className="text-text-muted">图层</span>
+                                <span className="text-text-muted">{tr('Layers', '图层')}</span>
                               </Badge>
-                              <Badge variant="outline" title="工作区样式">
+                              <Badge variant="outline" title={tr('Workspace Styles', '工作区样式')}>
                                 <Palette className="h-3 w-3 text-accent" />
                                 <span className="tabular-nums">{counts.styles}</span>
-                                <span className="text-text-muted">样式</span>
+                                <span className="text-text-muted">{tr('Styles', '样式')}</span>
                               </Badge>
                             </div>
 
@@ -964,7 +1007,7 @@ export function WorkspacesPage() {
                                     })
                                   }
                                 >
-                                  设为默认
+                                  {tr('Set Default', '设为默认')}
                                 </Button>
                               )}
                               <Button
@@ -979,7 +1022,7 @@ export function WorkspacesPage() {
                                   })
                                 }
                               >
-                                {ws.isolated ? '改为全局共享' : '设为隔离'}
+                                {ws.isolated ? tr('Make Shared', '改为全局共享') : tr('Set Isolated', '设为隔离')}
                               </Button>
                             </div>
                           </div>
@@ -998,7 +1041,10 @@ export function WorkspacesPage() {
                   getRowId={(r) => r.id}
                   onRowClick={(ws) => handleSelectWorkspace(ws)}
                   onRowDoubleClick={(ws) => openEdit(ws)}
-                  emptyMessage="暂无匹配的工作区，点击右上角「新建工作区」即可开始。"
+                  emptyMessage={tr(
+                    'No matching workspaces. Click "New Workspace" in the top right to get started.',
+                    '暂无匹配的工作区，点击右上角「新建工作区」即可开始。',
+                  )}
                 />
               )}
             </div>
@@ -1018,12 +1064,12 @@ export function WorkspacesPage() {
                             <CardTitle className="truncate">{selectedWs.name}</CardTitle>
                             {inlineDirty && (
                               <Badge variant="warning" dot>
-                                未保存
+                                {tr('Unsaved', '未保存')}
                               </Badge>
                             )}
                           </div>
                           <p className="text-xs text-text-muted truncate mt-0.5">
-                            工作区属性与命名空间设置
+                            {tr('Workspace properties & namespace settings', '工作区属性与命名空间设置')}
                           </p>
                         </div>
                       </div>
@@ -1036,7 +1082,7 @@ export function WorkspacesPage() {
                             navigate(`/services?workspace=${encodeURIComponent(selectedWs.id)}`)
                           }
                         >
-                          OGC 服务
+                          {tr('OGC Services', 'OGC 服务')}
                         </Button>
                         <Button
                           size="sm"
@@ -1044,7 +1090,7 @@ export function WorkspacesPage() {
                           leftIcon={<CopyPlus className="h-3.5 w-3.5" />}
                           onClick={() => openClone(selectedWs)}
                         >
-                          克隆
+                          {tr('Clone', '克隆')}
                         </Button>
                       </div>
                     </CardHeader>
@@ -1057,7 +1103,9 @@ export function WorkspacesPage() {
                           onClick={() => navigate('/stores')}
                           className="rounded-xl border border-border-subtle bg-bg-panel/70 px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-bg-hover cursor-pointer"
                         >
-                          <div className="text-xs font-medium text-text-muted">数据存储</div>
+                          <div className="text-xs font-medium text-text-muted">
+                            {tr('Stores', '数据存储')}
+                          </div>
                           <div className="mt-1 text-lg font-bold text-text-primary tabular-nums">
                             {selectedCounts.stores}
                           </div>
@@ -1067,7 +1115,9 @@ export function WorkspacesPage() {
                           onClick={() => navigate('/layers')}
                           className="rounded-xl border border-border-subtle bg-bg-panel/70 px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-bg-hover cursor-pointer"
                         >
-                          <div className="text-xs font-medium text-text-muted">图层</div>
+                          <div className="text-xs font-medium text-text-muted">
+                            {tr('Layers', '图层')}
+                          </div>
                           <div className="mt-1 text-lg font-bold text-text-primary tabular-nums">
                             {selectedCounts.layers}
                           </div>
@@ -1077,7 +1127,9 @@ export function WorkspacesPage() {
                           onClick={() => navigate('/layer-groups')}
                           className="rounded-xl border border-border-subtle bg-bg-panel/70 px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-bg-hover cursor-pointer"
                         >
-                          <div className="text-xs font-medium text-text-muted">图层组</div>
+                          <div className="text-xs font-medium text-text-muted">
+                            {tr('Groups', '图层组')}
+                          </div>
                           <div className="mt-1 text-lg font-bold text-text-primary tabular-nums">
                             {selectedCounts.groups}
                           </div>
@@ -1087,7 +1139,9 @@ export function WorkspacesPage() {
                           onClick={() => navigate('/styles')}
                           className="rounded-xl border border-border-subtle bg-bg-panel/70 px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-bg-hover cursor-pointer"
                         >
-                          <div className="text-xs font-medium text-text-muted">样式</div>
+                          <div className="text-xs font-medium text-text-muted">
+                            {tr('Styles', '样式')}
+                          </div>
                           <div className="mt-1 text-lg font-bold text-text-primary tabular-nums">
                             {selectedCounts.styles}
                           </div>
@@ -1097,13 +1151,17 @@ export function WorkspacesPage() {
                       {/* Editable Fields */}
                       <div className="space-y-4">
                         <div>
-                          <FieldLabel required htmlFor="ws-inline-name" hint="支持字母、数字、_ 或 -">
-                            工作区名称
+                          <FieldLabel
+                            required
+                            htmlFor="ws-inline-name"
+                            hint={tr('Letters, digits, _ or -', '支持字母、数字、_ 或 -')}
+                          >
+                            {tr('Workspace Name', '工作区名称')}
                           </FieldLabel>
                           <Input
                             id="ws-inline-name"
                             value={inlineForm.name}
-                            placeholder="例如 cartography"
+                            placeholder={tr('e.g. cartography', '例如 cartography')}
                             onChange={(e) =>
                               setInlineForm((prev) => ({ ...prev, name: e.target.value }))
                             }
@@ -1116,10 +1174,14 @@ export function WorkspacesPage() {
                               htmlFor="ws-inline-uri"
                               className="text-[13px] font-medium text-text-secondary"
                             >
-                              命名空间 URI
+                              {tr('Namespace URI', '命名空间 URI')}
                               <span className="text-status-err ml-0.5">*</span>
                             </label>
-                            <CopyInlineButton value={inlineForm.namespace_uri} size="xs" label="复制 URI" />
+                            <CopyInlineButton
+                              value={inlineForm.namespace_uri}
+                              size="xs"
+                              label={tr('Copy URI', '复制 URI')}
+                            />
                           </div>
                           <Input
                             id="ws-inline-uri"
@@ -1133,10 +1195,15 @@ export function WorkspacesPage() {
                         </div>
 
                         <div>
-                          <FieldLabel htmlFor="ws-inline-desc">备注说明</FieldLabel>
+                          <FieldLabel htmlFor="ws-inline-desc">
+                            {tr('Description', '备注说明')}
+                          </FieldLabel>
                           <Textarea
                             id="ws-inline-desc"
-                            placeholder="记录此工作区的业务用途或负责人说明（选填）..."
+                            placeholder={tr(
+                              'Optional administrative notes or owner info for this workspace...',
+                              '记录此工作区的业务用途或负责人说明（选填）...',
+                            )}
                             value={inlineForm.description}
                             onChange={(e) =>
                               setInlineForm((prev) => ({ ...prev, description: e.target.value }))
@@ -1148,7 +1215,7 @@ export function WorkspacesPage() {
                         <div className="rounded-xl border border-border-subtle bg-bg-panel/70 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
                           <div className="min-w-0">
                             <div className="text-xs font-medium text-text-muted">
-                              工作区专属 WMS 服务路径
+                              {tr('Workspace WMS Endpoint', '工作区专属 WMS 服务路径')}
                             </div>
                             <code className="font-mono text-xs text-accent truncate block mt-1">
                               /geoserver/{inlineForm.name.trim() || selectedWs.name}/wms
@@ -1167,8 +1234,11 @@ export function WorkspacesPage() {
                             onCheckedChange={(v) =>
                               setInlineForm((prev) => ({ ...prev, is_default: v }))
                             }
-                            label="设为默认工作区"
-                            description="未携带工作区前缀的图层名将默认在此工作区中解析。"
+                            label={tr('Set as Default Workspace', '设为默认工作区')}
+                            description={tr(
+                              'Unqualified layer names without a workspace prefix resolve against this workspace.',
+                              '未携带工作区前缀的图层名将默认在此工作区中解析。',
+                            )}
                           />
                           <div className="border-t border-border-subtle pt-3.5">
                             <Switch
@@ -1176,8 +1246,11 @@ export function WorkspacesPage() {
                               onCheckedChange={(v) =>
                                 setInlineForm((prev) => ({ ...prev, isolated: v }))
                               }
-                              label="启用隔离工作区"
-                              description="从全局 OGC 能力文档隐藏此工作区图层，仅通过 /geoserver/<工作区>/* 虚拟端点访问。"
+                              label={tr('Isolated Workspace', '启用隔离工作区')}
+                              description={tr(
+                                'Hide layers from global OGC Capabilities and expose only via /geoserver/<workspace>/* virtual endpoints.',
+                                '从全局 OGC 能力文档隐藏此工作区图层，仅通过 /geoserver/<工作区>/* 虚拟端点访问。',
+                              )}
                             />
                           </div>
                         </div>
@@ -1186,7 +1259,7 @@ export function WorkspacesPage() {
 
                     <CardFooter className="justify-between px-5 py-4">
                       <span className="text-xs text-text-muted">
-                        更新于 {formatTimestamp(selectedWs.updated_at)}
+                        {tr('Updated', '更新于')} {formatTimestamp(selectedWs.updated_at)}
                       </span>
                       <div className="flex items-center gap-2">
                         {inlineDirty && (
@@ -1196,7 +1269,7 @@ export function WorkspacesPage() {
                             leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
                             onClick={() => setInlineForm(workspaceToForm(selectedWs))}
                           >
-                            还原修改
+                            {tr('Reset', '还原修改')}
                           </Button>
                         )}
                         <Button
@@ -1207,7 +1280,7 @@ export function WorkspacesPage() {
                           leftIcon={<Save className="h-4 w-4" />}
                           onClick={handleSaveInline}
                         >
-                          保存属性
+                          {tr('Save Properties', '保存属性')}
                         </Button>
                       </div>
                     </CardFooter>
@@ -1223,43 +1296,54 @@ export function WorkspacesPage() {
                           </div>
                           <div className="min-w-0">
                             <h3 className="text-sm font-semibold text-text-primary">
-                              级联删除影响评估
+                              {tr('Cascade Delete Impact', '级联删除影响评估')}
                             </h3>
                             <p className="text-xs text-text-secondary mt-0.5">
-                              工作区{' '}
-                              <code className="font-mono font-medium text-text-primary">
-                                {selectedWs.name}
-                              </code>{' '}
-                              名下关联对象统计
+                              {isZh ? (
+                                <>
+                                  工作区{' '}
+                                  <code className="font-mono font-medium text-text-primary">
+                                    {selectedWs.name}
+                                  </code>{' '}
+                                  名下关联对象统计
+                                </>
+                              ) : (
+                                <>
+                                  Dependent objects in workspace{' '}
+                                  <code className="font-mono font-medium text-text-primary">
+                                    {selectedWs.name}
+                                  </code>
+                                </>
+                              )}
                             </p>
                           </div>
                         </div>
                         <Badge variant={selectedImpact.total > 0 ? 'warning' : 'success'} dot>
-                          {selectedImpact.total} 个关联对象
+                          {tr(`${selectedImpact.total} linked`, `${selectedImpact.total} 个关联对象`)}
                         </Badge>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                         <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-3 py-2 flex items-center justify-between">
-                          <span className="text-text-muted">存储</span>
+                          <span className="text-text-muted">{tr('Stores', '存储')}</span>
                           <span className="font-mono font-semibold text-text-primary tabular-nums">
                             {selectedImpact.stores.length}
                           </span>
                         </div>
                         <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-3 py-2 flex items-center justify-between">
-                          <span className="text-text-muted">图层</span>
+                          <span className="text-text-muted">{tr('Layers', '图层')}</span>
                           <span className="font-mono font-semibold text-text-primary tabular-nums">
                             {selectedImpact.layers.length}
                           </span>
                         </div>
                         <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-3 py-2 flex items-center justify-between">
-                          <span className="text-text-muted">图层组</span>
+                          <span className="text-text-muted">{tr('Groups', '图层组')}</span>
                           <span className="font-mono font-semibold text-text-primary tabular-nums">
                             {selectedImpact.groups.length}
                           </span>
                         </div>
                         <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-3 py-2 flex items-center justify-between">
-                          <span className="text-text-muted">样式</span>
+                          <span className="text-text-muted">{tr('Styles', '样式')}</span>
                           <span className="font-mono font-semibold text-text-primary tabular-nums">
                             {selectedImpact.styles.length}
                           </span>
@@ -1269,7 +1353,7 @@ export function WorkspacesPage() {
                       {selectedImpact.layers.length > 0 && (
                         <div className="space-y-2">
                           <div className="text-xs font-medium text-text-secondary">
-                            受影响的已发布图层：
+                            {tr('Affected published layers:', '受影响的已发布图层：')}
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {selectedImpact.layers.slice(0, 6).map((l) => (
@@ -1282,7 +1366,7 @@ export function WorkspacesPage() {
                             ))}
                             {selectedImpact.layers.length > 6 && (
                               <span className="rounded-md border border-status-warn/30 bg-bg-surface/75 px-2.5 py-1 text-xs font-medium text-status-warn">
-                                等共 {selectedImpact.layers.length} 个
+                                {tr(`${selectedImpact.layers.length} total`, `等共 ${selectedImpact.layers.length} 个`)}
                               </span>
                             )}
                           </div>
@@ -1292,8 +1376,14 @@ export function WorkspacesPage() {
                       <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-status-warn/25">
                         <p className="text-xs text-text-secondary">
                           {selectedImpact.total > 0
-                            ? '当前工作区非空，删除时需在弹窗中二次确认级联删除。'
-                            : '当前工作区为空，可直接安全删除。'}
+                            ? tr(
+                                'Workspace is not empty. Cascade confirmation is required in the delete dialog.',
+                                '当前工作区非空，删除时需在弹窗中二次确认级联删除。',
+                              )
+                            : tr(
+                                'Workspace is empty and can be safely deleted directly.',
+                                '当前工作区为空，可直接安全删除。',
+                              )}
                         </p>
                         <Button
                           size="sm"
@@ -1301,7 +1391,7 @@ export function WorkspacesPage() {
                           leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                           onClick={() => openDelete(selectedWs)}
                         >
-                          删除工作区...
+                          {tr('Delete Workspace...', '删除工作区...')}
                         </Button>
                       </div>
                     </div>
@@ -1313,9 +1403,14 @@ export function WorkspacesPage() {
                     <Folder className="h-7 w-7" />
                   </div>
                   <div className="space-y-1.5">
-                    <p className="text-base font-semibold text-text-primary">尚未选中工作区</p>
+                    <p className="text-base font-semibold text-text-primary">
+                      {tr('No Workspace Selected', '尚未选中工作区')}
+                    </p>
                     <p className="text-sm text-text-secondary leading-relaxed">
-                      在左侧点击任意工作区即可编辑命名空间与隔离配置，或点击下方按钮快速新建。
+                      {tr(
+                        'Select a workspace on the left to edit its namespace and isolation settings, or create a new one below.',
+                        '在左侧点击任意工作区即可编辑命名空间与隔离配置，或点击下方按钮快速新建。',
+                      )}
                     </p>
                   </div>
                   <Button
@@ -1324,7 +1419,7 @@ export function WorkspacesPage() {
                     leftIcon={<Plus className="h-4 w-4" />}
                     onClick={openCreate}
                   >
-                    新建工作区
+                    {tr('New Workspace', '新建工作区')}
                   </Button>
                 </Card>
               )}
@@ -1338,20 +1433,29 @@ export function WorkspacesPage() {
         <DialogContent size="md">
           <DialogHeader>
             <DialogTitle>
-              {editingWs ? `Edit Workspace: ${editingWs.name}` : 'Create Workspace'}
+              {editingWs
+                ? tr(`Edit Workspace: ${editingWs.name}`, `编辑工作区：${editingWs.name}`)
+                : tr('Create Workspace', '新建工作区')}
             </DialogTitle>
             <DialogDescription>
-              Each workspace pairs a short identifier with a 1:1 XML Namespace URI for WFS/GML/OWS responses.
+              {tr(
+                'Each workspace pairs a short identifier with a 1:1 XML Namespace URI for WFS/GML/OWS responses.',
+                '每个工作区将短标识符与 1:1 XML 命名空间 URI 绑定，用于 WFS/GML/OWS 服务响应。',
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3.5">
             <div>
-              <FieldLabel required htmlFor="ws-name" hint="Letters, digits, _ or -">
-                Workspace Name
+              <FieldLabel
+                required
+                htmlFor="ws-name"
+                hint={tr('Letters, digits, _ or -', '支持字母、数字、_ 或 -')}
+              >
+                {tr('Workspace Name', '工作区名称')}
               </FieldLabel>
               <Input
                 id="ws-name"
-                placeholder="e.g. cartography"
+                placeholder={tr('e.g. cartography', '例如 cartography')}
                 value={form.name}
                 onChange={(e) => {
                   const nextName = e.target.value;
@@ -1370,7 +1474,7 @@ export function WorkspacesPage() {
 
             <div>
               <FieldLabel required htmlFor="ws-uri">
-                Namespace URI
+                {tr('Namespace URI', '命名空间 URI')}
               </FieldLabel>
               <Input
                 id="ws-uri"
@@ -1385,10 +1489,13 @@ export function WorkspacesPage() {
             </div>
 
             <div>
-              <FieldLabel htmlFor="ws-desc">Description</FieldLabel>
+              <FieldLabel htmlFor="ws-desc">{tr('Description', '备注说明')}</FieldLabel>
               <Textarea
                 id="ws-desc"
-                placeholder="Optional administrative notes about this workspace..."
+                placeholder={tr(
+                  'Optional administrative notes about this workspace...',
+                  '记录此工作区的业务用途或负责人说明（选填）...',
+                )}
                 value={form.description}
                 onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
               />
@@ -1398,29 +1505,35 @@ export function WorkspacesPage() {
               <Switch
                 checked={form.is_default}
                 onCheckedChange={(v) => setForm((prev) => ({ ...prev, is_default: v }))}
-                label="Default Workspace"
-                description="Unqualified layer names (without ws: prefix) resolve against the default workspace."
+                label={tr('Default Workspace', '默认工作区')}
+                description={tr(
+                  'Unqualified layer names (without ws: prefix) resolve against the default workspace.',
+                  '未携带工作区前缀（ws:）的图层名将默认在此工作区中解析。',
+                )}
               />
               <div className="border-t border-border-subtle pt-2.5">
                 <Switch
                   checked={form.isolated}
                   onCheckedChange={(v) => setForm((prev) => ({ ...prev, isolated: v }))}
-                  label="Isolated Workspace"
-                  description="Hide layers from global OGC Capabilities; only expose through /geoserver/<workspace>/* virtual services."
+                  label={tr('Isolated Workspace', '隔离工作区')}
+                  description={tr(
+                    'Hide layers from global OGC Capabilities; only expose through /geoserver/<workspace>/* virtual services.',
+                    '从全局 OGC 能力文档隐藏图层，仅通过 /geoserver/<工作区>/* 虚拟服务对外暴露。',
+                  )}
                 />
               </div>
             </div>
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditorOpen(false)}>
-              Cancel
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="primary"
               loading={createMutation.isPending || updateMutation.isPending}
               onClick={handleSaveModal}
             >
-              {editingWs ? 'Save Changes' : 'Create Workspace'}
+              {editingWs ? tr('Save Changes', '保存修改') : tr('Create Workspace', '创建工作区')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1430,14 +1543,22 @@ export function WorkspacesPage() {
       <Dialog open={Boolean(cloneTarget)} onOpenChange={(o) => !o && setCloneTarget(null)}>
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Clone Workspace: {cloneTarget?.name}</DialogTitle>
+            <DialogTitle>
+              {tr(
+                `Clone Workspace: ${cloneTarget?.name ?? ''}`,
+                `克隆工作区：${cloneTarget?.name ?? ''}`,
+              )}
+            </DialogTitle>
             <DialogDescription>
-              Create a new workspace initialized from the source workspace metadata, stores, and workspace-scoped styles.
+              {tr(
+                'Create a new workspace initialized from the source workspace metadata, stores, and workspace-scoped styles.',
+                '基于源工作区的元数据、数据存储与工作区级样式快速初始化新工作区。',
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3">
             <div>
-              <FieldLabel required>Target Workspace Name</FieldLabel>
+              <FieldLabel required>{tr('Target Workspace Name', '目标工作区名称')}</FieldLabel>
               <Input
                 value={cloneName}
                 onChange={(e) => {
@@ -1447,7 +1568,7 @@ export function WorkspacesPage() {
               />
             </div>
             <div>
-              <FieldLabel required>Target Namespace URI</FieldLabel>
+              <FieldLabel required>{tr('Target Namespace URI', '目标命名空间 URI')}</FieldLabel>
               <Input
                 className="font-mono text-xs"
                 value={cloneNamespaceUri}
@@ -1458,22 +1579,28 @@ export function WorkspacesPage() {
               <Switch
                 checked={cloneStores}
                 onCheckedChange={setCloneStores}
-                label="Clone Data Store Definitions"
-                description="Copies non-secret store parameters into the new workspace."
+                label={tr('Clone Data Store Definitions', '克隆数据存储定义')}
+                description={tr(
+                  'Copies non-secret store parameters into the new workspace.',
+                  '将不含敏感密钥的数据存储配置复制到新工作区。',
+                )}
               />
               <div className="border-t border-border-subtle pt-2.5">
                 <Switch
                   checked={cloneStyles}
                   onCheckedChange={setCloneStyles}
-                  label="Clone Workspace-Scoped Styles"
-                  description="Duplicates SLD / MapLibre JSON styles attached to this workspace."
+                  label={tr('Clone Workspace-Scoped Styles', '克隆工作区级样式')}
+                  description={tr(
+                    'Duplicates SLD / MapLibre JSON styles attached to this workspace.',
+                    '复制归属于当前工作区的 SLD / MapLibre JSON 样式。',
+                  )}
                 />
               </div>
             </div>
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setCloneTarget(null)}>
-              Cancel
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="primary"
@@ -1481,7 +1608,7 @@ export function WorkspacesPage() {
               disabled={!cloneName.trim() || !cloneNamespaceUri.trim()}
               onClick={() => cloneMutation.mutate()}
             >
-              Clone Workspace
+              {tr('Clone Workspace', '克隆工作区')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1493,10 +1620,16 @@ export function WorkspacesPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-status-err">
               <AlertTriangle className="h-4 w-4" />
-              Delete Workspace: {deleteTarget?.name}
+              {tr(
+                `Delete Workspace: ${deleteTarget?.name ?? ''}`,
+                `删除工作区：${deleteTarget?.name ?? ''}`,
+              )}
             </DialogTitle>
             <DialogDescription>
-              Review dependent catalog objects before removing this workspace.
+              {tr(
+                'Review dependent catalog objects before removing this workspace.',
+                '移除工作区前，请仔细确认以下关联目录对象。',
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3.5">
@@ -1505,34 +1638,37 @@ export function WorkspacesPage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-text-primary flex items-center gap-1.5">
                     <ShieldAlert className="h-3.5 w-3.5 text-status-warn" />
-                    Deletion Impact Analysis
+                    {tr('Deletion Impact Analysis', '删除影响分析')}
                   </span>
                   <Badge variant={deleteImpact.total > 0 ? 'warning' : 'success'} dot>
-                    {deleteImpact.total} dependent object(s)
+                    {tr(
+                      `${deleteImpact.total} dependent object(s)`,
+                      `${deleteImpact.total} 个关联对象`,
+                    )}
                   </Badge>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex justify-between">
-                    <span className="text-text-muted">Stores</span>
+                    <span className="text-text-muted">{tr('Stores', '数据存储')}</span>
                     <span className="font-mono font-semibold text-text-primary tabular-nums">
                       {deleteImpact.stores.length}
                     </span>
                   </div>
                   <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex justify-between">
-                    <span className="text-text-muted">Layers</span>
+                    <span className="text-text-muted">{tr('Layers', '图层')}</span>
                     <span className="font-mono font-semibold text-text-primary tabular-nums">
                       {deleteImpact.layers.length}
                     </span>
                   </div>
                   <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex justify-between">
-                    <span className="text-text-muted">Layer Groups</span>
+                    <span className="text-text-muted">{tr('Layer Groups', '图层组')}</span>
                     <span className="font-mono font-semibold text-text-primary tabular-nums">
                       {deleteImpact.groups.length}
                     </span>
                   </div>
                   <div className="rounded-lg border border-border-subtle bg-bg-surface/90 px-2.5 py-1.5 flex justify-between">
-                    <span className="text-text-muted">Styles</span>
+                    <span className="text-text-muted">{tr('Styles', '样式')}</span>
                     <span className="font-mono font-semibold text-text-primary tabular-nums">
                       {deleteImpact.styles.length}
                     </span>
@@ -1543,12 +1679,15 @@ export function WorkspacesPage() {
                   <div className="max-h-28 overflow-auto rounded-lg border border-border-subtle bg-bg-input p-2.5 font-mono text-xs space-y-1">
                     {deleteImpact.layers.slice(0, 15).map((l) => (
                       <div key={l.id} className="text-text-secondary">
-                        layer: {l.qualified_name}
+                        {tr('layer:', '图层：')} {l.qualified_name}
                       </div>
                     ))}
                     {deleteImpact.layers.length > 15 && (
                       <div className="text-text-muted">
-                        ...以及其余 {deleteImpact.layers.length - 15} 个图层
+                        {tr(
+                          `...and ${deleteImpact.layers.length - 15} more layers`,
+                          `...以及其余 ${deleteImpact.layers.length - 15} 个图层`,
+                        )}
                       </div>
                     )}
                   </div>
@@ -1560,20 +1699,36 @@ export function WorkspacesPage() {
               <Switch
                 checked={cascadeDelete}
                 onCheckedChange={setCascadeDelete}
-                label="启用级联删除"
-                description="一并永久移除此工作区下的所有存储、图层、图层组及工作区样式。"
+                label={tr('Enable Cascade Delete', '启用级联删除')}
+                description={tr(
+                  'Permanently remove all stores, layers, layer groups, and workspace styles under this workspace.',
+                  '一并永久移除此工作区下的所有存储、图层、图层组及工作区样式。',
+                )}
               />
 
               {deleteImpact && deleteImpact.total > 0 && !cascadeDelete && (
                 <p className="text-xs font-medium text-status-warn">
-                  当前工作区非空，请开启「级联删除」或先手动清空子对象。
+                  {tr(
+                    'Workspace is not empty. Enable "Cascade Delete" or remove dependent objects manually first.',
+                    '当前工作区非空，请开启「级联删除」或先手动清空子对象。',
+                  )}
                 </p>
               )}
 
               {cascadeDelete && deleteTarget && (
                 <div>
                   <FieldLabel required>
-                    请输入 <code className="font-mono text-text-primary">{deleteTarget.name}</code> 以确认级联删除
+                    {isZh ? (
+                      <>
+                        请输入 <code className="font-mono text-text-primary">{deleteTarget.name}</code>{' '}
+                        以确认级联删除
+                      </>
+                    ) : (
+                      <>
+                        Type <code className="font-mono text-text-primary">{deleteTarget.name}</code>{' '}
+                        to confirm cascade delete
+                      </>
+                    )}
                   </FieldLabel>
                   <Input
                     placeholder={deleteTarget.name}
@@ -1586,7 +1741,7 @@ export function WorkspacesPage() {
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
-              Cancel
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="destructive"
@@ -1601,7 +1756,9 @@ export function WorkspacesPage() {
                 deleteMutation.mutate({ id: deleteTarget.id, cascade: cascadeDelete });
               }}
             >
-              {cascadeDelete ? 'Cascade Delete Workspace' : 'Delete Workspace'}
+              {cascadeDelete
+                ? tr('Cascade Delete Workspace', '级联删除工作区')
+                : tr('Delete Workspace', '删除工作区')}
             </Button>
           </DialogFooter>
         </DialogContent>

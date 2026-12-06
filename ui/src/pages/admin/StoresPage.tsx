@@ -74,6 +74,7 @@ import {
   createIdempotencyKey,
   formatTimestamp,
 } from './shared';
+import { useStudioLocale, useStudioTr } from '@/pages/studio/studioUtils';
 
 /* -------------------------------------------------------------------------- */
 /* Fallback Store Type Schemas (used only when backend /stores/types offline) */
@@ -450,11 +451,30 @@ const FALLBACK_STORE_TYPES: StoreTypeDescriptor[] = [
 /* Categories & Figma Screen 05 Connector Gallery Taxonomy                    */
 /* -------------------------------------------------------------------------- */
 
-const CATEGORY_META: Record<StoreCategory, { label: string; icon: React.ReactNode }> = {
-  vector: { label: 'Vector', icon: <Layers className="h-3.5 w-3.5 text-status-info" /> },
-  raster: { label: 'Raster', icon: <ImageIcon className="h-3.5 w-3.5 text-status-ok" /> },
-  tile: { label: 'Pre-Tiled', icon: <Grid2x2 className="h-3.5 w-3.5 text-accent" /> },
-  cascade: { label: 'Remote Cascade', icon: <Globe className="h-3.5 w-3.5 text-status-warn" /> },
+const CATEGORY_META: Record<
+  StoreCategory,
+  { labelEn: string; labelZh: string; icon: React.ReactNode }
+> = {
+  vector: {
+    labelEn: 'Vector',
+    labelZh: '矢量',
+    icon: <Layers className="h-3.5 w-3.5 text-status-info" />,
+  },
+  raster: {
+    labelEn: 'Raster',
+    labelZh: '栅格',
+    icon: <ImageIcon className="h-3.5 w-3.5 text-status-ok" />,
+  },
+  tile: {
+    labelEn: 'Pre-Tiled',
+    labelZh: '预切片',
+    icon: <Grid2x2 className="h-3.5 w-3.5 text-accent" />,
+  },
+  cascade: {
+    labelEn: 'Remote Cascade',
+    labelZh: '远程级联',
+    icon: <Globe className="h-3.5 w-3.5 text-status-warn" />,
+  },
 };
 
 type ConnectorGroup = 'database' | 'vector' | 'raster' | 'cloud';
@@ -464,38 +484,53 @@ const CONNECTOR_GROUP_ORDER: ConnectorGroup[] = ['database', 'vector', 'raster',
 const CONNECTOR_GROUP_META: Record<
   ConnectorGroup,
   {
-    label: string;
-    shortLabel: string;
-    description: string;
+    labelEn: string;
+    labelZh: string;
+    shortLabelEn: string;
+    shortLabelZh: string;
+    descriptionEn: string;
+    descriptionZh: string;
     icon: React.ReactNode;
     iconBoxClass: string;
   }
 > = {
   database: {
-    label: 'Spatial Databases',
-    shortLabel: 'Database',
-    description: 'Transactional SQL spatial engines with native ST_AsMVT acceleration.',
+    labelEn: 'Spatial Databases',
+    labelZh: '空间数据库',
+    shortLabelEn: 'Database',
+    shortLabelZh: '数据库',
+    descriptionEn: 'Transactional SQL spatial engines with native ST_AsMVT acceleration.',
+    descriptionZh: '支持事务与原生 ST_AsMVT 加速的 SQL 空间数据库引擎。',
     icon: <Database className="h-4 w-4" />,
     iconBoxClass: 'bg-accent-soft text-accent border-accent/25',
   },
   vector: {
-    label: 'Vector Datasets',
-    shortLabel: 'Vector',
-    description: 'GeoPackage, Shapefile, GeoJSON, and local vector files with spatial indexes.',
+    labelEn: 'Vector Datasets',
+    labelZh: '矢量数据集',
+    shortLabelEn: 'Vector',
+    shortLabelZh: '矢量',
+    descriptionEn: 'GeoPackage, Shapefile, GeoJSON, and local vector files with spatial indexes.',
+    descriptionZh: 'GeoPackage、Shapefile、GeoJSON 及带空间索引的本地矢量文件。',
     icon: <Layers className="h-4 w-4" />,
     iconBoxClass: 'bg-status-info-soft text-status-info border-status-info/25',
   },
   raster: {
-    label: 'Raster & Imagery',
-    shortLabel: 'Raster',
-    description: 'GeoTIFF / COG pyramids, multi-temporal mosaics, and GDAL extensions.',
+    labelEn: 'Raster & Imagery',
+    labelZh: '栅格与遥感影像',
+    shortLabelEn: 'Raster',
+    shortLabelZh: '栅格',
+    descriptionEn: 'GeoTIFF / COG pyramids, multi-temporal mosaics, and GDAL extensions.',
+    descriptionZh: 'GeoTIFF / COG 金字塔、多时相影像镶嵌及 GDAL 扩展驱动。',
     icon: <ImageIcon className="h-4 w-4" />,
     iconBoxClass: 'bg-status-ok-soft text-status-ok border-status-ok/25',
   },
   cloud: {
-    label: 'Cloud-Native & Remote',
-    shortLabel: 'Cloud-Native',
-    description: 'GeoParquet, FlatGeobuf, PMTiles/MBTiles archives, and upstream OGC Cascade.',
+    labelEn: 'Cloud-Native & Remote',
+    labelZh: '云原生与远程服务',
+    shortLabelEn: 'Cloud-Native',
+    shortLabelZh: '云原生',
+    descriptionEn: 'GeoParquet, FlatGeobuf, PMTiles/MBTiles archives, and upstream OGC Cascade.',
+    descriptionZh: 'GeoParquet、FlatGeobuf、PMTiles/MBTiles 瓦片包及上游 OGC 级联。',
     icon: <Cloud className="h-4 w-4" />,
     iconBoxClass: 'bg-status-sync-soft text-status-sync border-status-sync/25',
   },
@@ -528,11 +563,41 @@ function isCloudNativeKind(kind: StoreKind): boolean {
   );
 }
 
-const WIZARD_STEPS: Array<{ step: 1 | 2 | 3 | 4; title: string; subtitle: string }> = [
-  { step: 1, title: '1. 选择数据源类型', subtitle: '工作区与驱动连接器' },
-  { step: 2, title: '2. 填写连接参数', subtitle: '路径、数据库与凭据' },
-  { step: 3, title: '3. 测速并创建存储', subtitle: '连通性校验与注册' },
-  { step: 4, title: '4. 批量发布图层', subtitle: '一键发布为 OGC 图层' },
+const WIZARD_STEPS: Array<{
+  step: 1 | 2 | 3 | 4;
+  titleEn: string;
+  titleZh: string;
+  subtitleEn: string;
+  subtitleZh: string;
+}> = [
+  {
+    step: 1,
+    titleEn: '1. Select Source Type',
+    titleZh: '1. 选择数据源类型',
+    subtitleEn: 'Workspace & driver connector',
+    subtitleZh: '工作区与驱动连接器',
+  },
+  {
+    step: 2,
+    titleEn: '2. Connection Params',
+    titleZh: '2. 填写连接参数',
+    subtitleEn: 'Path, database & credentials',
+    subtitleZh: '路径、数据库与凭据',
+  },
+  {
+    step: 3,
+    titleEn: '3. Test & Create Store',
+    titleZh: '3. 测速并创建存储',
+    subtitleEn: 'Connectivity check & register',
+    subtitleZh: '连通性校验与注册',
+  },
+  {
+    step: 4,
+    titleEn: '4. Publish Layers',
+    titleZh: '4. 批量发布图层',
+    subtitleEn: 'One-click OGC layer publishing',
+    subtitleZh: '一键发布为 OGC 图层',
+  },
 ];
 
 interface NativeSelectionConfig {
@@ -546,6 +611,8 @@ interface NativeSelectionConfig {
 type PageViewMode = 'stores' | 'wizard';
 
 export function StoresPage() {
+  const tr = useStudioTr();
+  const isZh = useStudioLocale() === 'zh-CN';
   const { '*': routeRest } = useParams();
   const navigate = useNavigate();
   const platform = usePlatform();
@@ -680,7 +747,7 @@ export function StoresPage() {
 
   const createStoreMutation = useMutation({
     mutationFn: () => {
-      if (!wizKind) throw new Error('Select store kind');
+      if (!wizKind) throw new Error(tr('Select store kind', '请选择数据存储类型'));
       return apiClient.stores.create({
         workspace_id: wizWorkspaceId,
         name: wizName.trim(),
@@ -691,7 +758,7 @@ export function StoresPage() {
       });
     },
     onSuccess: async (store) => {
-      toast.success('Data store created', `${store.name} (${store.kind})`);
+      toast.success(tr('Data store created', '数据存储已创建'), `${store.name} (${store.kind})`);
       setCreatedStore(store);
       if (testResult) {
         setStoreLatencyMap((prev) => ({ ...prev, [store.id]: testResult }));
@@ -704,7 +771,7 @@ export function StoresPage() {
 
   const updateStoreMutation = useMutation({
     mutationFn: () => {
-      if (!editingStore) throw new Error('No store selected');
+      if (!editingStore) throw new Error(tr('No store selected', '未选择数据存储'));
       return apiClient.stores.update(
         editingStore.id,
         {
@@ -717,7 +784,7 @@ export function StoresPage() {
       );
     },
     onSuccess: (st) => {
-      toast.success('Store updated', st.name);
+      toast.success(tr('Store updated', '数据存储已更新'), st.name);
       if (editTestResult) {
         setStoreLatencyMap((prev) => ({ ...prev, [st.id]: editTestResult }));
       }
@@ -730,7 +797,7 @@ export function StoresPage() {
     mutationFn: ({ id, cascade }: { id: string; cascade: boolean }) =>
       apiClient.stores.delete(id, cascade),
     onSuccess: () => {
-      toast.success('Store deleted', deleteTarget?.name);
+      toast.success(tr('Store deleted', '数据存储已删除'), deleteTarget?.name);
       invalidateStoresAndLayers();
       setDeleteTarget(null);
     },
@@ -757,7 +824,9 @@ export function StoresPage() {
         });
       }
       if (requests.length === 0) {
-        throw new Error('Select at least one native layer to publish');
+        throw new Error(
+          tr('Select at least one native layer to publish', '请至少选择一个原生图层进行发布'),
+        );
       }
       if (requests.length === 1 && requests[0]) {
         const single = await apiClient.layers.publish(requests[0]);
@@ -772,8 +841,11 @@ export function StoresPage() {
     },
     onSuccess: (published) => {
       toast.success(
-        'Layers published',
-        `Published ${published.length} layer(s) successfully.`,
+        tr('Layers published', '图层已发布'),
+        tr(
+          `Published ${published.length} layer(s) successfully.`,
+          `已成功发布 ${published.length} 个图层。`,
+        ),
       );
       invalidateStoresAndLayers();
       setPublishStore(null);
@@ -834,10 +906,13 @@ export function StoresPage() {
   const openWizard = (preselect?: StoreTypeDescriptor) => {
     if (preselect && !preselect.available) {
       toast.warning(
-        `${preselect.name} unavailable`,
+        tr(`${preselect.name} unavailable`, `${preselect.name} 暂不可用`),
         preselect.requires_feature
-          ? `Rebuild server with Cargo feature "${preselect.requires_feature}" to enable this store.`
-          : 'Driver unavailable in current build.',
+          ? tr(
+              `Rebuild server with Cargo feature "${preselect.requires_feature}" to enable this store.`,
+              `请使用 Cargo 特性 "${preselect.requires_feature}" 重新编译服务端以启用此存储。`,
+            )
+          : tr('Driver unavailable in current build.', '当前构建版本暂未启用该驱动。'),
       );
       return;
     }
@@ -848,10 +923,13 @@ export function StoresPage() {
   const handleSelectKind = (desc: StoreTypeDescriptor) => {
     if (!desc.available) {
       toast.warning(
-        `${desc.name} unavailable`,
+        tr(`${desc.name} unavailable`, `${desc.name} 暂不可用`),
         desc.requires_feature
-          ? `Rebuild server with Cargo feature "${desc.requires_feature}" to enable this store.`
-          : 'Driver unavailable in current build.',
+          ? tr(
+              `Rebuild server with Cargo feature "${desc.requires_feature}" to enable this store.`,
+              `请使用 Cargo 特性 "${desc.requires_feature}" 重新编译服务端以启用此存储。`,
+            )
+          : tr('Driver unavailable in current build.', '当前构建版本暂未启用该驱动。'),
       );
       return;
     }
@@ -873,11 +951,14 @@ export function StoresPage() {
           setStoreLatencyMap((prev) => ({ ...prev, [st.id]: res }));
           if (res.ok) {
             toast.success(
-              `${st.name} connected`,
+              tr(`${st.name} connected`, `${st.name} 连接成功`),
               `${res.latency_ms.toFixed(1)} ms — ${res.message}`,
             );
           } else {
-            toast.error(`${st.name} connection failed`, res.message);
+            toast.error(
+              tr(`${st.name} connection failed`, `${st.name} 连接失败`),
+              res.message,
+            );
           }
           setProbingStoreId(null);
         },
@@ -885,7 +966,7 @@ export function StoresPage() {
           const fallback: ConnectionTestResult = {
             ok: false,
             latency_ms: 0,
-            message: err instanceof Error ? err.message : 'Connection failed',
+            message: err instanceof Error ? err.message : tr('Connection failed', '连接失败'),
           };
           setStoreLatencyMap((prev) => ({ ...prev, [st.id]: fallback }));
           setProbingStoreId(null);
@@ -973,7 +1054,7 @@ export function StoresPage() {
     () => [
       {
         accessorKey: 'name',
-        header: '存储名称',
+        header: tr('Store Name', '存储名称'),
         cell: ({ row }) => {
           const st = row.original;
           const cat = CATEGORY_META[st.category];
@@ -989,7 +1070,7 @@ export function StoresPage() {
       },
       {
         accessorKey: 'workspace_id',
-        header: '所属工作区',
+        header: tr('Workspace', '所属工作区'),
         cell: ({ row }) => (
           <Badge variant="outline">
             {row.original.workspace_name ??
@@ -1000,22 +1081,33 @@ export function StoresPage() {
       },
       {
         accessorKey: 'kind',
-        header: '驱动类型',
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">{row.original.kind}</Badge>
-            <span className="text-xs text-text-muted capitalize">{row.original.category}</span>
-          </div>
-        ),
+        header: tr('Driver', '驱动类型'),
+        cell: ({ row }) => {
+          const catMeta = CATEGORY_META[row.original.category];
+          return (
+            <div className="flex items-center gap-2">
+              <Badge variant="secondary">{row.original.kind}</Badge>
+              <span className="text-xs text-text-muted">
+                {catMeta ? tr(catMeta.labelEn, catMeta.labelZh) : row.original.category}
+              </span>
+            </div>
+          );
+        },
       },
       {
         accessorKey: 'enabled',
-        header: '状态',
-        cell: ({ row }) => <StatusPill enabled={row.original.enabled} trueLabel="已启用" falseLabel="已停用" />,
+        header: tr('Status', '状态'),
+        cell: ({ row }) => (
+          <StatusPill
+            enabled={row.original.enabled}
+            trueLabel={tr('Enabled', '已启用')}
+            falseLabel={tr('Disabled', '已停用')}
+          />
+        ),
       },
       {
         accessorKey: 'health_status',
-        header: '连通健康度',
+        header: tr('Health', '连通健康度'),
         cell: ({ row }) => {
           const st = row.original;
           const probe = storeLatencyMap[st.id];
@@ -1028,10 +1120,18 @@ export function StoresPage() {
                 : h === 'error'
                   ? 'destructive'
                   : 'secondary';
+          const healthLabel =
+            h === 'healthy'
+              ? tr('Healthy', '正常')
+              : h === 'degraded'
+                ? tr('Degraded', '降级')
+                : h === 'error'
+                  ? tr('Error', '异常')
+                  : tr('Unknown', '未知');
           return (
             <div className="flex items-center gap-1.5">
               <Badge variant={variant} dot>
-                {h}
+                {healthLabel}
               </Badge>
               {probe && (
                 <Badge
@@ -1039,7 +1139,7 @@ export function StoresPage() {
                   className="tabular-nums"
                   title={probe.message}
                 >
-                  {probe.ok ? `${probe.latency_ms.toFixed(1)} ms` : '异常'}
+                  {probe.ok ? `${probe.latency_ms.toFixed(1)} ms` : tr('Error', '异常')}
                 </Badge>
               )}
             </div>
@@ -1048,7 +1148,7 @@ export function StoresPage() {
       },
       {
         accessorKey: 'updated_at',
-        header: '更新时间',
+        header: tr('Updated', '更新时间'),
         cell: ({ row }) => (
           <span className="text-xs text-text-muted">
             {formatTimestamp(row.original.updated_at)}
@@ -1057,7 +1157,7 @@ export function StoresPage() {
       },
       {
         id: 'actions',
-        header: '操作',
+        header: tr('Actions', '操作'),
         enableSorting: false,
         cell: ({ row }) => {
           const st = row.original;
@@ -1070,9 +1170,9 @@ export function StoresPage() {
                 loading={isProbing}
                 leftIcon={<Zap className="h-3.5 w-3.5 text-status-ok" />}
                 onClick={() => handleQuickProbeStore(st)}
-                title="测试连接延迟"
+                title={tr('Test connection latency', '测试连接延迟')}
               >
-                测速
+                {tr('Test', '测速')}
               </Button>
               <Button
                 size="xs"
@@ -1080,9 +1180,14 @@ export function StoresPage() {
                 leftIcon={<Layers className="h-3.5 w-3.5" />}
                 onClick={() => void openPublishForExisting(st)}
               >
-                发布图层
+                {tr('Publish', '发布图层')}
               </Button>
-              <Button size="xs" variant="ghost" onClick={() => openEditStore(st)} title="编辑存储">
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => openEditStore(st)}
+                title={tr('Edit store', '编辑存储')}
+              >
                 <Edit3 className="h-3.5 w-3.5" />
               </Button>
               <Button
@@ -1093,7 +1198,7 @@ export function StoresPage() {
                   setDeleteTarget(st);
                   setDeleteCascade(false);
                 }}
-                title="删除存储"
+                title={tr('Delete store', '删除存储')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
@@ -1103,7 +1208,7 @@ export function StoresPage() {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [wsNameById, storeLatencyMap, probingStoreId, testConnMutation.isPending],
+    [wsNameById, storeLatencyMap, probingStoreId, testConnMutation.isPending, tr],
   );
 
   const selectedNativeCount = useMemo(
@@ -1165,7 +1270,7 @@ export function StoresPage() {
             variant={galleryGroup === 'ALL' ? 'primary' : 'ghost'}
             onClick={() => setGalleryGroup('ALL')}
           >
-            全部 ({storeTypes.length})
+            {tr('All', '全部')} ({storeTypes.length})
           </Button>
           {CONNECTOR_GROUP_ORDER.map((grp) => {
             const meta = CONNECTOR_GROUP_META[grp];
@@ -1176,7 +1281,7 @@ export function StoresPage() {
                 variant={galleryGroup === grp ? 'primary' : 'ghost'}
                 onClick={() => setGalleryGroup(grp)}
               >
-                {meta.shortLabel} ({connectorGroupCounts[grp]})
+                {tr(meta.shortLabelEn, meta.shortLabelZh)} ({connectorGroupCounts[grp]})
               </Button>
             );
           })}
@@ -1184,7 +1289,7 @@ export function StoresPage() {
         <div className="w-64">
           <Input
             leftIcon={<Search className="h-4 w-4" />}
-            placeholder="筛选连接器或格式..."
+            placeholder={tr('Filter connectors or formats...', '筛选连接器或格式...')}
             value={gallerySearch}
             clearable
             onClear={() => setGallerySearch('')}
@@ -1195,7 +1300,10 @@ export function StoresPage() {
 
       {filteredConnectorGroups.length === 0 ? (
         <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-10 text-center text-sm text-text-muted">
-          没有匹配「{gallerySearch}」的连接器，请尝试清空搜索关键词。
+          {tr(
+            `No connectors match "${gallerySearch}". Try clearing the search filter.`,
+            `没有匹配「${gallerySearch}」的连接器，请尝试清空搜索关键词。`,
+          )}
         </div>
       ) : (
         <div className="space-y-6">
@@ -1215,10 +1323,14 @@ export function StoresPage() {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-text-primary">{meta.label}</h3>
+                        <h3 className="text-sm font-semibold text-text-primary">
+                          {tr(meta.labelEn, meta.labelZh)}
+                        </h3>
                         <Badge variant="secondary">{items.length}</Badge>
                       </div>
-                      <p className="text-xs text-text-muted truncate mt-0.5">{meta.description}</p>
+                      <p className="text-xs text-text-muted truncate mt-0.5">
+                        {tr(meta.descriptionEn, meta.descriptionZh)}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -1281,15 +1393,17 @@ export function StoresPage() {
                             <Badge variant="success">WFS-T</Badge>
                           )}
                           {desc.supports_native_mvt && (
-                            <Badge variant="info">Native MVT</Badge>
+                            <Badge variant="info">{tr('Native MVT', '原生 MVT')}</Badge>
                           )}
-                          {cloudNative && <Badge variant="sync">Cloud-Native</Badge>}
+                          {cloudNative && (
+                            <Badge variant="sync">{tr('Cloud-Native', '云原生')}</Badge>
+                          )}
                           {desc.category === 'cascade' && (
-                            <Badge variant="warning">OGC Cascade</Badge>
+                            <Badge variant="warning">{tr('OGC Cascade', 'OGC 级联')}</Badge>
                           )}
                           {mode === 'quick-launch' && desc.available && (
                             <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-accent opacity-0 group-hover:opacity-100 transition-opacity">
-                              立即接入
+                              {tr('Connect', '立即接入')}
                               <ArrowRight className="h-3.5 w-3.5" />
                             </span>
                           )}
@@ -1313,17 +1427,32 @@ export function StoresPage() {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
             <span>
-              Discovered{' '}
-              <strong className="text-text-primary tabular-nums">{nativeLayers.length}</strong>{' '}
-              native dataset(s) in{' '}
-              <code className="font-mono font-semibold text-accent">{targetStore.name}</code>
+              {isZh ? (
+                <>
+                  已在{' '}
+                  <code className="font-mono font-semibold text-accent">{targetStore.name}</code>{' '}
+                  中发现{' '}
+                  <strong className="text-text-primary tabular-nums">{nativeLayers.length}</strong>{' '}
+                  个原生数据集
+                </>
+              ) : (
+                <>
+                  Discovered{' '}
+                  <strong className="text-text-primary tabular-nums">{nativeLayers.length}</strong>{' '}
+                  native dataset(s) in{' '}
+                  <code className="font-mono font-semibold text-accent">{targetStore.name}</code>
+                </>
+              )}
             </span>
             <Badge variant="default" dot className="tabular-nums">
-              {selectedNativeCount} selected
+              {tr(`${selectedNativeCount} selected`, `已选 ${selectedNativeCount} 项`)}
             </Badge>
             {publishedNativeCount > 0 && (
               <Badge variant="info" className="tabular-nums">
-                {publishedNativeCount} already published
+                {tr(
+                  `${publishedNativeCount} already published`,
+                  `已发布 ${publishedNativeCount} 项`,
+                )}
               </Badge>
             )}
           </div>
@@ -1343,7 +1472,7 @@ export function StoresPage() {
                 })
               }
             >
-              Unpublished Only
+              {tr('Unpublished Only', '仅选未发布')}
             </Button>
             <Button
               size="xs"
@@ -1359,7 +1488,7 @@ export function StoresPage() {
                 })
               }
             >
-              Select All
+              {tr('Select All', '全选')}
             </Button>
             <Button
               size="xs"
@@ -1375,11 +1504,11 @@ export function StoresPage() {
                 })
               }
             >
-              Clear
+              {tr('Clear', '清空')}
             </Button>
             <RefreshButton
               loading={loadingNative}
-              label="Rescan"
+              label={tr('Rescan', '重新扫描')}
               onClick={() => void loadNativeLayersForStore(targetStore)}
             />
           </div>
@@ -1390,7 +1519,7 @@ export function StoresPage() {
           <div className="w-64">
             <Input
               leftIcon={<Search className="h-4 w-4" />}
-              placeholder="筛选原生数据集..."
+              placeholder={tr('Filter native datasets...', '筛选原生数据集...')}
               value={nativeSearch}
               clearable
               onClear={() => setNativeSearch('')}
@@ -1398,14 +1527,16 @@ export function StoresPage() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm">
-            <span className="text-xs font-medium text-text-muted">批量应用到已选项：</span>
+            <span className="text-xs font-medium text-text-muted">
+              {tr('Batch apply to selected:', '批量应用到已选项：')}
+            </span>
             <div className="w-48">
               <Select
                 size="sm"
                 value={batchDefaultStyle}
                 onValueChange={applyBatchStyleToSelected}
                 options={[
-                  { value: '__auto__', label: '自动匹配默认样式' },
+                  { value: '__auto__', label: tr('Auto default style', '自动匹配默认样式') },
                   ...styles.map((s) => ({ value: s.id, label: s.name })),
                 ]}
               />
@@ -1416,7 +1547,7 @@ export function StoresPage() {
               disabled={selectedNativeCount === 0}
               onClick={() => applyBatchCacheToSelected(true)}
             >
-              开启瓦片缓存
+              {tr('Enable Tile Cache', '开启瓦片缓存')}
             </Button>
             <Button
               size="xs"
@@ -1424,7 +1555,7 @@ export function StoresPage() {
               disabled={selectedNativeCount === 0}
               onClick={() => applyBatchCacheToSelected(false)}
             >
-              关闭缓存
+              {tr('Disable Cache', '关闭缓存')}
             </Button>
           </div>
         </div>
@@ -1435,27 +1566,33 @@ export function StoresPage() {
         <table className="w-full border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10 bg-bg-panel border-b border-border-default text-xs font-semibold text-text-muted">
             <tr>
-              <th className="px-3.5 py-3 w-12">发布</th>
-              <th className="px-3.5 py-3">原生数据集</th>
-              <th className="px-3.5 py-3">发布图层名</th>
-              <th className="px-3.5 py-3">声明坐标系</th>
-              <th className="px-3.5 py-3">默认样式</th>
-              <th className="px-3.5 py-3 text-center">瓦片缓存</th>
+              <th className="px-3.5 py-3 w-12">{tr('Publish', '发布')}</th>
+              <th className="px-3.5 py-3">{tr('Native Dataset', '原生数据集')}</th>
+              <th className="px-3.5 py-3">{tr('Published Name', '发布图层名')}</th>
+              <th className="px-3.5 py-3">{tr('Declared SRS', '声明坐标系')}</th>
+              <th className="px-3.5 py-3">{tr('Default Style', '默认样式')}</th>
+              <th className="px-3.5 py-3 text-center">{tr('Tile Cache', '瓦片缓存')}</th>
             </tr>
           </thead>
           <tbody>
             {loadingNative ? (
               <tr>
                 <td colSpan={6} className="py-10 text-center text-sm text-text-muted">
-                  正在扫描数据存储中的原生图层...
+                  {tr('Scanning native layers in data store...', '正在扫描数据存储中的原生图层...')}
                 </td>
               </tr>
             ) : filteredNativeLayers.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-10 text-center text-sm text-text-muted">
                   {nativeLayers.length === 0
-                    ? '该存储暂未返回原生图层，您也可以在「图层管理」页面手动配置。'
-                    : '没有符合当前搜索条件的原生数据集。'}
+                    ? tr(
+                        'No native layers returned by this store. You can also configure layers manually in Layer Management.',
+                        '该存储暂未返回原生图层，您也可以在「图层管理」页面手动配置。',
+                      )
+                    : tr(
+                        'No native datasets match the current search filter.',
+                        '没有符合当前搜索条件的原生数据集。',
+                      )}
                 </td>
               </tr>
             ) : (
@@ -1495,11 +1632,14 @@ export function StoresPage() {
                         {nl.geometry_type && <span>{nl.geometry_type}</span>}
                         {nl.feature_count_estimate !== undefined && (
                           <span className="tabular-nums">
-                            约 {nl.feature_count_estimate.toLocaleString()} 个要素
+                            {tr(
+                              `~${nl.feature_count_estimate.toLocaleString()} features`,
+                              `约 ${nl.feature_count_estimate.toLocaleString()} 个要素`,
+                            )}
                           </span>
                         )}
                         {nl.already_published && (
-                          <Badge variant="info">已发布</Badge>
+                          <Badge variant="info">{tr('Published', '已发布')}</Badge>
                         )}
                       </div>
                     </td>
@@ -1542,7 +1682,7 @@ export function StoresPage() {
                           }))
                         }
                         options={[
-                          { value: '__auto__', label: 'Auto default style' },
+                          { value: '__auto__', label: tr('Auto default style', '自动匹配默认样式') },
                           ...styles.map((s) => ({ value: s.id, label: s.name })),
                         ]}
                       />
@@ -1577,10 +1717,17 @@ export function StoresPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="数据存储与发布向导"
-        subtitle="连接 PostGIS 空间数据库、GeoPackage、Shapefile、GeoParquet、COG 影像、PMTiles 瓦片包或远程 OGC 级联服务，支持四步向导一键建层。"
+        title={tr('Data Stores & Publishing Wizard', '数据存储与发布向导')}
+        subtitle={tr(
+          'Connect PostGIS spatial databases, GeoPackage, Shapefile, GeoParquet, COG imagery, PMTiles archives, or remote OGC cascades with a 4-step publishing wizard.',
+          '连接 PostGIS 空间数据库、GeoPackage、Shapefile、GeoParquet、COG 影像、PMTiles 瓦片包或远程 OGC 级联服务，支持四步向导一键建层。',
+        )}
         icon={<Database className="h-5 w-5" />}
-        badge={<Badge variant="secondary">共 {stores.length} 个存储</Badge>}
+        badge={
+          <Badge variant="secondary">
+            {tr(`${stores.length} stores`, `共 ${stores.length} 个存储`)}
+          </Badge>
+        }
         actions={
           <>
             <Button
@@ -1589,9 +1736,13 @@ export function StoresPage() {
               leftIcon={<FolderOpen className="h-4 w-4" />}
               onClick={() => navigate('/import')}
             >
-              快速导入本地文件
+              {tr('Quick Import Local Files', '快速导入本地文件')}
             </Button>
-            <RefreshButton loading={storesQuery.isFetching} onClick={invalidateStoresAndLayers} label="刷新" />
+            <RefreshButton
+              loading={storesQuery.isFetching}
+              onClick={invalidateStoresAndLayers}
+              label={tr('Refresh', '刷新')}
+            />
             {pageMode === 'wizard' ? (
               <Button
                 size="md"
@@ -1599,7 +1750,7 @@ export function StoresPage() {
                 leftIcon={<ArrowLeft className="h-4 w-4" />}
                 onClick={() => setPageMode('stores')}
               >
-                返回存储列表
+                {tr('Back to Stores', '返回存储列表')}
               </Button>
             ) : (
               <Button
@@ -1608,7 +1759,7 @@ export function StoresPage() {
                 leftIcon={<Plus className="h-4 w-4" />}
                 onClick={() => openWizard()}
               >
-                新建数据存储
+                {tr('New Data Store', '新建数据存储')}
               </Button>
             )}
           </>
@@ -1620,34 +1771,46 @@ export function StoresPage() {
           {/* Top KPI Strip */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <StatCard
-              label="已注册数据存储"
+              label={tr('Registered Stores', '已注册数据存储')}
               value={stores.length}
-              sublabel={`${kpiStats.enabledCount} 个运行中 · ${stores.length - kpiStats.enabledCount} 个已停用`}
+              sublabel={tr(
+                `${kpiStats.enabledCount} active · ${stores.length - kpiStats.enabledCount} disabled`,
+                `${kpiStats.enabledCount} 个运行中 · ${stores.length - kpiStats.enabledCount} 个已停用`,
+              )}
               icon={<Database className="h-5 w-5" />}
               tone="accent"
             />
             <StatCard
-              label="健康连接数"
+              label={tr('Healthy Connections', '健康连接数')}
               value={kpiStats.healthyCount}
               sublabel={
                 kpiStats.issueCount > 0
-                  ? `${kpiStats.issueCount} 个连接存在降级或异常`
-                  : '当前全部连接状态正常'
+                  ? tr(
+                      `${kpiStats.issueCount} degraded or error`,
+                      `${kpiStats.issueCount} 个连接存在降级或异常`,
+                    )
+                  : tr('All connections healthy', '当前全部连接状态正常')
               }
               icon={<CheckCircle2 className="h-5 w-5" />}
               tone={kpiStats.issueCount > 0 ? 'warn' : 'ok'}
             />
             <StatCard
-              label="可用空间驱动"
+              label={tr('Available Drivers', '可用空间驱动')}
               value={`${kpiStats.availableDrivers}/${storeTypes.length}`}
-              sublabel="数据库 · 矢量 · 遥感栅格 · 云原生"
+              sublabel={tr(
+                'Database · Vector · Raster · Cloud-Native',
+                '数据库 · 矢量 · 遥感栅格 · 云原生',
+              )}
               icon={<Cloud className="h-5 w-5" />}
               tone="info"
             />
             <StatCard
-              label="覆盖工作区"
+              label={tr('Linked Workspaces', '覆盖工作区')}
               value={kpiStats.linkedWs}
-              sublabel={`分布于共 ${workspaces.length} 个工作区`}
+              sublabel={tr(
+                `Across ${workspaces.length} total workspaces`,
+                `分布于共 ${workspaces.length} 个工作区`,
+              )}
               icon={<Sparkles className="h-5 w-5" />}
               tone="sync"
             />
@@ -1662,7 +1825,7 @@ export function StoresPage() {
                 leftIcon={<Database className="h-4 w-4" />}
                 onClick={() => setPageMode('stores')}
               >
-                已注册数据存储 ({stores.length})
+                {tr(`Registered Stores (${stores.length})`, `已注册数据存储 (${stores.length})`)}
               </Button>
               <Button
                 size="md"
@@ -1674,12 +1837,15 @@ export function StoresPage() {
                   }
                 }}
               >
-                四步连接向导与驱动市场
+                {tr('4-Step Wizard & Driver Gallery', '四步连接向导与驱动市场')}
               </Button>
             </div>
             {pageMode === 'stores' && (
               <span className="text-sm text-text-secondary">
-                提示：点击下方任意驱动卡片即可直接进入四步连接向导。
+                {tr(
+                  'Tip: Click any driver card below to launch the 4-step connection wizard.',
+                  '提示：点击下方任意驱动卡片即可直接进入四步连接向导。',
+                )}
               </span>
             )}
           </div>
@@ -1693,7 +1859,10 @@ export function StoresPage() {
                     <div className="w-72">
                       <Input
                         leftIcon={<Search className="h-4 w-4" />}
-                        placeholder="搜索存储名称、工作区或驱动类型..."
+                        placeholder={tr(
+                          'Search store name, workspace, or driver...',
+                          '搜索存储名称、工作区或驱动类型...',
+                        )}
                         value={search}
                         clearable
                         onClear={() => setSearch('')}
@@ -1705,7 +1874,7 @@ export function StoresPage() {
                         value={workspaceFilter}
                         onValueChange={setWorkspaceFilter}
                         options={[
-                          { value: 'ALL', label: '全部工作区' },
+                          { value: 'ALL', label: tr('All Workspaces', '全部工作区') },
                           ...workspaces.map((w) => ({ value: w.id, label: w.name })),
                         ]}
                       />
@@ -1719,7 +1888,9 @@ export function StoresPage() {
                         variant={categoryFilter === cat ? 'primary' : 'ghost'}
                         onClick={() => setCategoryFilter(cat)}
                       >
-                        {cat === 'ALL' ? '全部' : CATEGORY_META[cat].label}
+                        {cat === 'ALL'
+                          ? tr('All', '全部')
+                          : tr(CATEGORY_META[cat].labelEn, CATEGORY_META[cat].labelZh)}
                       </Button>
                     ))}
                   </div>
@@ -1733,10 +1904,13 @@ export function StoresPage() {
                       </div>
                       <div className="space-y-1.5">
                         <h3 className="text-base font-semibold text-text-primary">
-                          还没有配置任何数据存储
+                          {tr('No Data Stores Configured', '还没有配置任何数据存储')}
                         </h3>
                         <p className="text-sm text-text-secondary max-w-lg leading-relaxed">
-                          您可以直接把本地空间文件拖入导入中心自动建层，或通过四步连接向导接入 PostGIS 空间数据库与远程 OGC 服务。
+                          {tr(
+                            'Drag local spatial files into the Import Center for instant publishing, or launch the 4-step wizard to connect PostGIS databases and remote OGC services.',
+                            '您可以直接把本地空间文件拖入导入中心自动建层，或通过四步连接向导接入 PostGIS 空间数据库与远程 OGC 服务。',
+                          )}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -1746,7 +1920,7 @@ export function StoresPage() {
                           leftIcon={<FolderOpen className="h-4 w-4" />}
                           onClick={() => navigate('/import')}
                         >
-                          一键导入本地文件
+                          {tr('Quick Import Local Files', '一键导入本地文件')}
                         </Button>
                         <Button
                           size="md"
@@ -1754,7 +1928,7 @@ export function StoresPage() {
                           leftIcon={<Plus className="h-4 w-4" />}
                           onClick={() => openWizard()}
                         >
-                          启动存储连接向导
+                          {tr('Launch Connection Wizard', '启动存储连接向导')}
                         </Button>
                       </div>
                     </div>
@@ -1776,7 +1950,10 @@ export function StoresPage() {
                         })
                       }
                       onRowDoubleClick={(st) => openEditStore(st)}
-                      emptyMessage="当前筛选条件下暂无数据存储，请清空搜索词或从下方驱动市场新建连接。"
+                      emptyMessage={tr(
+                        'No data stores match the current filter. Clear the search or create a connection from the driver gallery below.',
+                        '当前筛选条件下暂无数据存储，请清空搜索词或从下方驱动市场新建连接。',
+                      )}
                     />
                   )}
                 </CardContent>
@@ -1790,13 +1967,18 @@ export function StoresPage() {
                       <Sparkles className="h-5 w-5" />
                     </div>
                     <div>
-                      <CardTitle>空间数据源驱动库</CardTitle>
+                      <CardTitle>{tr('Spatial Data Source Drivers', '空间数据源驱动库')}</CardTitle>
                       <p className="text-xs text-text-secondary mt-0.5">
-                        纯 Rust 原生驱动，涵盖空间数据库、矢量文件、遥感影像与云原生格式，点击任意卡片即可立即接入。
+                        {tr(
+                          'Pure-Rust native drivers covering spatial databases, vector files, raster imagery, and cloud-native formats. Click any card to connect.',
+                          '纯 Rust 原生驱动，涵盖空间数据库、矢量文件、遥感影像与云原生格式，点击任意卡片即可立即接入。',
+                        )}
                       </p>
                     </div>
                   </div>
-                  <Badge variant="outline">{kpiStats.availableDrivers} 个驱动就绪</Badge>
+                  <Badge variant="outline">
+                    {tr(`${kpiStats.availableDrivers} drivers ready`, `${kpiStats.availableDrivers} 个驱动就绪`)}
+                  </Badge>
                 </CardHeader>
                 <CardContent className="p-6">{renderConnectorGallery('quick-launch')}</CardContent>
               </Card>
@@ -1852,9 +2034,11 @@ export function StoresPage() {
                                   : 'text-text-secondary',
                             )}
                           >
-                            {item.title}
+                            {tr(item.titleEn, item.titleZh)}
                           </div>
-                          <div className="text-xs text-text-muted truncate mt-0.5">{item.subtitle}</div>
+                          <div className="text-xs text-text-muted truncate mt-0.5">
+                            {tr(item.subtitleEn, item.subtitleZh)}
+                          </div>
                         </div>
                       </button>
                     );
@@ -1866,15 +2050,26 @@ export function StoresPage() {
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Badge variant="default">第 {wizardStep} / 4 步</Badge>
+                    <Badge variant="default">
+                      {tr(`Step ${wizardStep} / 4`, `第 ${wizardStep} / 4 步`)}
+                    </Badge>
                     <CardTitle className="truncate">
                       {wizardStep === 1
-                        ? '选择目标工作区与数据源连接器'
+                        ? tr(
+                            'Select Target Workspace & Data Source Connector',
+                            '选择目标工作区与数据源连接器',
+                          )
                         : wizardStep === 2
-                          ? `配置 ${selectedDescriptor?.name ?? '数据存储'} 连接参数`
+                          ? tr(
+                              `Configure ${selectedDescriptor?.name ?? 'Data Store'} Connection Parameters`,
+                              `配置 ${selectedDescriptor?.name ?? '数据存储'} 连接参数`,
+                            )
                           : wizardStep === 3
-                            ? '测试连接延迟并创建存储'
-                            : `从 ${createdStore?.name ?? '数据存储'} 批量发布图层`}
+                            ? tr('Test Connection Latency & Create Store', '测试连接延迟并创建存储')
+                            : tr(
+                                `Batch Publish Layers from ${createdStore?.name ?? 'Data Store'}`,
+                                `从 ${createdStore?.name ?? '数据存储'} 批量发布图层`,
+                              )}
                     </CardTitle>
                   </div>
                   {selectedDescriptor && (
@@ -1890,13 +2085,19 @@ export function StoresPage() {
                     <div className="space-y-6">
                       <div className="rounded-xl border border-border-subtle bg-bg-panel/70 p-5 flex flex-wrap items-end justify-between gap-4">
                         <div className="w-full max-w-md">
-                          <FieldLabel required hint="新建的数据存储将归属于此工作区">
-                            目标工作区
+                          <FieldLabel
+                            required
+                            hint={tr(
+                              'The new store will belong to this workspace',
+                              '新建的数据存储将归属于此工作区',
+                            )}
+                          >
+                            {tr('Target Workspace', '目标工作区')}
                           </FieldLabel>
                           <Select
                             value={wizWorkspaceId}
                             onValueChange={setWizWorkspaceId}
-                            placeholder="请选择工作区..."
+                            placeholder={tr('Select a workspace...', '请选择工作区...')}
                             options={workspaces.map((w) => ({
                               value: w.id,
                               label: w.name,
@@ -1905,13 +2106,18 @@ export function StoresPage() {
                           />
                           {workspaces.length === 0 && (
                             <div className="mt-2.5 flex items-center gap-2.5 text-xs text-status-warn">
-                              <span>请先创建一个工作区后再添加数据存储。</span>
+                              <span>
+                                {tr(
+                                  'Please create a workspace before adding a data store.',
+                                  '请先创建一个工作区后再添加数据存储。',
+                                )}
+                              </span>
                               <Button
                                 size="xs"
                                 variant="outline"
                                 onClick={() => navigate('/workspaces')}
                               >
-                                前往创建工作区
+                                {tr('Create Workspace', '前往创建工作区')}
                               </Button>
                             </div>
                           )}
@@ -1922,8 +2128,12 @@ export function StoresPage() {
                             <code className="rounded-md border border-border-subtle bg-bg-surface px-2.5 py-1.5 font-mono text-xs text-text-secondary">
                               {selectedWorkspace.namespace_uri}
                             </code>
-                            {selectedWorkspace.is_default && <Badge variant="default">默认</Badge>}
-                            {selectedWorkspace.isolated && <Badge variant="warning">隔离</Badge>}
+                            {selectedWorkspace.is_default && (
+                              <Badge variant="default">{tr('Default', '默认')}</Badge>
+                            )}
+                            {selectedWorkspace.isolated && (
+                              <Badge variant="warning">{tr('Isolated', '隔离')}</Badge>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1952,28 +2162,33 @@ export function StoresPage() {
                             </p>
                           </div>
                           <Button size="xs" variant="outline" onClick={() => setWizardStep(1)}>
-                            更换
+                            {tr('Change', '更换')}
                           </Button>
                         </div>
 
                         <div>
                           <FieldLabel required htmlFor="wiz-store-name">
-                            数据存储名称
+                            {tr('Store Name', '数据存储名称')}
                           </FieldLabel>
                           <Input
                             id="wiz-store-name"
                             value={wizName}
-                            placeholder="例如 postgis_prod"
+                            placeholder={tr('e.g. postgis_prod', '例如 postgis_prod')}
                             onChange={(e) => setWizName(e.target.value)}
                           />
                         </div>
 
                         <div>
-                          <FieldLabel htmlFor="wiz-store-desc">备注说明</FieldLabel>
+                          <FieldLabel htmlFor="wiz-store-desc">
+                            {tr('Description', '备注说明')}
+                          </FieldLabel>
                           <Textarea
                             id="wiz-store-desc"
                             value={wizDescription}
-                            placeholder="填写此数据存储的业务用途或数据源位置说明（选填）..."
+                            placeholder={tr(
+                              'Describe the purpose or source location of this store (optional)...',
+                              '填写此数据存储的业务用途或数据源位置说明（选填）...',
+                            )}
                             onChange={(e) => setWizDescription(e.target.value)}
                           />
                         </div>
@@ -1982,14 +2197,20 @@ export function StoresPage() {
                           <Switch
                             checked={wizEnabled}
                             onCheckedChange={setWizEnabled}
-                            label="创建后立即启用"
-                            description="停用状态的存储将保留在目录中，但不响应外部 OGC 查询。"
+                            label={tr('Enable immediately after creation', '创建后立即启用')}
+                            description={tr(
+                              'Disabled stores remain in the catalog without serving external OGC requests.',
+                              '停用状态的存储将保留在目录中，但不响应外部 OGC 查询。',
+                            )}
                           />
                         </div>
 
                         {platform.isDesktop() && (
                           <div className="rounded-xl border border-accent/30 bg-accent-soft/30 p-3.5 text-xs text-text-secondary leading-relaxed">
-                            桌面工作站模式：右侧文件路径输入框支持原生弹窗直选本地文件，零拷贝读取。
+                            {tr(
+                              'Desktop Workstation Mode: File path inputs on the right support native file dialogs for zero-copy local reads.',
+                              '桌面工作站模式：右侧文件路径输入框支持原生弹窗直选本地文件，零拷贝读取。',
+                            )}
                           </div>
                         )}
                       </div>
@@ -1997,7 +2218,12 @@ export function StoresPage() {
                       <div className="lg:col-span-3">
                         <Card>
                           <CardHeader>
-                            <CardTitle>{selectedDescriptor.name} 连接参数</CardTitle>
+                            <CardTitle>
+                              {tr(
+                                `${selectedDescriptor.name} Connection Parameters`,
+                                `${selectedDescriptor.name} 连接参数`,
+                              )}
+                            </CardTitle>
                             <Badge variant="secondary" className="font-mono">
                               {selectedDescriptor.kind}
                             </Badge>
@@ -2024,19 +2250,25 @@ export function StoresPage() {
                     <div className="space-y-5">
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 rounded-xl border border-border-subtle bg-bg-panel/60 p-5 text-sm">
                         <div>
-                          <div className="text-xs text-text-muted">目标工作区</div>
+                          <div className="text-xs text-text-muted">
+                            {tr('Target Workspace', '目标工作区')}
+                          </div>
                           <div className="mt-1 font-semibold text-text-primary">
                             {wsNameById.get(wizWorkspaceId) ?? wizWorkspaceId}
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs text-text-muted">存储名称</div>
+                          <div className="text-xs text-text-muted">
+                            {tr('Store Name', '存储名称')}
+                          </div>
                           <div className="mt-1 font-mono font-semibold text-text-primary">
                             {wizName}
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs text-text-muted">连接驱动</div>
+                          <div className="text-xs text-text-muted">
+                            {tr('Connector Driver', '连接驱动')}
+                          </div>
                           <div className="mt-1 flex items-center gap-1.5">
                             <span className="font-medium text-text-primary">
                               {selectedDescriptor.name}
@@ -2044,9 +2276,15 @@ export function StoresPage() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs text-text-muted">初始状态</div>
+                          <div className="text-xs text-text-muted">
+                            {tr('Initial Status', '初始状态')}
+                          </div>
                           <div className="mt-1">
-                            <StatusPill enabled={wizEnabled} trueLabel="已启用" falseLabel="已停用" />
+                            <StatusPill
+                              enabled={wizEnabled}
+                              trueLabel={tr('Enabled', '已启用')}
+                              falseLabel={tr('Disabled', '已停用')}
+                            />
                           </div>
                         </div>
                       </div>
@@ -2070,13 +2308,15 @@ export function StoresPage() {
                                         ok: false,
                                         latency_ms: 0,
                                         message:
-                                          err instanceof Error ? err.message : '连接测试失败',
+                                          err instanceof Error
+                                            ? err.message
+                                            : tr('Connection test failed', '连接测试失败'),
                                       }),
                                   },
                                 );
                               }}
                             >
-                              测试连通性与响应延迟
+                              {tr('Test Connectivity & Latency', '测试连通性与响应延迟')}
                             </Button>
                             {testResult?.ok && (
                               <span className="inline-flex items-center gap-1.5 rounded-full border border-status-ok/40 bg-status-ok-soft px-3 py-1 text-xs font-semibold text-status-ok tabular-nums">
@@ -2088,7 +2328,12 @@ export function StoresPage() {
 
                           <div className="flex items-center gap-2 text-xs text-text-muted">
                             <ShieldCheck className="h-4 w-4 text-status-ok shrink-0" />
-                            <span>密码等敏感凭据采用 AES-256-GCM 静态加密存储且读取脱敏。</span>
+                            <span>
+                              {tr(
+                                'Sensitive credentials such as passwords are encrypted at rest with AES-256-GCM and redacted on read.',
+                                '密码等敏感凭据采用 AES-256-GCM 静态加密存储且读取脱敏。',
+                              )}
+                            </span>
                           </div>
                         </div>
 
@@ -2109,7 +2354,9 @@ export function StoresPage() {
                                   <XCircle className="h-4 w-4 text-status-err" />
                                 )}
                                 <span>
-                                  {testResult.ok ? '连接验证通过' : '连接测试失败'}
+                                  {testResult.ok
+                                    ? tr('Connection Verified', '连接验证通过')
+                                    : tr('Connection Test Failed', '连接测试失败')}
                                 </span>
                               </div>
 
@@ -2117,11 +2364,17 @@ export function StoresPage() {
                                 <div className="flex flex-wrap items-center gap-2">
                                   <Badge variant="success" dot className="tabular-nums">
                                     <Gauge className="h-3 w-3" />
-                                    延迟 {testResult.latency_ms.toFixed(1)} ms
+                                    {tr(
+                                      `Latency ${testResult.latency_ms.toFixed(1)} ms`,
+                                      `延迟 ${testResult.latency_ms.toFixed(1)} ms`,
+                                    )}
                                   </Badge>
                                   {testResult.detected_layers !== undefined && (
                                     <Badge variant="info" className="tabular-nums">
-                                      发现 {testResult.detected_layers} 个数据集
+                                      {tr(
+                                        `${testResult.detected_layers} dataset(s) found`,
+                                        `发现 ${testResult.detected_layers} 个数据集`,
+                                      )}
                                     </Badge>
                                   )}
                                 </div>
@@ -2130,7 +2383,7 @@ export function StoresPage() {
                             <div className="text-text-secondary">{testResult.message}</div>
                             {testResult.server_version && (
                               <div className="text-xs font-mono text-text-muted">
-                                引擎版本: {testResult.server_version}
+                                {tr('Engine version:', '引擎版本:')} {testResult.server_version}
                               </div>
                             )}
                           </div>
@@ -2155,11 +2408,13 @@ export function StoresPage() {
                         setWizardStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))
                       }
                     >
-                      上一步
+                      {tr('Back', '上一步')}
                     </Button>
                   ) : (
                     <Button variant="ghost" onClick={() => setPageMode('stores')}>
-                      {wizardStep === 4 ? '暂不发布，返回列表' : '取消'}
+                      {wizardStep === 4
+                        ? tr('Skip & Back to List', '暂不发布，返回列表')
+                        : tr('Cancel', '取消')}
                     </Button>
                   )}
                 </div>
@@ -2167,7 +2422,7 @@ export function StoresPage() {
                 <div className="flex items-center gap-2.5">
                   {wizardStep > 1 && wizardStep < 4 && (
                     <Button variant="ghost" onClick={() => setPageMode('stores')}>
-                      取消
+                      {tr('Cancel', '取消')}
                     </Button>
                   )}
 
@@ -2178,7 +2433,7 @@ export function StoresPage() {
                       rightIcon={<ArrowRight className="h-4 w-4" />}
                       onClick={() => setWizardStep(2)}
                     >
-                      下一步：配置参数
+                      {tr('Next: Configure Parameters', '下一步：配置参数')}
                     </Button>
                   )}
 
@@ -2188,7 +2443,10 @@ export function StoresPage() {
                       rightIcon={<ArrowRight className="h-4 w-4" />}
                       onClick={() => {
                         if (!wizName.trim()) {
-                          toast.error('校验提示', '请先填写数据存储名称');
+                          toast.error(
+                            tr('Validation Error', '校验提示'),
+                            tr('Please enter a data store name', '请先填写数据存储名称'),
+                          );
                           return;
                         }
                         if (selectedDescriptor) {
@@ -2199,8 +2457,11 @@ export function StoresPage() {
                           if (Object.keys(errs).length > 0) {
                             setWizErrors(errs);
                             toast.error(
-                              '连接参数校验未通过',
-                              '请检查高亮提示的必填字段。',
+                              tr('Connection Parameter Validation Failed', '连接参数校验未通过'),
+                              tr(
+                                'Please check the highlighted required fields.',
+                                '请检查高亮提示的必填字段。',
+                              ),
                             );
                             return;
                           }
@@ -2208,7 +2469,7 @@ export function StoresPage() {
                         setWizardStep(3);
                       }}
                     >
-                      下一步：测速与确认
+                      {tr('Next: Test & Confirm', '下一步：测速与确认')}
                     </Button>
                   )}
 
@@ -2219,7 +2480,7 @@ export function StoresPage() {
                       rightIcon={<ArrowRight className="h-4 w-4" />}
                       onClick={() => createStoreMutation.mutate()}
                     >
-                      创建存储并扫描图层
+                      {tr('Create Store & Scan Layers', '创建存储并扫描图层')}
                     </Button>
                   )}
 
@@ -2232,8 +2493,11 @@ export function StoresPage() {
                       onClick={() => publishMutation.mutate(createdStore)}
                     >
                       {selectedNativeCount === 1
-                        ? '一键发布选中的 1 个图层'
-                        : `批量发布选中的 ${selectedNativeCount} 个图层`}
+                        ? tr('Publish 1 Selected Layer', '一键发布选中的 1 个图层')
+                        : tr(
+                            `Batch Publish ${selectedNativeCount} Selected Layers`,
+                            `批量发布选中的 ${selectedNativeCount} 个图层`,
+                          )}
                     </Button>
                   )}
                 </div>
@@ -2247,27 +2511,32 @@ export function StoresPage() {
       <Dialog open={Boolean(editingStore)} onOpenChange={(o) => !o && setEditingStore(null)}>
         <DialogContent size="lg">
           <DialogHeader>
-            <DialogTitle>Edit Store: {editingStore?.name}</DialogTitle>
+            <DialogTitle>
+              {tr('Edit Store:', '编辑存储：')} {editingStore?.name}
+            </DialogTitle>
             <DialogDescription>
-              Update store metadata or connection parameters. Write-only secret fields left blank preserve their encrypted value.
+              {tr(
+                'Update store metadata or connection parameters. Write-only secret fields left blank preserve their encrypted value.',
+                '更新数据存储元信息或连接参数。只写敏感字段留空时将保留原有加密凭据。',
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <FieldLabel required>Store Name</FieldLabel>
+                <FieldLabel required>{tr('Store Name', '存储名称')}</FieldLabel>
                 <Input value={editName} onChange={(e) => setEditName(e.target.value)} />
               </div>
               <div className="flex items-end pb-1">
                 <Switch
                   checked={editEnabled}
                   onCheckedChange={setEditEnabled}
-                  label="Enabled"
+                  label={tr('Enabled', '已启用')}
                 />
               </div>
             </div>
             <div>
-              <FieldLabel>Description</FieldLabel>
+              <FieldLabel>{tr('Description', '备注说明')}</FieldLabel>
               <Textarea
                 value={editDescription}
                 onChange={(e) => setEditDescription(e.target.value)}
@@ -2278,7 +2547,7 @@ export function StoresPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>
-                    连接参数 ({editDescriptor.kind})
+                    {tr('Connection Parameters', '连接参数')} ({editDescriptor.kind})
                   </CardTitle>
                   <Button
                     size="xs"
@@ -2295,13 +2564,14 @@ export function StoresPage() {
                             setEditTestResult({
                               ok: false,
                               latency_ms: 0,
-                              message: err instanceof Error ? err.message : 'Test failed',
+                              message:
+                                err instanceof Error ? err.message : tr('Test failed', '测试失败'),
                             }),
                         },
                       );
                     }}
                   >
-                    Test Connection
+                    {tr('Test Connection', '测试连接')}
                   </Button>
                 </CardHeader>
                 <CardContent className="p-3.5 space-y-3">
@@ -2320,7 +2590,12 @@ export function StoresPage() {
                       )}
                     >
                       <span className="text-text-primary font-medium">
-                        {editTestResult.ok ? editTestResult.message : `Failed: ${editTestResult.message}`}
+                        {editTestResult.ok
+                          ? editTestResult.message
+                          : tr(
+                              `Failed: ${editTestResult.message}`,
+                              `失败：${editTestResult.message}`,
+                            )}
                       </span>
                       {editTestResult.ok && (
                         <Badge variant="success" dot className="tabular-nums">
@@ -2336,14 +2611,14 @@ export function StoresPage() {
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditingStore(null)}>
-              Cancel
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="primary"
               loading={updateStoreMutation.isPending}
               onClick={() => updateStoreMutation.mutate()}
             >
-              Save Store
+              {tr('Save Store', '保存存储')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2355,20 +2630,32 @@ export function StoresPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-accent" />
-              Batch Publish Native Layers — {publishStore?.name}
+              {tr('Batch Publish Native Layers', '批量发布原生图层')} — {publishStore?.name}
             </DialogTitle>
             <DialogDescription>
-              Select unpublished tables, views, or coverages to publish into workspace{' '}
-              {publishStore
-                ? wsNameById.get(publishStore.workspace_id) ?? publishStore.workspace_id
-                : ''}
-              .
+              {isZh ? (
+                <>
+                  选择未发布的表、视图或栅格覆盖，发布到工作区{' '}
+                  {publishStore
+                    ? wsNameById.get(publishStore.workspace_id) ?? publishStore.workspace_id
+                    : ''}
+                  。
+                </>
+              ) : (
+                <>
+                  Select unpublished tables, views, or coverages to publish into workspace{' '}
+                  {publishStore
+                    ? wsNameById.get(publishStore.workspace_id) ?? publishStore.workspace_id
+                    : ''}
+                  .
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>{publishStore && renderNativeLayersPanel(publishStore)}</DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setPublishStore(null)}>
-              Cancel
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="primary"
@@ -2378,8 +2665,11 @@ export function StoresPage() {
               onClick={() => publishStore && publishMutation.mutate(publishStore)}
             >
               {selectedNativeCount === 1
-                ? 'One-Step Publish (1 Layer)'
-                : `Batch Publish (${selectedNativeCount} Layers)`}
+                ? tr('One-Step Publish (1 Layer)', '一键发布 (1 个图层)')
+                : tr(
+                    `Batch Publish (${selectedNativeCount} Layers)`,
+                    `批量发布 (${selectedNativeCount} 个图层)`,
+                  )}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2391,28 +2681,37 @@ export function StoresPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-status-err">
               <AlertTriangle className="h-4 w-4" />
-              Delete Store: {deleteTarget?.name}
+              {tr('Delete Store:', '删除存储：')} {deleteTarget?.name}
             </DialogTitle>
             <DialogDescription>
-              Removing this store disconnects it from the catalog. Source data files/databases are never deleted.
+              {tr(
+                'Removing this store disconnects it from the catalog. Source data files/databases are never deleted.',
+                '移除该存储仅将其从目录中断开，不会删除原始数据文件或数据库内容。',
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3">
             <div className="rounded-lg border border-status-warn/40 bg-status-warn-soft p-3 text-xs text-text-secondary">
-              Published layers referencing this store will stop serving OGC requests unless cascaded or reassigned.
+              {tr(
+                'Published layers referencing this store will stop serving OGC requests unless cascaded or reassigned.',
+                '引用此存储的已发布图层将停止响应 OGC 请求，除非级联删除或重新绑定。',
+              )}
             </div>
             <div className="rounded-lg border border-border-subtle bg-bg-panel/60 p-3">
               <Switch
                 checked={deleteCascade}
                 onCheckedChange={setDeleteCascade}
-                label="Cascade delete published layers"
-                description="Also remove all layers referencing this store."
+                label={tr('Cascade delete published layers', '级联删除关联的已发布图层')}
+                description={tr(
+                  'Also remove all layers referencing this store.',
+                  '同时移除所有引用该存储的图层。',
+                )}
               />
             </div>
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
-              Cancel
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="destructive"
@@ -2422,7 +2721,7 @@ export function StoresPage() {
                 deleteStoreMutation.mutate({ id: deleteTarget.id, cascade: deleteCascade })
               }
             >
-              Delete Store
+              {tr('Delete Store', '删除存储')}
             </Button>
           </DialogFooter>
         </DialogContent>

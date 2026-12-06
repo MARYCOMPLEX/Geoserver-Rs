@@ -1,8 +1,10 @@
 import React from 'react';
 import { Check, Copy, RefreshCw } from 'lucide-react';
 import { toast } from '@/store/toastStore';
+import { useWorkbenchStore } from '@/store/workbenchStore';
 import { usePlatform } from '@/platform';
 import { Badge, Button, cn } from '@/components/ui';
+import { useStudioTr } from '@/pages/studio/studioUtils';
 
 /* -------------------------------------------------------------------------- */
 /* Common Admin Page Chrome                                                   */
@@ -89,16 +91,20 @@ export function CopyInlineButton({
   size?: 'xs' | 'icon-sm';
 }) {
   const platform = usePlatform();
+  const tr = useStudioTr();
   const [copied, setCopied] = React.useState(false);
 
   const handleCopy = async () => {
     try {
       await platform.copyToClipboard(value);
       setCopied(true);
-      toast.success('Copied to clipboard', value.length > 80 ? `${value.slice(0, 80)}…` : value);
+      toast.success(
+        tr('Copied to clipboard', '已复制到剪贴板'),
+        value.length > 80 ? `${value.slice(0, 80)}…` : value,
+      );
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error('Copy failed');
+      toast.error(tr('Copy failed', '复制失败'));
     }
   };
 
@@ -107,12 +113,12 @@ export function CopyInlineButton({
       size={size}
       variant="ghost"
       onClick={() => void handleCopy()}
-      title={`Copy ${label ?? value}`}
+      title={tr(`Copy ${label ?? value}`, `复制 ${label ?? value}`)}
       leftIcon={
         copied ? <Check className="h-3.5 w-3.5 text-status-ok" /> : <Copy className="h-3.5 w-3.5" />
       }
     >
-      {size !== 'icon-sm' && (label ?? (copied ? 'Copied' : 'Copy'))}
+      {size !== 'icon-sm' && (label ?? (copied ? tr('Copied', '已复制') : tr('Copy', '复制')))}
     </Button>
   );
 }
@@ -120,12 +126,14 @@ export function CopyInlineButton({
 export function RefreshButton({
   loading,
   onClick,
-  label = 'Refresh',
+  label,
 }: {
   loading?: boolean;
   onClick: () => void;
   label?: string;
 }) {
+  const tr = useStudioTr();
+  const resolvedLabel = label === undefined ? tr('Refresh', '刷新') : label;
   return (
     <Button
       size="sm"
@@ -133,23 +141,26 @@ export function RefreshButton({
       onClick={onClick}
       leftIcon={<RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />}
     >
-      {label}
+      {resolvedLabel}
     </Button>
   );
 }
 
 export function StatusPill({
   enabled,
-  trueLabel = 'Enabled',
-  falseLabel = 'Disabled',
+  trueLabel,
+  falseLabel,
 }: {
   enabled: boolean;
   trueLabel?: string;
   falseLabel?: string;
 }) {
+  const tr = useStudioTr();
+  const resolvedTrueLabel = trueLabel === undefined ? tr('Enabled', '已启用') : trueLabel;
+  const resolvedFalseLabel = falseLabel === undefined ? tr('Disabled', '已禁用') : falseLabel;
   return (
     <Badge variant={enabled ? 'success' : 'secondary'} dot>
-      {enabled ? trueLabel : falseLabel}
+      {enabled ? resolvedTrueLabel : resolvedFalseLabel}
     </Badge>
   );
 }
@@ -162,7 +173,8 @@ export function formatTimestamp(iso?: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
+  const locale = useWorkbenchStore.getState().locale === 'zh-CN' ? 'zh-CN' : 'en-US';
+  return d.toLocaleString(locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

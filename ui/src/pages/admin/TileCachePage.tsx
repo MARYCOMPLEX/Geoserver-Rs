@@ -59,6 +59,7 @@ import {
   type ColumnDef,
 } from '@/components/ui';
 import { AdminPageHeader, FieldLabel, RefreshButton, StatusPill } from './shared';
+import { useStudioTr } from '@/pages/studio/studioUtils';
 
 const TILE_FORMATS = [
   'image/png',
@@ -105,9 +106,14 @@ const BUILTIN_GRIDSET_FALLBACK: GridSetInfo[] = [
   },
 ];
 
-const GRIDSET_PRESETS: Array<{ label: string; spec: Omit<GridSetInfo, 'built_in'> }> = [
+const GRIDSET_PRESETS: Array<{
+  label: string;
+  labelZh: string;
+  spec: Omit<GridSetInfo, 'built_in'>;
+}> = [
   {
     label: 'CGCS2000 Tianditu (EPSG:4490)',
+    labelZh: 'CGCS2000 天地图 (EPSG:4490)',
     spec: {
       name: 'CGCS2000_Tianditu_Custom',
       crs: 'EPSG:4490',
@@ -119,6 +125,7 @@ const GRIDSET_PRESETS: Array<{ label: string; spec: Omit<GridSetInfo, 'built_in'
   },
   {
     label: 'CGCS2000 3° Gauss-Kruger CM 117E (EPSG:4525)',
+    labelZh: 'CGCS2000 3度带 中央经线117E (EPSG:4525)',
     spec: {
       name: 'CGCS2000_3Deg_Zone39',
       crs: 'EPSG:4525',
@@ -130,6 +137,7 @@ const GRIDSET_PRESETS: Array<{ label: string; spec: Omit<GridSetInfo, 'built_in'
   },
   {
     label: 'WebMercator 512px HiDPI (EPSG:3857)',
+    labelZh: 'WebMercator 512px 高分屏 (EPSG:3857)',
     spec: {
       name: 'WebMercatorQuad_512',
       crs: 'EPSG:3857',
@@ -159,25 +167,26 @@ function renderLayerHitBadge(
   cfg: TileLayerConfig,
   combinedHitPct: number | null,
   l1HitPct: number | null,
+  tr: (en: string, zh: string) => string,
 ) {
   if (!cfg.enabled) {
     return (
       <Badge variant="secondary" dot>
-        Bypass
+        {tr('Bypass', '旁路')}
       </Badge>
     );
   }
   if (cfg.disk_usage_bytes <= 0 && l1HitPct === null) {
     return (
       <Badge variant="outline" dot>
-        Cold
+        {tr('Cold', '冷缓存')}
       </Badge>
     );
   }
   if (combinedHitPct === null) {
     return (
       <Badge variant="success" dot>
-        Active
+        {tr('Active', '活跃')}
       </Badge>
     );
   }
@@ -190,7 +199,7 @@ function renderLayerHitBadge(
       variant={variant}
       dot
       className="font-mono tabular-nums"
-      title={`Cache tier hit ratio (${tierLabel})`}
+      title={tr(`Cache tier hit ratio (${tierLabel})`, `缓存层级命中率 (${tierLabel})`)}
     >
       {effectivePct.toFixed(1)}% · {tierLabel}
     </Badge>
@@ -213,6 +222,7 @@ function miniTaskToneClass(task: BackgroundTask): string {
 }
 
 export function TileCachePage() {
+  const tr = useStudioTr();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
@@ -371,7 +381,7 @@ export function TileCachePage() {
   const updateLayerMutation = useMutation({
     mutationFn: (cfg: TileLayerConfig) => apiClient.tileCache.updateLayer(cfg.layer_id, cfg),
     onSuccess: (updated) => {
-      toast.success('Tile cache config saved', updated.layer_name);
+      toast.success(tr('Tile cache config saved', '瓦片缓存配置已保存'), updated.layer_name);
       invalidate();
       setEditingLayer(null);
     },
@@ -379,7 +389,7 @@ export function TileCachePage() {
 
   const seedMutation = useMutation({
     mutationFn: () => {
-      if (!seedLayer) throw new Error('No layer selected');
+      if (!seedLayer) throw new Error(tr('No layer selected', '未选择图层'));
       const payload: SeedTaskRequest = {
         layer_id: seedLayer.layer_id,
         operation: seedOp,
@@ -393,7 +403,10 @@ export function TileCachePage() {
       return apiClient.tileCache.submitSeedTask(payload);
     },
     onSuccess: (task) => {
-      toast.success(`${seedOp} task submitted`, `${task.title} (ID: ${task.id.slice(0, 8)}…)`);
+      toast.success(
+        tr(`${seedOp} task submitted`, `已提交 ${seedOp} 任务`),
+        `${task.title} (ID: ${task.id.slice(0, 8)}…)`,
+      );
       setSeedLayer(null);
       void queryClient.invalidateQueries({ queryKey: ['instance', activeInstanceId, 'tasks'] });
       navigate('/tasks');
@@ -402,7 +415,7 @@ export function TileCachePage() {
 
   const quickSeedMutation = useMutation({
     mutationFn: () => {
-      if (!quickSelectedLayer) throw new Error('No layer selected');
+      if (!quickSelectedLayer) throw new Error(tr('No layer selected', '未选择图层'));
       const payload: SeedTaskRequest = {
         layer_id: quickSelectedLayer.layer_id,
         operation: quickOp,
@@ -416,7 +429,10 @@ export function TileCachePage() {
       return apiClient.tileCache.submitSeedTask(payload);
     },
     onSuccess: (task) => {
-      toast.success(`${quickOp} job dispatched`, `${task.title} (ID: ${task.id.slice(0, 8)}…)`);
+      toast.success(
+        tr(`${quickOp} job dispatched`, `已派发 ${quickOp} 任务`),
+        `${task.title} (ID: ${task.id.slice(0, 8)}…)`,
+      );
       void queryClient.invalidateQueries({ queryKey: ['instance', activeInstanceId, 'tasks'] });
       void queryClient.invalidateQueries({ queryKey: ['instance', activeInstanceId, 'tile-cache'] });
     },
@@ -425,7 +441,7 @@ export function TileCachePage() {
   const createGridSetMutation = useMutation({
     mutationFn: () => apiClient.tileCache.createGridSet(newGrid),
     onSuccess: (created) => {
-      toast.success('GridSet created', `${created.name} (${created.crs})`);
+      toast.success(tr('GridSet created', '网格集已创建'), `${created.name} (${created.crs})`);
       invalidate();
       setGridModalOpen(false);
       setSelectedGridSet(created);
@@ -494,7 +510,7 @@ export function TileCachePage() {
     () => [
       {
         accessorKey: 'layer_name',
-        header: '缓存图层',
+        header: tr('Cached Layer', '缓存图层'),
         cell: ({ row }) => {
           const cfg = row.original;
           return (
@@ -518,18 +534,24 @@ export function TileCachePage() {
       },
       {
         accessorKey: 'enabled',
-        header: '状态',
-        cell: ({ row }) => <StatusPill enabled={row.original.enabled} trueLabel="已启用" falseLabel="已停用" />,
+        header: tr('Status', '状态'),
+        cell: ({ row }) => (
+          <StatusPill
+            enabled={row.original.enabled}
+            trueLabel={tr('Enabled', '已启用')}
+            falseLabel={tr('Disabled', '已停用')}
+          />
+        ),
       },
       {
         id: 'hit_ratio',
-        header: '命中率',
+        header: tr('Hit Ratio', '命中率'),
         enableSorting: false,
-        cell: ({ row }) => renderLayerHitBadge(row.original, combinedHitPct, l1HitPct),
+        cell: ({ row }) => renderLayerHitBadge(row.original, combinedHitPct, l1HitPct, tr),
       },
       {
         id: 'meta',
-        header: '元切片',
+        header: tr('Meta-Tile', '元切片'),
         enableSorting: false,
         cell: ({ row }) => (
           <Badge variant="sync" className="font-mono tabular-nums">
@@ -539,7 +561,7 @@ export function TileCachePage() {
       },
       {
         accessorKey: 'formats',
-        header: '瓦片格式',
+        header: tr('Tile Formats', '瓦片格式'),
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1">
@@ -558,7 +580,7 @@ export function TileCachePage() {
       },
       {
         accessorKey: 'disk_usage_bytes',
-        header: '磁盘占用',
+        header: tr('Disk Usage', '磁盘占用'),
         cell: ({ row }) => {
           const bytes = row.original.disk_usage_bytes;
           const pct =
@@ -580,7 +602,7 @@ export function TileCachePage() {
       },
       {
         id: 'actions',
-        header: '操作',
+        header: tr('Actions', '操作'),
         enableSorting: false,
         cell: ({ row }) => {
           const cfg = row.original;
@@ -592,7 +614,7 @@ export function TileCachePage() {
                 leftIcon={<Play className="h-3.5 w-3.5" />}
                 onClick={() => openSeedDialog(cfg, 'SEED')}
               >
-                切图
+                {tr('Seed', '切图')}
               </Button>
               <Button
                 size="xs"
@@ -601,12 +623,12 @@ export function TileCachePage() {
                 leftIcon={<Eraser className="h-3.5 w-3.5" />}
                 onClick={() => openSeedDialog(cfg, 'TRUNCATE')}
               >
-                清理
+                {tr('Truncate', '清理')}
               </Button>
               <Button
                 size="xs"
                 variant="ghost"
-                aria-label={`编辑 ${cfg.layer_name}`}
+                aria-label={tr(`Edit ${cfg.layer_name}`, `编辑 ${cfg.layer_name}`)}
                 onClick={() =>
                   setEditingLayer({
                     ...cfg,
@@ -623,14 +645,17 @@ export function TileCachePage() {
         },
       },
     ],
-    [combinedHitPct, l1HitPct, maxLayerDiskBytes, gridSets],
+    [combinedHitPct, l1HitPct, maxLayerDiskBytes, gridSets, tr],
   );
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="瓦片缓存与切图中心"
-        subtitle="管理 L1 内存与 L2 磁盘/S3 瓦片缓存、CGCS2000/WebMercator 格网集（GridSet），并一键发起后台异步预热或清理任务。"
+        title={tr('Tile Cache & Seeding', '瓦片缓存与切图中心')}
+        subtitle={tr(
+          'Manage L1 memory & L2 disk/S3 tile caches, CGCS2000/WebMercator GridSets, and launch async seed or truncate jobs.',
+          '管理 L1 内存与 L2 磁盘/S3 瓦片缓存、CGCS2000/WebMercator 格网集（GridSet），并一键发起后台异步预热或清理任务。',
+        )}
         icon={<Grid2x2 className="h-5 w-5" />}
         badge={
           <div className="flex items-center gap-2">
@@ -639,7 +664,10 @@ export function TileCachePage() {
             </Badge>
             {runningTasks.length > 0 && (
               <Badge variant="warning" dot>
-                {runningTasks.length} 个切图任务进行中
+                {tr(
+                  `${runningTasks.length} active ${runningTasks.length === 1 ? 'job' : 'jobs'}`,
+                  `${runningTasks.length} 个切图任务进行中`,
+                )}
               </Badge>
             )}
           </div>
@@ -652,12 +680,12 @@ export function TileCachePage() {
               rightIcon={<ArrowRight className="h-4 w-4" />}
               onClick={() => navigate('/tasks')}
             >
-              后台任务队列
+              {tr('Task Queue', '后台任务队列')}
             </Button>
             <RefreshButton
               loading={statsQuery.isFetching || layersQuery.isFetching || tasksQuery.isFetching}
               onClick={invalidate}
-              label="刷新"
+              label={tr('Refresh', '刷新')}
             />
             <Button
               size="md"
@@ -671,7 +699,7 @@ export function TileCachePage() {
                 setGridModalOpen(true);
               }}
             >
-              新建网格集
+              {tr('New GridSet', '新建网格集')}
             </Button>
           </>
         }
@@ -682,51 +710,68 @@ export function TileCachePage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <StatCard
             tone="ok"
-            label="L1 内存命中率"
+            label={tr('L1 Memory Hit Ratio', 'L1 内存命中率')}
             value={l1HitPct !== null ? `${l1HitPct.toFixed(1)}%` : '—'}
             sublabel={
               stats
-                ? `${stats.l1_entries.toLocaleString()} 张瓦片 · ${formatBytes(stats.l1_bytes)}`
-                : 'Moka 高速内存缓存层'
+                ? tr(
+                    `${stats.l1_entries.toLocaleString()} tiles · ${formatBytes(stats.l1_bytes)}`,
+                    `${stats.l1_entries.toLocaleString()} 张瓦片 · ${formatBytes(stats.l1_bytes)}`,
+                  )
+                : tr('Moka in-memory tile cache', 'Moka 高速内存缓存层')
             }
             icon={<Zap className="h-5 w-5" />}
           />
           <StatCard
             tone="accent"
-            label="L2 磁盘 / S3 存储"
+            label={tr('L2 Disk / S3 Storage', 'L2 磁盘 / S3 存储')}
             value={stats ? formatBytes(stats.l2_bytes) : '—'}
             sublabel={
               stats
                 ? `${stats.l2_backend}${
                     l2Pct !== null && stats.l2_quota_bytes
-                      ? ` · 已用 ${l2Pct}% / ${formatBytes(stats.l2_quota_bytes)}`
-                      : ' · 不限配额'
+                      ? tr(
+                          ` · ${l2Pct}% / ${formatBytes(stats.l2_quota_bytes)} used`,
+                          ` · 已用 ${l2Pct}% / ${formatBytes(stats.l2_quota_bytes)}`,
+                        )
+                      : tr(' · Unlimited quota', ' · 不限配额')
                   }`
-                : '本地磁盘 / MBTiles / 对象存储'
+                : tr('Local disk / MBTiles / Object storage', '本地磁盘 / MBTiles / 对象存储')
             }
             icon={<HardDrive className="h-5 w-5" />}
           />
           <StatCard
             tone="warn"
-            label="运行中切图任务"
+            label={tr('Running Seed Jobs', '运行中切图任务')}
             value={tasksQuery.data ? String(runningTasks.length) : '0'}
             sublabel={
               tasksQuery.data
-                ? `${pendingTasks.length} 个排队 · 共 ${runningTasks.length + pendingTasks.length} 个活跃任务`
-                : '异步切图与缓存清理工作池'
+                ? tr(
+                    `${pendingTasks.length} queued · ${runningTasks.length + pendingTasks.length} active`,
+                    `${pendingTasks.length} 个排队 · 共 ${runningTasks.length + pendingTasks.length} 个活跃任务`,
+                  )
+                : tr('Async seeding & truncation pool', '异步切图与缓存清理工作池')
             }
             icon={<Flame className="h-5 w-5" />}
           />
           <StatCard
             tone="sync"
-            label="P95 响应耗时"
+            label={tr('P95 Latency', 'P95 响应耗时')}
             value={metrics ? formatDurationMs(metrics.p95_ms) : '—'}
             sublabel={
               metrics
-                ? `P50 ${formatDurationMs(metrics.p50_ms)} · L2 命中 ${
-                    l2HitPct !== null ? `${l2HitPct.toFixed(1)}%` : '—'
-                  }`
-                : `${tileLayers.length} 个缓存图层 · ${gridSets.length} 套网格集`
+                ? tr(
+                    `P50 ${formatDurationMs(metrics.p50_ms)} · L2 hit ${
+                      l2HitPct !== null ? `${l2HitPct.toFixed(1)}%` : '—'
+                    }`,
+                    `P50 ${formatDurationMs(metrics.p50_ms)} · L2 命中 ${
+                      l2HitPct !== null ? `${l2HitPct.toFixed(1)}%` : '—'
+                    }`,
+                  )
+                : tr(
+                    `${tileLayers.length} cached layers · ${gridSets.length} GridSets`,
+                    `${tileLayers.length} 个缓存图层 · ${gridSets.length} 套网格集`,
+                  )
             }
             icon={<Gauge className="h-5 w-5" />}
           />
@@ -743,11 +788,11 @@ export function TileCachePage() {
             <TabsList>
               <TabsTrigger value="layers">
                 <Layers className="h-4 w-4" />
-                缓存总览与图层 ({tileLayers.length})
+                {tr('Overview & Layers', '缓存总览与图层')} ({tileLayers.length})
               </TabsTrigger>
               <TabsTrigger value="gridsets">
                 <Grid2x2 className="h-4 w-4" />
-                网格集与 TileMatrixSet ({gridSets.length})
+                {tr('GridSets & TileMatrixSet', '网格集与 TileMatrixSet')} ({gridSets.length})
               </TabsTrigger>
             </TabsList>
 
@@ -755,14 +800,14 @@ export function TileCachePage() {
               <div className="flex items-center gap-3.5 text-sm text-text-secondary">
                 <span className="inline-flex items-center gap-1.5">
                   <Database className="h-4 w-4 text-accent" />
-                  <span>L2 命中率：</span>
+                  <span>{tr('L2 Hit Ratio:', 'L2 命中率：')}</span>
                   <span className="font-mono font-semibold text-text-primary tabular-nums">
                     {(stats.l2_hit_ratio * 100).toFixed(1)}%
                   </span>
                 </span>
                 {l2Pct !== null && (
                   <div className="hidden sm:flex items-center gap-2">
-                    <span>存储配额</span>
+                    <span>{tr('Quota', '存储配额')}</span>
                     <div className="h-2 w-24 rounded-full bg-bg-active overflow-hidden">
                       <div
                         className={cn(
@@ -796,9 +841,9 @@ export function TileCachePage() {
                 <CardHeader>
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Grid2x2 className="h-4 w-4 text-accent shrink-0" />
-                    <CardTitle>可用切图网格集 (GridSets)</CardTitle>
+                    <CardTitle>{tr('Available GridSets', '可用切图网格集 (GridSets)')}</CardTitle>
                     <Badge variant="outline" className="font-mono">
-                      {gridSets.length} 套金字塔
+                      {tr(`${gridSets.length} pyramids`, `${gridSets.length} 套金字塔`)}
                     </Badge>
                   </div>
                   <Button
@@ -807,7 +852,7 @@ export function TileCachePage() {
                     rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
                     onClick={() => setActiveTab('gridsets')}
                   >
-                    查看分层矩阵
+                    {tr('Inspect Matrices', '查看分层矩阵')}
                   </Button>
                 </CardHeader>
                 <CardContent className="p-5">
@@ -860,11 +905,11 @@ export function TileCachePage() {
                               <div className="flex items-center gap-1.5">
                                 {cgcs && <Badge variant="info">CGCS2000</Badge>}
                                 <Badge variant={gs.built_in ? 'secondary' : 'sync'}>
-                                  {gs.built_in ? '内置' : '自定义'}
+                                  {gs.built_in ? tr('Built-in', '内置') : tr('Custom', '自定义')}
                                 </Badge>
                               </div>
                               <span className="text-xs font-mono text-text-muted tabular-nums">
-                                {gs.levels} 级
+                                {tr(`${gs.levels} levels`, `${gs.levels} 级`)}
                               </span>
                             </div>
                           </div>
@@ -880,7 +925,7 @@ export function TileCachePage() {
                 <CardHeader className="flex-wrap gap-3">
                   <div className="flex items-center gap-2.5">
                     <Layers className="h-4 w-4 text-accent" />
-                    <CardTitle>已配置缓存的图层</CardTitle>
+                    <CardTitle>{tr('Cached Layers', '已配置缓存的图层')}</CardTitle>
                     <Badge variant="secondary" className="font-mono tabular-nums">
                       {filteredLayers.length} / {tileLayers.length}
                     </Badge>
@@ -889,7 +934,7 @@ export function TileCachePage() {
                     <div className="w-60">
                       <Input
                         leftIcon={<Search className="h-4 w-4" />}
-                        placeholder="搜索图层名、网格集、格式..."
+                        placeholder={tr('Search layer, GridSet, format...', '搜索图层名、网格集、格式...')}
                         value={layerSearch}
                         clearable
                         onClear={() => setLayerSearch('')}
@@ -902,7 +947,7 @@ export function TileCachePage() {
                       leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
                       onClick={() => setOnlyEnabledLayers((v) => !v)}
                     >
-                      {onlyEnabledLayers ? '仅显示已启用' : '全部状态'}
+                      {onlyEnabledLayers ? tr('Enabled Only', '仅显示已启用') : tr('All Statuses', '全部状态')}
                     </Button>
                   </div>
                 </CardHeader>
@@ -914,10 +959,13 @@ export function TileCachePage() {
                       </div>
                       <div className="space-y-1">
                         <h3 className="text-base font-semibold text-text-primary">
-                          暂无启用切片缓存的图层
+                          {tr('No cached layers yet', '暂无启用切片缓存的图层')}
                         </h3>
                         <p className="text-sm text-text-secondary max-w-md leading-relaxed">
-                          您可以在「图层管理」中为任意图层开启切片缓存，然后回到这里配置元切片与后台预热。
+                          {tr(
+                            'Enable tile caching on any layer in Layer Management, then return here to configure meta-tiling and seeding.',
+                            '您可以在「图层管理」中为任意图层开启切片缓存，然后回到这里配置元切片与后台预热。',
+                          )}
                         </p>
                       </div>
                       <Button
@@ -925,7 +973,7 @@ export function TileCachePage() {
                         variant="primary"
                         onClick={() => navigate('/layers')}
                       >
-                        前往图层管理开启缓存
+                        {tr('Go to Layer Management', '前往图层管理开启缓存')}
                       </Button>
                     </div>
                   ) : (
@@ -939,7 +987,7 @@ export function TileCachePage() {
                       selectedRowId={quickLayerId || undefined}
                       getRowId={(r) => r.layer_id}
                       onRowClick={(layer) => selectLayerIntoLauncher(layer)}
-                      emptyMessage="当前筛选条件下没有缓存图层。"
+                      emptyMessage={tr('No cached layers match the current filter.', '当前筛选条件下没有缓存图层。')}
                     />
                   )}
                 </CardContent>
@@ -955,14 +1003,19 @@ export function TileCachePage() {
                       <Rocket className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <CardTitle className="truncate">快速切图与清理发射器</CardTitle>
+                      <CardTitle className="truncate">
+                        {tr('Quick Seed & Truncate', '快速切图与清理发射器')}
+                      </CardTitle>
                       <p className="text-xs text-text-muted truncate mt-0.5">
-                        提交异步 Seed / Reseed / Truncate 任务
+                        {tr(
+                          'Dispatch async Seed / Reseed / Truncate jobs',
+                          '提交异步 Seed / Reseed / Truncate 任务',
+                        )}
                       </p>
                     </div>
                   </div>
                   <Badge variant="default" className="font-mono">
-                    异步执行
+                    {tr('Async', '异步执行')}
                   </Badge>
                 </CardHeader>
 
@@ -970,9 +1023,13 @@ export function TileCachePage() {
                   <div>
                     <FieldLabel
                       required
-                      hint={quickSelectedLayer ? '点击左侧行可快速切换' : undefined}
+                      hint={
+                        quickSelectedLayer
+                          ? tr('Click a row on the left to switch', '点击左侧行可快速切换')
+                          : undefined
+                      }
                     >
-                      目标图层
+                      {tr('Target Layer', '目标图层')}
                     </FieldLabel>
                     <Select
                       value={quickLayerId || undefined}
@@ -984,8 +1041,8 @@ export function TileCachePage() {
                       disabled={tileLayers.length === 0}
                       placeholder={
                         tileLayers.length === 0
-                          ? '暂无可选缓存图层'
-                          : '请选择要操作的图层...'
+                          ? tr('No cached layers available', '暂无可选缓存图层')
+                          : tr('Select a layer...', '请选择要操作的图层...')
                       }
                       options={tileLayers.map((l) => ({
                         value: l.layer_id,
@@ -996,7 +1053,7 @@ export function TileCachePage() {
                   </div>
 
                   <div>
-                    <FieldLabel>操作模式</FieldLabel>
+                    <FieldLabel>{tr('Operation', '操作模式')}</FieldLabel>
                     <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-border-subtle bg-bg-panel p-1">
                       {(['SEED', 'RESEED', 'TRUNCATE'] as const).map((op) => {
                         const active = quickOp === op;
@@ -1025,7 +1082,7 @@ export function TileCachePage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <FieldLabel>切图网格集</FieldLabel>
+                      <FieldLabel>{tr('GridSet', '切图网格集')}</FieldLabel>
                       <Select
                         value={quickGridSet}
                         onValueChange={(v) => {
@@ -1047,7 +1104,7 @@ export function TileCachePage() {
                       />
                     </div>
                     <div>
-                      <FieldLabel>瓦片输出格式</FieldLabel>
+                      <FieldLabel>{tr('Tile Format', '瓦片输出格式')}</FieldLabel>
                       <Select
                         value={quickFormat}
                         onValueChange={setQuickFormat}
@@ -1062,7 +1119,7 @@ export function TileCachePage() {
 
                   <div className="rounded-xl border border-border-subtle bg-bg-panel/50 p-4 space-y-3">
                     <Slider
-                      label="缩放金字塔层级范围"
+                      label={tr('Zoom Level Range', '缩放金字塔层级范围')}
                       min={0}
                       max={quickMaxZoom}
                       step={1}
@@ -1080,9 +1137,14 @@ export function TileCachePage() {
                     />
                     <div className="flex items-center justify-between text-xs text-text-muted">
                       <span>
-                        跨越层级：{' '}
+                        {tr('Span:', '跨越层级：')}{' '}
                         <strong className="font-mono text-text-primary tabular-nums">
-                          共 {clampedQuickStop - clampedQuickStart + 1} 级
+                          {tr(
+                            `${clampedQuickStop - clampedQuickStart + 1} ${
+                              clampedQuickStop - clampedQuickStart + 1 === 1 ? 'level' : 'levels'
+                            }`,
+                            `共 ${clampedQuickStop - clampedQuickStart + 1} 级`,
+                          )}
                         </strong>
                       </span>
                       <span className="font-mono text-accent">
@@ -1092,7 +1154,9 @@ export function TileCachePage() {
                   </div>
 
                   <div>
-                    <FieldLabel hint="并行渲染线程数">并发线程数</FieldLabel>
+                    <FieldLabel hint={tr('Parallel render threads', '并行渲染线程数')}>
+                      {tr('Concurrency', '并发线程数')}
+                    </FieldLabel>
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-1.5 shrink-0">
                         {CONCURRENCY_PRESETS.map((n) => (
@@ -1128,7 +1192,7 @@ export function TileCachePage() {
                     <Switch
                       checked={quickUseBbox}
                       onCheckedChange={setQuickUseBbox}
-                      label="限定自定义范围 (Custom BBOX)"
+                      label={tr('Custom Bounding Box (BBOX)', '限定自定义范围 (Custom BBOX)')}
                     />
                     {quickUseBbox && (
                       <div className="grid grid-cols-2 gap-2.5 pt-1">
@@ -1154,18 +1218,25 @@ export function TileCachePage() {
                   {/* Dispatch Summary Surface */}
                   <div className="gs-code-surface rounded-xl border border-border-subtle px-3.5 py-3 font-mono text-xs text-text-secondary space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-text-muted">任务摘要</span>
+                      <span className="text-text-muted">{tr('Job Summary', '任务摘要')}</span>
                       <span className="text-accent font-semibold">
                         {quickOp} · {formatShortTileFormat(quickFormat)}
                       </span>
                     </div>
                     <div className="truncate text-text-primary font-semibold">
-                      {quickSelectedLayer ? quickSelectedLayer.layer_name : '尚未选择图层'}
+                      {quickSelectedLayer
+                        ? quickSelectedLayer.layer_name
+                        : tr('No layer selected', '尚未选择图层')}
                     </div>
                     <div className="text-xs text-text-muted tabular-nums">
-                      {quickGridSet} · Z{clampedQuickStart}–Z{clampedQuickStop} · {quickConcurrency}{' '}
-                      线程
-                      {quickUseBbox ? ' · 自定义范围' : ' · 全图范围'}
+                      {quickGridSet} · Z{clampedQuickStart}–Z{clampedQuickStop} ·{' '}
+                      {tr(
+                        `${quickConcurrency} ${quickConcurrency === 1 ? 'thread' : 'threads'}`,
+                        `${quickConcurrency} 线程`,
+                      )}
+                      {quickUseBbox
+                        ? tr(' · Custom BBOX', ' · 自定义范围')
+                        : tr(' · Full Extent', ' · 全图范围')}
                     </div>
                   </div>
 
@@ -1190,7 +1261,7 @@ export function TileCachePage() {
                     disabled={!quickSelectedLayer}
                     onClick={() => quickSeedMutation.mutate()}
                   >
-                    立即提交 {quickOp} 任务
+                    {tr(`Submit ${quickOp} Job`, `立即提交 ${quickOp} 任务`)}
                   </Button>
                 </CardContent>
               </Card>
@@ -1200,10 +1271,10 @@ export function TileCachePage() {
                 <CardHeader>
                   <div className="flex items-center gap-2">
                     <Flame className="h-4 w-4 text-status-warn" />
-                    <CardTitle>实时任务进度</CardTitle>
+                    <CardTitle>{tr('Live Task Queue', '实时任务进度')}</CardTitle>
                     {runningTasks.length > 0 && (
                       <Badge variant="info" dot>
-                        {runningTasks.length} 运行中
+                        {tr(`${runningTasks.length} running`, `${runningTasks.length} 运行中`)}
                       </Badge>
                     )}
                   </div>
@@ -1213,14 +1284,19 @@ export function TileCachePage() {
                     rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
                     onClick={() => navigate('/tasks')}
                   >
-                    全部任务
+                    {tr('All Tasks', '全部任务')}
                   </Button>
                 </CardHeader>
                 <CardContent className="p-5 space-y-3">
                   {recentQueueTasks.length === 0 ? (
                     <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-border-default bg-bg-panel/40 px-4 py-4 text-xs text-text-secondary">
                       <CheckCircle2 className="h-4 w-4 text-status-ok shrink-0" />
-                      <span>当前工作池空闲，在上方提交切图或清理任务后将实时显示进度。</span>
+                      <span>
+                        {tr(
+                          'Worker pool is idle. Submitted seed or truncate jobs will stream progress here.',
+                          '当前工作池空闲，在上方提交切图或清理任务后将实时显示进度。',
+                        )}
+                      </span>
                     </div>
                   ) : (
                     recentQueueTasks.map((task) => {
@@ -1288,28 +1364,29 @@ export function TileCachePage() {
                       <div className="flex items-center gap-1.5 shrink-0">
                         {cgcs && <Badge variant="info">CGCS2000</Badge>}
                         <Badge variant={gs.built_in ? 'secondary' : 'sync'}>
-                          {gs.built_in ? '内置' : '自定义'}
+                          {gs.built_in ? tr('Built-in', '内置') : tr('Custom', '自定义')}
                         </Badge>
                       </div>
                     </CardHeader>
                     <CardContent className="p-5 text-sm space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-text-muted">空间参考系</span>
+                        <span className="text-text-muted">{tr('CRS', '空间参考系')}</span>
                         <span className="inline-flex items-center rounded-md border border-accent/35 bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-accent">
                           {gs.crs}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-text-muted">瓦片尺寸</span>
+                        <span className="text-text-muted">{tr('Tile Size', '瓦片尺寸')}</span>
                         <span className="font-mono text-text-primary tabular-nums">
                           {gs.tile_width} × {gs.tile_height} px
                         </span>
                       </div>
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-text-muted">缩放金字塔</span>
+                          <span className="text-text-muted">{tr('Zoom Pyramid', '缩放金字塔')}</span>
                           <span className="font-mono text-text-primary tabular-nums">
-                            Z0 – Z{Math.max(0, gs.levels - 1)} ({gs.levels} 级)
+                            Z0 – Z{Math.max(0, gs.levels - 1)} (
+                            {tr(`${gs.levels} levels`, `${gs.levels} 级`)})
                           </span>
                         </div>
                         <div className="h-2 w-full rounded-full bg-bg-active overflow-hidden">
@@ -1335,7 +1412,7 @@ export function TileCachePage() {
                             setActiveTab('layers');
                           }}
                         >
-                          用于切图发射器
+                          {tr('Use in Launcher', '用于切图发射器')}
                         </Button>
                       </div>
                     </CardContent>
@@ -1349,8 +1426,8 @@ export function TileCachePage() {
                 <div className="min-w-0">
                   <CardTitle className="truncate">
                     {activeGridSet
-                      ? `分层矩阵：${activeGridSet.name}`
-                      : '选择一个网格集'}
+                      ? tr(`Tile Matrix: ${activeGridSet.name}`, `分层矩阵：${activeGridSet.name}`)
+                      : tr('Select a GridSet', '选择一个网格集')}
                   </CardTitle>
                   {activeGridSet && (
                     <p className="text-xs font-mono text-accent mt-1">
@@ -1370,9 +1447,9 @@ export function TileCachePage() {
                     <table className="w-full text-left font-mono text-xs tabular-nums">
                       <thead className="sticky top-0 bg-bg-panel border-b border-border-subtle text-text-muted">
                         <tr>
-                          <th className="px-3 py-2.5">层级</th>
-                          <th className="px-3 py-2.5">瓦片矩阵 (列×行)</th>
-                          <th className="px-3 py-2.5 text-right">分辨率</th>
+                          <th className="px-3 py-2.5">{tr('Level', '层级')}</th>
+                          <th className="px-3 py-2.5">{tr('Matrix (Cols×Rows)', '瓦片矩阵 (列×行)')}</th>
+                          <th className="px-3 py-2.5 text-right">{tr('Resolution', '分辨率')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border-subtle/60 bg-bg-surface">
@@ -1400,7 +1477,10 @@ export function TileCachePage() {
                   </div>
                 ) : (
                   <p className="text-sm text-text-muted">
-                    点击左侧任意网格集卡片，即可查看其 OGC 2D TileMatrixSet 各级分辨率明细。
+                    {tr(
+                      'Click any GridSet card on the left to inspect its OGC 2D TileMatrixSet resolutions.',
+                      '点击左侧任意网格集卡片，即可查看其 OGC 2D TileMatrixSet 各级分辨率明细。',
+                    )}
                   </p>
                 )}
               </CardContent>
@@ -1413,10 +1493,14 @@ export function TileCachePage() {
       <Dialog open={Boolean(editingLayer)} onOpenChange={(o) => !o && setEditingLayer(null)}>
         <DialogContent size="lg">
           <DialogHeader>
-            <DialogTitle>Tile Cache Config: {editingLayer?.layer_name}</DialogTitle>
+            <DialogTitle>
+              {tr('Tile Cache Config', '瓦片缓存配置')}: {editingLayer?.layer_name}
+            </DialogTitle>
             <DialogDescription>
-              Configure GridSets, output formats, meta-tiling buffer, cache TTLs, and parameter
-              filters.
+              {tr(
+                'Configure GridSets, output formats, meta-tiling buffer, cache TTLs, and parameter filters.',
+                '配置网格集、输出格式、元切片缓冲、缓存过期时间及参数过滤器。',
+              )}
             </DialogDescription>
           </DialogHeader>
           {editingLayer && (
@@ -1424,12 +1508,15 @@ export function TileCachePage() {
               <Switch
                 checked={editingLayer.enabled}
                 onCheckedChange={(v) => setEditingLayer({ ...editingLayer, enabled: v })}
-                label="Enable Tile Caching"
-                description="Serve WMTS / XYZ / MVT requests through L1 Moka memory & L2 persistent tiers."
+                label={tr('Enable Tile Caching', '启用瓦片缓存')}
+                description={tr(
+                  'Serve WMTS / XYZ / MVT requests through L1 Moka memory & L2 persistent tiers.',
+                  '通过 L1 Moka 内存层与 L2 持久化层响应 WMTS / XYZ / MVT 瓦片请求。',
+                )}
               />
 
               <div>
-                <FieldLabel>Enabled GridSets</FieldLabel>
+                <FieldLabel>{tr('Enabled GridSets', '已启用网格集')}</FieldLabel>
                 <div className="flex flex-wrap gap-1.5">
                   {gridSets.map((gs) => {
                     const active = editingLayer.gridsets.includes(gs.name);
@@ -1460,7 +1547,7 @@ export function TileCachePage() {
               </div>
 
               <div>
-                <FieldLabel>Cached Tile Formats</FieldLabel>
+                <FieldLabel>{tr('Cached Tile Formats', '缓存瓦片格式')}</FieldLabel>
                 <div className="flex flex-wrap gap-1.5">
                   {TILE_FORMATS.map((fmt) => {
                     const active = editingLayer.formats.includes(fmt);
@@ -1492,7 +1579,7 @@ export function TileCachePage() {
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div>
-                  <FieldLabel>Meta-Tile X</FieldLabel>
+                  <FieldLabel>{tr('Meta-Tile X', '元切片 X')}</FieldLabel>
                   <Input
                     inputSize="sm"
                     type="number"
@@ -1505,7 +1592,7 @@ export function TileCachePage() {
                   />
                 </div>
                 <div>
-                  <FieldLabel>Meta-Tile Y</FieldLabel>
+                  <FieldLabel>{tr('Meta-Tile Y', '元切片 Y')}</FieldLabel>
                   <Input
                     inputSize="sm"
                     type="number"
@@ -1518,7 +1605,7 @@ export function TileCachePage() {
                   />
                 </div>
                 <div>
-                  <FieldLabel>Gutter (px)</FieldLabel>
+                  <FieldLabel>{tr('Gutter (px)', '缓冲区 (px)')}</FieldLabel>
                   <Input
                     inputSize="sm"
                     type="number"
@@ -1531,7 +1618,7 @@ export function TileCachePage() {
                   />
                 </div>
                 <div>
-                  <FieldLabel>Server TTL (s)</FieldLabel>
+                  <FieldLabel>{tr('Server TTL (s)', '服务端 TTL (秒)')}</FieldLabel>
                   <Input
                     inputSize="sm"
                     type="number"
@@ -1546,7 +1633,7 @@ export function TileCachePage() {
                   />
                 </div>
                 <div>
-                  <FieldLabel>Client TTL (s)</FieldLabel>
+                  <FieldLabel>{tr('Client TTL (s)', '客户端 TTL (秒)')}</FieldLabel>
                   <Input
                     inputSize="sm"
                     type="number"
@@ -1564,7 +1651,10 @@ export function TileCachePage() {
 
               <div>
                 <FieldLabel>
-                  Parameter Filters (comma-separated: STYLES, TIME, CQL_FILTER)
+                  {tr(
+                    'Parameter Filters (comma-separated: STYLES, TIME, CQL_FILTER)',
+                    '参数过滤器（逗号分隔：STYLES, TIME, CQL_FILTER）',
+                  )}
                 </FieldLabel>
                 <Input
                   inputSize="sm"
@@ -1585,14 +1675,14 @@ export function TileCachePage() {
           )}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditingLayer(null)}>
-              Cancel
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="primary"
               loading={updateLayerMutation.isPending}
               onClick={() => editingLayer && updateLayerMutation.mutate(editingLayer)}
             >
-              Save Tile Layer
+              {tr('Save Tile Layer', '保存图层配置')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1604,11 +1694,13 @@ export function TileCachePage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Flame className="h-4 w-4 text-accent" />
-              Launch Tile Cache Job: {seedLayer?.layer_name}
+              {tr('Launch Tile Cache Job', '发起瓦片缓存任务')}: {seedLayer?.layer_name}
             </DialogTitle>
             <DialogDescription>
-              Runs asynchronously in the Background Task Queue with live progress tracking and
-              cancellation.
+              {tr(
+                'Runs asynchronously in the Background Task Queue with live progress tracking and cancellation.',
+                '在后台任务队列中异步执行，支持实时进度追踪与任务取消。',
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3.5">
@@ -1635,7 +1727,7 @@ export function TileCachePage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <FieldLabel>GridSet</FieldLabel>
+                <FieldLabel>{tr('GridSet', '网格集')}</FieldLabel>
                 <Select
                   size="sm"
                   value={seedGridSet}
@@ -1647,7 +1739,7 @@ export function TileCachePage() {
                 />
               </div>
               <div>
-                <FieldLabel>Tile Format</FieldLabel>
+                <FieldLabel>{tr('Tile Format', '瓦片格式')}</FieldLabel>
                 <Select
                   size="sm"
                   value={seedFormat}
@@ -1658,7 +1750,7 @@ export function TileCachePage() {
             </div>
 
             <Slider
-              label="Zoom Level Range (Start – Stop)"
+              label={tr('Zoom Level Range (Start – Stop)', '缩放层级范围（起始 – 终止）')}
               min={0}
               max={18}
               step={1}
@@ -1672,7 +1764,7 @@ export function TileCachePage() {
             />
 
             <div>
-              <FieldLabel>Worker Concurrency Threads</FieldLabel>
+              <FieldLabel>{tr('Worker Concurrency Threads', '并发工作线程数')}</FieldLabel>
               <Input
                 inputSize="sm"
                 type="number"
@@ -1687,7 +1779,7 @@ export function TileCachePage() {
               <Switch
                 checked={seedUseBbox}
                 onCheckedChange={setSeedUseBbox}
-                label="Restrict to Custom Bounding Box"
+                label={tr('Restrict to Custom Bounding Box', '限定自定义空间范围 (BBOX)')}
               />
               {seedUseBbox && (
                 <div className="grid grid-cols-2 gap-2 pt-1">
@@ -1710,7 +1802,7 @@ export function TileCachePage() {
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSeedLayer(null)}>
-              Cancel
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant={
@@ -1723,7 +1815,7 @@ export function TileCachePage() {
               loading={seedMutation.isPending}
               onClick={() => seedMutation.mutate()}
             >
-              Start {seedOp} Task
+              {tr(`Start ${seedOp} Task`, `启动 ${seedOp} 任务`)}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1733,10 +1825,14 @@ export function TileCachePage() {
       <Dialog open={gridModalOpen} onOpenChange={setGridModalOpen}>
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Create Custom GridSet (TileMatrixSet)</DialogTitle>
+            <DialogTitle>
+              {tr('Create Custom GridSet (TileMatrixSet)', '创建自定义网格集 (TileMatrixSet)')}
+            </DialogTitle>
             <DialogDescription>
-              Pick a CGCS2000 / WebMercator preset or define custom CRS bounds and zoom pyramid
-              depth.
+              {tr(
+                'Pick a CGCS2000 / WebMercator preset or define custom CRS bounds and zoom pyramid depth.',
+                '选择 CGCS2000 / WebMercator 预设，或自定义空间参考范围与金字塔层级深度。',
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3">
@@ -1748,13 +1844,13 @@ export function TileCachePage() {
                   variant="outline"
                   onClick={() => setNewGrid({ ...p.spec, extent: { ...p.spec.extent } })}
                 >
-                  {p.label}
+                  {tr(p.label, p.labelZh)}
                 </Button>
               ))}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <FieldLabel required>GridSet Name</FieldLabel>
+                <FieldLabel required>{tr('GridSet Name', '网格集名称')}</FieldLabel>
                 <Input
                   className="font-mono"
                   value={newGrid.name}
@@ -1762,7 +1858,7 @@ export function TileCachePage() {
                 />
               </div>
               <div>
-                <FieldLabel required>CRS Code</FieldLabel>
+                <FieldLabel required>{tr('CRS Code', '坐标系代码')}</FieldLabel>
                 <Input
                   className="font-mono"
                   value={newGrid.crs}
@@ -1770,7 +1866,7 @@ export function TileCachePage() {
                 />
               </div>
               <div>
-                <FieldLabel>Tile Width × Height</FieldLabel>
+                <FieldLabel>{tr('Tile Width × Height', '瓦片宽 × 高')}</FieldLabel>
                 <div className="flex items-center gap-1.5">
                   <Input
                     inputSize="sm"
@@ -1792,7 +1888,7 @@ export function TileCachePage() {
                 </div>
               </div>
               <div>
-                <FieldLabel>Zoom Levels</FieldLabel>
+                <FieldLabel>{tr('Zoom Levels', '缩放级数')}</FieldLabel>
                 <Input
                   inputSize="sm"
                   type="number"
@@ -1826,7 +1922,7 @@ export function TileCachePage() {
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setGridModalOpen(false)}>
-              Cancel
+              {tr('Cancel', '取消')}
             </Button>
             <Button
               variant="primary"
@@ -1834,7 +1930,7 @@ export function TileCachePage() {
               disabled={!newGrid.name.trim() || !newGrid.crs.trim()}
               onClick={() => createGridSetMutation.mutate()}
             >
-              Create GridSet
+              {tr('Create GridSet', '创建网格集')}
             </Button>
           </DialogFooter>
         </DialogContent>

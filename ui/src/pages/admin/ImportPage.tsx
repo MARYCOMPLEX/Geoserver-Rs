@@ -47,6 +47,7 @@ import {
   computeSha256Hex,
   createIdempotencyKey,
 } from './shared';
+import { useStudioTr } from '@/pages/studio/studioUtils';
 
 interface UploadQueueItem {
   id: string;
@@ -74,33 +75,40 @@ const FORMAT_CHIPS = [
   '.mbtiles',
 ];
 
-const UPLOAD_STATUS_LABELS: Record<UploadQueueItem['status'], string> = {
-  queued: '待上传',
-  hashing: '校验文件指纹',
-  uploading: '分片上传中',
-  completed: '已发布',
-  error: '上传失败',
+const UPLOAD_STATUS_LABELS: Record<UploadQueueItem['status'], { en: string; zh: string }> = {
+  queued: { en: 'Queued', zh: '待上传' },
+  hashing: { en: 'Hashing', zh: '校验文件指纹' },
+  uploading: { en: 'Uploading', zh: '分片上传中' },
+  completed: { en: 'Published', zh: '已发布' },
+  error: { en: 'Failed', zh: '上传失败' },
 };
 
 const IMPORT_GUIDE_STEPS = [
   {
     num: 1,
-    title: '1. 选择/拖入空间文件',
-    desc: '拖放或选取矢量、影像与瓦片文件',
+    titleEn: '1. Select or Drop Files',
+    titleZh: '1. 选择/拖入空间文件',
+    descEn: 'Drop or pick vector, raster, or tile datasets',
+    descZh: '拖放或选取矢量、影像与瓦片文件',
   },
   {
     num: 2,
-    title: '2. 确认工作区与坐标系',
-    desc: '选择工作区，坐标系自动识别',
+    titleEn: '2. Workspace & CRS',
+    titleZh: '2. 确认工作区与坐标系',
+    descEn: 'Pick a workspace; CRS is auto-detected',
+    descZh: '选择工作区，坐标系自动识别',
   },
   {
     num: 3,
-    title: '3. 一键自动建层并预览',
-    desc: '自动发布标准 OGC 图层并在地图查看',
+    titleEn: '3. Auto-Publish & Preview',
+    titleZh: '3. 一键自动建层并预览',
+    descEn: 'Publish OGC layers and inspect on the map',
+    descZh: '自动发布标准 OGC 图层并在地图查看',
   },
 ] as const;
 
 export function ImportPage() {
+  const tr = useStudioTr();
   const location = useLocation();
   const navigate = useNavigate();
   const platform = usePlatform();
@@ -177,7 +185,7 @@ export function ImportPage() {
 
   const runChunkedUpload = async (item: UploadQueueItem) => {
     if (!workspaceId) {
-      toast.error('请先选择目标工作区');
+      toast.error(tr('Please select a target workspace first', '请先选择目标工作区'));
       return;
     }
     try {
@@ -235,12 +243,15 @@ export function ImportPage() {
         report,
       });
       toast.success(
-        '数据导入并发布完成',
-        `${item.file.name}：已自动发布 ${report.published_layers.length} 个图层`,
+        tr('Import & publish complete', '数据导入并发布完成'),
+        tr(
+          `${item.file.name}: published ${report.published_layers.length} ${report.published_layers.length === 1 ? 'layer' : 'layers'}`,
+          `${item.file.name}：已自动发布 ${report.published_layers.length} 个图层`,
+        ),
       );
       invalidateCatalog();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '上传失败';
+      const msg = err instanceof Error ? err.message : tr('Upload failed', '上传失败');
       updateQueueItem(item.id, { status: 'error', error: msg });
     }
   };
@@ -255,8 +266,17 @@ export function ImportPage() {
 
   const localRegisterMutation = useMutation({
     mutationFn: () => {
-      if (!workspaceId) throw new Error('请先选择目标工作区');
-      if (localPaths.length === 0) throw new Error('请至少添加一个本地空间文件或目录路径');
+      if (!workspaceId) {
+        throw new Error(tr('Please select a target workspace first', '请先选择目标工作区'));
+      }
+      if (localPaths.length === 0) {
+        throw new Error(
+          tr(
+            'Please add at least one local file or folder path',
+            '请至少添加一个本地空间文件或目录路径',
+          ),
+        );
+      }
       return apiClient.import.registerLocalPaths(
         {
           paths: localPaths,
@@ -271,8 +291,11 @@ export function ImportPage() {
     onSuccess: (report) => {
       setLocalReport(report);
       toast.success(
-        '零拷贝直连挂载完成',
-        `已接入 ${report.imported_stores.length} 个存储，自动发布 ${report.published_layers.length} 个图层`,
+        tr('Zero-copy mount complete', '零拷贝直连挂载完成'),
+        tr(
+          `Mounted ${report.imported_stores.length} ${report.imported_stores.length === 1 ? 'store' : 'stores'} and published ${report.published_layers.length} ${report.published_layers.length === 1 ? 'layer' : 'layers'}`,
+          `已接入 ${report.imported_stores.length} 个存储，自动发布 ${report.published_layers.length} 个图层`,
+        ),
       );
       invalidateCatalog();
     },
@@ -280,11 +303,11 @@ export function ImportPage() {
 
   const handleBrowseUploadFiles = async () => {
     const res = await platform.openFileDialog({
-      title: '选择要导入的空间数据文件',
+      title: tr('Select spatial data files to import', '选择要导入的空间数据文件'),
       multiple: true,
       filters: [
         {
-          name: 'Spatial Files',
+          name: tr('Spatial Files', '空间数据文件'),
           extensions: [
             'shp',
             'zip',
@@ -314,7 +337,9 @@ export function ImportPage() {
 
   const handleBrowseLocalPaths = async (directory: boolean) => {
     const res = await platform.openFileDialog({
-      title: directory ? '选择空间数据目录' : '选择本地空间数据文件',
+      title: directory
+        ? tr('Select spatial data folder', '选择空间数据目录')
+        : tr('Select local spatial data files', '选择本地空间数据文件'),
       multiple: !directory,
       directory,
     });
@@ -323,7 +348,10 @@ export function ImportPage() {
       setLocalPaths((prev) => Array.from(new Set([...prev, ...res.paths])));
     } else if (res.files.length > 0) {
       // Browser fallback cannot obtain absolute OS paths -> route to chunked upload
-      toast.info('检测到浏览器模式', '已自动切换为断点续传分片上传模式。');
+      toast.info(
+        tr('Browser mode detected', '检测到浏览器模式'),
+        tr('Switched to resumable chunked upload mode.', '已自动切换为断点续传分片上传模式。'),
+      );
       setModeTab('upload');
       enqueueFiles(res.files);
     }
@@ -361,25 +389,45 @@ export function ImportPage() {
             </span>
             <div>
               <CardTitle className="text-base font-semibold text-text-primary">
-                导入与建层完成
+                {tr('Import & Publishing Complete', '导入与建层完成')}
               </CardTitle>
               <p className="text-sm text-text-secondary mt-0.5">
-                已注册 {report.imported_stores.length} 个数据存储，自动发布{' '}
-                {report.published_layers.length} 个地图图层
+                {tr(
+                  `Registered ${report.imported_stores.length} ${report.imported_stores.length === 1 ? 'store' : 'stores'} and published ${report.published_layers.length} ${report.published_layers.length === 1 ? 'layer' : 'layers'}`,
+                  `已注册 ${report.imported_stores.length} 个数据存储，自动发布 ${report.published_layers.length} 个地图图层`,
+                )}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="info">{report.imported_stores.length} 个存储</Badge>
+            <Badge variant="info">
+              {tr(
+                `${report.imported_stores.length} ${report.imported_stores.length === 1 ? 'store' : 'stores'}`,
+                `${report.imported_stores.length} 个存储`,
+              )}
+            </Badge>
             <Badge variant="success" dot>
-              {report.published_layers.length} 个图层
+              {tr(
+                `${report.published_layers.length} ${report.published_layers.length === 1 ? 'layer' : 'layers'}`,
+                `${report.published_layers.length} 个图层`,
+              )}
             </Badge>
             {report.warnings.length > 0 && (
-              <Badge variant="warning">{report.warnings.length} 条提示</Badge>
+              <Badge variant="warning">
+                {tr(
+                  `${report.warnings.length} ${report.warnings.length === 1 ? 'warning' : 'warnings'}`,
+                  `${report.warnings.length} 条提示`,
+                )}
+              </Badge>
             )}
             {report.errors.length > 0 && (
-              <Badge variant="destructive">{report.errors.length} 条错误</Badge>
+              <Badge variant="destructive">
+                {tr(
+                  `${report.errors.length} ${report.errors.length === 1 ? 'error' : 'errors'}`,
+                  `${report.errors.length} 条错误`,
+                )}
+              </Badge>
             )}
           </div>
         </CardHeader>
@@ -390,10 +438,16 @@ export function ImportPage() {
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-status-ok/30 bg-status-ok-soft/25 p-4">
                 <div className="space-y-1">
                   <div className="text-sm font-semibold text-text-primary">
-                    图层已就绪，可直接打开地图查看渲染效果
+                    {tr(
+                      'Layers ready — open on the map to inspect rendering',
+                      '图层已就绪，可直接打开地图查看渲染效果',
+                    )}
                   </div>
                   <div className="text-xs text-text-secondary">
-                    点击右侧按钮立即在地图工作台预览，支持缩放、属性点选与样式微调
+                    {tr(
+                      'Open in Map Studio to zoom, inspect feature attributes, and adjust styles',
+                      '点击右侧按钮立即在地图工作台预览，支持缩放、属性点选与样式微调',
+                    )}
                   </div>
                 </div>
                 <Button
@@ -408,13 +462,16 @@ export function ImportPage() {
                     )
                   }
                 >
-                  在地图工作台立即预览 →
+                  {tr('Preview in Map Studio →', '在地图工作台立即预览 →')}
                 </Button>
               </div>
 
               <div className="space-y-2">
                 <div className="text-xs font-medium text-text-secondary">
-                  本次发布的图层列表（点击可定位预览单个图层）：
+                  {tr(
+                    'Published layers (click any layer to preview):',
+                    '本次发布的图层列表（点击可定位预览单个图层）：',
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {report.published_layers.map((layerName) => (
@@ -462,12 +519,17 @@ export function ImportPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="数据导入与一键发布"
-        subtitle="把本地 Shapefile、GeoPackage、GeoJSON 或 GeoTIFF 影像直接拖进来，系统将自动识别格式、建立图层并开放标准地图服务。"
+        title={tr('Data Import & Quick Publish', '数据导入与一键发布')}
+        subtitle={tr(
+          'Drop local Shapefile, GeoPackage, GeoJSON, or GeoTIFF files to auto-detect formats, create layers, and publish OGC services.',
+          '把本地 Shapefile、GeoPackage、GeoJSON 或 GeoTIFF 影像直接拖进来，系统将自动识别格式、建立图层并开放标准地图服务。',
+        )}
         icon={<Upload className="h-5 w-5" />}
         badge={
           <Badge variant={platform.isDesktop() ? 'success' : 'info'} dot>
-            {platform.isDesktop() ? '桌面零拷贝直连 + 断点上传' : 'SHA-256 断点续传'}
+            {platform.isDesktop()
+              ? tr('Desktop Zero-Copy + Resumable Upload', '桌面零拷贝直连 + 断点上传')
+              : tr('SHA-256 Resumable Upload', 'SHA-256 断点续传')}
           </Badge>
         }
       />
@@ -516,10 +578,10 @@ export function ImportPage() {
                                 : 'text-text-secondary',
                           )}
                         >
-                          {st.title}
+                          {tr(st.titleEn, st.titleZh)}
                         </div>
                         <p className="text-xs text-text-muted mt-0.5 leading-normal">
-                          {st.desc}
+                          {tr(st.descEn, st.descZh)}
                         </p>
                       </div>
                     </div>
@@ -532,11 +594,11 @@ export function ImportPage() {
             </div>
           </div>
 
-          {/* Mode Switch Bar + Plain-Chinese Desktop Zero-Copy Tip */}
+          {/* Mode Switch Bar + Desktop Zero-Copy Tip */}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-subtle bg-bg-surface px-5 py-4 shadow-xs">
             <div
               role="tablist"
-              aria-label="数据导入模式"
+              aria-label={tr('Data import mode', '数据导入模式')}
               className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-border-default bg-bg-panel p-1"
             >
               <button
@@ -557,8 +619,8 @@ export function ImportPage() {
                     modeTab === 'local' ? 'text-accent' : 'text-text-muted',
                   )}
                 />
-                <span>桌面直连模式（零拷贝）</span>
-                <Badge variant="success">不占空间</Badge>
+                <span>{tr('Desktop Zero-Copy', '桌面直连模式（零拷贝）')}</span>
+                <Badge variant="success">{tr('No Copy', '不占空间')}</Badge>
                 {localPaths.length > 0 && (
                   <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
                     {localPaths.length}
@@ -584,7 +646,7 @@ export function ImportPage() {
                     modeTab === 'upload' ? 'text-accent' : 'text-text-muted',
                   )}
                 />
-                <span>网页分片上传（断点续传）</span>
+                <span>{tr('Web Chunked Upload', '网页分片上传（断点续传）')}</span>
                 <Badge variant="info">SHA-256</Badge>
                 {queue.length > 0 && (
                   <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
@@ -598,8 +660,14 @@ export function ImportPage() {
               <ShieldCheck className="h-4 w-4 text-status-ok shrink-0" />
               <span>
                 {modeTab === 'local'
-                  ? '桌面模式直接读取原文件，不占用额外磁盘空间'
-                  : '大文件自动按 2 MiB 分片校验，网络中断后可续传'}
+                  ? tr(
+                      'Reads local files in place with zero extra disk usage',
+                      '桌面模式直接读取原文件，不占用额外磁盘空间',
+                    )
+                  : tr(
+                      'Splits large files into verified 2 MiB chunks with resume support',
+                      '大文件自动按 2 MiB 分片校验，网络中断后可续传',
+                    )}
               </span>
             </div>
           </div>
@@ -639,10 +707,16 @@ export function ImportPage() {
                 </div>
 
                 <div className="text-base font-semibold tracking-tight text-text-primary">
-                  将空间数据文件拖放到此处，或点击下方按钮选择文件
+                  {tr(
+                    'Drop spatial data files here, or click below to browse',
+                    '将空间数据文件拖放到此处，或点击下方按钮选择文件',
+                  )}
                 </div>
                 <p className="mt-2 text-sm text-text-secondary max-w-2xl leading-relaxed">
-                  支持 Shapefile (.shp / .zip)、GeoPackage (.gpkg)、GeoJSON、GeoTIFF 遥感影像 (.tif / .cog)、FlatGeobuf、GeoParquet、PMTiles / MBTiles 瓦片包及 CSV 点位表。系统会自动识别格式与坐标系并建层发布。
+                  {tr(
+                    'Supports Shapefile (.shp / .zip), GeoPackage (.gpkg), GeoJSON, GeoTIFF / COG (.tif / .cog), FlatGeobuf, GeoParquet, PMTiles / MBTiles, and CSV tables. Formats and CRS are auto-detected and published.',
+                    '支持 Shapefile (.shp / .zip)、GeoPackage (.gpkg)、GeoJSON、GeoTIFF 遥感影像 (.tif / .cog)、FlatGeobuf、GeoParquet、PMTiles / MBTiles 瓦片包及 CSV 点位表。系统会自动识别格式与坐标系并建层发布。',
+                  )}
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2 max-w-2xl">
@@ -663,7 +737,7 @@ export function ImportPage() {
                     leftIcon={<FolderOpen className="h-4 w-4" />}
                     onClick={() => void handleBrowseUploadFiles()}
                   >
-                    选择本地文件
+                    {tr('Select Files', '选择本地文件')}
                   </Button>
                   {queue.some((q) => q.status === 'queued' || q.status === 'error') && (
                     <Button
@@ -672,7 +746,7 @@ export function ImportPage() {
                       leftIcon={<Play className="h-4 w-4" />}
                       onClick={() => void runAllUploads()}
                     >
-                      开始上传并发布 ({queueStats.pending + queueStats.failed})
+                      {tr('Upload & Publish', '开始上传并发布')} ({queueStats.pending + queueStats.failed})
                     </Button>
                   )}
                 </div>
@@ -708,10 +782,16 @@ export function ImportPage() {
                 </div>
 
                 <div className="text-base font-semibold tracking-tight text-text-primary">
-                  选择或拖入本地空间文件与目录，直接挂载建层
+                  {tr(
+                    'Select or drop local files and folders to mount directly',
+                    '选择或拖入本地空间文件与目录，直接挂载建层',
+                  )}
                 </div>
                 <p className="mt-2 text-sm text-text-secondary max-w-2xl leading-relaxed">
-                  桌面模式直接读取原文件，不占用额外磁盘空间。支持 Shapefile、GeoPackage、GeoJSON、GeoTIFF / COG 影像、GeoParquet、FlatGeobuf 及整个数据文件夹批量接入。
+                  {tr(
+                    'Reads files in place without copying data. Supports Shapefile, GeoPackage, GeoJSON, GeoTIFF / COG, GeoParquet, FlatGeobuf, and batch folder registration.',
+                    '桌面模式直接读取原文件，不占用额外磁盘空间。支持 Shapefile、GeoPackage、GeoJSON、GeoTIFF / COG 影像、GeoParquet、FlatGeobuf 及整个数据文件夹批量接入。',
+                  )}
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2 max-w-2xl">
@@ -732,7 +812,7 @@ export function ImportPage() {
                     leftIcon={<FolderOpen className="h-4 w-4" />}
                     onClick={() => void handleBrowseLocalPaths(false)}
                   >
-                    选择本地文件
+                    {tr('Select Files', '选择本地文件')}
                   </Button>
                   <Button
                     size="lg"
@@ -740,7 +820,7 @@ export function ImportPage() {
                     leftIcon={<Layers className="h-4 w-4" />}
                     onClick={() => void handleBrowseLocalPaths(true)}
                   >
-                    选择整个文件夹
+                    {tr('Select Folder', '选择整个文件夹')}
                   </Button>
                 </div>
 
@@ -749,7 +829,10 @@ export function ImportPage() {
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     <Input
                       className="font-mono flex-1"
-                      placeholder="也可直接粘贴本地绝对路径，例如 D:/geodata/cities.shp"
+                      placeholder={tr(
+                        'Or paste an absolute local path, e.g. D:/geodata/cities.shp',
+                        '也可直接粘贴本地绝对路径，例如 D:/geodata/cities.shp',
+                      )}
                       value={manualPath}
                       onChange={(e) => setManualPath(e.target.value)}
                       onKeyDown={(e) => {
@@ -770,7 +853,7 @@ export function ImportPage() {
                         setManualPath('');
                       }}
                     >
-                      添加路径
+                      {tr('Add Path', '添加路径')}
                     </Button>
                   </div>
                 </div>
@@ -783,34 +866,47 @@ export function ImportPage() {
             <CardHeader>
               <div className="flex items-center gap-2.5">
                 <Sparkles className="h-4 w-4 text-accent" />
-                <CardTitle>步骤 2 · 确认工作区与发布选项</CardTitle>
+                <CardTitle>
+                  {tr('Step 2 · Workspace & Publishing Options', '步骤 2 · 确认工作区与发布选项')}
+                </CardTitle>
               </div>
               {workspaces.length === 0 && !workspacesQuery.isLoading && (
                 <Button size="sm" variant="outline" onClick={() => navigate('/workspaces')}>
-                  先去创建工作区
+                  {tr('Create Workspace', '先去创建工作区')}
                 </Button>
               )}
             </CardHeader>
             <CardContent className="p-6 space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <FieldLabel required hint="图层将发布到此工作区下">
-                    目标工作区
+                  <FieldLabel
+                    required
+                    hint={tr('Layers will be published under this workspace', '图层将发布到此工作区下')}
+                  >
+                    {tr('Target Workspace', '目标工作区')}
                   </FieldLabel>
                   <Select
                     value={workspaceId}
                     onValueChange={setWorkspaceId}
-                    placeholder="请选择工作区..."
+                    placeholder={tr('Select a workspace...', '请选择工作区...')}
                     options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
                   />
                 </div>
                 <div>
-                  <FieldLabel hint="留空则自动读取 .prj / GeoTIFF 坐标系">
-                    强制指定坐标系（可选）
+                  <FieldLabel
+                    hint={tr(
+                      'Leave blank to auto-detect from .prj / GeoTIFF',
+                      '留空则自动读取 .prj / GeoTIFF 坐标系',
+                    )}
+                  >
+                    {tr('Declared CRS (Optional)', '强制指定坐标系（可选）')}
                   </FieldLabel>
                   <Input
                     className="font-mono"
-                    placeholder="默认自动识别（也可填 EPSG:4490 / EPSG:4326）"
+                    placeholder={tr(
+                      'Auto-detect (or enter e.g. EPSG:4326 / EPSG:4490)',
+                      '默认自动识别（也可填 EPSG:4490 / EPSG:4326）',
+                    )}
                     value={declaredSrs}
                     onChange={(e) => setDeclaredSrs(e.target.value)}
                   />
@@ -822,16 +918,25 @@ export function ImportPage() {
                   <Switch
                     checked={autoPublish}
                     onCheckedChange={setAutoPublish}
-                    label="导入后自动发布为地图图层"
-                    description="自动创建数据存储与 OGC 图层，无需再手动逐个配置"
+                    label={tr('Auto-publish layers on import', '导入后自动发布为地图图层')}
+                    description={tr(
+                      'Automatically create data stores and OGC layers without manual setup',
+                      '自动创建数据存储与 OGC 图层，无需再手动逐个配置',
+                    )}
                   />
                 </div>
                 <div className="rounded-xl border border-border-subtle bg-bg-panel/70 px-4 py-3.5">
                   <Switch
                     checked={autoStyle}
                     onCheckedChange={setAutoStyle}
-                    label="自动匹配默认样式并计算边界"
-                    description="根据点/线/面/栅格类型自动赋予美观样式与地图缩放范围"
+                    label={tr(
+                      'Auto-assign default style & compute bounds',
+                      '自动匹配默认样式并计算边界',
+                    )}
+                    description={tr(
+                      'Apply geometry-appropriate default styles and compute map extents',
+                      '根据点/线/面/栅格类型自动赋予美观样式与地图缩放范围',
+                    )}
                   />
                 </div>
               </div>
@@ -844,19 +949,22 @@ export function ImportPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h2 className="text-base font-semibold text-text-primary">
-                    待传输与发布列表
+                    {tr('Upload & Publish Queue', '待传输与发布列表')}
                   </h2>
                   <Badge variant="default" className="font-mono tabular-nums">
-                    共 {queue.length} 个文件 · {formatBytes(queueStats.totalBytes)}
+                    {tr(
+                      `${queue.length} ${queue.length === 1 ? 'file' : 'files'} · ${formatBytes(queueStats.totalBytes)}`,
+                      `共 ${queue.length} 个文件 · ${formatBytes(queueStats.totalBytes)}`,
+                    )}
                   </Badge>
                   {queueStats.completed > 0 && (
                     <Badge variant="success" dot>
-                      已完成 {queueStats.completed}
+                      {tr(`Done ${queueStats.completed}`, `已完成 ${queueStats.completed}`)}
                     </Badge>
                   )}
                   {queueStats.failed > 0 && (
                     <Badge variant="destructive" dot>
-                      失败 {queueStats.failed}
+                      {tr(`Failed ${queueStats.failed}`, `失败 ${queueStats.failed}`)}
                     </Badge>
                   )}
                 </div>
@@ -870,7 +978,7 @@ export function ImportPage() {
                         setQueue((prev) => prev.filter((item) => item.status !== 'completed'))
                       }
                     >
-                      清理已完成项
+                      {tr('Clear Completed', '清理已完成项')}
                     </Button>
                   )}
                   {queue.some((q) => q.status === 'queued' || q.status === 'error') && (
@@ -880,7 +988,7 @@ export function ImportPage() {
                       leftIcon={<Play className="h-4 w-4" />}
                       onClick={() => void runAllUploads()}
                     >
-                      一键上传并建层 ({queueStats.pending + queueStats.failed})
+                      {tr('Upload & Publish All', '一键上传并建层')} ({queueStats.pending + queueStats.failed})
                     </Button>
                   )}
                 </div>
@@ -930,19 +1038,25 @@ export function ImportPage() {
                                   {formatBytes(item.file.size)}
                                 </Badge>
                                 <Badge variant={statusVariant} dot>
-                                  {UPLOAD_STATUS_LABELS[item.status]}
+                                  {tr(
+                                    UPLOAD_STATUS_LABELS[item.status].en,
+                                    UPLOAD_STATUS_LABELS[item.status].zh,
+                                  )}
                                 </Badge>
                               </div>
                               <div className="mt-1.5 flex flex-wrap items-center gap-4 text-xs text-text-muted font-mono tabular-nums">
-                                <span>进度 {item.progress}%</span>
+                                <span>{tr(`Progress ${item.progress}%`, `进度 ${item.progress}%`)}</span>
                                 {item.chunksTotal > 0 && (
                                   <span>
-                                    分片 {item.chunksDone} / {item.chunksTotal}
+                                    {tr(
+                                      `Chunks ${item.chunksDone} / ${item.chunksTotal}`,
+                                      `分片 ${item.chunksDone} / ${item.chunksTotal}`,
+                                    )}
                                   </span>
                                 )}
                                 {item.uploadId && (
                                   <span className="truncate max-w-[240px]">
-                                    会话 ID: {item.uploadId}
+                                    {tr(`Session ID: ${item.uploadId}`, `会话 ID: ${item.uploadId}`)}
                                   </span>
                                 )}
                               </div>
@@ -963,13 +1077,15 @@ export function ImportPage() {
                                 }
                                 onClick={() => void runChunkedUpload(item)}
                               >
-                                {item.status === 'error' ? '断点续传' : '立即上传'}
+                                {item.status === 'error'
+                                  ? tr('Resume', '断点续传')
+                                  : tr('Upload', '立即上传')}
                               </Button>
                             )}
                             <Button
                               size="icon"
                               variant="ghost"
-                              title="从队列移除"
+                              title={tr('Remove from queue', '从队列移除')}
                               className="text-status-err hover:bg-status-err-soft"
                               onClick={() =>
                                 setQueue((prev) => prev.filter((q) => q.id !== item.id))
@@ -997,7 +1113,9 @@ export function ImportPage() {
 
                         {item.sha256 && (
                           <div className="gs-code-surface flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs">
-                            <span className="text-text-muted shrink-0">SHA-256 指纹</span>
+                            <span className="text-text-muted shrink-0">
+                              {tr('SHA-256 Checksum', 'SHA-256 指纹')}
+                            </span>
                             <span className="truncate text-text-secondary font-mono">
                               {item.sha256}
                             </span>
@@ -1028,10 +1146,12 @@ export function ImportPage() {
                   <CardHeader>
                     <div className="flex items-center gap-2.5">
                       <HardDrive className="h-4 w-4 text-status-ok" />
-                      <CardTitle>待挂载本地文件列表 ({localPaths.length})</CardTitle>
+                      <CardTitle>
+                        {tr('Local Paths to Mount', '待挂载本地文件列表')} ({localPaths.length})
+                      </CardTitle>
                     </div>
                     <Button size="sm" variant="ghost" onClick={() => setLocalPaths([])}>
-                      清空列表
+                      {tr('Clear List', '清空列表')}
                     </Button>
                   </CardHeader>
 
@@ -1051,11 +1171,11 @@ export function ImportPage() {
                             </code>
                           </div>
                           <div className="flex items-center gap-2.5 shrink-0">
-                            <Badge variant="success">零拷贝直读</Badge>
+                            <Badge variant="success">{tr('Zero-Copy', '零拷贝直读')}</Badge>
                             <Button
                               size="icon"
                               variant="ghost"
-                              title="移除路径"
+                              title={tr('Remove path', '移除路径')}
                               className="text-status-err hover:bg-status-err-soft"
                               onClick={() =>
                                 setLocalPaths((prev) => prev.filter((x) => x !== p))
@@ -1070,7 +1190,10 @@ export function ImportPage() {
 
                     <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
                       <span className="text-sm text-text-secondary">
-                        已就绪 {localPaths.length} 个本地路径，桌面模式直接读取原文件，不占用额外磁盘空间
+                        {tr(
+                          `${localPaths.length} local ${localPaths.length === 1 ? 'path' : 'paths'} ready — read in place with zero extra disk space`,
+                          `已就绪 ${localPaths.length} 个本地路径，桌面模式直接读取原文件，不占用额外磁盘空间`,
+                        )}
                       </span>
                       <Button
                         size="lg"
@@ -1080,7 +1203,7 @@ export function ImportPage() {
                         leftIcon={<Play className="h-4 w-4" />}
                         onClick={() => localRegisterMutation.mutate()}
                       >
-                        一键挂载并自动建层 ({localPaths.length})
+                        {tr('Mount & Auto-Publish', '一键挂载并自动建层')} ({localPaths.length})
                       </Button>
                     </div>
                   </CardContent>

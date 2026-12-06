@@ -43,6 +43,9 @@ import {
   type ColumnDef,
 } from '@/components/ui';
 import { AdminPageHeader, CopyInlineButton, RefreshButton, formatTimestamp } from './shared';
+import { useStudioTr } from '@/pages/studio/studioUtils';
+
+type TrFn = (en: string, zh: string) => string;
 
 const STATUS_FILTERS: ReadonlyArray<'ALL' | TaskStatus> = [
   'ALL',
@@ -53,41 +56,58 @@ const STATUS_FILTERS: ReadonlyArray<'ALL' | TaskStatus> = [
   'CANCELLED',
 ];
 
-function taskStatusBadge(status: TaskStatus) {
+function statusFilterLabel(status: 'ALL' | TaskStatus, tr: TrFn): string {
+  switch (status) {
+    case 'ALL':
+      return tr('All', '全部');
+    case 'RUNNING':
+      return tr('Running', '运行中');
+    case 'PENDING':
+      return tr('Pending', '排队中');
+    case 'SUCCEEDED':
+      return tr('Succeeded', '已成功');
+    case 'FAILED':
+      return tr('Failed', '已失败');
+    case 'CANCELLED':
+      return tr('Cancelled', '已取消');
+  }
+}
+
+function taskStatusBadge(status: TaskStatus, tr: TrFn) {
   switch (status) {
     case 'RUNNING':
       return (
         <Badge variant="info" dot>
           <Loader2 className="h-3 w-3 animate-spin" />
-          RUNNING
+          {tr('Running', '运行中')}
         </Badge>
       );
     case 'PENDING':
       return (
         <Badge variant="warning" dot>
           <Clock className="h-3 w-3" />
-          PENDING
+          {tr('Pending', '排队中')}
         </Badge>
       );
     case 'SUCCEEDED':
       return (
         <Badge variant="success" dot>
           <CheckCircle2 className="h-3 w-3" />
-          SUCCEEDED
+          {tr('Succeeded', '已成功')}
         </Badge>
       );
     case 'FAILED':
       return (
         <Badge variant="destructive" dot>
           <XCircle className="h-3 w-3" />
-          FAILED
+          {tr('Failed', '已失败')}
         </Badge>
       );
     case 'CANCELLED':
       return (
         <Badge variant="secondary">
           <StopCircle className="h-3 w-3" />
-          CANCELLED
+          {tr('Cancelled', '已取消')}
         </Badge>
       );
   }
@@ -140,7 +160,7 @@ function readNumericResultField(
   return null;
 }
 
-function computeTaskTelemetry(task: BackgroundTask, nowMs: number): TaskTelemetry {
+function computeTaskTelemetry(task: BackgroundTask, nowMs: number, tr: TrFn): TaskTelemetry {
   const startRaw = task.started_at ?? task.created_at;
   const startMs = Date.parse(startRaw);
   const endMs = task.finished_at ? Date.parse(task.finished_at) : nowMs;
@@ -161,15 +181,15 @@ function computeTaskTelemetry(task: BackgroundTask, nowMs: number): TaskTelemetr
   if (task.status === 'PENDING') {
     return {
       elapsedLabel,
-      rateLabel: 'Queued',
-      etaLabel: 'Waiting for worker',
+      rateLabel: tr('Queued', '排队中'),
+      etaLabel: tr('Waiting for worker', '等待工作线程'),
     };
   }
 
   if (task.status === 'RUNNING') {
-    let rateLabel = 'Warming up';
+    let rateLabel = tr('Warming up', '预热中');
     if (explicitTilesRate !== null) {
-      rateLabel = `${explicitTilesRate >= 10 ? Math.round(explicitTilesRate).toLocaleString() : explicitTilesRate.toFixed(1)} tiles/s`;
+      rateLabel = `${explicitTilesRate >= 10 ? Math.round(explicitTilesRate).toLocaleString() : explicitTilesRate.toFixed(1)} ${tr('tiles/s', '瓦片/秒')}`;
     } else if (elapsedSecs !== null && elapsedSecs >= 1 && pct > 0) {
       const pctPerSec = pct / elapsedSecs;
       rateLabel =
@@ -178,12 +198,15 @@ function computeTaskTelemetry(task: BackgroundTask, nowMs: number): TaskTelemetr
           : `${(pctPerSec * 60).toFixed(1)}%/min`;
     }
 
-    let etaLabel = `Elapsed ${elapsedLabel}`;
+    let etaLabel = tr(`Elapsed ${elapsedLabel}`, `已耗时 ${elapsedLabel}`);
     if (elapsedSecs !== null && elapsedSecs >= 1 && pct > 0 && pct < 100) {
       const remainingSecs = ((100 - pct) / pct) * elapsedSecs;
-      etaLabel = `ETA ~${formatCompactDuration(remainingSecs)}`;
+      etaLabel = tr(
+        `ETA ~${formatCompactDuration(remainingSecs)}`,
+        `预计剩余 ~${formatCompactDuration(remainingSecs)}`,
+      );
     } else if (pct >= 100) {
-      etaLabel = 'Finalizing';
+      etaLabel = tr('Finalizing', '收尾中');
     }
 
     return { elapsedLabel, rateLabel, etaLabel };
@@ -191,19 +214,19 @@ function computeTaskTelemetry(task: BackgroundTask, nowMs: number): TaskTelemetr
 
   const finalRate =
     explicitTilesRate !== null
-      ? `${Math.round(explicitTilesRate).toLocaleString()} tiles/s`
+      ? `${Math.round(explicitTilesRate).toLocaleString()} ${tr('tiles/s', '瓦片/秒')}`
       : task.status === 'SUCCEEDED'
-        ? '100% done'
+        ? tr('100% done', '已完成 100%')
         : task.status === 'FAILED'
-          ? 'Halted'
-          : 'Aborted';
+          ? tr('Halted', '已中止')
+          : tr('Aborted', '已取消');
 
   const finalEta =
     task.status === 'SUCCEEDED'
-      ? `Done in ${elapsedLabel}`
+      ? tr(`Done in ${elapsedLabel}`, `耗时 ${elapsedLabel}`)
       : task.status === 'FAILED'
-        ? `Failed at ${elapsedLabel}`
-        : `Stopped at ${elapsedLabel}`;
+        ? tr(`Failed at ${elapsedLabel}`, `失败于 ${elapsedLabel}`)
+        : tr(`Stopped at ${elapsedLabel}`, `终止于 ${elapsedLabel}`);
 
   return {
     elapsedLabel,
@@ -230,6 +253,7 @@ function classifyLogLineClass(line: string): string {
 }
 
 export function TasksPage() {
+  const tr = useStudioTr();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const activeInstanceId = useInstanceStore((s) => s.activeInstanceId);
@@ -281,7 +305,7 @@ export function TasksPage() {
       setCancellingId(id);
     },
     onSuccess: (task) => {
-      toast.warning('Cancellation requested', task.title);
+      toast.warning(tr('Cancellation requested', '已请求取消任务'), task.title);
       void queryClient.invalidateQueries({ queryKey: ['instance', activeInstanceId, 'tasks'] });
     },
     onSettled: () => {
@@ -355,15 +379,15 @@ export function TasksPage() {
   }, [filteredLogs.length, selectedTask?.id, autoScrollLogs]);
 
   const selectedTelemetry = useMemo(
-    () => (selectedTask ? computeTaskTelemetry(selectedTask, nowMs) : null),
-    [selectedTask, nowMs],
+    () => (selectedTask ? computeTaskTelemetry(selectedTask, nowMs, tr) : null),
+    [selectedTask, nowMs, tr],
   );
 
   const columns = useMemo<ColumnDef<BackgroundTask, unknown>[]>(
     () => [
       {
         accessorKey: 'title',
-        header: '任务名称',
+        header: tr('Task Name', '任务名称'),
         cell: ({ row }) => (
           <div className="min-w-0 py-0.5">
             <div className="font-medium text-sm text-text-primary truncate">{row.original.title}</div>
@@ -378,15 +402,15 @@ export function TasksPage() {
       },
       {
         accessorKey: 'status',
-        header: '状态',
-        cell: ({ row }) => taskStatusBadge(row.original.status),
+        header: tr('Status', '状态'),
+        cell: ({ row }) => taskStatusBadge(row.original.status, tr),
       },
       {
         accessorKey: 'progress',
-        header: '进度与速率',
+        header: tr('Progress & Rate', '进度与速率'),
         cell: ({ row }) => {
           const pct = Math.max(0, Math.min(100, Math.round(row.original.progress)));
-          const telemetry = computeTaskTelemetry(row.original, nowMs);
+          const telemetry = computeTaskTelemetry(row.original, nowMs, tr);
           return (
             <div className="min-w-[180px] space-y-1.5">
               <div className="flex items-center gap-2">
@@ -413,7 +437,7 @@ export function TasksPage() {
       },
       {
         accessorKey: 'created_at',
-        header: '创建时间',
+        header: tr('Created', '创建时间'),
         cell: ({ row }) => (
           <span className="text-xs text-text-muted font-mono tabular-nums">
             {formatTimestamp(row.original.created_at)}
@@ -422,7 +446,7 @@ export function TasksPage() {
       },
       {
         id: 'actions',
-        header: '控制',
+        header: tr('Actions', '控制'),
         enableSorting: false,
         cell: ({ row }) => {
           const canCancel = row.original.status === 'RUNNING' || row.original.status === 'PENDING';
@@ -437,15 +461,15 @@ export function TasksPage() {
                 cancelMutation.mutate(row.original.id);
               }}
             >
-              取消任务
+              {tr('Cancel', '取消任务')}
             </Button>
           ) : (
-            <span className="text-xs text-text-muted">已归档</span>
+            <span className="text-xs text-text-muted">{tr('Archived', '已归档')}</span>
           );
         },
       },
     ],
-    [cancelMutation, cancellingId, nowMs],
+    [cancelMutation, cancellingId, nowMs, tr],
   );
 
   const statusCountMap: Record<'ALL' | TaskStatus, number> = {
@@ -460,21 +484,26 @@ export function TasksPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg-canvas">
       <AdminPageHeader
-        title="后台任务队列与实时日志"
-        subtitle="实时监控瓦片切图/清理、空间数据导入、OGC 异步处理与数据迁移任务进度，支持随时终止与在线查看流式日志。"
+        title={tr('Background Tasks & Live Logs', '后台任务队列与实时日志')}
+        subtitle={tr(
+          'Monitor tile seeding/truncation, spatial imports, OGC async jobs, and migrations with instant cancellation and live log streaming.',
+          '实时监控瓦片切图/清理、空间数据导入、OGC 异步处理与数据迁移任务进度，支持随时终止与在线查看流式日志。',
+        )}
         icon={<ListChecks className="h-5 w-5" />}
         badge={
           <div className="flex items-center gap-1.5 flex-wrap">
             <Badge variant="info" dot>
-              运行中 {counts.running}
+              {tr('Running', '运行中')} {counts.running}
             </Badge>
             <Badge variant="warning" dot>
-              排队 {counts.pending}
+              {tr('Pending', '排队')} {counts.pending}
             </Badge>
-            <Badge variant="success">成功 {counts.succeeded}</Badge>
+            <Badge variant="success">
+              {tr('Succeeded', '成功')} {counts.succeeded}
+            </Badge>
             {counts.failed > 0 && (
               <Badge variant="destructive" dot>
-                失败 {counts.failed}
+                {tr('Failed', '失败')} {counts.failed}
               </Badge>
             )}
           </div>
@@ -487,7 +516,7 @@ export function TasksPage() {
               leftIcon={<Grid2x2 className="h-4 w-4" />}
               onClick={() => navigate('/tile-cache')}
             >
-              瓦片切图中心
+              {tr('Tile Cache', '瓦片切图中心')}
             </Button>
             <Button
               size="md"
@@ -501,12 +530,12 @@ export function TasksPage() {
               }
               onClick={() => setPollingPaused((p) => !p)}
             >
-              {pollingPaused ? '已暂停刷新' : '实时轮询中'}
+              {pollingPaused ? tr('Polling Paused', '已暂停刷新') : tr('Live Polling', '实时轮询中')}
             </Button>
             <RefreshButton
               loading={tasksQuery.isFetching}
               onClick={() => void tasksQuery.refetch()}
-              label="刷新"
+              label={tr('Refresh', '刷新')}
             />
           </>
         }
@@ -516,40 +545,48 @@ export function TasksPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 border-b border-border-subtle bg-bg-panel/40 px-6 py-4 shrink-0">
         <StatCard
           tone="accent"
-          label="执行中任务"
+          label={tr('Running Tasks', '执行中任务')}
           value={counts.running}
           sublabel={
             counts.avgRunningProgress !== null
-              ? `平均进度 ${counts.avgRunningProgress}% · 每 2.5 秒刷新`
-              : '当前无执行中的后台任务'
+              ? tr(
+                  `Avg progress ${counts.avgRunningProgress}% · 2.5s poll`,
+                  `平均进度 ${counts.avgRunningProgress}% · 每 2.5 秒刷新`,
+                )
+              : tr('No active background tasks', '当前无执行中的后台任务')
           }
           icon={<Activity className="h-5 w-5" />}
         />
         <StatCard
           tone="warn"
-          label="排队等待中"
+          label={tr('Pending Queue', '排队等待中')}
           value={counts.pending}
           sublabel={
-            counts.pending > 0 ? '等待空闲工作线程调度执行' : '任务队列畅通无积压'
+            counts.pending > 0
+              ? tr('Waiting for available worker threads', '等待空闲工作线程调度执行')
+              : tr('Queue clear, no backlog', '任务队列畅通无积压')
           }
           icon={<Clock className="h-5 w-5" />}
         />
         <StatCard
           tone="ok"
-          label="成功完成"
+          label={tr('Succeeded', '成功完成')}
           value={counts.succeeded}
           sublabel={
             tasks.length > 0
-              ? `总成功率 ${Math.round((counts.succeeded / tasks.length) * 100)}%`
-              : '历史成功任务统计'
+              ? tr(
+                  `Success rate ${Math.round((counts.succeeded / tasks.length) * 100)}%`,
+                  `总成功率 ${Math.round((counts.succeeded / tasks.length) * 100)}%`,
+                )
+              : tr('Completed task history', '历史成功任务统计')
           }
           icon={<CheckCircle2 className="h-5 w-5" />}
         />
         <StatCard
           tone={counts.failed > 0 ? 'err' : 'sync'}
-          label="失败 / 已取消"
+          label={tr('Failed / Cancelled', '失败 / 已取消')}
           value={`${counts.failed} / ${counts.cancelled}`}
-          sublabel={`共记录 ${tasks.length} 条任务`}
+          sublabel={tr(`${tasks.length} total tasks recorded`, `共记录 ${tasks.length} 条任务`)}
           icon={<Gauge className="h-5 w-5" />}
         />
       </div>
@@ -569,7 +606,7 @@ export function TasksPage() {
                   <div className="w-72">
                     <Input
                       leftIcon={<Search className="h-4 w-4" />}
-                      placeholder="搜索任务标题、类型或 ID..."
+                      placeholder={tr('Search task title, kind, or ID...', '搜索任务标题、类型或 ID...')}
                       value={search}
                       clearable
                       onClear={() => setSearch('')}
@@ -584,7 +621,7 @@ export function TasksPage() {
                         variant={statusFilter === st ? 'primary' : 'ghost'}
                         onClick={() => setStatusFilter(st)}
                       >
-                        <span>{st}</span>
+                        <span>{statusFilterLabel(st, tr)}</span>
                         <span
                           className={cn(
                             'font-mono text-xs tabular-nums',
@@ -605,7 +642,7 @@ export function TasksPage() {
                     leftIcon={<LayoutGrid className="h-3.5 w-3.5" />}
                     onClick={() => setViewMode('cards')}
                   >
-                    卡片
+                    {tr('Cards', '卡片')}
                   </Button>
                   <Button
                     size="xs"
@@ -613,7 +650,7 @@ export function TasksPage() {
                     leftIcon={<List className="h-3.5 w-3.5" />}
                     onClick={() => setViewMode('table')}
                   >
-                    表格
+                    {tr('Table', '表格')}
                   </Button>
                 </div>
               </div>
@@ -624,7 +661,7 @@ export function TasksPage() {
                   {tasksQuery.isLoading && tasks.length === 0 ? (
                     <div className="flex h-44 items-center justify-center gap-2.5 text-sm text-text-muted">
                       <Loader2 className="h-5 w-5 animate-spin text-accent" />
-                      <span>正在加载后台任务...</span>
+                      <span>{tr('Loading background tasks...', '正在加载后台任务...')}</span>
                     </div>
                   ) : filteredTasks.length === 0 ? (
                     <div className="flex min-h-[220px] flex-col items-center justify-center gap-3.5 rounded-2xl border border-dashed border-border-default bg-bg-surface/60 text-center p-8">
@@ -633,10 +670,13 @@ export function TasksPage() {
                       </div>
                       <div className="space-y-1">
                         <div className="text-base font-semibold text-text-primary">
-                          暂无符合条件的后台任务
+                          {tr('No matching background tasks', '暂无符合条件的后台任务')}
                         </div>
                         <p className="text-sm text-text-secondary max-w-md leading-relaxed">
-                          在瓦片切图中心发起预热或清理任务，或在数据导入页批量处理大文件时，都会在这里实时追踪进度与日志。
+                          {tr(
+                            'Tile seeding/truncation jobs and bulk spatial imports will appear here with live progress and streaming logs.',
+                            '在瓦片切图中心发起预热或清理任务，或在数据导入页批量处理大文件时，都会在这里实时追踪进度与日志。',
+                          )}
                         </p>
                       </div>
                       <Button
@@ -645,7 +685,7 @@ export function TasksPage() {
                         leftIcon={<Grid2x2 className="h-4 w-4" />}
                         onClick={() => navigate('/tile-cache')}
                       >
-                        前往瓦片切图中心
+                        {tr('Open Tile Cache', '前往瓦片切图中心')}
                       </Button>
                     </div>
                   ) : (
@@ -654,7 +694,7 @@ export function TasksPage() {
                         const isSelected = selectedTask?.id === task.id;
                         const pct = Math.max(0, Math.min(100, Math.round(task.progress)));
                         const canCancel = task.status === 'RUNNING' || task.status === 'PENDING';
-                        const telemetry = computeTaskTelemetry(task, nowMs);
+                        const telemetry = computeTaskTelemetry(task, nowMs, tr);
 
                         return (
                           <div
@@ -679,7 +719,7 @@ export function TasksPage() {
                             {/* Top Row: Status Pill + Kind + Mono ID + Cancel */}
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                                {taskStatusBadge(task.status)}
+                                {taskStatusBadge(task.status, tr)}
                                 <Badge variant="outline" className="font-mono">
                                   {task.kind}
                                 </Badge>
@@ -695,7 +735,11 @@ export function TasksPage() {
                                 >
                                   #{task.id.slice(0, 8)}
                                 </span>
-                                <CopyInlineButton value={task.id} size="icon-sm" label="任务 ID" />
+                                <CopyInlineButton
+                                  value={task.id}
+                                  size="icon-sm"
+                                  label={tr('Task ID', '任务 ID')}
+                                />
                                 {canCancel && (
                                   <Button
                                     size="xs"
@@ -704,7 +748,7 @@ export function TasksPage() {
                                     leftIcon={<StopCircle className="h-3.5 w-3.5" />}
                                     onClick={() => cancelMutation.mutate(task.id)}
                                   >
-                                    取消
+                                    {tr('Cancel', '取消')}
                                   </Button>
                                 )}
                               </div>
@@ -721,7 +765,7 @@ export function TasksPage() {
                                 </div>
                               ) : (
                                 <p className="text-xs text-text-secondary truncate">
-                                  {task.message || '正在接收工作池执行状态...'}
+                                  {task.message || tr('Receiving worker status...', '正在接收工作池执行状态...')}
                                 </p>
                               )}
                             </div>
@@ -760,7 +804,9 @@ export function TasksPage() {
                                 {formatTimestamp(task.created_at)}
                               </span>
                               <span className="truncate">
-                                {task.created_by ? `发起人：${task.created_by}` : '点击查看下方实时日志'}
+                                {task.created_by
+                                  ? tr(`Started by ${task.created_by}`, `发起人：${task.created_by}`)
+                                  : tr('Click to inspect live logs below', '点击查看下方实时日志')}
                               </span>
                             </div>
                           </div>
@@ -779,7 +825,7 @@ export function TasksPage() {
                     selectedRowId={selectedTask?.id}
                     getRowId={(r) => r.id}
                     onRowClick={(t) => setSelectedTaskId(t.id)}
-                    emptyMessage="暂无后台任务记录。"
+                    emptyMessage={tr('No background tasks recorded.', '暂无后台任务记录。')}
                   />
                 </div>
               )}
@@ -795,17 +841,19 @@ export function TasksPage() {
                   </div>
                   <span className="text-sm font-semibold text-text-primary truncate">
                     {selectedTask
-                      ? `实时控制台 · ${selectedTask.title}`
-                      : '点击上方任意任务以查看实时日志'}
+                      ? tr(`Live Console · ${selectedTask.title}`, `实时控制台 · ${selectedTask.title}`)
+                      : tr('Select a task above to inspect live logs', '点击上方任意任务以查看实时日志')}
                   </span>
-                  {selectedTask && taskStatusBadge(selectedTask.status)}
+                  {selectedTask && taskStatusBadge(selectedTask.status, tr)}
                   {selectedTask && (
                     <Badge
                       variant={isSelectedActive && !pollingPaused ? 'sync' : 'outline'}
                       dot={isSelectedActive && !pollingPaused}
                       className="font-mono"
                     >
-                      {isSelectedActive && !pollingPaused ? '实时流 2s' : `${logs.length} 行日志`}
+                      {isSelectedActive && !pollingPaused
+                        ? tr('Live 2s', '实时流 2s')
+                        : tr(`${logs.length} lines`, `${logs.length} 行日志`)}
                     </Badge>
                   )}
                 </div>
@@ -816,7 +864,7 @@ export function TasksPage() {
                       <Input
                         inputSize="sm"
                         leftIcon={<Search className="h-3.5 w-3.5" />}
-                        placeholder="过滤日志关键词..."
+                        placeholder={tr('Filter log lines...', '过滤日志关键词...')}
                         value={logFilter}
                         clearable
                         onClear={() => setLogFilter('')}
@@ -829,12 +877,12 @@ export function TasksPage() {
                       leftIcon={<ArrowDownToLine className="h-3.5 w-3.5" />}
                       onClick={() => setAutoScrollLogs((v) => !v)}
                     >
-                      自动滚屏
+                      {tr('Auto-scroll', '自动滚屏')}
                     </Button>
-                    <CopyInlineButton value={logs.join('\n')} label="复制日志" />
+                    <CopyInlineButton value={logs.join('\n')} label={tr('Copy Logs', '复制日志')} />
                     <RefreshButton
                       loading={taskLogsQuery.isFetching}
-                      label="刷新"
+                      label={tr('Refresh', '刷新')}
                       onClick={() => void taskLogsQuery.refetch()}
                     />
                     {isSelectedActive && (
@@ -845,7 +893,7 @@ export function TasksPage() {
                         leftIcon={<StopCircle className="h-3.5 w-3.5" />}
                         onClick={() => cancelMutation.mutate(selectedTask.id)}
                       >
-                        终止任务
+                        {tr('Cancel Task', '终止任务')}
                       </Button>
                     )}
                   </div>
@@ -860,13 +908,17 @@ export function TasksPage() {
                 >
                   {!selectedTask ? (
                     <span className="text-text-muted font-sans text-sm">
-                      点击上方任意任务卡片或表格行，即可在这里实时追踪执行输出日志。
+                      {tr(
+                        'Click any task card or table row above to stream execution logs in real time.',
+                        '点击上方任意任务卡片或表格行，即可在这里实时追踪执行输出日志。',
+                      )}
                     </span>
                   ) : filteredLogs.length === 0 ? (
                     <span className="text-text-muted">
                       {logFilter.trim()
-                        ? `没有匹配「${logFilter}」的日志行。`
-                        : selectedTask.message || '该任务暂未产生日志输出。'}
+                        ? tr(`No log lines matching "${logFilter}".`, `没有匹配「${logFilter}」的日志行。`)
+                        : selectedTask.message ||
+                          tr('No log output emitted for this task yet.', '该任务暂未产生日志输出。')}
                     </span>
                   ) : (
                     filteredLogs.map(({ line, lineNo }) => (
@@ -888,7 +940,7 @@ export function TasksPage() {
 
                 <Card className="lg:col-span-4 xl:col-span-3 flex flex-col overflow-hidden">
                   <CardHeader className="shrink-0">
-                    <CardTitle>任务详情与结果</CardTitle>
+                    <CardTitle>{tr('Task Details & Result', '任务详情与结果')}</CardTitle>
                     {selectedTask && (
                       <span className="font-mono text-xs font-semibold text-accent">
                         {Math.round(selectedTask.progress)}%
@@ -900,7 +952,7 @@ export function TasksPage() {
                       <>
                         <div className="space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-text-muted shrink-0">任务 ID</span>
+                            <span className="text-text-muted shrink-0">{tr('Task ID', '任务 ID')}</span>
                             <div className="flex items-center gap-1 min-w-0">
                               <code className="font-mono text-text-primary truncate">
                                 {selectedTask.id}
@@ -908,12 +960,12 @@ export function TasksPage() {
                               <CopyInlineButton
                                 value={selectedTask.id}
                                 size="icon-sm"
-                                label="任务 ID"
+                                label={tr('Task ID', '任务 ID')}
                               />
                             </div>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-text-muted">速率 / 预计</span>
+                            <span className="text-text-muted">{tr('Rate / ETA', '速率 / 预计')}</span>
                             <span className="font-mono text-text-primary tabular-nums truncate">
                               {selectedTelemetry
                                 ? `${selectedTelemetry.rateLabel} · ${selectedTelemetry.etaLabel}`
@@ -921,13 +973,13 @@ export function TasksPage() {
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-text-muted">开始时间</span>
+                            <span className="text-text-muted">{tr('Started', '开始时间')}</span>
                             <span className="font-mono text-text-secondary tabular-nums">
                               {formatTimestamp(selectedTask.started_at)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-text-muted">结束时间</span>
+                            <span className="text-text-muted">{tr('Finished', '结束时间')}</span>
                             <span className="font-mono text-text-secondary tabular-nums">
                               {formatTimestamp(selectedTask.finished_at)}
                             </span>
